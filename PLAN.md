@@ -42,7 +42,7 @@
 - Mods and tools (worlds, bricks, cars, minifigs), widescreen, online play; Rust only for new tools or isolated systems, not a rewrite.
 
 ## Open questions for the owner
-- Backend: SDL3 GPU is the lead choice (owner wants a browser build too). Stock SDL3 has no web GPU backend yet; an experimental WebGPU backend is in upstream work (SDL_WEBGPU option, off by default, needs Asyncify) and a fork (XDL) ships one. Re-check upstream status when the fork starts; fallback for web only: a small GLES3/WebGL2 path behind the same renderer interface. Precedent: isle-portable (LEGO Island) uses SDL3 for platform + miniaudio, and several 3D backends behind one interface (SDL3 GPU, D3D9, OpenGL, OpenGL ES, software); the GLES backend is what a browser can run.
+- Backend (owner 12-21): SDL3 GPU only, for every platform including the browser. Upstream WebGPU support for SDL GPU looks near-term (libsdl-org/SDL issue #16852; experimental SDL_WEBGPU option); build SDL3 from source with it enabled to try the web build early. No separate GLES/WebGL backend unless that path stalls.
 
 ## Decided
 - Original replays: no compatibility needed (owner 12-21).
