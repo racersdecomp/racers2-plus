@@ -3,6 +3,11 @@
 One line per task. Read "Finding a difference" in [PORTING.md](PORTING.md) first; finish with `python tools/port.py gate` and the
 scenario named in the line. Several drifts may share a cause: after each fix run the other drift scenarios again.
 
+## Next, in order (owner 2026-12-21): after the drifts (1-10), before any SDL3 work
+
+23. Strict floating point: switch from x87 to SSE2 as PLAN.md "Floating point and determinism" says (-ffp-contract=off, no -ffast-math, no long double, a bundled correctly rounded float math library). Measure with the gate and every drift scenario; record what moves and why, and do not chase expensive x87-only spots.
+24. Picture and sound check, built before the platform layer changes either: per-frame comparison of the draw calls of both exes (see 16), a few real screenshots (menu, race, car builder; see 19), and a log of the sound calls (which sound, start/stop, volume, position) from both exes.
+
 ## Drifts from the original (the first different frame)
 
 1. `demo`, `weapons`, `demoweapons`, `fullfire`: frame 2164, r0.angvel. Same attract-mode race in all four. The racers were still equal at 1390-1396, where `calls` shows other bodies with tiny spin differences (the listed 1393 pair is probably two equal bodies swapped).
