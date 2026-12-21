@@ -212,7 +212,7 @@ int cObjectList::RespondToCollisions(cCollisionInfo*& p_out)
 				contacts->m_RelVel -= vb;
 			}
 
-			float approach = contacts->m_RelVel.Dot(contacts->m_Normal);
+			float approach = contacts->m_RelVel.DotXYZ(contacts->m_Normal); // PORT: grouped as the original
 			if (approach <= cPassiveForceObject::m_MaxContactNormalSpeed * -0.5f) {
 				contacts->m_Flags = 1;
 				a->FoundContact = 0;

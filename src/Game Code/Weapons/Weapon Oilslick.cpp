@@ -136,7 +136,7 @@ int cWeaponOilslick::UpdateObject(float p_dt)
 					cGeneralMobile* mobile = (cGeneralMobile*) kart->GetCurrentMobile();
 					Vector p = *mobile->GetPos();
 					p -= m_Centre;
-					float distSq = p.GetLengthSquared();
+					float distSq = p.DotXYZ(p); // PORT: grouped as the original
 					if (distSq <= cWeaponOilslick::m_SplatSizeSQ && kart->m_GripLoss < 1.0f) {
 						kart->m_GripLoss = 1.0f;
 					}

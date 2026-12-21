@@ -61,12 +61,12 @@ void cCollisionPhysics::ObjectCollisionImpulse(cPhysicsCollInfo& p_a, cPhysicsCo
 		u = r;
 		u *= *p_a.m_pInvInertia;
 		w.Cross(u, c->m_PointA);
-		float termA = w.Dot(c->m_Normal) + p_a.m_invMass;
+		float termA = w.DotXZY(c->m_Normal) + p_a.m_invMass; // PORT: grouped as the original
 		r.Cross(c->m_PointB, c->m_Normal);
 		u = r;
 		u *= *p_b.m_pInvInertia;
 		w.Cross(u, c->m_PointB);
-		float termB = w.Dot(c->m_Normal) + p_b.m_invMass;
+		float termB = w.DotXZY(c->m_Normal) + p_b.m_invMass; // PORT: grouped as the original
 		float k = t / (termA + termB);
 
 		Vector j = c->m_Normal;

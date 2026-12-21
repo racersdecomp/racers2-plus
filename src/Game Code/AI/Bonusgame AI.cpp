@@ -113,7 +113,7 @@ int cBonusAIObject::UpdateObject(float p_time)
 		else {
 			Vector velocity = m_pCar->GetVel();
 			// the parentheses round the y product set the order of the float terms
-			if (velocity.x * velocity.x + (velocity.y * velocity.y) + velocity.z * velocity.z <
+			if (((velocity.y * velocity.y) + velocity.z * velocity.z) + velocity.x * velocity.x < // PORT: grouped as the original
 				0.001f) {
 				m_CarSpeed = 0;
 			}
@@ -267,7 +267,7 @@ void cBonusAIObject::Recovering()
 	sAIQuadRec* node = &m_pSection->m_Quads[m_Quad];
 	m_Dir = node->m_Pos;
 	m_Dir -= *m_pCar->GetPos();
-	if (m_Dir.GetLengthSquared() < 0.001f) {
+	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		m_Dir = Vector(0.0f, 0.0f, 1.0f);
 	}
 	float len = m_Dir.Normalise();
@@ -297,7 +297,7 @@ void cBonusAIObject::Following(float p_time)
 	fwd.z = fz;
 	m_Dir = *m_pTarget->GetPos();
 	m_Dir -= *m_pCar->GetPos();
-	if (m_Dir.GetLengthSquared() < 0.001f) {
+	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		m_Dir = Vector(0.0f, 0.0f, 1.0f);
 	}
 	float len = m_Dir.Normalise();

@@ -1301,7 +1301,7 @@ void cHUD::UpdateCPArrow(float p_time)
 		if (foyer->GetTargetPos(targetPos)) {
 			delta = targetPos;
 			delta -= *pRacer->GetCurrentMobile()->GetPos();
-			dist = sqrtf(delta.DotXZY(delta)); // PORT: grouped as the original
+			dist = delta.GetLength();
 			targetIndex = 1;
 			targetMatrix = *pRacer->GetCurrentMobile()->cObject::pPhysicsObject->GetMatrix();
 			threshold = 0.0f;

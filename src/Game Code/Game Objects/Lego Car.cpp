@@ -816,7 +816,7 @@ int cLegoCar::UpdatePhysics()
 	float throttle = m_EngineTorque;
 	flags &= ~8;
 	Vector* vel = &Vel;
-	if (throttle == 0.0f && (m_ContactWheelBits & 0xf0) == 0xf0 && vel->GetLengthSquared() < 0.15f) {
+	if (throttle == 0.0f && (m_ContactWheelBits & 0xf0) == 0xf0 && vel->DotXYZ(*vel) < 0.15f) { // PORT: grouped as the original
 		*vel = Vector(0, 0, 0);
 		P = Vector(0, 0, 0);
 		F = Vector(0, 0, 0);
@@ -1085,7 +1085,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 		if (fwd.Dot(Vel) < 0.3f) {
 			return;
 		}
-		float len = sum.GetLength();
+		float len = sqrtf(sum.DotXZY(sum)); // PORT: grouped as the original
 		if (len < 0.01f) {
 			return;
 		}

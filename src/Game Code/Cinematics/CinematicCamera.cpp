@@ -124,7 +124,7 @@ int cCinematicCamera::CanFilmPosition(const Vector& p_pos)
 {
 	Vector delta = p_pos;
 	delta -= m_Position;
-	float lengthSq = delta.GetLengthSquared();
+	float lengthSq = delta.DotXZY(delta); // PORT: grouped as the original
 	if (lengthSq <= cCinematicCamera::MAX_DISTANCE_TO_CAMERA && lengthSq >= cCinematicCamera::MIN_DISTANCE_TO_CAMERA) {
 		delta.y = 0;
 		delta.Normalise();

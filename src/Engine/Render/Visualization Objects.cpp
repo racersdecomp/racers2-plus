@@ -346,7 +346,7 @@ int vizCameraInSphere(const Vector& p_pos, float p_radius)
 		vzPhysics transform(pos, identity, scale);
 		transform.InverseTransform(local);
 
-		if (local.x * local.x + local.y * local.y + local.z * local.z <= 1.0f) {
+		if ((local.y * local.y + local.z * local.z) + local.x * local.x <= 1.0f) { // PORT: grouped as the original
 			return 1;
 		}
 	}

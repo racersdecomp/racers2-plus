@@ -55,7 +55,7 @@ void cSpinner::InitialiseObject()
 	CalculateRotationQuat();
 
 	if (FUN_inline_Desc()->m_Range < 1e-6f || FUN_inline_Desc()->m_MoveSpeed < 1e-6f ||
-		FUN_inline_Desc()->m_Direction.GetLengthSquared() < 1e-7f) {
+		FUN_inline_Desc()->m_Direction.DotXYZ(FUN_inline_Desc()->m_Direction) < 1e-7f) { // PORT: grouped as the original
 		m_Direction = 0;
 	}
 	else {

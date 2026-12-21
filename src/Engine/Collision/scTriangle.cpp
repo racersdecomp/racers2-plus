@@ -90,7 +90,7 @@ int scTriangle::Intersect(const scSphere& p_sphere, float p_dist, scColl& p_coll
 		edge -= m_Verts[prev]->m_Position;
 		Vector c;
 		c.Cross(edge, m_Normal);
-		float side = (c.Dot(rel)); // UNSURE-PAREN: one layer around the dot keeps the y product's stack copy (popped after the sum)
+		float side = (c.DotXZY(rel)); // UNSURE-PAREN: one layer around the dot keeps the y product's stack copy (popped after the sum) // PORT: grouped as the original
 		if (side > 0.0f) {
 			float lenSq = edge.GetLengthSquared();
 			float inv = 1.0f / lenSq;
@@ -464,16 +464,16 @@ int scTriangle::RayIntersect(const Vector& p_origin, const Vector& p_dir, cColli
 scVertex* scTriangle::FindMin(const Vector& p_dir) const
 {
 	scVertex* v0 = m_Verts[0];
-	float d0 = v0->m_Position.x * p_dir.x + v0->m_Position.y * p_dir.y + v0->m_Position.z * p_dir.z;
+	float d0 = (v0->m_Position.y * p_dir.y + v0->m_Position.z * p_dir.z) + v0->m_Position.x * p_dir.x; // PORT: grouped as the original
 	scVertex* best = v0;
 	scVertex* v1 = m_Verts[1];
-	float d1 = v1->m_Position.x * p_dir.x + v1->m_Position.y * p_dir.y + v1->m_Position.z * p_dir.z;
+	float d1 = (v1->m_Position.y * p_dir.y + v1->m_Position.z * p_dir.z) + v1->m_Position.x * p_dir.x; // PORT: grouped as the original
 	if (d1 < d0) {
 		best = v1;
 		d0 = d1;
 	}
 	scVertex* v2 = m_Verts[2];
-	if (v2->m_Position.x * p_dir.x + v2->m_Position.y * p_dir.y + v2->m_Position.z * p_dir.z < d0) {
+	if ((v2->m_Position.y * p_dir.y + v2->m_Position.z * p_dir.z) + v2->m_Position.x * p_dir.x < d0) { // PORT: grouped as the original
 		return v2;
 	}
 	return best;

@@ -322,7 +322,7 @@ int cCarAIObject::UpdateObject(float p_time)
 				float uz = matrix->m[2][1];
 				up.z = uz;
 				up.Normalise();
-				if (up.Dot(Vector(0.0f, 1.0f, 0.0f)) > 0.95f) {
+				if (up.DotXYZ(Vector(0.0f, 1.0f, 0.0f)) > 0.95f) { // PORT: grouped as the original
 					m_SavedPos = *m_pCar->GetPos();
 					m_SavedRot = *m_pCar->GetRot();
 				}
@@ -814,7 +814,7 @@ void cCarAIObject::Recovering()
 		m_Dir = node->m_Pos;
 		m_Dir -= *m_pCar->GetPos();
 		const Vector& tv = m_Dir; // UNSURE-REF: reference local reproduces original order; author intent unverified
-		if (tv.GetLengthSquared() < 0.001f) {
+		if (tv.DotXYZ(tv) < 0.001f) { // PORT: grouped as the original
 			m_Dir = Vector(0.0f, 0.0f, 1.0f);
 		}
 		float dist = m_Dir.Normalise();
@@ -853,7 +853,7 @@ void cCarAIObject::Following(float p_time)
 	target->x = target->x - position->x;
 	target->y = target->y - position->y;
 	target->z = target->z - position->z;
-	if (m_Dir.GetLengthSquared() < 0.001f) {
+	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		*target = Vector(0.0f, 0.0f, 1.0f);
 	}
 	float len = target->Normalise();
@@ -1741,7 +1741,7 @@ void cCarAIObject::DoMoveToPoint(float p_time)
 	Vector position = *m_pCar->GetPos();
 	position.y = 0.0f;
 	*target -= position;
-	if (m_Dir.GetLengthSquared() < 0.001f) {
+	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		*target = Vector(0.0f, 0.0f, 1.0f);
 	}
 	float dist = target->Normalise();

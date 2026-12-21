@@ -166,7 +166,7 @@ int cMechAIObject::UpdateObject(float p_time)
 			m_pSupervisor->FindNextPoint(&m_pSection, &m_Quad, *m_pCar->GetPos(), dir, m_Forward, 0, 0);
 		}
 
-		if (m_Vel.GetLengthSquared() < 0.001f) {
+		if (m_Vel.DotXYZ(m_Vel) < 0.001f) { // PORT: grouped as the original
 			m_Speed = 0.0f;
 		}
 		else {
@@ -427,7 +427,7 @@ void cMechAIObject::Recovering()
 		Vector carPos = *m_pCar->GetPos();
 		carPos.y -= 4.0f;
 		m_Dir -= carPos;
-		if (m_Dir.GetLengthSquared() < 0.001f) {
+		if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 			m_Dir = Vector(0.0f, 0.0f, 1.0f);
 		}
 

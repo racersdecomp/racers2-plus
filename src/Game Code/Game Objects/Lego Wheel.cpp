@@ -215,7 +215,7 @@ int cLegoWheel::UpdatePhysics()
 	v += carPos;
 	float limit; // also the friction scale further down: one variable is reused
 	v -= groundPoint;
-	float compression = v.Dot(axis);
+	float compression = v.DotXZY(axis); // PORT: grouped as the original
 	if (compression < 0.0f) {
 		compression = 0.0f;
 	}
@@ -235,7 +235,7 @@ int cLegoWheel::UpdatePhysics()
 	ground->GetWorldVel(groundVel);
 
 	pointVel -= groundVel;
-	float f = SpringForce(compression, pointVel.Dot(axis));
+	float f = SpringForce(compression, pointVel.DotXZY(axis)); // PORT: grouped as the original
 	if (f > 0.0f) {
 		const float MaxForce = 25000.0f;
 		if (f > MaxForce) {
@@ -282,7 +282,7 @@ int cLegoWheel::UpdatePhysics()
 		limit = ((friction * f) * ground128) * car->GetSurfaceGrip();
 		limit = SlowSlip(limit, slip);
 		sideForce.SetScaled(rel, limit / slip);
-		torque = -(sideForce.Dot(spinAxis) * m_Radius);
+		torque = -(sideForce.DotXZY(spinAxis) * m_Radius); // PORT: grouped as the original
 	}
 
 	ScaleContact(own);

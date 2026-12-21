@@ -33,7 +33,7 @@ scOBox::scOBox()
 // UNSURE-NAME file-local helper (R2, restored from history: writing it out at the site does not reproduce it).
 static inline float BoxDot(const Vector& p_a, const Vector& p_b) // HELPER-FIT
 {
-	return p_a.x * p_b.x + p_a.y * p_b.y + p_a.z * p_b.z;
+	return (p_a.y * p_b.y + p_a.z * p_b.z) + p_a.x * p_b.x; // PORT: grouped as the original
 }
 
 // FUNCTION: LEGORACERS2 0x505370
@@ -767,7 +767,7 @@ int scEdge::ComputeDepthAndNormal(scOBox* p_box, cCollisionInfo* p_out)
 		p_out->m_Normal = m_pA->m_Normal;
 		p_out->m_Normal += m_pB->m_Normal;
 	}
-	float len = sqrtf(p_out->m_Normal.GetLengthSquared());
+	float len = sqrtf(p_out->m_Normal.DotXYZ(p_out->m_Normal)); // PORT: grouped as the original
 	if (len < 1e-4f) {
 		return 0;
 	}

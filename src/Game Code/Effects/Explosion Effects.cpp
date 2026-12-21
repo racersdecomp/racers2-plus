@@ -536,7 +536,7 @@ int cExplosionSmokingDebris::Update()
 			a = pos.x - m_LastSpawnPos.x;
 			b = pos.y - m_LastSpawnPos.y;
 			float dz = pos.z - m_LastSpawnPos.z;
-			if (a * a + b * b + dz * dz > 0.25f) {
+			if ((b * b + dz * dz) + a * a > 0.25f) { // PORT: grouped as the original
 				GetNewParticle();
 				m_LastSpawnPos = *m_pHost->FUN_inline_GetPos();
 			}

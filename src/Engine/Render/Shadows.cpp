@@ -202,7 +202,7 @@ void cModel::ProduceShadowInfo(int p_enable, const char* p_texture)
 							}
 
 							if (a == 3) {
-								if (faces[i].m_normal.Dot(faces[j].m_normal) > 0.0f) {
+								if (faces[i].m_normal.DotXZY(faces[j].m_normal) > 0.0f) { // PORT: grouped as the original
 									faces[j].m_flag = 0;
 								}
 							}

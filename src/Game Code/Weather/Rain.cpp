@@ -463,7 +463,7 @@ void cWorldRain::RenderDirectly(void* p_a)
 		Vector d = *pos;
 		*pos = side;
 		d -= side;
-		if (d.GetLength() > 5.0f) {
+		if (sqrtf(d.DotXZY(d)) > 5.0f) { // PORT: grouped as the original
 			SetupRainDrops();
 		}
 

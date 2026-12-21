@@ -238,7 +238,7 @@ int cMobilePhysics::StandardPreparePhysics()
 // FUNCTION: LEGORACERS2 0x4a6710
 void cMobilePhysics::CheckIfObjectCanSleepNow()
 {
-	if (FoundContact && Vel.GetLengthSquared() < 0.01f && w.GetLengthSquared() < 0.5f) {
+	if (FoundContact && Vel.DotXYZ(Vel) < 0.01f && w.DotXYZ(w) < 0.5f) { // PORT: grouped as the original
 		cObjectControl& flags = pOwner->GetControl(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 		flags.SetPhysicsSleep(1);
 	}
@@ -299,8 +299,8 @@ void cAtomPhysics::TryToSleep()
 {
 	cMobilePhysics* self = (cMobilePhysics*) this;
 	if (self->CanBePutToSleep()) {
-		if (self->Vel.GetLengthSquared() <= cMobilePhysics::SleepingMinVelSq) {
-			float spin = self->w.GetLengthSquared();
+		if (self->Vel.DotXYZ(self->Vel) <= cMobilePhysics::SleepingMinVelSq) { // PORT: grouped as the original
+			float spin = self->w.DotXYZ(self->w); // PORT: grouped as the original
 			if (spin < cMobilePhysics::SleepingMinwSq) {
 				self->FoundContact = 1;
 				return;

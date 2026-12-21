@@ -233,7 +233,7 @@ void cWaterFall::FindWaterfallEdges(int p_unused)
 
 			// The point farthest from the origin goes first.
 			for (i = 0; i < m_numPoints; i++) {
-				float d = points[i].m_Pos.GetLengthSquared();
+				float d = points[i].m_Pos.DotXZY(points[i].m_Pos); // PORT: grouped as the original
 				if (bestLength < d) {
 					bestLength = d;
 					bestIndex = i;

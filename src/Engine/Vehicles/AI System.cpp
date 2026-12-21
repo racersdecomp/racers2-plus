@@ -684,7 +684,7 @@ void cAISupervisor::FindNextPoint(cAISection** p_section, int* p_quad, const Vec
 		}
 
 		// written out: the x87 term order depends on these operand orders
-		if (d.x * t.x + t.y * d.y + t.z * d.z < 0.0f) {
+		if ((t.y * d.y + t.z * d.z) + d.x * t.x < 0.0f) { // PORT: grouped as the original
 			break;
 		}
 

@@ -1175,7 +1175,7 @@ void cPS2SoundInterface::GetNearestListenerPosition(const Vector* p_pos, Vector*
 			float dx = pos.x - listener.x;
 			float dy = pos.y - listener.y;
 			float dz = pos.z - listener.z;
-			float distance = dx * dx + dy * dy + dz * dz;
+			float distance = (dy * dy + dz * dz) + dx * dx; // PORT: grouped as the original
 			if (distance < nearest) {
 				best = listener;
 				nearest = distance;
@@ -1199,7 +1199,7 @@ void cPS2SoundInterface::FindNearestListener(const Vector* p_pos, cSoundUnk0x34*
 			float dx = pos.x - listener.x;
 			float dy = pos.y - listener.y;
 			float dz = pos.z - listener.z;
-			float distance = dx * dx + dy * dy + dz * dz;
+			float distance = (dy * dy + dz * dz) + dx * dx; // PORT: grouped as the original
 			if (distance < nearest) {
 				nearest = distance;
 				*p_out = &m_Listeners[i];

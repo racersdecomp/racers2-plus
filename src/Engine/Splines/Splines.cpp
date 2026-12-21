@@ -488,7 +488,7 @@ float cSpline::CalculateCurveLength(int p_index, float p_t, float p_t0, int p_st
 		Vector dir = end;
 		dir -= delta;
 		dir *= p_t;
-		float length = dir.GetLength();
+		float length = sqrtf(dir.DotXZY(dir)); // PORT: grouped as the original
 		if (p_store != 0) {
 			m_pPoints[p_index].m_Length = length;
 		}

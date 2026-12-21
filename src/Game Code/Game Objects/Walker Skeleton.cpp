@@ -293,7 +293,7 @@ int cWalkerSkeleton::UpdatePhysics()
 		AddTo(&F, m_ExternalForce);
 		m_SkeletonDisplayOff &= ~0x20000;
 	}
-	if ((m_ContactFlags & 8) && Vel.GetLengthSquared() < 0.1f) {
+	if ((m_ContactFlags & 8) && Vel.DotXYZ(Vel) < 0.1f) { // PORT: grouped as the original
 		Vel = Vector(0.0f, 0.0f, 0.0f);
 		Vector& momentum = P; // UNSURE-REF: reference local reproduces original order; author intent unverified
 		momentum = Vector(0.0f, 0.0f, 0.0f);

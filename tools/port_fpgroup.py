@@ -169,6 +169,84 @@ def constants(img, ins, ops="f"):
     return out
 
 
+def dots(ins):
+    """The order of the three products in each x*a + y*b + z*c of a function, from a straight-line run over its x87 code:
+    "xz.y" = (x + z) + y. The axis of a product comes from operands at three consecutive offsets of one base."""
+    mem = re.compile(r"(dword|qword|xword) ptr \[(\w+)(?: ([+-]) (0x[0-9a-f]+|\d+))?\]")
+    st, out = [], []
+
+    def get(i):
+        while len(st) <= i:
+            st.insert(0, ("?", frozenset(), ()))
+        return st[-1 - i]
+
+    def leaf(op):
+        m = mem.fullmatch(op)
+        if m and m[2][0] in "e":
+            return ("v", frozenset([(m[2], int(m[4] or "0", 0) * (-1 if m[3] == "-" else 1))]), ())
+        return ("v", frozenset(), ())
+
+    def combine(k, a, b):
+        if k == "*":
+            return ("*", a[1] | b[1], ())
+        if k == "+":
+            t = (a[2] if a[0] == "+" else (a,)) + (b[2] if b[0] == "+" else (b,))
+            v = ("+", a[1] | b[1], t)
+            if len(t) == 3 and all(x[0] == "*" for x in t):
+                pair, last = (a[2], b) if a[0] == "+" else (b[2], a)
+                for base, o in sorted(last[1]):
+                    for order in ((o - 8, o - 4), (o - 4, o + 4), (o + 4, o + 8)):
+                        for p, q in ((pair[0], pair[1]), (pair[1], pair[0])):
+                            if (base, order[0]) in p[1] and (base, order[1]) in q[1]:
+                                out.append({-8: "xy.z", -4: "xz.y", 4: "yz.x"}[order[0] - o])
+                                return v
+            return v
+        return ("v", a[1] | b[1], ())
+
+    for i in ins:
+        mn, op = i.mnemonic, i.op_str
+        if mn == "call":
+            continue
+        if mn[0] != "f" or mn in ("fnstsw", "fldcw", "fnstcw", "fchs", "fabs", "fsqrt", "fsin", "fcos"):
+            continue
+        n = re.fullmatch(r"(?:st\(0\), )?st\((\d)\)", op)
+        if mn in ("fld", "fild"):
+            st.append(get(int(n[1])) if n else leaf(op) if mn == "fld" else ("v", frozenset(), ()))
+        elif mn in ("fldz", "fld1", "fldpi"):
+            st.append(("v", frozenset(), ()))
+        elif mn == "fxch":
+            k = int(n[1]) if n else 1
+            get(k)
+            st[-1], st[-1 - k] = st[-1 - k], st[-1]
+        elif mn in ("fst", "fstp"):
+            v = get(0)
+            if n:
+                get(int(n[1]))
+                st[-1 - int(n[1])] = v
+            if mn == "fstp":
+                st.pop()
+        elif mn[:4] in ("fmul", "fadd", "fsub", "fdiv"):
+            k = {"fmul": "*", "fadd": "+"}.get(mn[:4], "v")
+            m = re.fullmatch(r"st\((\d)\)(?:, st\((\d)\))?", op)
+            if mn.endswith("p"):
+                t = int(m[1]) if m else 1
+                get(t)
+                st[-1 - t] = combine(k, st[-1 - t], st[-1])
+                st.pop()
+            elif m:
+                t, u = (int(m[1]), int(m[2])) if m[2] else (0, int(m[1]))
+                get(max(t, u))
+                st[-1 - t] = combine(k, st[-1 - t], st[-1 - u])
+            else:
+                get(0)
+                st[-1] = combine(k, st[-1], leaf(op))
+        elif mn.startswith("fcom") or mn.startswith("fucom"):
+            get(1)
+            for _ in range(2 if mn.endswith("pp") else 1 if mn.endswith("p") else 0):
+                st.pop()
+    return out
+
+
 def trig(ins):
     """fsin, fcos, fptan, fpatan in this function: "fsin:float" when the result is stored as a float at once, else "fsin:64"."""
     out = []
@@ -207,9 +285,13 @@ def compare(job):
     to, tu = trig(io), trig(iu)
     if to and tu and sorted(to) != sorted(tu):
         const.append(f"    rounding: original {' '.join(to)}\n              ours     {' '.join(tu)}")
+    do, du = dots(io), dots(iu)
+    if len(do) == len(du) and sorted(do) != sorted(du):
+        const.append(f"    dot products, in code order: original {' '.join(do)}\n                                 ours     {' '.join(du)}")
     co = function_chains(IMAGES[0], io)
     cu = function_chains(IMAGES[1], iu) if co else {}
-    rows = [(co[k], cu[k]) for k in co if k in cu and not co[k] & cu[k]]
+    rows = [(co[k], cu[k]) for k in co if k in cu and not co[k] & cu[k]
+            and not re.search(r"\b(out|arg)\d|phi", k)]  # their numbering differs between the two exes
     return [label] * bool(rows or const) + const + [f"    original {' or '.join(sorted(x))}\n    ours     {' or '.join(sorted(y))}" for x, y in rows]
 
 
@@ -238,7 +320,7 @@ def main():
             if out:
                 bad += 1
                 print("\n".join(out))
-    print(f"{len(jobs)} functions compared, {bad} with another grouping, constant, division or rounding")
+    print(f"{len(jobs)} functions compared, {bad} with another grouping, constant, division, rounding or dot order")
     return 1 if bad else 0
 
 
