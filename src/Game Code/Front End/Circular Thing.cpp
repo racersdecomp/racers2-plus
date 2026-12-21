@@ -433,7 +433,7 @@ void cCircularThing::CalcIconPos(float p_angle, sPoint& p_pos, float& p_scale)
 	}
 	float angle = p_angle;
 	angle += CircularThingAngleOffset;
-	float s1 = sinf(angle - g_pi * 0.5f);
+	float s1 = F32(sinf(angle - g_pi * 0.5f)); // PORT: rounded, as in the original
 	float ns = -(sinf(angle) * c_unk0x52fa3c);
 	p_pos.m_X = (CircularThingXAxis.m_X * s1 + CircularThingYAxis.m_X * ns) * c_unk0x52fa38;
 	p_pos.m_Y = (CircularThingXAxis.m_Y * s1 + CircularThingYAxis.m_Y * ns) * c_unk0x52fa38;

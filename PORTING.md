@@ -19,8 +19,11 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original (SSE2 race: first 1800 frames) | about 40 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original (SSE2 race: first 1800 frames), and on x87 the draw and sound calls of menu, builder, options | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
+| `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
+| `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
+| `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
@@ -34,8 +37,20 @@ scenario is for). Crashes print our call stack, hangs stop after 30 s.
 
 What the state covers: game mode, race state, the random generators, and every racer's position, rotation, velocity and
 progress; in the adventure world also the player's car. **In the front end only the mode and the random generators** are
-compared, so `menu`, `builder` and `options` prove little more than "runs and does not crash". Pictures and sound are not
-compared at all.
+compared, so `menu`, `builder` and `options` prove little more than "runs and does not crash" unless `--draws` / `--sound`
+are given.
+
+## Pictures and sound
+
+- `--draws` (null Direct3D): per presented frame, a hash of the clears and, at every draw, of the state, transforms, lights,
+  textures and the exact bytes of the vertices read. Redundant or reordered state calls do not count, only what is in effect.
+  Compressed textures count only as size, format and blank or not: our DXT compressor (`port/d3dx_port.cpp`) is not D3DX's.
+  Not covered: render targets, `CopyRects` to the back buffer, anything a real driver does with the calls.
+- `--sound`: both exes run on a stand-in DirectSound (`hook/nulldsound.cpp`) whose play positions follow the fixed clock. The
+  log has every create / play (with a hash of the samples) / stop / volume / pan / frequency / 3D position call. Not covered:
+  CD music (MCI), movie sound (DirectShow), the music stream's refills (its notifications never fire), what is heard.
+- For the platform layer: these compare the calls into Direct3D 8 and DirectSound. A layer that replaces those interfaces
+  needs the same logs taken at its own boundary; the original's logs stay the reference.
 
 Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
 `build-hook/rtsaves/continue1` of the shared checkout.
@@ -43,6 +58,11 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 ### Results
 
 x87 build (`--x87`):
+
+- Draw and sound calls equal in every frame: menu, builder, options. Race: sound equal (1.2 million calls), draws differ from
+  frame 951. Adventure: sound equal, draws differ from frame 1922 (queue 28, 29).
+- Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
+  builder: texture compression).
 
 - Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino, race_dino_t1,
   race_xalax, race_xalax_t1, fullrace, demo, weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro,

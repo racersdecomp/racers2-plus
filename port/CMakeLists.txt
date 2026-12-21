@@ -87,8 +87,11 @@ target_link_libraries(lr2 PRIVATE strmbase xiph d3d8 dinput8 dsound dxguid strmi
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
 endif()
+# Subsystem 4.0 like the original: with a later one Windows gives the window wider frames, and the client area (the back
+# buffer in a window) comes out 10 pixels smaller.
 # Fixed base 0x400000 like the original (state traces read absolute addresses); static C++ runtime; an MSVC-style map.
-target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase
+target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
+  -Wl,--major-os-version,4 -Wl,--minor-os-version,0
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 
 # The harness replaces the clock and movie functions at their entry points: nothing may inline them.

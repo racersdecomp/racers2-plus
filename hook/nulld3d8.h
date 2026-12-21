@@ -12,6 +12,9 @@ typedef void (*tNdLog)(const char* p_fmt, ...);
 // Returns 0 (and logs why) when the file is missing or unreadable.
 IDirect3D8* NdCreate(const char* p_data, tNdLog p_log);
 
+// Content hash of a null-device texture (all levels); only for textures the null device created.
+DWORD NdTextureHash(IDirect3DBaseTexture8* p_t);
+
 // Capture: writes every adapter query answer of p_real (and a few behaviour probes) to p_path.
 void NdCaptureD3D(IDirect3D8* p_real, const char* p_path, tNdLog p_log);
 // Capture, device part: records GetAvailableTextureMem / ValidateDevice answers (vtable taps) into the same file.

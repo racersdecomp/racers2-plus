@@ -712,7 +712,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 		current += offset;
 		Vector rel = current;
 		rel -= pos;
-		float length = rel.GetLength();
+		float length = sqrtf(rel.DotXYZ(rel)); // PORT: grouped as the original (x + y + z), not as GetLength
 		if (length > p_distance * 1.5f) {
 			rel *= (p_distance * 1.5f) / length;
 		}

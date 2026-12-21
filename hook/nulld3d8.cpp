@@ -326,7 +326,8 @@ struct NdSurface : public IDirect3DSurface8 {
 	D3DSURFACE_DESC m_desc;
 	BYTE* m_bits;
 	UINT m_pitch, m_rows;
-	BOOL m_lockable;
+	BOOL m_lockable, m_dirty;
+	DWORD m_hash; // content hash for NdTextureHash, valid while !m_dirty
 
 	void Init(NdDevice* p_dev, IUnknown* p_container, D3DFORMAT p_fmt, D3DRESOURCETYPE p_type, DWORD p_usage,
 		D3DPOOL p_pool, UINT p_w, UINT p_h, D3DMULTISAMPLE_TYPE p_ms, BOOL p_lockable)
@@ -344,6 +345,28 @@ struct NdSurface : public IDirect3DSurface8 {
 		Layout(p_fmt, p_w, p_h, &m_pitch, &m_rows, &m_desc.Size);
 		m_bits = (BYTE*) NdAlloc(m_desc.Size);
 		m_lockable = p_lockable;
+		m_dirty = TRUE;
+	}
+	DWORD Hash()
+	{
+		if (m_dirty) {
+			DWORD h = 2166136261u;
+			if (IsDxt(m_desc.Format)) { // our compressor is not D3DX's: only whether anything was written
+				for (UINT i = 0; m_bits && i < m_desc.Size; i++)
+					if (m_bits[i]) {
+						h ^= m_desc.Format ^ (m_desc.Width << 16) ^ m_desc.Height;
+						break;
+					}
+			}
+			else
+			for (UINT i = 0; m_bits && i < m_desc.Size / 4; i++)
+				h = (h ^ ((const DWORD*) m_bits)[i]) * 16777619u;
+			for (UINT i = m_desc.Size & ~3u; m_bits && !IsDxt(m_desc.Format) && i < m_desc.Size; i++)
+				h = (h ^ m_bits[i]) * 16777619u;
+			m_hash = h;
+			m_dirty = FALSE;
+		}
+		return m_hash;
 	}
 	void FreeBits()
 	{
@@ -395,10 +418,12 @@ struct NdSurface : public IDirect3DSurface8 {
 			return m_bits + (p_y / 4) * m_pitch + (p_x / 4) * BlockBytes(m_desc.Format);
 		return m_bits + p_y * m_pitch + p_x * Bpp(m_desc.Format);
 	}
-	STDMETHOD(LockRect)(D3DLOCKED_RECT* p_out, CONST RECT* p_rect, DWORD)
+	STDMETHOD(LockRect)(D3DLOCKED_RECT* p_out, CONST RECT* p_rect, DWORD p_flags)
 	{
 		if (!p_out || !m_lockable || !m_bits)
 			return D3DERR_INVALIDCALL;
+		if (!(p_flags & D3DLOCK_READONLY))
+			m_dirty = TRUE;
 		p_out->Pitch = m_pitch;
 		p_out->pBits = p_rect ? At(p_rect->left, p_rect->top) : m_bits;
 		return D3D_OK;
@@ -1360,6 +1385,7 @@ void CopyBlock(NdSurface* s, const RECT* r, NdSurface* d, LONG dx, LONG dy)
 		rowBytes = w * Bpp(s->m_desc.Format);
 		rows = h;
 	}
+	d->m_dirty = TRUE;
 	BYTE* src = s->At(r->left, r->top);
 	BYTE* dst = d->At(dx, dy);
 	for (UINT y = 0; y < rows; y++)
@@ -1397,6 +1423,7 @@ void UpdateLevels(NdSurface** s, DWORD sn, NdSurface** d, DWORD dn)
 	for (DWORD i = 0; i < dn && off + i < sn; i++) {
 		NdSurface* a = s[off + i];
 		NdSurface* b = d[i];
+		b->m_dirty = TRUE;
 		if (a->m_bits && b->m_bits && a->m_desc.Format == b->m_desc.Format)
 			NdCopy(b->m_bits, a->m_bits, a->m_desc.Size < b->m_desc.Size ? a->m_desc.Size : b->m_desc.Size);
 	}
@@ -1465,6 +1492,25 @@ const DWORD c_depth[] = {70, 71, 73, 75, 77, 79, 80};
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
 } // namespace
+
+DWORD NdTextureHash(IDirect3DBaseTexture8* p_t)
+{
+	if (!p_t)
+		return 0;
+	DWORD h = 2166136261u;
+	if (p_t->GetType() == D3DRTYPE_TEXTURE) {
+		NdTexture* t = (NdTexture*) (IDirect3DTexture8*) p_t;
+		for (DWORD i = 0; i < t->m_levels; i++)
+			h = (((h ^ t->m_surf[i]->m_desc.Width) * 16777619u) ^ t->m_surf[i]->Hash()) * 16777619u;
+	}
+	else if (p_t->GetType() == D3DRTYPE_CUBETEXTURE) {
+		NdCube* t = (NdCube*) (IDirect3DCubeTexture8*) p_t;
+		for (int f = 0; f < 6; f++)
+			for (DWORD i = 0; i < t->m_levels; i++)
+				h = (h ^ t->m_surf[f][i]->Hash()) * 16777619u;
+	}
+	return h;
+}
 
 IDirect3D8* NdCreate(const char* p_data, tNdLog p_log)
 {

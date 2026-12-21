@@ -3,7 +3,8 @@
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
   python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each
-                                               (SSE2 race: 1800 frames). Exit 0 pass, 1 fail, 2 could not run
+                                               (SSE2 race: 1800 frames), and on x87 `check menu builder options --draws
+                                               --sound`. Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
                                                compared with the original's and a run ends at its first different frame
@@ -11,6 +12,10 @@
       --full            do not stop at the first difference: list the first difference of each field
       --fresh           run the original again instead of using its cached trace
       --real-display    use the real Direct3D (window on the desktop) instead of the null device
+      --draws           also compare every frame's draw calls (state, transforms, vertices, textures in effect)
+      --sound           also compare the sound calls (the game then runs on a silent stand-in for DirectSound)
+  python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
+  python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
   python tools/port.py calls [SCENARIO] --frame N    where does the drift that shows in frame N come from? Records the calls
                                                of all annotated functions (this + arguments) in both exes, finds the
                                                first frame with floats that differ in the last digits, and lists those calls
@@ -59,6 +64,8 @@ GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
 GATE_SSE2 = {"race": 1800}  # the SSE2 race drifts in frame 1854 (PORT_QUEUE.md 26)
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
+LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
+GATE_PICTURES = ("menu", "builder", "options")
 STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 
@@ -172,12 +179,15 @@ class Run:
         spec = rtstate.spec_text(self.fields)
         self.exe = str(EXE) if ours else config()["game"]
         h = hashlib.sha1()
-        for f in ("hook/hookmain.cpp", "hook/nulld3d8.cpp", "hook/launcher.cpp"):
+        for f in ("hook/hookmain.cpp", "hook/nulld3d8.cpp", "hook/nulldsound.cpp", "hook/launcher.cpp"):
             h.update((ROOT / f).read_bytes())
         if not a.real_display:
             h.update(rt.D3D_CAPTURE.read_bytes())
         keys = {k: v for k, v in self.env.items() if k.startswith("LR2HOOK_") and k != "LR2HOOK_D3DDATA"}
         h.update(f"{sorted(keys.items())}|{self.args}|{spec}|{a.every}|{a.real_display}".encode())
+        self.logs = [k for k in LOGS if getattr(a, k, False)]  # queue 24: draw hashes, sound calls
+        if self.logs:
+            h.update(" ".join(self.logs).encode())
         if self.saves:
             h.update((self.saves / "GameSave").read_bytes())
         self.key = f"{scenario}-{h.hexdigest()[:12]}"
@@ -211,6 +221,12 @@ class Run:
         env = dict(self.env, LR2HOOK_LOG=str(self.dir / "tap.log"), LR2TAP_SYMS=str(self.dir / "taps.txt"),
                    LR2HOOK_TRACE=str(self.dir / "trace.spec"), LR2HOOK_TRACEOUT=str(self.dir / "trace.txt"),
                    LR2HOOK_TRACE_EVERY=str(self.a.every), LR2HOOK_STOPFRAME=str(self.frames), LR2HOOK_DOCS=str(self.docs))
+        for k in self.logs:
+            env[LOGS[k]] = str(self.dir / f"{k}.txt")
+        if getattr(self.a, "trace_frame", None):
+            env.update(LR2HOOK_TRACE_DIR=str(self.dir), LR2HOOK_TRACE_FRAMES=str(self.a.trace_frame - 1))
+        if getattr(self.a, "shot_times", None):
+            env.update(LR2HOOK_SHOT_DIR=str(self.dir), LR2HOOK_SHOTS=self.a.shot_times)
         env["PATH"] = str(BIN) + os.pathsep + env["PATH"]
         for k, heads in (("LR2HOOK_AUTOSTEER", ("LR2HOOK_STEER_AT", "0x554450;0x554474>0x58;0x554474>0x64>0x140")),
                          ("LR2HOOK_ACTIONS", ("LR2HOOK_ACT_AT", "0x554450;0x55447c>0x58;0x55447c>0x64;0x53e3c0>0xc"))):
@@ -266,7 +282,8 @@ class Run:
 def reference(run):
     """The original's trace of this scenario: cached lines, or a new run."""
     f = REF / f"{run.key}.txt"
-    if f.exists() and not run.a.fresh:
+    logs = {k: REF / f"{run.key}.{k}" for k in run.logs}
+    if f.exists() and all(p.exists() for p in logs.values()) and not run.a.fresh:
         rows = [l.split() for l in f.read_text().splitlines()]
         if rows and int(rows[-1][0]) >= run.frames - run.a.every - 1:
             return rows, None
@@ -276,6 +293,10 @@ def reference(run):
     if r["outcome"] != "ALIVE" or not rows or int(rows[-1][0]) < run.frames - run.a.every - 1:
         return None, f"the ORIGINAL failed: {r['outcome']}, last frame {rows[-1][0] if rows else 'none'} (see {run.dir})"
     REF.mkdir(exist_ok=True)
+    for k, p in logs.items():
+        if not (run.dir / f"{k}.txt").exists():
+            return None, f"the ORIGINAL wrote no {k} log (see {run.dir})"
+        shutil.copy2(run.dir / f"{k}.txt", p)
     f.write_text("\n".join(" ".join(x) for x in rows) + "\n")
     return rows, None
 
@@ -302,6 +323,50 @@ def target_mode(rt, scenario):
 def show(h, t, rs):
     v = rs._dec(h, t)
     return f"{v:.9g}" if t == "f" and v is not None else str(v)
+
+
+def log_lines(kind, path, last):
+    """The lines of a draw or sound log up to frame `last`."""
+    if not path.exists():
+        return []
+    out = []
+    for l in path.read_text(errors="replace").splitlines():
+        if int(l.split(" ", 1)[0]) >= last + (kind == "draws"):  # a frame's sound calls are written at the next one
+            break
+        out.append(l)
+    return out
+
+
+def readable(line):
+    """A sound log line with its floats (8 hex digits after pos / vel / ... ) as numbers."""
+    w = line.split()
+    if len(w) > 2 and w[1] in ("pos", "vel", "mindist", "maxdist", "listener"):
+        w = [f"{struct.unpack('<f', bytes.fromhex(x)[::-1])[0]:.9g}" if re.fullmatch("[0-9a-f]{8}", x) else x for x in w]
+    return " ".join(w)
+
+
+def compare_log(kind, ref, ours, last):
+    """-> (passed, report line(s)) for one log, both cut at frame `last`."""
+    x, y = log_lines(kind, ref, last), log_lines(kind, ours, last)
+    if x == y:
+        if kind == "draws":
+            draws = sum(int(l.split()[1]) for l in x)
+            return bool(draws), f"  draws: {len(x)} frames equal, {draws} draw calls" + ("" if draws else ": NOTHING CHECKED")
+        ops = collections.Counter(l.split()[1] for l in x)
+        return bool(ops["play"]), (f"  sound: {len(x)} calls equal ({', '.join(f'{n} {k}' for k, n in ops.most_common(6))})"
+                                   + ("" if ops["play"] else ": NOTHING PLAYED, nothing checked"))
+    i = next((i for i, (p, q) in enumerate(zip(x, y)) if p != q), min(len(x), len(y)))
+    p, q = (v[i] if i < len(v) else "(log ends)" for v in (x, y))
+    frame = (p if i < len(x) else q).split()[0]
+    if kind == "draws":
+        cols = ("frame", "draws", "vertices", "clear", "state", "transform", "vertex data", "texture")
+        which = [c for c, m, n in zip(cols, p.split(), q.split()) if m != n]
+        n = sum(a != b for a, b in zip(x, y)) + abs(len(x) - len(y))
+        return False, (f"  draws: FAIL first different frame {frame} ({', '.join(which)}), {n} of {len(x)} frames differ;"
+                       f" details: port.py draws NAME --frame {frame}")
+    before = "".join(f"\n      both      {readable(l)}" for l in x[max(0, i - 3):i])
+    return False, (f"  sound: FAIL first different call {i} (frame {frame}), {len(x)} / {len(y)} calls{before}"
+                   f"\n      original  {readable(p)}\n      ours      {readable(q)}")
 
 
 def check(scenario, ref_run, run, a):
@@ -367,6 +432,12 @@ def check(scenario, ref_run, run, a):
         out.append(f"  HANG: no new frame for {STALL} s, run stopped")
     if ended and not crash:
         out.append(f"  the run ended early; launcher and tap logs in {run.dir}")
+    for k in run.logs:
+        passed, text = compare_log(k, REF / f"{ref_run.key}.{k}", run.dir / f"{k}.txt", last)
+        ok = ok and passed
+        out.insert(1, text)
+    if run.logs:
+        out[0] = out[0].replace(" PASS ", " PASS " if ok else " FAIL ", 1)
     return 0 if ok else 1, "\n".join(out)
 
 
@@ -666,6 +737,56 @@ def cmd_calls(a):
     return 0
 
 
+def cmd_draws(a):
+    """The draw calls of one frame as text, from both exes, and where they differ."""
+    import difflib
+    rt = harness(a)
+    a.trace_frame, a.frames = a.frame, a.frame + 1
+    runs = [Run(rt, a.scenario, ours, a) for ours in (False, True)]
+    text = []
+    for r in runs:
+        r.key += "-draws"
+        r.start()
+    for r in runs:
+        for _ in r.rows():
+            pass
+        r.finish()
+        f = r.dir / f"trace-f{a.frame - 1:06d}-0.txt"
+        if not f.exists():
+            die(f"no trace of frame {a.frame} from the {'portable' if r.ours else 'original'} run: see {r.dir}")
+        text.append(f.read_text(errors="replace").splitlines()[1:])  # without the time stamp
+    diff = list(difflib.unified_diff(*text, "original", "ours", n=3, lineterm=""))
+    n = sum(l.startswith("draw ") for l in text[0])
+    print(f"frame {a.frame}: {n} draw calls in the original; " + (f"{len(diff)} diff lines" if diff else "traces equal"))
+    print("\n".join(l[:240] for l in diff[:a.max]))
+    return 1 if diff else 0
+
+
+def cmd_shots(a):
+    """Screenshots of both exes on the real display at the same game times, and how many pixels differ."""
+    import rtvisual
+    rt = harness(a)
+    a.shot_times = a.at
+    a.frames = int(max(float(t) for t in a.at.split(",")) * 30) + 60
+    shots = []
+    for ours in (False, True):  # one after the other: two windows would fight for the foreground
+        r = Run(rt, a.scenario, ours, a)
+        r.key += "-shots"
+        r.start()
+        for _ in r.rows():
+            pass
+        r.finish()
+        shots.append(rtvisual.group_shots(rtvisual.collect_shots(r.dir)))
+        print(f"{'ours' if ours else 'original'}: {r.dir}")
+    for t in sorted(set(shots[0]) | set(shots[1])):
+        if t not in shots[0] or t not in shots[1]:
+            print(f"  {t / 1000:g} s: missing from one of the two")
+            continue
+        x, y = (rtvisual.read_png(s[t][0]) for s in shots)
+        print(f"  {t / 1000:g} s: {x.w}x{x.h} / {y.w}x{y.h}, {len(rtvisual.diffset(x, y))} pixels differ")
+    return 0 if shots[0] and shots[1] else 2
+
+
 def cmd_gate(a):
     """Both builds: x87 must equal the original bit for bit; SSE2 too, with the race only as far as it does (GATE_SSE2)."""
     worst, frames = 0, dict(FRAMES)
@@ -678,6 +799,9 @@ def cmd_gate(a):
         FRAMES.clear()
         FRAMES.update(frames if x87 else {**frames, **GATE_SSE2})
         worst = max(worst, cmd_check(a))
+        if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
+            worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
+                                                               "sound": True})))
     return worst
 
 
@@ -695,6 +819,8 @@ def harness(a):
 
 def cmd_check(a):
     rt = harness(a)
+    if getattr(a, "draws", False) and a.real_display:
+        die("--draws needs the null Direct3D")
     with concurrent.futures.ThreadPoolExecutor(4) as ex:  # Run() edits os.environ: build the runs one by one
         futs = []
         for s in dict.fromkeys(a.scenario or ["race"]):
@@ -725,6 +851,8 @@ def main():
         c.add_argument("--full", action="store_true")
         c.add_argument("--fresh", action="store_true")
         c.add_argument("--real-display", action="store_true")
+        c.add_argument("--draws", action="store_true")
+        c.add_argument("--sound", action="store_true")
     c = sp.add_parser("calls")
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)
@@ -733,6 +861,15 @@ def main():
     c.add_argument("--only", default="", help="only functions whose source path contains one of these (comma separated)")
     c.add_argument("--max", type=int, default=12, help="calls to list (default 12)")
     c.set_defaults(every=1, real_display=False)
+    c = sp.add_parser("draws")
+    c.add_argument("scenario", nargs="?", default="race")
+    c.add_argument("--frame", type=int, required=True)
+    c.add_argument("--max", type=int, default=60, help="diff lines to print (default 60)")
+    c.set_defaults(every=1, real_display=False)
+    c = sp.add_parser("shots")
+    c.add_argument("scenario", nargs="?", default="menu")
+    c.add_argument("--at", required=True, help="game times in seconds, comma separated")
+    c.set_defaults(every=1, real_display=True, frames=None)
     s = sp.add_parser("setup")
     s.add_argument("--shared")
     s.add_argument("--game")
@@ -741,7 +878,7 @@ def main():
     a = p.parse_args()
     if a.cmd == "build":
         return build(a.args)
-    return {"gate": cmd_gate, "check": cmd_check, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
+    return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
 
 
 if __name__ == "__main__":

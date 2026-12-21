@@ -39,6 +39,8 @@
 #include <d3d8.h>
 #include "nulld3d8.h"
 #include "nulld3d8.cpp" // (nd1) one object with the harness: hook_gen / sb.py treat hookmain.obj as harness code
+#include <stdarg.h>
+#include "nulldsound.cpp"
 
 extern "C" BOOL WINAPI _DllMainCRTStartup(HANDLE p_inst, DWORD p_reason, LPVOID p_reserved);
 typedef void(__cdecl* PVFV)(void);
@@ -782,7 +784,7 @@ HRESULT WINAPI TapDirectInput8Create(HINSTANCE p_inst, DWORD p_version, REFIID p
 	return hr;
 }
 
-int PatchIat(char* p_image, const char* p_dll, const char* p_func, void* p_new);
+int PatchIat(char* p_image, const char* p_dll, const char* p_func, void* p_new, WORD p_ordinal = 0);
 
 // --- screenshot tap (rt3; absorbs rt2's first version): LR2HOOK_SHOT_DIR (or LR2HOOK_SHOTDIR) = output dir;
 // LR2HOOK_SHOTS="20,30,45" (seconds since the DLL loaded) or "every:N", LR2HOOK_SHOT_EVERY=<s>, LR2HOOK_SHOT_BURST="<n>:<ms>" (n frames per time point, ms apart; default 1).
@@ -2055,6 +2057,7 @@ void MaybeShoot(IDirect3DDevice8* p_dev)
 
 void TraceFrameBoundary();
 void ClockFrame();
+void DrawHashFrame(DWORD p_frame);
 
 HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_src, CONST RECT* p_dst, HWND p_wnd,
 	CONST RGNDATA* p_dirty)
@@ -2072,8 +2075,10 @@ HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_sr
 	AutosteerFrame(); // rt7: keys for the next frame from the same state
 	ActionsFrame();    // rt10: scripted teleports (adventure)
 	ClockFrame();
+	NdSoundFrame(g_rt ? g_rt->frames : 0);
 	ActiveFrame();
 	SceneFrameEnd();
+	DrawHashFrame(g_rt ? g_rt->frames : 0);
 	if (g_nShots)
 		MaybeShoot(p_this);
 	TraceFrameBoundary();
@@ -2204,6 +2209,10 @@ const char* TexId(IDirect3DBaseTexture8* p_t)
 	IDirect3DTexture8* t = (IDirect3DTexture8*) p_t;
 	D3DSURFACE_DESC d;
 	t->GetLevelDesc(0, &d);
+	if (g_headless) { // the same hash as the draw hashes use
+		wsprintfA(e->id, "%lux%lu/f%d/l%lu:%08lx", d.Width, d.Height, d.Format, t->GetLevelCount(), NdTextureHash(p_t));
+		return e->id;
+	}
 	D3DLOCKED_RECT lr;
 	char h[16] = "nolock";
 	IDirect3DSurface8* copy = 0;
@@ -2248,6 +2257,74 @@ int VertsFor(D3DPRIMITIVETYPE p_type, UINT p_count)
 	case D3DPT_TRIANGLELIST: return p_count * 3;
 	default: return p_count + 2; // strip, fan
 	}
+}
+
+// --- draw hashes (queue 24): LR2HOOK_DRAWHASH=<file>, headless only. One line per presented frame:
+//   frame draws verts clear state transform vertex texture
+// state / transform / texture are the values in effect at each draw (not the calls that set them); vertex covers the
+// vertices the draw reads, exact bytes. Each column is chained over the frame's draws.
+HANDLE g_drawOut = INVALID_HANDLE_VALUE;
+enum { DH_CLEAR, DH_STATE, DH_XF, DH_VTX, DH_TEX, DH_N };
+DWORD g_dh[DH_N], g_dhDraws = 0, g_dhVerts = 0, g_lastVtxHash = 0;
+D3DMATRIX g_xfRest[8]; // texture transforms 1..7 and other world matrices
+D3DMATERIAL8 g_material;
+D3DLIGHT8 g_light[8];
+BOOL g_lightOn[8];
+
+DWORD Mix(DWORD p_h, const void* p, DWORD p_bytes)
+{
+	const DWORD* d = (const DWORD*) p;
+	for (DWORD i = 0; i < p_bytes / 4; i++)
+		p_h = (p_h ^ d[i]) * 16777619u;
+	return Fnv(p_h, (const BYTE*) p + (p_bytes & ~3u), p_bytes & 3);
+}
+
+void HashDraw(D3DPRIMITIVETYPE p_type, UINT p_count, const BYTE* p_vtx, UINT p_stride, DWORD p_nVtxData,
+	const void* p_idx, int p_idx32, UINT p_first)
+{
+	int nv = VertsFor(p_type, p_count);
+	DWORD head[4] = {(DWORD) p_type, p_count, g_shader, p_stride};
+	DWORD v = Mix(2166136261u, head, sizeof(head));
+	for (int i = 0; p_vtx && i < nv; i++) {
+		UINT vi = p_first + i;
+		if (p_idx)
+			vi = p_idx32 ? ((const DWORD*) p_idx)[vi] : ((const WORD*) p_idx)[vi];
+		if ((vi + 1) * p_stride <= p_nVtxData)
+			v = Mix(v, p_vtx + vi * p_stride, p_stride);
+	}
+	g_lastVtxHash = v;
+	if (g_drawOut == INVALID_HANDLE_VALUE)
+		return;
+	g_dhDraws++;
+	g_dhVerts += nv;
+	g_dh[DH_VTX] = Mix(g_dh[DH_VTX], &v, 4);
+	DWORD h = Mix(g_dh[DH_STATE], g_rs, sizeof(g_rs));
+	h = Mix(h, g_ts, sizeof(g_ts));
+	h = Mix(h, &g_vp, sizeof(g_vp));
+	h = Mix(h, &g_material, sizeof(g_material));
+	for (int i = 0; i < 8; i++)
+		if (g_lightOn[i])
+			h = Mix(h, &g_light[i], sizeof(g_light[i]));
+	g_dh[DH_STATE] = h;
+	g_dh[DH_XF] = Mix(Mix(g_dh[DH_XF], g_xf, sizeof(g_xf)), g_xfRest, sizeof(g_xfRest));
+	for (int s = 0; s < 4; s++) {
+		DWORD t = NdTextureHash(g_tex[s]);
+		g_dh[DH_TEX] = Mix(g_dh[DH_TEX], &t, 4);
+	}
+}
+
+void DrawHashFrame(DWORD p_frame)
+{
+	if (g_drawOut == INVALID_HANDLE_VALUE)
+		return;
+	char line[160];
+	int n = wsprintfA(line, "%lu %lu %lu %08lx %08lx %08lx %08lx %08lx\n", p_frame, g_dhDraws, g_dhVerts, g_dh[DH_CLEAR],
+		g_dh[DH_STATE], g_dh[DH_XF], g_dh[DH_VTX], g_dh[DH_TEX]);
+	DWORD w;
+	WriteFile(g_drawOut, line, n, &w, 0);
+	g_dhDraws = g_dhVerts = 0;
+	for (int i = 0; i < DH_N; i++)
+		g_dh[i] = 2166136261u;
 }
 
 // Logs the changed state, then the draw. p_vtx: vertex data (base of vertex 0) or 0; p_idx: indices or 0.
@@ -2371,6 +2448,7 @@ void TrDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYT
 	}
 	else
 		o += wsprintfA(o, " (vertices not read)");
+	wsprintfA(o, " raw %08lx", g_lastVtxHash);
 	TrAdd(line);
 }
 
@@ -2430,6 +2508,8 @@ HRESULT STDMETHODCALLTYPE TapSetXf(IDirect3DDevice8* p_d, D3DTRANSFORMSTATETYPE 
 		g_xf[m] = *p_m;
 		g_xfSet[m] = true;
 	}
+	else if (p_m)
+		g_xfRest[(DWORD) p_t & 7] = *p_m;
 	return g_rSetXf(p_d, p_t, p_m);
 }
 
@@ -2465,6 +2545,8 @@ HRESULT STDMETHODCALLTYPE TapSetVp(IDirect3DDevice8* p_d, CONST D3DVIEWPORT8* p_
 HRESULT STDMETHODCALLTYPE TapClear(IDirect3DDevice8* p_d, DWORD p_n, CONST D3DRECT* p_r, DWORD p_f, D3DCOLOR p_c, float p_z,
 	DWORD p_s)
 {
+	DWORD args[6] = {p_n, p_f, p_c, *(DWORD*) &p_z, p_s, p_n && p_r ? Mix(0, p_r, p_n * sizeof(D3DRECT)) : 0};
+	g_dh[DH_CLEAR] = Mix(g_dh[DH_CLEAR], args, sizeof(args));
 	if (g_trOn) {
 		char line[128];
 		char* o = line + wsprintfA(line, "clear %lu %08lx %08lx ", p_n, p_f, p_c);
@@ -2475,16 +2557,54 @@ HRESULT STDMETHODCALLTYPE TapClear(IDirect3DDevice8* p_d, DWORD p_n, CONST D3DRE
 	return g_rClear(p_d, p_n, p_r, p_f, p_c, p_z, p_s);
 }
 
+bool DrawWanted() { return g_trOn || g_drawOut != INVALID_HANDLE_VALUE; }
+
+void OnDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYTE* p_vtx, UINT p_stride,
+	DWORD p_nVtxData, const void* p_idx, int p_idx32, UINT p_first)
+{
+	HashDraw(p_type, p_count, p_vtx, p_stride, p_nVtxData, p_idx, p_idx32, p_first);
+	if (g_trOn)
+		TrDraw(p_kind, p_type, p_count, p_vtx, p_stride, p_nVtxData, p_idx, p_idx32, p_first);
+}
+
+typedef HRESULT(STDMETHODCALLTYPE* tSetMat8)(IDirect3DDevice8*, CONST D3DMATERIAL8*);
+typedef HRESULT(STDMETHODCALLTYPE* tSetLight8)(IDirect3DDevice8*, DWORD, CONST D3DLIGHT8*);
+typedef HRESULT(STDMETHODCALLTYPE* tLightOn8)(IDirect3DDevice8*, DWORD, BOOL);
+tSetMat8 g_rSetMat = 0;
+tSetLight8 g_rSetLight = 0;
+tLightOn8 g_rLightOn = 0;
+
+HRESULT STDMETHODCALLTYPE TapSetMat(IDirect3DDevice8* p_d, CONST D3DMATERIAL8* p_m)
+{
+	if (p_m)
+		g_material = *p_m;
+	return g_rSetMat(p_d, p_m);
+}
+
+HRESULT STDMETHODCALLTYPE TapSetLight(IDirect3DDevice8* p_d, DWORD p_i, CONST D3DLIGHT8* p_l)
+{
+	if (p_i < 8 && p_l)
+		g_light[p_i] = *p_l;
+	return g_rSetLight(p_d, p_i, p_l);
+}
+
+HRESULT STDMETHODCALLTYPE TapLightOn(IDirect3DDevice8* p_d, DWORD p_i, BOOL p_on)
+{
+	if (p_i < 8)
+		g_lightOn[p_i] = p_on;
+	return g_rLightOn(p_d, p_i, p_on);
+}
+
 HRESULT STDMETHODCALLTYPE TapDP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UINT p_start, UINT p_count)
 {
 	g_frameDraws++;
-	if (g_trOn) {
+	if (DrawWanted()) {
 		BYTE* data = 0;
 		D3DVERTEXBUFFER_DESC d;
 		d.Size = 0;
 		if (g_vb && SUCCEEDED(g_vb->GetDesc(&d)) && FAILED(g_vb->Lock(0, 0, &data, D3DLOCK_READONLY)))
 			data = 0;
-		TrDraw("DP", p_t, p_count, data, g_vbStride, d.Size, 0, 0, p_start);
+		OnDraw("DP", p_t, p_count, data, g_vbStride, d.Size, 0, 0, p_start);
 		if (data)
 			g_vb->Unlock();
 	}
@@ -2494,7 +2614,7 @@ HRESULT STDMETHODCALLTYPE TapDP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UIN
 HRESULT STDMETHODCALLTYPE TapDIP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UINT p_min, UINT p_nv, UINT p_start, UINT p_count)
 {
 	g_frameDraws++;
-	if (g_trOn) {
+	if (DrawWanted()) {
 		BYTE* data = 0;
 		BYTE* idx = 0;
 		D3DVERTEXBUFFER_DESC d;
@@ -2507,11 +2627,11 @@ HRESULT STDMETHODCALLTYPE TapDIP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UI
 		// the base vertex index offsets every index: shift the vertex data pointer instead
 		if (data && idx) {
 			DWORD shift = g_ibBase * g_vbStride;
-			TrDraw("DIP", p_t, p_count, data + shift, g_vbStride, d.Size > shift ? d.Size - shift : 0, idx,
+			OnDraw("DIP", p_t, p_count, data + shift, g_vbStride, d.Size > shift ? d.Size - shift : 0, idx,
 				id.Format == D3DFMT_INDEX32, p_start);
 		}
 		else
-			TrDraw("DIP", p_t, p_count, 0, 0, 0, 0, 0, 0);
+			OnDraw("DIP", p_t, p_count, 0, 0, 0, 0, 0, 0);
 		if (data)
 			g_vb->Unlock();
 		if (idx)
@@ -2523,8 +2643,8 @@ HRESULT STDMETHODCALLTYPE TapDIP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UI
 HRESULT STDMETHODCALLTYPE TapDPUP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, UINT p_count, CONST void* p_v, UINT p_stride)
 {
 	g_frameDraws++;
-	if (g_trOn)
-		TrDraw("DPUP", p_t, p_count, (const BYTE*) p_v, p_stride, 0xffffffff, 0, 0, 0);
+	if (DrawWanted())
+		OnDraw("DPUP", p_t, p_count, (const BYTE*) p_v, p_stride, 0xffffffff, 0, 0, 0);
 	return g_rDPUP(p_d, p_t, p_count, p_v, p_stride);
 }
 
@@ -2532,8 +2652,8 @@ HRESULT STDMETHODCALLTYPE TapDIPUP(IDirect3DDevice8* p_d, D3DPRIMITIVETYPE p_t, 
 	CONST void* p_idx, D3DFORMAT p_fmt, CONST void* p_v, UINT p_stride)
 {
 	g_frameDraws++;
-	if (g_trOn)
-		TrDraw("DIPUP", p_t, p_count, (const BYTE*) p_v, p_stride, (p_min + p_nv) * p_stride, p_idx, p_fmt == D3DFMT_INDEX32, 0);
+	if (DrawWanted())
+		OnDraw("DIPUP", p_t, p_count, (const BYTE*) p_v, p_stride, (p_min + p_nv) * p_stride, p_idx, p_fmt == D3DFMT_INDEX32, 0);
 	return g_rDIPUP(p_d, p_t, p_min, p_nv, p_count, p_idx, p_fmt, p_v, p_stride);
 }
 
@@ -2625,6 +2745,9 @@ void InstallTraceTaps(IDirect3DDevice8* p_dev)
 	PatchVtableSlot(p_dev, 36, (void*) TapClear, (void**) &g_rClear);
 	PatchVtableSlot(p_dev, 37, (void*) TapSetXf, (void**) &g_rSetXf);
 	PatchVtableSlot(p_dev, 40, (void*) TapSetVp, (void**) &g_rSetVp);
+	PatchVtableSlot(p_dev, 42, (void*) TapSetMat, (void**) &g_rSetMat);
+	PatchVtableSlot(p_dev, 44, (void*) TapSetLight, (void**) &g_rSetLight);
+	PatchVtableSlot(p_dev, 46, (void*) TapLightOn, (void**) &g_rLightOn);
 	PatchVtableSlot(p_dev, 50, (void*) TapSetRS, (void**) &g_rSetRS);
 	PatchVtableSlot(p_dev, 61, (void*) TapSetTex, (void**) &g_rSetTex);
 	PatchVtableSlot(p_dev, 63, (void*) TapSetTSS, (void**) &g_rSetTSS);
@@ -2656,7 +2779,7 @@ HRESULT STDMETHODCALLTYPE TapCreateDevice8(IDirect3D8* p_this, UINT p_adapter, D
 	if (SUCCEEDED(hr) && p_dev && *p_dev) { // IDirect3DDevice8 slot 14 = Reset, 15 = Present
 		PatchVtableSlot(*p_dev, 14, (void*) TapReset8, (void**) &g_realReset8);
 		PatchVtableSlot(*p_dev, 15, (void*) TapPresent8, (void**) &g_realPresent8);
-		if (g_trEnabled || g_sceneDraws) // (draw counting for LR2HOOK_SCENE_DRAWS uses the same taps)
+		if (g_trEnabled || g_sceneDraws || g_drawOut != INVALID_HANDLE_VALUE) // (draw counting for LR2HOOK_SCENE_DRAWS uses the same taps)
 			InstallTraceTaps(*p_dev);
 	}
 	unsigned short fpucw;
@@ -2792,6 +2915,13 @@ int InstallShotTaps()
 		if (!n && !g)
 			Log("DOCS  WARNING: nothing patched: the game uses the real documents dir");
 	}
+	char drawPath[MAX_PATH];
+	if (GetEnvironmentVariableA("LR2HOOK_DRAWHASH", drawPath, sizeof(drawPath))) {
+		g_drawOut = CreateFileA(drawPath, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+		DrawHashFrame(0); // resets the columns
+		SetFilePointer(g_drawOut, 0, 0, FILE_BEGIN);
+		SetEndOfFile(g_drawOut);
+	}
 	bool shots = ParseShots();
 	bool trace = ParseTrace();
 	if (shots || trace) {
@@ -2844,7 +2974,7 @@ void __cdecl TapDebugWrite(const char* p_msg, int p_fatal)
 }
 
 // Points an IAT entry of p_image (import p_func from p_dll) at p_new. Returns the number patched.
-int PatchIat(char* p_image, const char* p_dll, const char* p_func, void* p_new)
+int PatchIat(char* p_image, const char* p_dll, const char* p_func, void* p_new, WORD p_ordinal)
 {
 	IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*) (p_image + ((IMAGE_DOS_HEADER*) p_image)->e_lfanew);
 	IMAGE_DATA_DIRECTORY* dd = &nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
@@ -2857,10 +2987,12 @@ int PatchIat(char* p_image, const char* p_dll, const char* p_func, void* p_new)
 		IMAGE_THUNK_DATA* names = (IMAGE_THUNK_DATA*) (p_image + (DWORD) d->OriginalFirstThunk);
 		IMAGE_THUNK_DATA* iat = (IMAGE_THUNK_DATA*) (p_image + d->FirstThunk);
 		for (; names->u1.AddressOfData; names++, iat++) {
+			bool match;
 			if ((DWORD) names->u1.Ordinal & IMAGE_ORDINAL_FLAG)
-				continue;
-			IMAGE_IMPORT_BY_NAME* ibn = (IMAGE_IMPORT_BY_NAME*) (p_image + (DWORD) names->u1.AddressOfData);
-			if (StrEqI((const char*) ibn->Name, p_func)) {
+				match = p_ordinal && IMAGE_ORDINAL(names->u1.Ordinal) == p_ordinal;
+			else
+				match = StrEqI((const char*) ((IMAGE_IMPORT_BY_NAME*) (p_image + (DWORD) names->u1.AddressOfData))->Name, p_func);
+			if (match) {
 				DWORD v = (DWORD) p_new;
 				if (WriteBytes(&iat->u1.Function, &v, 4))
 					n++;
@@ -3104,6 +3236,15 @@ void InstallTaps()
 	if (g_fixedStep) { // (rt8) the window counts as active: cDisplay::VTable0x00c draws only then
 		n += PatchIat(game, "user32.dll", "GetActiveWindow", (void*) TapGetActiveWindow);
 		n += PatchIat(g_base, "user32.dll", "GetActiveWindow", (void*) TapGetActiveWindow);
+	}
+	char soundPath[MAX_PATH];
+	if (GetEnvironmentVariableA("LR2HOOK_SOUNDLOG", soundPath, sizeof(soundPath))) { // null DirectSound (queue 24)
+		g_soundOut = CreateFileA(soundPath, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+		g_soundStepUs = g_fixedStep;
+		int s = PatchIat(game, "dsound.dll", "DirectSoundCreate8", (void*) NdDirectSoundCreate8, 11);
+		Log("SOUND null DirectSound, log %s (%d import slots)", soundPath, s);
+		g_d3dTaps = true; // the Present tap flushes the log
+		n += s;
 	}
 	ParseStateTrace(); // rt4 state trace
 	ParseAutosteer();  // rt7

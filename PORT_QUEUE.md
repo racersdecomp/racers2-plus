@@ -5,7 +5,12 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 
 ## Next, in order (owner 2026-12-21): after the drifts (1-10), before any SDL3 work
 
-24. Picture and sound check, built before the platform layer changes either: per-frame comparison of the draw calls of both exes (see 16), a few real screenshots (menu, race, car builder; see 19), and a log of the sound calls (which sound, start/stop, volume, position) from both exes.
+24. Done (son427): `check --draws --sound`, `draws`, `shots` (PORTING.md "Pictures and sound"). Found and fixed: compressed textures were blank (no DXT compression in our D3DX stand-in), the window's client area was 10 pixels smaller (PE subsystem 6.0 against 4.0), the follow camera's distance clamp summed the length in another order, one trig result in `cCircularThing::CalcIconPos` was not rounded.
+28. x87 race draws differ from frame 951 (425 of 3600 frames): a pickup is drawn at another spin angle (rotation 24 degrees against 30); state, transform and vertex columns differ. Find where the angle comes from (uninitialised member? cosmetic random draw?): `port.py draws race --frame 951`.
+29. x87 adventure draws differ from frame 1922 (2686 of 7440 frames): the original draws the quads of a box that ours does not have in that frame: `port.py draws adventure --frame 1922`. Other scenarios' `--draws --sound` have not been run.
+30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
+31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race to 1853). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
+32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).
 
 ## Drifts from the original (the first different frame)
 
@@ -37,12 +42,12 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     cosmetic stream). Not seen by the tool: const methods that change something, constructors with side effects. Its `--one`
     list was judged by the callee names, not read line by line.
 
-16. The front end is barely compared: trace the menu state, or hash the draw calls of each frame in `hook/nulld3d8.cpp`.
+16. Done for x87 (son427): draw calls per frame in menu, builder, options are equal and in the gate.
 18. `boot` (start-up with the movies) differs in the random generators at frame 259 and takes 112 s: find out whether the wall-clock movies make it unrepeatable (run the original twice), or fix it.
 27. `intro` is flaky in both builds (frame 141): waits on another thread advance the fake clock by a wall-clock amount
     (`sleeps` in tap.log differ from run to run). Make the harness count such waits the same way.
-19. Pictures: compare a few screens (menu, race, car builder) of both exes on the real display.
-20. Sound, music, movies and multiplayer: nobody has listened, watched or connected yet.
+19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
+20. Music (MCI, the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared (24).
 21. Function-local statics whose constructor reaches the same function again (as `cApplication::GetApp` did): read the other singletons (`grep "static c.*;"`).
 
 ## Tools
