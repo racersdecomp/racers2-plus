@@ -10,25 +10,22 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     which objects are updated twice while a level loads (pickup spin one step behind); the pickup band's vertices rounded the
     cosine before scaling it.
 29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
-33. x87 draws differ, state and sound equal. son432 fixed: the x87 `powf` imitation was wrong (a sign: water course ribbons),
-    divisions by a literal (car shadows of built cars and others), the binormal length order, trig results in the firework and
-    hot-fragment bursts. race_mars is now equal. Left (`port.py draws NAME --frame N --exact` prints hex and the call chain):
+33. x87 draws differ, state and sound equal. son432 and son434 fixed the causes listed in their notes; adventure, pause and
+    race_mars are now equal. Left (`port.py draws NAME --frame N --exact` prints hex and the call chain):
     | Scenario | First frame | Frames differing | Seen |
     | --- | --- | --- | --- |
-    | race | 1841 | 46 of 3600 | one translation 1 ulp off (sub-frame interpolation of a position) |
-    | adventure | 2178 | 500 of 7440 | not a world transform (view matrix) |
-    | race_dino | 1316 | 15 of 3300 | a character's matrices and skinned mesh clearly different (animation), not last bits |
-    | race_xalax | 1404 | 158 of 3300 | the same kind |
-    | weapons | 2637 | 42 of 3300 | not looked at |
-    | bonus | 1255 | 750 of 4500 | particles; the count changes from run to run (with `--sound`: 1416, 257) although state is equal |
-    | bossmars | 1383 | 20 of 5100 | 2D particles: other positions and colours (order or positions, not looked at) |
-    | pause | 1892 | 11 of 2400 | not looked at |
-    | twoplayer | 2454 | 31 of 3000 | not looked at |
-34. Trig results: compare the rest of the functions where the two exes round differently (a script that counts `fsin` / `fcos` /
-    `fpatan` followed at once by a float store, per function, listed besides those of items 11 and 12: MoveTheWheel 0x44c750, Icespikes
-    ShatterSpike 0x486700, SetCameraActive 0x4ba3b0, VizSphereGeneric 0x502180; noisy, check each in the disassembly).
+    | race | 1841 | 46 of 3600 | one brick 1 ulp off: `cLegoCarBrick::UpdateObject` (0x43f9b0) fails the function test on x; its inputs from the car (`GetPos`) are outside what the test sees |
+    | race_dino | 2617 | 4 of 3300 | vertex data |
+    | race_xalax | 1628 | 147 of 3300 | transforms (not looked at since the minifig fix) |
+    | weapons | 2637 | 42 of 3300 | a 2D sprite system: other sprite count and positions |
+    | bossmars | 1383 | 20 of 5100 | the same kind: ours draws 6 sprites fewer; no function test fails in Effects, Foyer, Front End |
+    | bonus | 1231 | 774 of 4500 | particles; the count changes from run to run although state is equal |
+    | twoplayer | 2937 | 9 of 3000 | not looked at |
+34. Done (son434): every `fsin` / `fcos` / `fptan` / `fpatan` of the original checked against our source (`port_trigsites.py`
+    lists them with what consumes each result). Also: the CRT's `acos` rounds its square root at 24 bits and leaves the arc
+    tangent unrounded (bonus game steering).
 30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
-31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race, adventure, every frame). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
+31. SSE2: draw transforms still differ in the last bits (x87 has fewer differences). First frame since son434: race 850 (431 of 3600), adventure 3197 (14 of 7440), race_dino 951, race_xalax 984; before, frame 29 in every scenario (projection matrix and view rotation). Sound calls are equal (menu, builder, options, race, adventure). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
 32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).
 
 ## Drifts from the original (the first different frame)
@@ -47,8 +44,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Known differences in single functions (`port_fpgroup.py` lists them)
 
-11. Trig rounding (`F32`): VizConeGeneric 0x502000, VizSphereGeneric 0x502180, VizCylinderGeneric 0x502550, UpdateMapHUDItems 0x497d80, cCarBuilderManager::UpdateCameras 0x469c50, CustomSizeZoom 0x45cd90, cCircularThing::CalcIconPos 0x412ca0.
-12. The same in effects and weapons: cExplosionHotFragments::Initiate 0x4718d0, cFireWork::Update 0x474e70, cLegoCarBrick::UpdateObject 0x43f9b0, cWeaponIcespikes 0x485d40, cWeaponSlizer::UpdateObject 0x48c060, cWeaponPickupBandRenderer 0x490830.
+11. Done (son434, item 34): trig rounding.
 13. Dot-product orders to check by hand in the disassembly (the labels are unreliable for vectors on the stack): DoObjectToCPCheck 0x4bbb70, cCarAIObject::UpdateObject 0x4560f0, cEffectCameraShaker::Update 0x46fb50, cFireWork::Update 0x474e70, CalcScreenPosOfObject 0x432c30, SetSensorPosition 0x48d8d0.
 14. 37 functions have another number of dot products in the two exes (inlining), so the tool cannot compare them: check those that run in a race.
 15. `cMenuBox::SetUpMenuBoxOverlays`: positions 0.199999958 in the original, 0.199999988 in ours (menu, frame 674); cosmetic.

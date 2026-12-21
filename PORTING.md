@@ -28,6 +28,7 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | `python tools/port.py calls NAME --frame N --io` | function tests: which functions give other outputs for equal inputs (below) | 1-5 min |
 | `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
+| `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (no window), writes the game state after every
@@ -74,7 +75,7 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 x87 build (`--x87`):
 
 - Draw and sound calls equal in every frame: menu, builder, options, options2, graphics, cheats, race_arctic.
-  race_mars too. Sound equal, draws differ: race, adventure, race_dino, race_xalax, weapons, pause, twoplayer, bonus,
+  race_mars, adventure and pause too. Sound equal, draws differ: race, race_dino, race_xalax, weapons, twoplayer, bonus,
   bossmars (queue 33).
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
@@ -87,8 +88,7 @@ x87 build (`--x87`):
 - Not run or not equal: see the queue (18, 27). No scenario crashes.
 
 SSE2 build (the default), 2026-12-21: the same scenarios are equal in every frame, `intro` included (it is flaky, queue 27).
-Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of the transforms from frame 29
-(queue 31).
+Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of some transforms (queue 31).
 
 ## Floating point
 
@@ -141,7 +141,8 @@ Exactness is reachable; do not add tolerances.
   Without `F32` the value keeps 64 bits, which is right where the original used it at once.
 - **Trig results used unrounded.** The reverse: the original keeps an `fsin` result in a register and multiplies by it
   (`fmul st(1)`, or `fst [x]` followed by `fmul [x]`: unrounded times rounded). `float s = sinf(a)` loses that; declare
-  `ExtFloat s`. All 11 drifts of the first SSE2 build were this (and one more place that only moved draws).
+  `ExtFloat s`. A compound assignment (`v.x *= s`) and a `float` parameter (`vector *= s`, `(float) sin(a) * k`) round
+  first too: write `v.x = v.x * s`. All 11 drifts of the first SSE2 build were this (and one more place that only moved draws).
 - **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable (also a `const float`)
   stays a division. All literal divisors in `src/` that are not powers of two were checked (son432); write new ones as products.
 - **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.
