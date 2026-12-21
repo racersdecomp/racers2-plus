@@ -15,6 +15,7 @@ import concurrent.futures
 import json
 import os
 import re
+from collections import Counter
 import struct
 import subprocess
 import sys
@@ -194,12 +195,18 @@ def dots(ins):
             v = ("+", a[1] | b[1], t)
             if len(t) == 3 and all(x[0] == "*" for x in t):
                 pair, last = (a[2], b) if a[0] == "+" else (b[2], a)
+                found = {}
                 for base, o in sorted(last[1]):
                     for order in ((o - 8, o - 4), (o - 4, o + 4), (o + 4, o + 8)):
                         for p, q in ((pair[0], pair[1]), (pair[1], pair[0])):
                             if (base, order[0]) in p[1] and (base, order[1]) in q[1]:
-                                out.append({-8: "xy.z", -4: "xz.y", 4: "yz.x"}[order[0] - o])
-                                return v
+                                found.setdefault(base in ("esp", "ebp"), set()).add(
+                                    {-8: "xy.z", -4: "xz.y", 4: "yz.x"}[order[0] - o])
+                # a cross product mixes the axes of its operands: the plain vector's member offsets decide,
+                # and an order that is still ambiguous is written as "?"
+                names = found.get(False) or found.get(True)
+                if names:
+                    out.append(names.pop() if len(names) == 1 else "?")
             return v
         return ("v", a[1] | b[1], ())
 
@@ -286,7 +293,7 @@ def compare(job):
     if to and tu and sorted(to) != sorted(tu):
         const.append(f"    rounding: original {' '.join(to)}\n              ours     {' '.join(tu)}")
     do, du = dots(io), dots(iu)
-    if len(do) == len(du) and sorted(do) != sorted(du):
+    if len(do) == len(du) and sum((Counter(do) - Counter(du)).values()) > du.count("?") + do.count("?"):
         const.append(f"    dot products, in code order: original {' '.join(do)}\n                                 ours     {' '.join(du)}")
     co = function_chains(IMAGES[0], io)
     cu = function_chains(IMAGES[1], iu) if co else {}
