@@ -19,7 +19,7 @@
 
 ## Graphics
 - The game is D3D8 fixed-function. Step 1: a renderer interface carved out of display / renderstate code, with the D3D8 backend kept as reference.
-- Step 2: a modern backend through SDL3's GPU API (Vulkan / Metal / D3D12) or bgfx, emulating the fixed-function states the game uses with a small shader set.
+- Step 2: a modern backend through SDL3's GPU API (Vulkan / Metal / D3D12, WebGPU in the browser), emulating the fixed-function states the game uses with a small shader set.
 - Compare frames against the original (hook harness screenshots) per scene; widescreen and resolution options come after parity.
 
 ## Floating point and determinism
@@ -36,7 +36,7 @@
 - CI on all three platforms once Phase 1 builds.
 
 ## Licensing
-- LGPL-3.0-or-later like the main repo; SDL3 (zlib), bgfx (BSD-2), libvorbis (BSD) are compatible.
+- LGPL-3.0-or-later like the main repo; SDL3 (zlib) and libvorbis (BSD) are compatible.
 
 ## Later
 - Mods and tools (worlds, bricks, cars, minifigs), widescreen, online play; Rust only for new tools or isolated systems, not a rewrite.
