@@ -57,10 +57,17 @@ CONFIG = TOOLS / "local.json"
 EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
 BIN = TOOLS / "llvm-mingw" / "bin"
 
-# Functions the harness replaces (movie player, time-stamp reads): the original's address, our linker symbol.
+# Functions the harness replaces: the original's address, our linker symbol. The original's clock is its time-stamp reads;
+# ours is the platform layer (platform/Platform.h).
 TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x499500, "__Z13PlayMovieFilePKci"),
-        "tscpush": (0x4b2b90, "__ZN8cMDTimer11StartTimingEv"), "tscpop": (0x4b2bc0, "__ZN8cMDTimer10StopTimingEv"),
-        "tscread": (0x4b2c00, "__ZN8cMDTimer20ReadTimeStampCounterEv")}
+        "tscpush": (0x4b2b90, None), "tscpop": (0x4b2bc0, None), "tscread": (0x4b2c00, None),
+        "p_ms": (None, "__ZN8Platform12MillisecondsEv"), "p_counter": (None, "__ZN8Platform7CounterEv"),
+        "p_frequency": (None, "__ZN8Platform16CounterFrequencyEv"), "p_delay": (None, "__ZN8Platform5DelayEj"),
+        "p_addtimer": (None, "__ZN8Platform8AddTimerEjPFvPvES0_"), "p_removetimer": (None, "__ZN8Platform11RemoveTimerEi"),
+        "p_visible": (None, "__ZN8Platform13WindowVisibleEv")}
+# The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
+# ours makes the picture the size asked for, so ask for the same one.
+OUR_ARGS = ["/width", "630", "/height", "447"]
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
@@ -101,23 +108,69 @@ def cmd_setup(a):
     return 0
 
 
+def cmake(src, out, *defs):
+    """Configure `src` into the build directory `out`. -> the failed process, or None"""
+    p = subprocess.run([str(TOOLS / "cmake/bin/cmake.exe"), "-S", str(src), "-B", str(out), "-G", "Ninja",
+                        f"-DCMAKE_MAKE_PROGRAM={(TOOLS / 'ninja/ninja.exe').as_posix()}",
+                        f"-DLLVM_MINGW={(TOOLS / 'llvm-mingw').as_posix()}",
+                        f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}", *defs],
+                       capture_output=True, text=True, errors="replace")
+    return p if p.returncode else None
+
+
+def jobs(args=()):
+    return [] if any(x.startswith("-j") for x in args) else [f"-j{max(1, (os.cpu_count() or 4) * 3 // 4)}"]
+
+
+# The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list
+# (JOYSTICK and HAPTIC, AUDIO, GPU); that builds another library next to the old one.
+SDL_OFF = ("AUDIO GPU RENDER CAMERA JOYSTICK HAPTIC HIDAPI POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
+           "DUMMYVIDEO SHARED TEST_LIBRARY TESTS EXAMPLES").split()
+
+
+def sdl():
+    """The static SDL3 for these options, built from the pinned source the first time (1-2 minutes). One copy serves both
+    builds and all worktrees. -> its install directory, or None after printing why"""
+    defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_INSTALL=ON", *[f"-DSDL_{o}=OFF" for o in SDL_OFF]]
+    key = hashlib.sha1(" ".join([tc.TOOLS["sdl3"][1], tc.TOOLS["llvm-mingw"][1], *defs]).encode()).hexdigest()[:10]
+    out = TOOLS / f"sdl3-lib-{key}"
+    if out.exists():
+        return out
+    print("building SDL3 (once) ...", flush=True)
+    tmp = TOOLS / f".sdl3-{key}-{os.getpid()}"
+    p = cmake(TOOLS / "sdl3", tmp / "build", *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
+    if not p:
+        p = subprocess.run([str(TOOLS / "ninja/ninja.exe"), "-C", str(tmp / "build"), *jobs(), "install"],
+                           capture_output=True, text=True, errors="replace")
+    if p.returncode:
+        print(p.stdout[-3000:] + p.stderr[-3000:])
+        return None
+    try:
+        (tmp / "out").rename(out)  # whole or not at all
+    except OSError:
+        if not out.exists():  # else another build was faster
+            raise
+    shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
 def build(args=()):
     missing = [n for n in tc.TOOLS if not tc.installed(n)]
     if missing:
         die(f"toolchain incomplete ({', '.join(missing)}): python -I tools/fetch_portable_toolchain.py")
-    ninja = TOOLS / "ninja" / "ninja.exe"
-    if not (BUILD / "build.ninja").exists():
-        p = subprocess.run([str(TOOLS / "cmake/bin/cmake.exe"), "-S", str(ROOT / "port"), "-B", str(BUILD), "-G", "Ninja",
-                            f"-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}", f"-DLLVM_MINGW={(TOOLS / 'llvm-mingw').as_posix()}",
-                            f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}",
-                            f"-DLR2_X87={'ON' if X87 else 'OFF'}",
-                            f"-DDX8SDK_DIR={(Path(config()['shared']) / 'tools/dx8sdk').as_posix()}"],
-                           capture_output=True, text=True)
-        if p.returncode:
+    lib = sdl()
+    if not lib:
+        return 1
+    cache = BUILD / "CMakeCache.txt"
+    if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
+        cache.unlink(missing_ok=True)
+        p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
+                  f"-DDX8SDK_DIR={(Path(config()['shared']) / 'tools/dx8sdk').as_posix()}")
+        if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1
-    jobs = [] if any(x.startswith("-j") for x in args) else [f"-j{max(1, (os.cpu_count() or 4) * 3 // 4)}"]
-    p = subprocess.run([str(ninja), "-C", str(BUILD), *jobs, *args], capture_output=True, text=True, errors="replace")
+    p = subprocess.run([str(TOOLS / "ninja/ninja.exe"), "-C", str(BUILD), *jobs(args), *args], capture_output=True, text=True,
+                       errors="replace")
     if p.returncode:
         lines = [l for l in p.stdout.splitlines() if not re.match(r"\[\d+/\d+\] Building", l)]
         print("\n".join(lines[:80]))
@@ -212,6 +265,8 @@ class Run:
         if self.ours:
             spec = "".join(f"{x} {translate(e, syms)} {c}\n" for x, e, c in (l.split() for l in spec.splitlines()))
         for k, (o, s) in TAPS.items():
+            if not (s if self.ours else o):
+                continue  # the other exe's
             v = syms.get(s) if self.ours else o
             if v:
                 taps.append(f"{k} {v:08x}")
@@ -239,7 +294,7 @@ class Run:
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args]
+               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(OUR_ARGS if self.ours else [])]
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 

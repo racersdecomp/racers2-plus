@@ -10,6 +10,10 @@ if(NOT EXISTS "${DX8SDK_DIR}/samples/multimedia/directshow/baseclasses/streams.h
 endif()
 set(BASECLASSES "${DX8SDK_DIR}/samples/multimedia/directshow/baseclasses")
 
+# SDL3, for platform/: a static library that tools/port.py builds from the pinned source, once for all builds.
+set(SDL3_LIB "" CACHE PATH "SDL3 install directory")
+find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-static PATHS "${SDL3_LIB}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
+
 set(CMAKE_CXX_STANDARD 98)
 set(CMAKE_CXX_EXTENSIONS ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -77,12 +81,12 @@ target_compile_options(strmbase PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/in
 target_compile_definitions(strmbase PUBLIC AM_NOVTABLE= _WIN32_DCOM)
 target_compile_options(strmbase PRIVATE ${PORT_FLAGS})
 
-add_executable(lr2 WIN32 ${SOURCES} d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
-target_include_directories(lr2 PRIVATE "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
-target_link_libraries(lr2 PRIVATE strmbase xiph d3d8 dinput8 dsound dxguid strmiids winmm ole32 oleaut32 uuid
+target_link_libraries(lr2 PRIVATE SDL3::SDL3-static strmbase xiph d3d8 dinput8 dsound dxguid strmiids winmm ole32 oleaut32 uuid
   user32 gdi32 advapi32 shfolder)
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
@@ -94,8 +98,9 @@ target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-
   -Wl,--major-os-version,4 -Wl,--minor-os-version,0
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 
-# The harness replaces the clock and movie functions at their entry points: nothing may inline them.
-set_property(SOURCE "${ROOT}/src/Engine/Core/Timing.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline)
+# The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
+# (C++17 for SDL's headers.)
+set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
 
 # Test harness (tools/port.py): lr2tap.dll (scripted input, fixed clock, null Direct3D, state trace; no game code) and the
 # launcher that loads it into the game process.

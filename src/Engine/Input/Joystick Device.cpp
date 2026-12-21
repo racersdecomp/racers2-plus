@@ -21,6 +21,7 @@ HRESULT g_hResult;
 // cForceEffect's destructor is empty; the original folds it with cSecondaryEffectsManager::Render, whose
 // header is included for that pairing.
 #include "Game Code/Effects/Secondary Effects Manager.h"
+#include "platform/Platform.h"
 
 
 // UNSURE-NAME
@@ -588,7 +589,7 @@ int cForceEffect::Release()
 // FUNCTION: LEGORACERS2 0x4ed850
 void cJoystick::Shutdown()
 {
-	SetForegroundWindow(g_appState.m_Hwnd);
+	Platform::RaiseWindow();
 	Acquire();
 	ReleaseForceEffects();
 	SetAutoCentre(1);
@@ -633,7 +634,7 @@ int cJoystick::Initialise(const DIDEVICEINSTANCE* p_instance)
 	LPDIRECTINPUTDEVICE8 device;
 	DIDEVCAPS* caps;
 
-	SetForegroundWindow(g_appState.m_Hwnd);
+	Platform::RaiseWindow();
 	if (m_Initialised) {
 		Shutdown();
 	}

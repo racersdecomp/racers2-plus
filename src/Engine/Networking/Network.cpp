@@ -15,6 +15,7 @@
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Core/Debug Handling.h"
+#include "platform/Platform.h"
 
 #include <string.h>
 
@@ -562,7 +563,7 @@ void sNetSendEntry::Cancel(IDirectPlay8Peer* p_peer)
 void sNetSendEntry::Start(short p_id)
 {
 	m_Id = p_id;
-	m_Time = timeGetTime();
+	m_Time = Platform::Milliseconds();
 	m_State = tSendPending;
 }
 
@@ -688,7 +689,7 @@ void cNetSendTable::Release(short p_id)
 // FUNCTION: LEGORACERS2 0x4f3dd0
 void cNetSendTable::ReleaseOldest()
 {
-	DWORD now = timeGetTime();
+	DWORD now = Platform::Milliseconds();
 
 	while (m_Lock == 1) {
 	}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the portable build's toolchain (llvm-mingw, CMake, Ninja) under toolchain/ (git-ignored) in the main
+"""Install the portable build's toolchain (llvm-mingw, CMake, Ninja) and the SDL3 source under toolchain/ (git-ignored) in the main
 checkout; its git worktrees use the same copy.
 
   python -I tools/fetch_portable_toolchain.py            download what is missing, print the environment to use
@@ -31,7 +31,7 @@ def main_checkout():
 
 DEST = main_checkout() / "toolchain"
 GH = "https://github.com/"
-# name: (url, sha256, directory to add to PATH, below toolchain/<name>/)
+# name: (url, sha256, directory to add to PATH, below toolchain/<name>/, or None)
 TOOLS = {
     "llvm-mingw": (
         GH + "mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip",
@@ -42,6 +42,10 @@ TOOLS = {
     "ninja": (
         GH + "ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
         "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65", ""),
+    # Source, not the prebuilt libraries: tools/port.py builds the few parts the game uses, linked statically.
+    "sdl3": (
+        GH + "libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.zip",
+        "a1835e60125cce9a84ebc6f8cc45895b548d6d4303ff6a35567440b21d3d0fe8", None),
 }
 
 
@@ -99,7 +103,7 @@ def main():
                 rc = 1
     if rc:
         return rc
-    dirs = [(DEST / n / sub) for n, (_, _, sub) in TOOLS.items()]
+    dirs = [(DEST / n / sub) for n, (_, _, sub) in TOOLS.items() if sub is not None]
     print("\nPowerShell:  $env:PATH = \"" + ";".join(str(d) for d in dirs) + ";$env:PATH\"")
     print("bash:        export PATH=\"" + ":".join("$(cygpath -u '%s')" % d for d in dirs) + ":$PATH\"")
     print("(tools/port.py finds toolchain/ by itself; PATH is only needed for running cmake or ninja by hand)")

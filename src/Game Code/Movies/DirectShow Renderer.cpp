@@ -26,6 +26,7 @@
 #pragma comment(lib, "ole32.lib")
 
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "platform/Platform.h"
 
 // GUIDs from strmiids.lib referenced by this unit:
 // GLOBAL: LEGORACERS2 0x534c88
@@ -144,7 +145,7 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 
 										if (renderer->IsPlaying(events) == 1) {
 											do {
-												Sleep(100);
+												Platform::Delay(100);
 												if (p_skippable == 1 && (GetAsyncKeyState(VK_ESCAPE) & 1)) {
 													break;
 												}

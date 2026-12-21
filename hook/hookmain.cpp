@@ -3255,6 +3255,103 @@ void ClockFrame()
 	}
 }
 
+// --- the portable build's platform layer (platform/Platform.h): its clock, timers and window state are replaced at their entry
+// points, given in LR2TAP_SYMS as p_<name>. SDL is linked into that exe and keeps the real clock: the import slots, which
+// it shares with the game, stay as they are, so that its own reads never count as the game's.
+struct sPlatformTap {
+	const char* name;
+	DWORD at; // 0 = not given
+	void* to;
+};
+
+LONGLONG ClockUs();
+
+unsigned int PlatformMs()
+{
+	return TapTimeGetTime();
+}
+
+unsigned __int64 PlatformCounter() // the same 1 GHz counter as FakeTsc
+{
+	return (unsigned __int64) ClockUs() * 1000;
+}
+
+// The original's timer measures its counter for a quarter of a second when it is built; the measured frequency (a few
+// millionths too high on this clock) and the time that passes are in every frame time after it. Ours just asks for the
+// frequency, so it gets the original's: the same reads in the same order (cMDTimer's constructor, 0x4b29b0).
+unsigned __int64 PlatformFrequency()
+{
+	static unsigned __int64 s_measured = 0;
+	if (!s_measured) {
+		LARGE_INTEGER freq, a, b;
+		QueryPerformanceFrequency(&freq);
+		TapQpc(&a);
+		do {
+			TapQpc(&b);
+		} while (b.QuadPart == a.QuadPart);
+		unsigned __int64 start = PlatformCounter();
+		LONGLONG end = b.QuadPart + freq.QuadPart / 4;
+		while (a.QuadPart < end)
+			TapQpc(&a);
+		s_measured = (PlatformCounter() - start) * 4;
+		PlatformCounter(); // its processor speed test: a start and a stop
+		PlatformCounter();
+	}
+	return s_measured;
+}
+
+void PlatformDelay(unsigned int p_ms)
+{
+	TapSleep(p_ms);
+}
+
+void CALLBACK PlatformTimerThunk(UINT, UINT, DWORD p_user, DWORD, DWORD)
+{
+	void** t = (void**) p_user;
+	((void (*)(void*)) t[0])(t[1]);
+}
+
+int PlatformAddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user)
+{
+	static void* s_timers[16][2];
+	static int s_n = 0;
+	if (s_n == 16)
+		return 0;
+	s_timers[s_n][0] = (void*) p_callback;
+	s_timers[s_n][1] = p_user;
+	return (int) TapTimeSetEvent(p_ms, 0, PlatformTimerThunk, (DWORD) s_timers[s_n++], TIME_PERIODIC);
+}
+
+void PlatformRemoveTimer(int p_id)
+{
+	TapTimeKillEvent((UINT) p_id);
+}
+
+int PlatformWindowVisible() // see TapGetActiveWindow
+{
+	return 1;
+}
+
+sPlatformTap g_platformTaps[7] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
+	{"p_frequency", 0, (void*) PlatformFrequency}, {"p_delay", 0, (void*) PlatformDelay},
+	{"p_addtimer", 0, (void*) PlatformAddTimer}, {"p_removetimer", 0, (void*) PlatformRemoveTimer},
+	{"p_visible", 0, (void*) PlatformWindowVisible}};
+bool g_platformClock = false;
+
+int InstallPlatformClock()
+{
+	int n = 0;
+	if (!g_fixedStep)
+		return 0;
+	for (int i = 0; i < 7; i++)
+		if (g_platformTaps[i].at && WriteJmp(g_platformTaps[i].at, (DWORD) g_platformTaps[i].to))
+			n++;
+	g_platformClock = n == 7;
+	if (n)
+		Log("CLOCK platform layer: %d of 7 functions replaced%s", n, n == 7 ? "" : ": WARNING, the clock is mixed");
+	return n;
+}
+
 // "8" -> 8000, "0.5" -> 500
 int ParseMilli(const char* p)
 {
@@ -3290,8 +3387,9 @@ int InstallClock(char* p_game)
 	}
 	g_mainThread = GetCurrentThreadId();
 	int n = 0;
+	n += InstallPlatformClock();
 	char* images[2] = {p_game, g_base};
-	for (int i = 0; i < 2; i++) {
+	for (int i = g_platformClock ? 1 : 0; i < 2; i++) {
 		n += PatchIat(images[i], "kernel32.dll", "QueryPerformanceCounter", (void*) TapQpc);
 		n += PatchIat(images[i], "kernel32.dll", "GetTickCount", (void*) TapTimeGetTime);
 		n += PatchIat(images[i], "kernel32.dll", "Sleep", (void*) TapSleep);
@@ -3752,6 +3850,8 @@ void ApplyTap()
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
 		else if (StrEqI(key, "tscread")) c_fixedAt[2] = v;
+		for (int t = 0; t < 7; t++)
+			if (StrEqI(key, g_platformTaps[t].name)) g_platformTaps[t].at = v;
 	}
 	Log("lr2tap: syms %s%s: debugwrite %08x amsgexit %08x movieplay %08x tsc %08x %08x %08x", path,
 		syms ? "" : " (missing)", DEBUG_WRITE, amsg, MOVIE_PLAY, c_fixedAt[0], c_fixedAt[1], c_fixedAt[2]);

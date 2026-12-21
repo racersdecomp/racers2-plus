@@ -17,6 +17,36 @@
 
 ## Platform layer (replaces Win32 / DirectInput / DirectSound)
 - SDL3 for window, events, input, gamepads, timing and audio output; one thin `platform/` layer the game calls.
+
+### The interface (`platform/`)
+- `Platform.h` is all the game may use: no SDL and no Windows types. `PlatformSDL.cpp` implements it. `PlatformWin32.h` is the
+  Windows-only rest (window handle, message hook) for code that has not moved yet; it shrinks to nothing.
+- Now: `GameMain` (the layer owns the system's entry point), `Init` / `Quit` / `ClaimSingleInstance`; one window (`OpenWindow`,
+  `CloseWindow`, `GetWindowSize`, `WindowVisible`, `RaiseWindow`, `ShowCursor`); `PollEvent` with two events, close and typed
+  text (`SetTextInput`); `Milliseconds`, `Counter`, `CounterFrequency`, `Delay`, `AddTimer`, `RemoveTimer`.
+- Rules: plain functions, one window, polled; add a function only when game code needs it. Everything that reads the clock goes
+  through the layer, because the harness replaces those functions in our exe (PORTING.md).
+- SDL3 comes as pinned source (3.4.22, SHA-256 in `tools/fetch_portable_toolchain.py`, unpacked in `toolchain/sdl3`).
+  `tools/port.py` builds it once as a static library with only the parts in use (`SDL_OFF` there lists the rest). Source rather
+  than the prebuilt DLL: the browser needs a source build anyway, one exe, and WebGPU can be switched on later.
+
+### Steps, one at a time
+1. Done 12-21: window, events, timing. Direct3D 8, DirectInput, DirectSound and MCI run on SDL's window handle.
+2. Input. `Platform` gets the state of the keyboard (by scancode), of the mouse, and of up to N gamepads, plus rumble; behind
+   it `PC Inputs.cpp`, `Joystick Device.cpp`, the F10 and ESC reads (`GetAsyncKeyState`), and an in-process mutex for the named
+   one of the controller poll. Take JOYSTICK, HAPTIC (and HIDAPI for more pads) off `SDL_OFF`. The harness feeds its scripted keys at
+   the new functions in our exe and at DirectInput in the original. Saved key bindings hold DirectInput codes: keep the numbers,
+   translate in the layer.
+3. Files. One place that opens files: case-insensitive, both slashes, a read-only game directory and a user directory for saves and
+   settings (`SDL_GetPrefPath`; today My Documents and the registry). The game's archive code stays above it.
+4. Audio. SDL audio stream and our own mixer behind the `cSound*` drivers; the harness logs the calls at that class boundary in our
+   exe and DirectSound's in the original. CD music (MCI) becomes a stream; then `SetNativeMessageHook` goes. Also the stream
+   thread's message loop in `Wav Stream.cpp`.
+5. Renderer (Graphics, below). With Direct3D 8 go `NativeWindow`, the screen shot's GDI code and the DPI setting ("unaware",
+   as the original).
+- Left on Windows calls until someone needs them: the error box, the `/options` dialog, movies (DirectShow), the crash filter.
+
+### The rest of the layer
 - Files: one virtual file layer (case-insensitive, backslash paths, the game's archives), no Win32 file calls in game code.
 - Audio: SDL3 audio streams with our own mixer in place of DirectSound 3D; current libvorbis/libogg (or stb_vorbis).
 - Movies: identify the format first; then a small decoder or FFmpeg behind one interface.

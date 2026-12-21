@@ -60,7 +60,7 @@ public:
 	virtual int ForceMainLoop() { return 0; }             // VTable0x18: 0x18
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual int DoNotProcessAppMainLoop() { return 0; }             // VTable0x1c: 0x1c
-	virtual int MessageIsNotASpecialCase(MSG* p_msg);                // VTable0x20: 0x20: nonzero = translate and dispatch
+	virtual int WantsTextInput();                             // 0x20: PORT: nonzero = send typed characters to TextInput
 	// FUNCTION: LEGORACERS2 0x403920 FOLDED
 	virtual int DoNotWaitForWindowsMessages() { return 1; }             // VTable0x24: 0x24
 	// FUNCTION: LEGORACERS2 0x4038d0 FOLDED
@@ -70,7 +70,7 @@ public:
 	virtual int DrawLines() { return 0; }             // VTable0x30: 0x30
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual int DrawOverdrawMap() const { return 0; }             // 0x34
-	virtual int WindowProcessor(HWND p_hwnd, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam); // VTable0x38: 0x38: window message hook
+	virtual void TextInput(unsigned int p_char);                  // 0x38: PORT: was the window message hook
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual int GetMainIconHandle() const { return 0; }             // VTable0x3c: 0x3c
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
@@ -127,7 +127,8 @@ public:
 	float GetVersionNumber() const;                                                          // 0x49adb0
 	const char* GetAppName() const;                                                       // 0x49a7d0
 	int DrawOverdrawMap() const;                                                            // 0x49a6a0
-	int WindowProcessor(HWND p_hwnd, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam);   // VTable0x38: 0x493550, not in this unit
+	int WantsTextInput();                                                                  // Network Control.cpp
+	void TextInput(unsigned int p_char);                                                   // VTable0x38: 0x493550, Network Control.cpp
 	int GetMainIconHandle() const;                                                      // VTable0x3c: 0x49a7f0
 	void PerformPreEngineInit();                                                           // VTable0x44: 0x479030, not in this unit
 	void PerformPostEngineInit();                                                           // VTable0x48: 0x479030, not in this unit
@@ -145,9 +146,9 @@ public:
 };
 
 // FUNCTION: LEGORACERS2 0x49a640 FOLDED
-inline int cApplication::MessageIsNotASpecialCase(MSG* p_msg)
+inline int cApplication::WantsTextInput()
 {
-	return 1;
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x49a650
@@ -189,9 +190,8 @@ inline const char* cApplication::GetAppName() const
 }
 
 // FUNCTION: LEGORACERS2 0x49a6e0
-inline int cApplication::WindowProcessor(HWND p_hwnd, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam)
+inline void cApplication::TextInput(unsigned int p_char)
 {
-	return 1;
 }
 
 // FUNCTION: LEGORACERS2 0x49a6f0

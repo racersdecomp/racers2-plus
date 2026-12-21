@@ -1,9 +1,8 @@
 #ifndef TIMER_H
 #define TIMER_H
 
-// High resolution timer built on the CPU time stamp counter (0x4b2940 - 0x4b2d00). The only
-// instance is the function-local static returned by gpTimer. The name cMDTimer is a guess.
-// The rdtsc reads (0x4b2b90, 0x4b2bc0, 0x4b2c00) are hand-written inline assembly.
+// High resolution timer (0x4b2940 - 0x4b2d00) on the platform layer's clock; the original read the CPU's time stamp
+// counter. The only instance is the function-local static returned by gpTimer. The name cMDTimer is a guess.
 // The members are only 4-byte aligned in the original (m_depth at 0x04, not 0x08).
 #pragma pack(push, 4)
 
@@ -15,7 +14,7 @@ public:
 
 	virtual void StartTiming();                                       // push the current tick count
 	virtual __int64 StopTiming();                                    // pop, returns ticks since the push
-	virtual unsigned long GetTimeInMilliSeconds();                              // timeGetTime
+	virtual unsigned long GetTimeInMilliSeconds();                              // some moment before the start = 0
 	virtual void GetTimeInMicroSeconds(unsigned int* p_sec, unsigned int* p_usec); // time since VTable0x14
 	virtual __int64 GetRelativeTimeInMicroSeconds();                                    // microseconds since the last call
 	virtual void ResetTimers();                                       // reset
@@ -24,18 +23,14 @@ public:
 	// FUNCTION: LEGORACERS2 0x4b2b60
 	virtual int GetCPURating() { return m_Speed; }
 
-	__int64 ReadTimeStampCounter(); // rdtsc. UNSURE-NAME
-	// STAND-INs: discarded by the linker; names and bodies invented. The original pulls 2 KERNEL32 imports
-	// between this class's constructor and WinMain.
-	void GetLocalDate(struct _SYSTEMTIME* p_time);
-	void GetUniversalDate(struct _SYSTEMTIME* p_time);
+	__int64 ReadTimeStampCounter(); // UNSURE-NAME
 
 	int m_Depth;          // 0x04 entries used in m_stack
 	__int64 m_Stack[10];  // 0x08
-	__int64 m_TicksPerSec; // 0x58 time stamp counter frequency, measured by the constructor
+	__int64 m_TicksPerSec; // 0x58 the clock's frequency
 	__int64 m_Start;      // 0x60
 	__int64 m_Last;       // 0x68
-	int m_Speed;          // 0x70 10000000 / ticks for a 100000 iteration float loop, at most 10000
+	int m_Speed;          // 0x70 CPU rating, at most 10000
 };
 
 #pragma pack(pop)

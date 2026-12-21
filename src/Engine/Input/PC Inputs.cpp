@@ -6,6 +6,7 @@
 #include "Engine/Input/Joystick Device.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Windows/Window Setup.h"
+#include "platform/Platform.h"
 
 #include <string.h>
 
@@ -58,7 +59,7 @@ int CheckDirectInputResult(LPDIRECTINPUTDEVICE8 p_device, HRESULT p_result, cons
 // FUNCTION: LEGORACERS2 0x4aed30
 int cInputManager::Initialise()
 {
-	SetActiveWindow(g_appState.m_Hwnd);
+	Platform::RaiseWindow();
 	gDirectInputResult = DirectInput8Create(g_appState.m_HInstance, DIRECTINPUT_VERSION, IID_IDirectInput8A, (void**) &m_DirectInput, NULL);
 	if (gDirectInputResult != 0) {
 		return 0;

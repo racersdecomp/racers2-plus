@@ -6,9 +6,9 @@ supported here: the matching build lives in the preservation repository. Open is
 ## Build and run
 
 ```
-python -I tools/fetch_portable_toolchain.py          # once: llvm-mingw, CMake, Ninja into toolchain/ (pinned, SHA-256 checked)
+python -I tools/fetch_portable_toolchain.py          # once: llvm-mingw, CMake, Ninja, SDL3's source into toolchain/ (pinned, SHA-256 checked)
 python tools/port.py setup --shared DIR --game EXE   # once: DIR has tools/dx8sdk and build-hook/d3d8_capture.txt; EXE = the original
-python tools/port.py build                           # incremental; build-port/LEGORacers2.exe (SSE2)
+python tools/port.py build                           # incremental; build-port/LEGORacers2.exe (SSE2). The first time also SDL3 (1-2 minutes)
 python tools/port.py build --x87                     # the x87 build, build-port-x87/; --x87 works on check and calls too
 ```
 
@@ -40,6 +40,19 @@ What the state covers: game mode, race state, the random generators, and every r
 progress; in the adventure world also the player's car. **In the front end only the mode and the random generators** are
 compared, so `menu`, `builder` and `options` prove little more than "runs and does not crash" unless `--draws` / `--sound`
 are given.
+
+### The harness and the platform layer
+
+Our exe gets its window, events and clock from `platform/` (SDL3, linked statically; PLAN.md). The original is tapped at its
+Windows imports and time-stamp reads as before; in ours the harness replaces the layer's clock, timer and `WindowVisible`
+functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL itself keeps the real clock.
+
+- The original measures its clock's frequency for a quarter of a second; ours asks for it. The harness repeats the original's
+  reads there, so both exes get the same (slightly wrong) frequency and start at the same time.
+- The original's window is 640 x 480 *with* its frame, so it draws 630 x 447. Ours opens a 640 x 480 picture; the harness passes
+  `/width 630 /height 447` (`OUR_ARGS`) to compare equal pictures. With other window frames that number changes: read
+  "back buffer" in the original's `tap.log`.
+- A function added to the layer that depends on time, focus or the user needs a tap too.
 
 ## Pictures and sound
 
@@ -166,6 +179,9 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
 | `DirectShow Renderer.cpp` | class ids declared for mingw's `__uuidof` |
 | `Script Trigger.cpp` | call through a pointer |
+| `WinMain.cpp`, `Window Setup.cpp`, `Timing.cpp`, `Multimedia Timer.cpp` | on the platform layer; the editor's window, the window class and the clock and processor measurements are gone |
+| `D3D Rendering.cpp` | draws while the window is visible, not only with the focus |
+| `Load World.h`, `Network Control.cpp` | typed characters for the chat instead of the window message hook |
 | `port/static_order.cpp` | static constructors run in link order, not reversed |
 | `xiph/ogg/os_types.h` | integer types for mingw |
 

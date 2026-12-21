@@ -8,6 +8,7 @@
 #include "Engine/Render/Particle.h" // cParticle (RenderParticle / RenderParticleSetup)
 #include "Engine/Windows/Window Setup.h"
 #include "Engine/Render/Texture UV.h"
+#include "platform/Platform.h"
 
 #include <math.h>
 #include <string.h>
@@ -434,7 +435,8 @@ int cDisplay::BeginRendering()
 {
 	if (m_ResourcesLoaded != 0) {
 		cApplication* app = cApplication::GetApp();
-		if (app->RenderInBackground() != 0 || (GetActiveWindow() == g_appState.m_Hwnd && IsIconic(g_appState.m_Hwnd) == 0)) {
+		// PORT: the original also asked for the focus (GetActiveWindow); a window without it would show nothing.
+		if (app->RenderInBackground() != 0 || Platform::WindowVisible()) {
 			HRESULT result = m_pDevice->TestCooperativeLevel();
 			if (result != D3DERR_DEVICELOST) {
 				if (result == D3DERR_DEVICENOTRESET) {
@@ -482,7 +484,7 @@ void cDisplayCounters::UpdateStats(sDisplayStats* p_out)
 {
 	// static local at 0x67bc78 (not a reccmp GLOBAL: D8); only this function uses the record. UNSURE-NAME
 	static sDisplayStats stats;
-	DWORD now = timeGetTime();
+	DWORD now = Platform::Milliseconds();
 	if (g_lastStatsTime == 0) {
 		FILL_MEMORY_GLOBAL(stats, 0, 0x18, fill)
 	}

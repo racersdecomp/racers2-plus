@@ -76,3 +76,10 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 ## Known x87-only spots / checks recorded
 
 - VC6 one-off (2026-12-21): the sources still build with the preservation VC6 toolchain; reccmp 4545 functions at 100% against 4668 at the fork point (127 lost, 4 gained), all in functions edited with `// PORT:` (list: notes son419). Not fixed; VC6 is no longer a goal.
+
+## Platform layer (steps: PLAN.md)
+
+35. Not checked on SDL's window (op327): full screen (exclusive Direct3D 8 mode on a borderless window), the real keyboard, mouse and
+    gamepad through DirectInput, chat typing in the lobby, the end-of-track message of CD music, minimising, a high-density display.
+36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
+    can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".

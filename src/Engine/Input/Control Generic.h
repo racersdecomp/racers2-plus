@@ -218,7 +218,7 @@ struct sControlInterfaceData {
 	int m_unk0xc0;                          // 0xc0
 	int m_unk0xc4;                          // 0xc4
 	int m_unk0xc8;                          // 0xc8
-	MMRESULT m_Timer;                       // 0xcc polling timer event (Control Interface.cpp)
+	int m_Timer;                            // 0xcc polling timer event (Control Interface.cpp)
 	int m_unk0xd0;                          // 0xd0
 	int m_unk0xd4;                          // 0xd4
 	HANDLE m_Mutex;                         // 0xd8 "ATDControlInterfacePollMutex"

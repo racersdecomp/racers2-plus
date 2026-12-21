@@ -1,7 +1,6 @@
 #include "Engine/Core/maths.h"
 #include "Engine/Windows/Multimedia Timer.h"
-
-#pragma comment(lib, "winmm.lib")
+#include "platform/Platform.h"
 
 // Compilation unit 0x4f4a00 - 0x4f4c30. The compiler-generated initialisers of TWOPI (from maths.h)
 // and g_timer come first and are not annotated.
@@ -19,25 +18,6 @@ int cMMTimer::Start()
 {
 	if (!g_pTimer) {
 		g_pTimer = &g_timer;
-		return g_timer.BeginPeriod();
-	}
-
-	return 1;
-}
-
-// Requests a timer resolution of max(wPeriodMin, 5) ms, capped at wPeriodMax.
-// FUNCTION: LEGORACERS2 0x4f4a60
-int cMMTimer::BeginPeriod()
-{
-	TIMECAPS caps;
-	if (timeGetDevCaps(&caps, sizeof(caps)) != TIMERR_NOERROR) {
-		return 0;
-	}
-
-	m_Period = min(max(caps.wPeriodMin, 5), caps.wPeriodMax);
-	if (timeBeginPeriod(m_Period) != TIMERR_NOERROR) {
-		m_Period = 0;
-		return 0;
 	}
 
 	return 1;
@@ -46,34 +26,21 @@ int cMMTimer::BeginPeriod()
 // FUNCTION: LEGORACERS2 0x4f4ad0
 void cMMTimer::Stop()
 {
-	if (g_pTimer) {
-		g_pTimer->EndPeriod();
-		g_pTimer = 0;
-	}
-}
-
-// FUNCTION: LEGORACERS2 0x4f4af0
-void cMMTimer::EndPeriod()
-{
-	if (m_Period) {
-		timeEndPeriod(m_Period);
-		m_Period = 0;
-	}
+	g_pTimer = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4f4b10
-int cMMTimer::StartPeriodicEvent(MMRESULT* p_id, LPTIMECALLBACK p_callback, UINT p_delay)
+int cMMTimer::StartPeriodicEvent(int* p_id, void (*p_callback)(void*), unsigned int p_delay)
 {
-	MMRESULT id = timeSetEvent(p_delay, m_Period, p_callback, 0, TIME_PERIODIC);
-	*p_id = id;
-	return id != 0;
+	*p_id = Platform::AddTimer(p_delay, p_callback, 0);
+	return *p_id != 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4f4b40
-void cMMTimer::KillPeriodicEvent(MMRESULT* p_id)
+void cMMTimer::KillPeriodicEvent(int* p_id)
 {
 	if (*p_id) {
-		timeKillEvent(*p_id);
+		Platform::RemoveTimer(*p_id);
 		*p_id = 0;
 	}
 }

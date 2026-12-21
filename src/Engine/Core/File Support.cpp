@@ -7,6 +7,7 @@
 #include "Engine/Core/Memory.h"
 #include "Game Code/Load World.h"
 #include "Engine/Core/Unpack.h"
+#include "platform/Platform.h"
 
 #include <string.h>
 
@@ -26,7 +27,7 @@ BOOL cFile::OpenFileForReading(const char* p_name)
 
 	m_Handle = CreateFileA(name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Sleep(500);
+		Platform::Delay(500);
 		m_Handle = CreateFileA(p_name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
 	}
 
@@ -38,7 +39,7 @@ BOOL cFile::OpenFileForWriting(const char* p_name)
 {
 	m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Sleep(500);
+		Platform::Delay(500);
 		m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	}
 
@@ -50,7 +51,7 @@ BOOL cFile::OpenFileForAll(const char* p_name)
 {
 	m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Sleep(500);
+		Platform::Delay(500);
 		m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 	}
 

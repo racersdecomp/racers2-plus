@@ -26,7 +26,7 @@ void cControlInterface::UnlockControlInterface(HANDLE p_mutex)
 	g_pTimer->UnlockNamedMutex(&p_mutex);
 }
 
-void CALLBACK FUN_004b95b0(UINT p_id, UINT p_msg, DWORD p_user, DWORD p_dw1, DWORD p_dw2);
+static void FUN_004b95b0(void*);
 
 // FUNCTION: LEGORACERS2 0x4b9500
 int cControlInterface::InitialiseThread()
@@ -52,9 +52,9 @@ void cControlInterface::ShutdownThread()
 	cMMTimer::Stop();
 }
 
-// Multimedia timer callback: polls the controllers once per frame.
+// Timer callback: polls the controllers once per frame.
 // FUNCTION: LEGORACERS2 0x4b95b0
-void CALLBACK FUN_004b95b0(UINT p_id, UINT p_msg, DWORD p_user, DWORD p_dw1, DWORD p_dw2)
+static void FUN_004b95b0(void*)
 {
 	g_controlInterface.PollInputDevices(1);
 }

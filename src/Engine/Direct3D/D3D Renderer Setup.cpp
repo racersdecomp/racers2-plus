@@ -14,6 +14,7 @@
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Engine/Render/Texture UV.h"
+#include "platform/Platform.h"
 
 #include <new>
 #include <string.h>
@@ -612,9 +613,9 @@ int cDisplay::Init()
 
 	m_VbUsage = gpDisplayChars->m_WriteOnlyVBs == 1 ? D3DUSAGE_WRITEONLY : 0;
 
-	CreateMainWindow(g_appState.m_WndProc);
+	CreateMainWindow();
 	if (windowed == 0) {
-		ShowCursor(FALSE);
+		Platform::ShowCursor(0);
 	}
 	SaveFpuControlWord();
 	InitFpu();
@@ -647,7 +648,8 @@ int cDisplay::Init()
 
 		if (windowed == 1) {
 			D3DDISPLAYMODE displayMode;
-			RECT clientRect;
+			int clientWidth;
+			int clientHeight;
 
 			m_pD3d->GetAdapterDisplayMode(0, &displayMode);
 			width = displayMode.Width;
@@ -656,11 +658,11 @@ int cDisplay::Init()
 			hz = displayMode.RefreshRate;
 			FindMode(&width, &height, &bpp, &hz);
 
-			GetClientRect(g_appState.m_View, &clientRect);
-			m_Mode.Width = clientRect.right;
-			m_Mode.Height = clientRect.bottom;
+			Platform::GetWindowSize(&clientWidth, &clientHeight);
+			m_Mode.Width = clientWidth;
+			m_Mode.Height = clientHeight;
 			if (!cApplication::GetApp()->IsEditor()) {
-				gpDisplayChars->SetMode(clientRect.right, clientRect.bottom, bpp, 0);
+				gpDisplayChars->SetMode(clientWidth, clientHeight, bpp, 0);
 			}
 			m_pCurAdapter->m_Adapter = 0;
 		}
@@ -984,7 +986,7 @@ void cDisplay::Shutdown()
 	RestoreFpuControlWord();
 
 	if (m_Fullscreen == 1) {
-		ShowCursor(TRUE);
+		Platform::ShowCursor(1);
 	}
 
 	if (gpDisplayChars) {

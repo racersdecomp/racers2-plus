@@ -42,17 +42,20 @@ static const float k_unk0x5342b8 = 2.0f;
 
 // FloatToInt (hand-written fistp): maths.h.
 
-// FUNCTION: LEGORACERS2 0x493550
-int cLegoRacer2Application::WindowProcessor(HWND p_hwnd, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam)
+int cLegoRacer2Application::WantsTextInput()
 {
-	if (p_msg >= 7 && p_msg > 8 && p_msg == 0x102 && FUN_inline_Session() != 0 &&
+	return FUN_inline_Session() != 0 &&
 		(FUN_inline_Session()->m_ServerState == eNetServerStateLobby || FUN_inline_Session()->m_ClientState == eNetClientStateLobby) &&
-		FUN_inline_Session()->m_IsChatEntryOpen != 0) {
-		FUN_inline_Session()->m_Chat.m_Keys.WriteChar(p_wParam);
-		return 0;
-	}
+		FUN_inline_Session()->m_IsChatEntryOpen != 0;
+}
 
-	return 1;
+// PORT: was the application's window message hook; only WM_CHAR did something.
+// FUNCTION: LEGORACERS2 0x493550
+void cLegoRacer2Application::TextInput(unsigned int p_char)
+{
+	if (WantsTextInput()) {
+		FUN_inline_Session()->m_Chat.m_Keys.WriteChar(p_char);
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x4935b0
