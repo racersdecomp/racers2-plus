@@ -204,6 +204,10 @@ class Run:
                          ("LR2HOOK_ACTIONS", ("LR2HOOK_ACT_AT", "0x554450;0x55447c>0x58;0x55447c>0x64;0x53e3c0>0xc"))):
             if self.ours and k in env:
                 env[heads[0]] = translate(heads[1], syms)
+        if self.ours and "LR2HOOK_ACTIONS" in env:
+            env["LR2HOOK_ACT_SLOT"] = "0x60"
+            env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x554474>0x64>0x140;0x5544a4", syms)
+                                        + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
                "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args]

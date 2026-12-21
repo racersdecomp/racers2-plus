@@ -1608,6 +1608,8 @@ char g_actAt[4][96] = {"0x554450", "0x55447c>0x58", "0x55447c>0x64", "0x53e3c0>0
 // RacerDemandsAWeapon (thiscall: racer, type), original addresses; LR2HOOK_WEAPON_AT="state;racer;manager;fn" for --exe ours.
 char g_wpnAt[3][96] = {"0x554474>0x58", "0x554474>0x64>0x140", "0x5544a4"};
 DWORD g_wpnFn = 0x490100;
+// SetPos' vtable offset. LR2HOOK_ACT_SLOT: the portable build's classes have a second destructor slot before it.
+DWORD g_actSlot = 0x5c;
 
 void ParseActions()
 {
@@ -1658,6 +1660,9 @@ void ParseActions()
 		if (*q)
 			g_wpnFn = (DWORD) strtoul(q, 0, 0);
 	}
+	char slot[16];
+	if (GetEnvironmentVariableA("LR2HOOK_ACT_SLOT", slot, sizeof(slot)))
+		g_actSlot = (DWORD) strtoul(slot, 0, 0);
 	char at[300];
 	if (GetEnvironmentVariableA("LR2HOOK_ACT_AT", at, sizeof(at))) {
 		char* q = at;
@@ -1956,12 +1961,12 @@ void ActionsFrame()
 			continue;
 		}
 		if (!EvalChain(g_actAt[0], &mode) || mode != 3 || !EvalChain(g_actAt[1], &fstate) || fstate != 1 ||
-			!EvalChain(g_actAt[2], &obj) || !obj || !Readable(obj, 4) || !Readable(*(DWORD*) obj + 0x5c, 4))
+			!EvalChain(g_actAt[2], &obj) || !obj || !Readable(obj, 4) || !Readable(*(DWORD*) obj + g_actSlot, 4))
 			return; // not in the adventure world (yet): try again next frame
 		if (a->world >= 0 && (!EvalChain(g_actAt[3], &world) || (int) world != a->world))
 			return; // not in that world (yet)
 		float pos[3] = {a->x, a->y, a->z};
-		DWORD fn = *(DWORD*) (*(DWORD*) obj + 0x5c);
+		DWORD fn = *(DWORD*) (*(DWORD*) obj + g_actSlot);
 		float* pp = pos;
 		__asm {
 			push 1
