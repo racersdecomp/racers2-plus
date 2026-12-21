@@ -56,6 +56,8 @@ void NdZero(void* p_dst, DWORD p_n)
 	static void* operator new(size_t p_n) { return NdAlloc(p_n); }    \
 	static void operator delete(void*) {}
 
+#include "ndinventory.h"
+
 // --- the capture file: one record per line: `<kind> <hr> <nargs> <args...> <bloblen> <hex blob>` (hex numbers) ---
 struct sRec {
 	char kind[12];
@@ -298,6 +300,8 @@ struct NdDevice;
 
 void LogOnce(int* p_flag, const char* p_what)
 {
+	if (InvOn())
+		Inv("call unemulated %s", p_what);
 	if (!*p_flag && g_ndLog) {
 		*p_flag = 1;
 		g_ndLog("ND    first call of %s (not emulated beyond returning success)", p_what);
@@ -424,6 +428,9 @@ struct NdSurface : public IDirect3DSurface8 {
 			return D3DERR_INVALIDCALL;
 		if (!(p_flags & D3DLOCK_READONLY))
 			m_dirty = TRUE;
+		if (InvOn())
+			Inv("lock.surface %s fmt=%u usage=%lx pool=%u flags=%lx %s", m_container ? "level" : "plain", m_desc.Format,
+				m_desc.Usage, m_desc.Pool, p_flags, p_rect ? "rect" : "whole");
 		p_out->Pitch = m_pitch;
 		p_out->pBits = p_rect ? At(p_rect->left, p_rect->top) : m_bits;
 		return D3D_OK;
@@ -569,8 +576,10 @@ struct NdCube : public IDirect3DCubeTexture8 {
 		return m_ref;                                                                                             \
 	}                                                                                                             \
 	ND_RESOURCE(RTYPE)                                                                                            \
-	STDMETHOD(Lock)(UINT p_off, UINT p_size, BYTE** pp, DWORD)                                                    \
+	STDMETHOD(Lock)(UINT p_off, UINT p_size, BYTE** pp, DWORD p_flags)                                            \
 	{                                                                                                             \
+		if (InvOn())                                                                                              \
+			Inv("lock.buffer type=%u usage=%lx pool=%u flags=%lx", RTYPE, m_desc.Usage, m_desc.Pool, p_flags);    \
 		if (!pp || !m_bits || p_off > m_desc.Size)                                                                \
 			return D3DERR_INVALIDCALL;                                                                            \
 		*pp = m_bits + p_off;                                                                                     \
@@ -625,6 +634,11 @@ struct NdDevice : public IDirect3DDevice8 {
 	DWORD m_vs, m_ps, m_nextHandle, m_palette;
 	D3DGAMMARAMP m_gamma;
 	PALETTEENTRY m_pal[16][256];
+	BYTE m_rsSet[256], m_tssSet[8][32];
+	DWORD m_rsSeen[256], m_tssSeen[32]; // distinct values logged per state, to bound float-valued ones
+
+	void InvDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYTE* p_vtx, UINT p_stride);
+	void InvBound(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, UINT p_first);
 
 	void Init(NdD3D* p_d3d, UINT p_adapter, D3DDEVTYPE p_type, HWND p_focus, DWORD p_flags, D3DPRESENT_PARAMETERS* p_pp);
 	void MakeSwapChain(D3DPRESENT_PARAMETERS* p_pp);
@@ -641,9 +655,10 @@ struct NdDevice : public IDirect3DDevice8 {
 	}
 	STDMETHOD_(ULONG, AddRef)() { return ++m_ref; }
 	STDMETHOD_(ULONG, Release)() { return --m_ref; } // never destroyed (headers are kept, see the file comment)
-	STDMETHOD(TestCooperativeLevel)() { return D3D_OK; }
+	STDMETHOD(TestCooperativeLevel)() { Inv("call TestCooperativeLevel"); return D3D_OK; }
 	STDMETHOD_(UINT, GetAvailableTextureMem)()
 	{
+		Inv("call GetAvailableTextureMem");
 		const sRec* r = Seq("texmem");
 		if (!r) {
 			Unseen("texmem", 0, 0);
@@ -666,8 +681,8 @@ struct NdDevice : public IDirect3DDevice8 {
 		return D3D_OK;
 	}
 	STDMETHOD(SetCursorProperties)(UINT, UINT, IDirect3DSurface8*) { LogOnce(&s_onceCursor, "cursor"); return D3D_OK; }
-	STDMETHOD_(void, SetCursorPosition)(UINT, UINT, DWORD) {}
-	STDMETHOD_(BOOL, ShowCursor)(BOOL) { return FALSE; }
+	STDMETHOD_(void, SetCursorPosition)(UINT, UINT, DWORD) { Inv("call SetCursorPosition"); }
+	STDMETHOD_(BOOL, ShowCursor)(BOOL p) { Inv("call ShowCursor %d", p); return FALSE; }
 	STDMETHOD(CreateAdditionalSwapChain)(D3DPRESENT_PARAMETERS*, IDirect3DSwapChain8** pp)
 	{
 		LogOnce(&s_onceSwap, "CreateAdditionalSwapChain (fails)");
@@ -676,11 +691,19 @@ struct NdDevice : public IDirect3DDevice8 {
 		return D3DERR_NOTAVAILABLE;
 	}
 	STDMETHOD(Reset)(D3DPRESENT_PARAMETERS* p_pp);
-	STDMETHOD(Present)(CONST RECT*, CONST RECT*, HWND, CONST RGNDATA*) { return D3D_OK; }
+	STDMETHOD(Present)(CONST RECT* p_src, CONST RECT* p_dst, HWND p_wnd, CONST RGNDATA*)
+	{
+		if (InvOn()) {
+			Inv("present src=%d dst=%d window=%d", p_src != 0, p_dst != 0, p_wnd != 0);
+			InvPresent();
+		}
+		return D3D_OK;
+	}
 	STDMETHOD(GetBackBuffer)(UINT p_n, D3DBACKBUFFER_TYPE, IDirect3DSurface8** pp)
 	{
 		if (!pp || p_n >= (m_pp.BackBufferCount ? m_pp.BackBufferCount : 1))
 			return D3DERR_INVALIDCALL;
+		Inv("call GetBackBuffer");
 		*pp = m_back;
 		m_back->AddRef();
 		return D3D_OK;
@@ -697,6 +720,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (p)
 			m_gamma = *p;
+		Inv("call SetGammaRamp");
 	}
 	STDMETHOD_(void, GetGammaRamp)(D3DGAMMARAMP* p)
 	{
@@ -716,6 +740,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!pp || !len)
 			return D3DERR_INVALIDCALL;
+		Inv("create.vb usage=%lx fvf=%lx pool=%u len=%u", usage, fvf, pool, len);
 		NdVB* b = new NdVB;
 		b->m_ref = 1;
 		b->m_dev = this;
@@ -733,6 +758,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!pp || !len)
 			return D3DERR_INVALIDCALL;
+		Inv("create.ib usage=%lx fmt=%u pool=%u", usage, fmt, pool);
 		NdIB* b = new NdIB;
 		b->m_ref = 1;
 		b->m_dev = this;
@@ -755,6 +781,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!pp)
 			return D3DERR_INVALIDCALL;
+		Inv("create.rendertarget fmt=%u %ux%u ms=%u lockable=%d", fmt, w, h, ms, lockable);
 		*pp = NewSurface(fmt, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, w, h, ms, lockable);
 		return D3D_OK;
 	}
@@ -762,6 +789,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!pp)
 			return D3DERR_INVALIDCALL;
+		Inv("create.depthstencil fmt=%u %ux%u ms=%u", fmt, w, h, ms);
 		*pp = NewSurface(fmt, D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, w, h, ms, fmt == D3DFMT_D16_LOCKABLE);
 		return D3D_OK;
 	}
@@ -769,14 +797,25 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!pp)
 			return D3DERR_INVALIDCALL;
+		Inv("create.imagesurface fmt=%u %ux%u", fmt, w, h);
 		*pp = NewSurface(fmt, 0, D3DPOOL_SYSTEMMEM, w, h, D3DMULTISAMPLE_NONE, TRUE);
 		return D3D_OK;
 	}
 	STDMETHOD(CopyRects)(IDirect3DSurface8* p_src, CONST RECT* p_rects, UINT p_n, IDirect3DSurface8* p_dst, CONST POINT* p_pts);
 	STDMETHOD(UpdateTexture)(IDirect3DBaseTexture8* p_src, IDirect3DBaseTexture8* p_dst);
-	STDMETHOD(GetFrontBuffer)(IDirect3DSurface8* p_dst) { return p_dst ? D3D_OK : D3DERR_INVALIDCALL; }
+	STDMETHOD(GetFrontBuffer)(IDirect3DSurface8* p_dst) { Inv("call GetFrontBuffer"); return p_dst ? D3D_OK : D3DERR_INVALIDCALL; }
 	STDMETHOD(SetRenderTarget)(IDirect3DSurface8* p_rt, IDirect3DSurface8* p_ds)
 	{
+		if (InvOn()) {
+			D3DSURFACE_DESC d;
+			if (p_rt) {
+				p_rt->GetDesc(&d);
+				Inv("setrendertarget %s fmt=%u usage=%lx %ux%u depth=%d", p_rt == (IDirect3DSurface8*) m_back ? "backbuffer" : "other",
+					d.Format, d.Usage, d.Width, d.Height, p_ds != 0);
+			}
+			else
+				Inv("setrendertarget none depth=%d", p_ds != 0);
+		}
 		if (p_rt) {
 			p_rt->AddRef();
 			if (m_rt)
@@ -808,13 +847,23 @@ struct NdDevice : public IDirect3DDevice8 {
 		m_ds->AddRef();
 		return D3D_OK;
 	}
-	STDMETHOD(BeginScene)() { return D3D_OK; }
-	STDMETHOD(EndScene)() { return D3D_OK; }
-	STDMETHOD(Clear)(DWORD, CONST D3DRECT*, DWORD, D3DCOLOR, float, DWORD) { return D3D_OK; }
+	STDMETHOD(BeginScene)() { Inv("call BeginScene"); return D3D_OK; }
+	STDMETHOD(EndScene)() { Inv("call EndScene"); return D3D_OK; }
+	STDMETHOD(Clear)(DWORD n, CONST D3DRECT*, DWORD flags, D3DCOLOR, float z, DWORD stencil)
+	{
+		Inv("clear rects=%lu flags=%lx z=%d stencil=%lu vp=%lu,%lu,%lux%lu", n, flags, (int) z, stencil, m_vp.X, m_vp.Y,
+			m_vp.Width, m_vp.Height);
+		return D3D_OK;
+	}
 	STDMETHOD(SetTransform)(D3DTRANSFORMSTATETYPE t, CONST D3DMATRIX* m)
 	{
 		if (!m || (DWORD) t >= 512)
 			return D3DERR_INVALIDCALL;
+		if (InvOn()) {
+			Inv("transform.set %u", t);
+			if (t == D3DTS_PROJECTION) // perspective (m34 != 0) or orthographic
+				Inv("projection m34=%d m44=%d off-centre=%d", (int) m->_34, (int) m->_44, m->_31 != 0 || m->_32 != 0);
+		}
 		m_xf[t] = *m;
 		return D3D_OK;
 	}
@@ -829,6 +878,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!m || (DWORD) t >= 512)
 			return D3DERR_INVALIDCALL;
+		Inv("call MultiplyTransform %u", t);
 		D3DMATRIX r;
 		for (int i = 0; i < 4; i++)
 			for (int j = 0; j < 4; j++)
@@ -841,6 +891,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!p)
 			return D3DERR_INVALIDCALL;
+		Inv("viewport %lu,%lu %lux%lu z=%d..%d", p->X, p->Y, p->Width, p->Height, (int) (p->MinZ * 1000), (int) (p->MaxZ * 1000));
 		m_vp = *p;
 		return D3D_OK;
 	}
@@ -871,6 +922,9 @@ struct NdDevice : public IDirect3DDevice8 {
 			return D3DERR_INVALIDCALL;
 		if (i < 64)
 			m_light[i] = *p;
+		Inv("light.set index=%lu type=%u specular=%d ambient=%d att=%d,%d,%d falloff=%d cone=%d", i, p->Type,
+			p->Specular.r || p->Specular.g || p->Specular.b, p->Ambient.r || p->Ambient.g || p->Ambient.b,
+			p->Attenuation0 != 0, p->Attenuation1 != 0, p->Attenuation2 != 0, (int) (p->Falloff * 100), (int) (p->Phi * 100));
 		return D3D_OK;
 	}
 	STDMETHOD(GetLight)(DWORD i, D3DLIGHT8* p)
@@ -884,6 +938,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (i < 64)
 			m_lightOn[i] = on;
+		Inv("call LightEnable %lu %d", i, on);
 		return D3D_OK;
 	}
 	STDMETHOD(GetLightEnable)(DWORD i, BOOL* p)
@@ -897,6 +952,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (!p || i >= 8)
 			return D3DERR_INVALIDCALL;
+		Inv("call SetClipPlane %lu", i);
 		for (int k = 0; k < 4; k++)
 			m_clip[i][k] = p[k];
 		return D3D_OK;
@@ -911,8 +967,18 @@ struct NdDevice : public IDirect3DDevice8 {
 	}
 	STDMETHOD(SetRenderState)(D3DRENDERSTATETYPE s, DWORD v)
 	{
-		if ((DWORD) s < 256)
+		if ((DWORD) s < 256) {
+			if (InvOn() && (!m_rsSet[s] || m_rs[s] != v)) {
+				if (m_rsSeen[s] < 200) {
+					Inv("rs.set %u %lx", s, v);
+					m_rsSeen[s]++;
+				}
+				else
+					Inv("rs.set %u many", s);
+			}
+			m_rsSet[s] = 1;
 			m_rs[s] = v;
+		}
 		return D3D_OK;
 	}
 	STDMETHOD(GetRenderState)(D3DRENDERSTATETYPE s, DWORD* p)
@@ -961,11 +1027,21 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (st >= 8 || (DWORD) t >= 32)
 			return D3DERR_INVALIDCALL;
+		if (InvOn() && (!m_tssSet[st][t] || m_tss[st][t] != v)) {
+			if (m_tssSeen[t] < 200) {
+				Inv("tss.set %lu %u %lx", st, t, v);
+				m_tssSeen[t]++;
+			}
+			else
+				Inv("tss.set %lu %u many", st, t);
+		}
+		m_tssSet[st][t] = 1;
 		m_tss[st][t] = v;
 		return D3D_OK;
 	}
 	STDMETHOD(ValidateDevice)(DWORD* p)
 	{
+		Inv("call ValidateDevice colorop0=%lu colorop1=%lu", m_tss[0][D3DTSS_COLOROP], m_tss[1][D3DTSS_COLOROP]);
 		const sRec* r = Seq("validate");
 		if (!r) {
 			Unseen("validate", 0, 0);
@@ -995,10 +1071,30 @@ struct NdDevice : public IDirect3DDevice8 {
 	}
 	STDMETHOD(SetCurrentTexturePalette)(UINT n) { m_palette = n; return D3D_OK; }
 	STDMETHOD(GetCurrentTexturePalette)(UINT* p) { if (!p) return D3DERR_INVALIDCALL; *p = m_palette; return D3D_OK; }
-	STDMETHOD(DrawPrimitive)(D3DPRIMITIVETYPE, UINT, UINT) { return D3D_OK; }
-	STDMETHOD(DrawIndexedPrimitive)(D3DPRIMITIVETYPE, UINT, UINT, UINT, UINT) { return D3D_OK; }
-	STDMETHOD(DrawPrimitiveUP)(D3DPRIMITIVETYPE, UINT, CONST void*, UINT) { return D3D_OK; }
-	STDMETHOD(DrawIndexedPrimitiveUP)(D3DPRIMITIVETYPE, UINT, UINT, UINT, CONST void*, D3DFORMAT, CONST void*, UINT) { return D3D_OK; }
+	STDMETHOD(DrawPrimitive)(D3DPRIMITIVETYPE t, UINT start, UINT n)
+	{
+		if (InvOn())
+			InvBound("DP", t, n, start);
+		return D3D_OK;
+	}
+	STDMETHOD(DrawIndexedPrimitive)(D3DPRIMITIVETYPE t, UINT minv, UINT, UINT, UINT n)
+	{
+		if (InvOn())
+			InvBound("DIP", t, n, minv + m_baseVertex);
+		return D3D_OK;
+	}
+	STDMETHOD(DrawPrimitiveUP)(D3DPRIMITIVETYPE t, UINT n, CONST void* v, UINT stride)
+	{
+		if (InvOn())
+			InvDraw("DPUP", t, n, (const BYTE*) v, stride);
+		return D3D_OK;
+	}
+	STDMETHOD(DrawIndexedPrimitiveUP)(D3DPRIMITIVETYPE t, UINT minv, UINT, UINT n, CONST void*, D3DFORMAT, CONST void* v, UINT stride)
+	{
+		if (InvOn())
+			InvDraw("DIPUP", t, n, v ? (const BYTE*) v + minv * stride : 0, stride);
+		return D3D_OK;
+	}
 	STDMETHOD(ProcessVertices)(UINT, UINT, UINT, IDirect3DVertexBuffer8*, DWORD)
 	{
 		LogOnce(&s_onceProcess, "ProcessVertices (destination left unchanged: draw traces of it can differ)");
@@ -1011,7 +1107,7 @@ struct NdDevice : public IDirect3DDevice8 {
 			*p = (++m_nextHandle << 1) | 1;
 		return D3D_OK;
 	}
-	STDMETHOD(SetVertexShader)(DWORD h) { m_vs = h; return D3D_OK; }
+	STDMETHOD(SetVertexShader)(DWORD h) { Inv("call SetVertexShader %lx", h); m_vs = h; return D3D_OK; }
 	STDMETHOD(GetVertexShader)(DWORD* p) { if (!p) return D3DERR_INVALIDCALL; *p = m_vs; return D3D_OK; }
 	STDMETHOD(DeleteVertexShader)(DWORD) { return D3D_OK; }
 	STDMETHOD(SetVertexShaderConstant)(DWORD, CONST void*, DWORD) { return D3D_OK; }
@@ -1022,6 +1118,7 @@ struct NdDevice : public IDirect3DDevice8 {
 	{
 		if (n >= 16)
 			return D3DERR_INVALIDCALL;
+		Inv("streamsource %u stride=%u", n, stride);
 		if (b)
 			b->AddRef();
 		if (m_vb[n])
@@ -1067,7 +1164,7 @@ struct NdDevice : public IDirect3DDevice8 {
 			*p = ++m_nextHandle;
 		return D3D_OK;
 	}
-	STDMETHOD(SetPixelShader)(DWORD h) { m_ps = h; return D3D_OK; }
+	STDMETHOD(SetPixelShader)(DWORD h) { Inv("call SetPixelShader %lx", h); m_ps = h; return D3D_OK; }
 	STDMETHOD(GetPixelShader)(DWORD* p) { if (!p) return D3DERR_INVALIDCALL; *p = m_ps; return D3D_OK; }
 	STDMETHOD(DeletePixelShader)(DWORD) { return D3D_OK; }
 	STDMETHOD(SetPixelShaderConstant)(DWORD, CONST void*, DWORD) { return D3D_OK; }
@@ -1234,6 +1331,8 @@ void NdDevice::MakeSwapChain(D3DPRESENT_PARAMETERS* pp)
 	if (!pp->BackBufferCount)
 		pp->BackBufferCount = 1;
 	m_pp = *pp;
+	if (InvOn())
+		InvPresentParams("swapchain", *pp);
 	m_back = NewSurface(pp->BackBufferFormat, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, pp->BackBufferWidth,
 		pp->BackBufferHeight, pp->MultiSampleType, (pp->Flags & D3DPRESENTFLAG_LOCKABLE_BACKBUFFER) != 0);
 	m_depth = 0;
@@ -1303,6 +1402,114 @@ STDMETHODIMP NdDevice::GetDisplayMode(D3DDISPLAYMODE* p)
 	return m_d3d->GetAdapterDisplayMode(m_adapter, p);
 }
 
+void NdDevice::InvBound(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, UINT p_first)
+{
+	const NdVB* b = (const NdVB*) m_vb[0];
+	UINT off = p_first * m_stride[0];
+	InvDraw(p_kind, p_type, p_count, b && b->m_bits && off + m_stride[0] <= b->m_desc.Size ? b->m_bits + off : 0, m_stride[0]);
+}
+
+// One draw: every render state that was ever set, the texture stages up to the first disabled one, the bound textures,
+// the lights, and two combined keys ("pipeline": fixed function GPU state, "shader": what the shaders must compute).
+void NdDevice::InvDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYTE* p_vtx, UINT p_stride)
+{
+	g_invDraws++;
+	UINT verts = p_type == D3DPT_TRIANGLELIST ? p_count * 3 : p_type == D3DPT_LINELIST ? p_count * 2 : p_count + 2;
+	g_invVerts += verts;
+	Inv("draw %s prim=%u fvf=%lx stride=%u", p_kind, p_type, m_vs, p_stride);
+	for (int s = 0; s < 256; s++)
+		if (m_rsSet[s]) {
+			// fog start / end / density / ambient and the like take many values: logged by rs.set already
+			if (s != D3DRS_FOGSTART && s != D3DRS_FOGEND && s != D3DRS_FOGDENSITY && s != D3DRS_FOGCOLOR
+				&& s != D3DRS_AMBIENT && s != D3DRS_TEXTUREFACTOR && s != D3DRS_POINTSIZE)
+				Inv("rs.draw %u %lx", s, m_rs[s]);
+			else
+				Inv("rs.draw %u set", s);
+		}
+	int lights[4] = {0, 0, 0, 0}, high = -1;
+	for (int i = 0; i < 64; i++)
+		if (m_lightOn[i]) {
+			lights[m_light[i].Type & 3]++;
+			high = i;
+		}
+	bool lit = m_rsSet[D3DRS_LIGHTING] ? m_rs[D3DRS_LIGHTING] != 0 : true;
+	if (lit) {
+		Inv("lights point=%d spot=%d directional=%d highest=%d", lights[D3DLIGHT_POINT], lights[D3DLIGHT_SPOT],
+			lights[D3DLIGHT_DIRECTIONAL], high);
+		Inv("material power=%d specular=%d emissive=%d ambient=%d diffusealpha=%d", m_mat.Power != 0,
+			m_mat.Specular.r != 0 || m_mat.Specular.g != 0 || m_mat.Specular.b != 0,
+			m_mat.Emissive.r != 0 || m_mat.Emissive.g != 0 || m_mat.Emissive.b != 0,
+			m_mat.Ambient.r != 0 || m_mat.Ambient.g != 0 || m_mat.Ambient.b != 0, m_mat.Diffuse.a >= 1.0f ? 1 : 0);
+	}
+	if ((m_vs & D3DFVF_POSITION_MASK) == D3DFVF_XYZRHW && p_vtx) {
+		const float* v = (const float*) p_vtx;
+		float fx = v[0] - (float) (int) v[0], fy = v[1] - (float) (int) v[1];
+		Inv("rhw x.frac=%d y.frac=%d z=%s rhw=%s", (int) (fx * 4), (int) (fy * 4), v[2] < 0 || v[2] > 1 ? "out" : "0..1",
+			v[3] == 1.0f ? "1" : "other");
+	}
+	if (m_vs & D3DFVF_NORMAL) {
+		const D3DMATRIX& w = m_xf[D3DTS_WORLD];
+		float l = w._11 * w._11 + w._12 * w._12 + w._13 * w._13;
+		Inv("normal world-scaled=%d", l < 0.98f || l > 1.02f);
+	}
+
+	char key[1024];
+	int n = 0;
+	static const int c_pipe[] = {D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_ZFUNC, D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND,
+		D3DRS_DESTBLEND, D3DRS_BLENDOP, D3DRS_CULLMODE, D3DRS_FILLMODE, D3DRS_STENCILENABLE, D3DRS_STENCILFUNC,
+		D3DRS_STENCILPASS, D3DRS_STENCILZFAIL, D3DRS_STENCILFAIL, D3DRS_COLORWRITEENABLE, D3DRS_ZBIAS};
+	n += wsprintfA(key + n, "prim=%u", p_type);
+	for (int i = 0; i < (int) (sizeof(c_pipe) / sizeof(c_pipe[0])); i++) {
+		int s = c_pipe[i];
+		if (m_rsSet[s])
+			n += wsprintfA(key + n, " %d:%lx", s, m_rs[s]);
+	}
+	Inv("pipeline %s layout=%lx/%u", key, m_vs, p_stride);
+
+	n = wsprintfA(key, "fvf=%lx", m_vs);
+	static const int c_shade[] = {D3DRS_LIGHTING, D3DRS_FOGENABLE, D3DRS_FOGVERTEXMODE, D3DRS_FOGTABLEMODE,
+		D3DRS_RANGEFOGENABLE, D3DRS_SPECULARENABLE, D3DRS_COLORVERTEX, D3DRS_DIFFUSEMATERIALSOURCE,
+		D3DRS_AMBIENTMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE, D3DRS_EMISSIVEMATERIALSOURCE, D3DRS_NORMALIZENORMALS,
+		D3DRS_ALPHATESTENABLE, D3DRS_ALPHAFUNC, D3DRS_SHADEMODE};
+	for (int i = 0; i < (int) (sizeof(c_shade) / sizeof(c_shade[0])); i++) {
+		int s = c_shade[i];
+		if (m_rsSet[s])
+			n += wsprintfA(key + n, " %d:%lx", s, m_rs[s]);
+	}
+	for (int st = 0; st < 8; st++) {
+		DWORD op = m_tssSet[st][D3DTSS_COLOROP] ? m_tss[st][D3DTSS_COLOROP] : st ? D3DTOP_DISABLE : D3DTOP_MODULATE;
+		if (op == D3DTOP_DISABLE) {
+			Inv("stages %d", st);
+			break;
+		}
+		D3DSURFACE_DESC d;
+		d.Format = D3DFMT_UNKNOWN;
+		IDirect3DBaseTexture8* t = m_tex[st];
+		if (t && t->GetType() == D3DRTYPE_TEXTURE) {
+			NdTexture* tx = (NdTexture*) (IDirect3DTexture8*) t;
+			d = tx->m_surf[0]->m_desc;
+			InvDesc("tex.draw", d, tx->m_levels);
+		}
+		else if (t)
+			Inv("tex.draw other type=%u", t->GetType());
+		n += wsprintfA(key + n, " s%d[tex=%u", st, t ? d.Format : 0);
+		for (int k = 1; k < 29; k++) {
+			if (!m_tssSet[st][k])
+				continue;
+			if (k <= 6 || k == D3DTSS_TEXCOORDINDEX || k == D3DTSS_TEXTURETRANSFORMFLAGS || k == D3DTSS_RESULTARG
+				|| k == D3DTSS_COLORARG0 || k == D3DTSS_ALPHAARG0)
+				n += wsprintfA(key + n, " %d:%lx", k, m_tss[st][k]);
+			if (k != D3DTSS_BUMPENVMAT00 && k != D3DTSS_BUMPENVMAT01 && k != D3DTSS_BUMPENVMAT10 && k != D3DTSS_BUMPENVMAT11)
+				Inv("tss.draw %d %d %lx", st, k, m_tss[st][k]);
+		}
+		n += wsprintfA(key + n, "]");
+		if (n > 850)
+			break;
+	}
+	Inv("shader %s lights=%d/%d/%d", key, lit ? lights[D3DLIGHT_DIRECTIONAL] : -1, lit ? lights[D3DLIGHT_POINT] : -1,
+		lit ? lights[D3DLIGHT_SPOT] : -1);
+}
+
 UINT LevelsFor(UINT w, UINT h, UINT p_levels)
 {
 	UINT n = 1;
@@ -1345,6 +1552,8 @@ STDMETHODIMP NdDevice::CreateTexture(UINT w, UINT h, UINT levels, DWORD usage, D
 		w = w > 1 ? w / 2 : 1;
 		h = h > 1 ? h / 2 : 1;
 	}
+	if (InvOn())
+		InvDesc("create.texture", t->m_surf[0]->m_desc, t->m_levels);
 	*pp = t;
 	return D3D_OK;
 }
@@ -1367,6 +1576,8 @@ STDMETHODIMP NdDevice::CreateCubeTexture(UINT edge, UINT levels, DWORD usage, D3
 			e = e > 1 ? e / 2 : 1;
 		}
 	}
+	if (InvOn())
+		InvDesc("create.cubetexture", c->m_surf[0][0]->m_desc, c->m_levels);
 	*pp = c;
 	return D3D_OK;
 }
@@ -1404,6 +1615,10 @@ STDMETHODIMP NdDevice::CopyRects(IDirect3DSurface8* p_src, CONST RECT* p_rects, 
 		if (FAILED(hr))
 			return hr;
 	}
+	if (InvOn())
+		Inv("copyrects fmt=%u src usage=%lx pool=%u%s -> dst usage=%lx pool=%u%s rects=%u %ux%u", s->m_desc.Format,
+			s->m_desc.Usage, s->m_desc.Pool, s == m_back ? " backbuffer" : "", d->m_desc.Usage, d->m_desc.Pool,
+			d == m_back ? " backbuffer" : "", p_n, s->m_desc.Width, s->m_desc.Height);
 	if (!p_rects || !p_n) {
 		RECT r = {0, 0, (LONG) s->m_desc.Width, (LONG) s->m_desc.Height};
 		CopyBlock(s, &r, d, 0, 0);
@@ -1433,6 +1648,7 @@ STDMETHODIMP NdDevice::UpdateTexture(IDirect3DBaseTexture8* p_src, IDirect3DBase
 {
 	if (!p_src || !p_dst || p_src->GetType() != p_dst->GetType())
 		return D3DERR_INVALIDCALL;
+	Inv("call UpdateTexture type=%u", p_src->GetType());
 	if (p_src->GetType() == D3DRTYPE_TEXTURE) {
 		NdTexture* s = (NdTexture*) (IDirect3DTexture8*) p_src;
 		NdTexture* d = (NdTexture*) (IDirect3DTexture8*) p_dst;

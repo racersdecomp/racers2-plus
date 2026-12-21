@@ -1,0 +1,335 @@
+# Portable graphics: Direct3D 8 inventory and SDL GPU design
+
+Status: design only (2026-12-21). No renderer code exists yet; the owner reads this first.
+Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
+compare against the original with the draw-call check and screenshots.
+
+Marks: **measured** = seen in the run-time traces of section 1; **source** = read in the code; **UNVERIFIED** = not
+checked against a header, official document or run.
+
+## Summary
+
+- The game uses a small part of D3D8: 7 vertex layouts, 2 texture-stage setups (one or two stages), 8 blend settings,
+  no fog, no render targets, no CPU read-back during play, three texture formats.
+- Recommended cut: a narrow device interface **below** `cDisplay` (where the D3D calls are now), not a second
+  `cRenderer`. The game-side logic (materials, lights, terrain, particles, texture conversion) stays single.
+- SDL GPU: record each frame, upload once, replay in one render pass into an offscreen target. About 50 distinct
+  fixed GPU states measured; expect 50-120 pipelines.
+- Biggest risk: WebGPU. It is only in SDL's development branch (3.5.3 / 3.6), not in the 3.4.22 release the
+  toolchain has, is marked experimental, and needs Asyncify.
+
+## 1. Inventory
+
+### 1.1 How it was measured
+
+`hook/nulld3d8.cpp` (the harness's null Direct3D device) logs what the **original** exe asks of it when
+`LR2HOOK_INVENTORY=<file>` is set (`hook/ndinventory.h`). `tools/gfx_inventory.py run` drives all 37 scenarios of
+`tools/rt.py`; `report` merges the files; `counts` prints pipeline and shader key totals. All 37 ran to their last
+frame: 132,470 frames, 48.7 million draws, at most 1,895 draws and 313k vertices in a frame.
+
+The scenarios cover: boot and intro movies, menus, options, graphics options, cheat screens, car builder, pause,
+split screen, demo, single races on 3 tracks in each of 4 worlds, a full race to the results, weapons, the Sandy Bay
+adventure world, the 4 boss races and one bonus game.
+
+**Not traced:**
+
+- Anything the capabilities of one machine hide. The null device replays this machine's recorded caps, so every
+  fallback for other hardware (16-bit textures, no DXT, no stencil, fewer stages, software vertex processing,
+  GeForce 8-stage materials) never ran.
+- Fullscreen, 16-bit colour, multisampling, triple buffering, `/wireframe`, a resolution change during a run.
+- A lost device (the null device never loses one).
+- The other bonus games, adventure hubs other than Sandy Bay beyond what the boss routes pass through, the end
+  sequences and any cutscene not on those routes, the track editor if one is reachable.
+- Networked multiplayer (the port is split screen only, see PLAN.md).
+
+### 1.2 Vertex formats and draws (measured)
+
+| FVF | contents | bytes | draw calls used |
+|---|---|---|---|
+| 0x112 | XYZ, normal, 1 UV | 32 | indexed list, strip |
+| 0x152 | XYZ, normal, diffuse, 1 UV | 36 | indexed list, strip |
+| 0x212 | XYZ, normal, 2 UV | 40 | indexed list, strip |
+| 0x142 | XYZ, diffuse, 1 UV | 24 | indexed list, strip; `DrawPrimitiveUP` strip |
+| 0x102 | XYZ, 1 UV | 20 | indexed list and **line list** (race_dino) |
+| 0x002 | XYZ | 12 | indexed list (stencil volumes) |
+| 0x1c4 | XYZRHW, diffuse, specular, 1 UV (screen space) | 32 | `DrawPrimitiveUP` strip, indexed list |
+
+Primitive types: triangle list, triangle strip, line list. No fans, no points. Indices are 16-bit. One vertex stream.
+`DrawPrimitiveUP` is about a third of all draws (2D, particles-like quads, overlays).
+
+Buffers: static vertex buffers `WRITEONLY`, dynamic ones `DYNAMIC|WRITEONLY` locked with `DISCARD` or no flag (and
+`NOSYSLOCK`; `NOOVERWRITE` never). Static buffers are locked far more often than created. Index buffers are created often (about 9 per menu frame), so
+the backend must make small buffers cheap (sub-allocation).
+
+In source but never seen: `XYZRHW|DIFFUSE|TEX1/TEX2` polygons (`RenderPolygon`), `XYZ|NORMAL` triangle lists
+(`RenderTriangleList`), `ProcessVertices` (software vertex processing only).
+
+### 1.3 Render states at draw time (measured)
+
+| state | values seen at draws |
+|---|---|
+| Z enable / write / func | on/off; on/off; LESSEQUAL, ALWAYS (skybox) |
+| Alpha blend (src, dst) | off, or one of the 7 pairs below |
+| Alpha test | on/off; func GREATER, ref 0x7f (never changes) |
+| Cull | NONE, CW (mirrored), CCW |
+| Fill | SOLID; **WIREFRAME** (4,800 draws, adventure: the material wireframe overlay) |
+| Shade mode | GOURAUD |
+| Z bias | 0, 2 |
+| Stencil | off; on with func LESSEQUAL or ALWAYS, ref 0/1, pass KEEP/ZERO/INCR/DECR, masks all ones (shadows) |
+| Specular enable | on/off |
+| Lighting | on/off; local viewer on; normalize normals off; world matrices never scaled |
+| Material sources | material or vertex colour 1 for diffuse, ambient, emissive (with `COLORVERTEX`); specular from material |
+| Ambient, texture factor | many values (texture factor alpha is the reflection strength) |
+| Fog, dither, edge AA, last pixel, clip planes, vertex blend | never enabled |
+
+The blend pairs (source, destination): (SRCALPHA, INVSRCALPHA), (SRCALPHA, ONE), (ONE, ONE), (ONE, INVSRCCOLOR),
+(ZERO, INVSRCCOLOR), (ZERO, INVSRCALPHA), and (ZERO, ONE), colour untouched, for the stencil-only passes. Blend
+operation and colour write mask are never set. `CLIPPING` is toggled; a GPU clips anyway.
+
+### 1.4 Texture stages and textures (measured)
+
+Only two setups exist:
+
+1. **One stage:** colour = texture × diffuse; alpha = texture × diffuse, or diffuse alone (`SELECTARG2`).
+2. **Two stages** (68k draws): stage 0 as above; stage 1 colour = `BLENDCURRENTALPHA(texture, current)`, alpha =
+   texture factor. This is the reflection layer.
+
+Untextured draws bind a 4×4 white texture. Sampling: linear min/mag/mip, wrap or clamp, no anisotropy, LOD bias 0.
+`MIPFILTER` point is only ever set around `ValidateDevice`.
+
+Texture coordinate sources: UV set 0; UV set 1; camera-space reflection vector (`TCI 0x30000`), transformed by
+`TEXTURE0`/`TEXTURE1` with 2 or 3 output coordinates, sampling a 2D map or a cube map. Camera-space normal (0x10000,
+in source) never.
+
+| format | use |
+|---|---|
+| A8R8G8B8 | most textures, mipped, up to 1024×512; cube maps 32 to 256 |
+| DXT3 | compressed textures: the game compresses A8R8G8B8 itself at load (`D3DXLoadSurfaceFromSurface`) |
+| X8R8G8B8 | 512×512 movie tiles |
+
+All sizes are powers of two. Textures are filled by locking a `SYSTEMMEM` copy and `UpdateTexture` to a `DEFAULT`
+one (the DXT path reads the `SYSTEMMEM` A8R8G8B8 back with a read-only lock). No palettes on the device.
+
+In source but never: R8G8B8, R5G6B5, X1R5G5B5, A1R5G5B5, A4R4G4B4, X4R4G4B4, DXT1/2/4/5, stages 2-7, the
+`D3DTOP_DOTPRODUCT3` bump path and its other texture ops, `MultiplyTransform`.
+
+### 1.5 Transforms, lights, materials
+
+- Transforms set: world, view, projection, texture0, texture1. Projection is always perspective (w = z, left-handed,
+  centred); the orthographic code never ran. Mirrored tracks negate x and swap the cull mode (source).
+- Viewport: full window, plus small rectangles for split screen and the 3D previews in menus; depth range 0..1.
+- Lights: directional (at most 3 on at once), point (at most 8), spot (at most 4), at most 8 together; some have an
+  ambient term and specular; point/spot attenuation is linear only (0, 1, 0) with a range. Index 31 is toggled
+  without `SetLight` (a quirk to keep harmless).
+- Material: diffuse alpha, ambient, emissive, specular and power all vary. Lighting is per vertex.
+- Fog: **never** (`FOGENABLE` stays 0; the `SetFog*` methods exist).
+
+### 1.6 Targets, clearing, present, lost device
+
+- One windowed swap chain per run: X8R8G8B8, D24S8, `SWAPEFFECT_DISCARD`, no multisampling.
+- Render targets: **never** at run time. `cDisplay::SetRenderTarget`, render-target cube textures and `CopyRects`
+  are source only.
+- `Clear` (colour, Z 1, stencil 0) happens at most once per frame and not on every frame: when a skybox overwrites
+  the screen the game skips it, so depth and colour can carry over. The backend must not assume a clear.
+- The quad-drawing clear (`EraseBackSurface` flag 8) is never requested by any caller.
+- No read-back during play (`SunIsVisibleAt` is a stub). `GetFrontBuffer` is only the screenshot key (source).
+  Gamma ramps are never set.
+- Lost device: `TestCooperativeLevel` every frame. `Reset`, releasing and restoring `DEFAULT` resources, and
+  `SetScreenResolution` are source only (never traced).
+- `ValidateDevice` is used once at load to accept the two-stage material (measured).
+
+## 2. Where D3D8 is touched (source)
+
+Device method calls (137), wrapper calls of `cDisplay::SetRenderState` (about 200) and stage-state writes (about 43).
+Comments excluded; DirectInput and force feedback excluded.
+
+| file (under `src/`) | device calls | state writes (RS / TSS) | notes |
+|---|---|---|---|
+| `Engine/Direct3D/D3D Rendering.cpp` | 57 | 137 / 4 | 16 `DrawPrimitiveUP`, 10 `SetTransform`, frame, clear, present, lost device |
+| `Engine/Direct3D/D3D Render States.cpp` | 14 | 6 / 17 | material system, `ValidateDevice` |
+| `Engine/Direct3D/D3D Lighting.cpp` | 14 | | `SetLight`, `LightEnable` |
+| `Engine/Direct3D/D3D Textures.cpp` | 13 | | create, `UpdateTexture`, `Reset`, 17 surface calls |
+| `Engine/Direct3D/D3D Renderer Setup.cpp` | 12 | 41 / 19 | device creation, caps, default states |
+| `Game Code/Movies/DirectShow Renderer.cpp` | 11 | 1 / 0 | **its own** textures, draws and scene |
+| `Engine/Direct3D/D3D Render Terrain.cpp` | 8 | 14 / 2 | dynamic buffer, `ProcessVertices` |
+| `Engine/Direct3D/D3D Renderer Setup.h` | 4 | 1 / 1 | the state caches |
+| `Engine/Direct3D/D3D Buffers.cpp` | 2 | | vertex and index buffer creation, locks |
+| `Engine/Windows/Screen Shot.cpp` | 2 | | front buffer read |
+
+D3D types outside those: `Engine/Render/Texture Slot.h` (holds `IDirect3DBaseTexture8*` and releases it),
+`Game Code/Movies/DirectShow Renderer.h`; `port/d3dx_port.cpp` implements the D3DX functions over surfaces.
+The hook tools (`hook/`) use D3D8 to observe the game and are not part of the port.
+
+## 3. Design
+
+### 3.1 The cut
+
+The game already talks to an abstract `cRenderer` (`Engine/Render/Renderer.h`, about 100 virtuals), implemented by
+`cDisplay`. Two places to cut:
+
+- **A. A second `cRenderer`** beside `cDisplay`. No change to existing code, but material passes, light allocation,
+  terrain, particle projection, texture conversion and overlay code would exist twice and drift apart.
+- **B. A device interface under `cDisplay`** (recommended). Every D3D call goes to `gfx::Device`; the D3D8 backend
+  forwards one to one. The game sends the same stream to both backends, and step 1 can be checked bit-exactly with
+  the draw-call hashes.
+
+`gfx::Device`, only what section 1 and the source need (own enum and handle types, no D3D headers; state values keep
+D3D8's numbering so the D3D8 backend is a cast):
+
+| group | operations |
+|---|---|
+| life | open (window, size, bit depth) with a capability struct back, resize/reset, device status, close |
+| frame | begin, clear (colour, depth, stencil), set viewport, end, present, capture to memory |
+| state | render state, stage state, transform (5), material, light, light enable, texture per stage |
+| geometry | create/lock/release vertex and index buffer, set stream, set indices, vertex layout, draw, draw indexed, draw from memory |
+| textures | create 2D/cube, lock a level (pointer and pitch), upload, release, format query |
+| odds | validate the material setup (`ValidateDevice`) |
+
+The existing state caches in `cDisplay` stay where they are. The movie renderer and the screenshot code move onto the
+interface. `Texture Slot.h` holds an opaque texture handle. DXT compression works on memory, not on D3D surfaces.
+
+### 3.2 SDL GPU facts the design rests on
+
+From `SDL_gpu.h` of SDL 3.4.22 (the toolchain's) unless noted:
+
+- Primitives: triangle list/strip, line list/strip, point list. No fans (none needed).
+- Fixed state is baked into pipeline objects (vertex layout, shaders, blend, depth-stencil, raster, target formats);
+  viewport, scissor, stencil reference and blend constants are dynamic.
+- No alpha test, no fixed-function lighting or texture stages: all in shaders.
+- Depth bias exists (constant, slope, clamp). Line fill exists but falls back to solid on many Android devices.
+- Convention: D3D-like. NDC y up, depth 0..1, viewport and texture origin top left; SDL flips for Vulkan.
+- Data is uploaded in copy passes, not inside a render pass. Buffers and textures can be "cycled".
+- Uniforms: 4 slots per stage, pushed data keeps its value within a command buffer.
+- Formats: `B8G8R8A8_UNORM` and `D16` are guaranteed; BC2 is **not**; either `D24_S8` or `D32F_S8` exists, so query.
+- Vertex formats include `UBYTE4_NORM` but no BGRA variant.
+- Shader formats: SPIR-V (Vulkan), DXIL (D3D12), MSL/metallib (Metal), with fixed binding-set orders per format.
+
+WebGPU, read from SDL's `main` branch and issue tracker on 2026-12-21 (not from a release, not run):
+
+- `SDL_WEBGPU` is a CMake option, "Enable experimental WebGPU support", default on only under Emscripten; the branch
+  calls itself 3.5.3.
+- The backend takes **WGSL**. The header comment gives the bind groups: 0 and 1 for vertex resources and uniforms,
+  2 and 3 for fragment, textures before samplers.
+- It needs Asyncify (issue #16852). A guard for that was merged (PR #16853) and reverted a day later.
+- Its pipeline builder reads no fill mode, casts the constant depth bias to an unsigned integer, and lists BC texture
+  compression as an optional feature (WebGPU allows ETC2+ASTC adapters without BC). Its source notes that uniform
+  data beyond 1 MiB breaks it.
+- UNVERIFIED: the value and name of the WGSL shader-format flag, BC gating in the format query, behaviour in any
+  browser.
+
+### 3.3 Frame structure
+
+Draws are recorded into a CPU command list during the game's frame; vertex data from `DrawPrimitiveUP`, dynamic
+locks and texture updates go to a per-frame arena. At present: one copy pass uploads everything, one render pass
+replays the list into an **offscreen** colour + depth-stencil target, which is then blitted to the swapchain. The
+offscreen target gives the carried-over contents (1.6), screenshots by download (whether the swapchain texture can be
+downloaded directly is UNVERIFIED) and later scaling and widescreen. A `Clear` becomes the pass's load op, or a second pass
+if draws preceded it; no clear means load.
+
+A buffer that is re-locked between two draws of the same frame must give the earlier draw its old contents: write
+each lock to a new arena range.
+
+### 3.4 What must be emulated
+
+| D3D8 feature | SDL GPU |
+|---|---|
+| Vertex lighting (directional, point, spot; specular; material sources; global ambient) | vertex shader, up to 8 lights in a uniform array, D3D8's published formulas |
+| Texture transform and reflection-vector coordinates | vertex shader |
+| Two stage setups, specular add, texture factor | fragment shader |
+| Alpha test GREATER 0x7f | `discard` in a shader variant |
+| `XYZRHW` screen-space vertices | vertex shader: viewport-relative pixels to NDC, `w = 1/rhw` |
+| Blend, depth, stencil, cull | pipeline state |
+| Stencil ref | dynamic |
+| Z bias 2 | rasterizer depth bias; D3D8's ZBIAS has no defined scale, so tune by screenshot (UNVERIFIED) |
+| Wireframe overlay | line fill; on WebGPU draw a line index list instead |
+| `DrawPrimitiveUP`, lock/`DISCARD` | arena (3.3) |
+| Lost device | handled by SDL; the interface reports "ok" and the D3D8 recovery path stays in that backend |
+| `ValidateDevice` | answer yes for the two setups |
+
+### 3.5 D3D8 conventions that differ
+
+- **Half pixel.** D3D8 pixel centres are at integer coordinates; modern APIs put them at +0.5. Move every vertex
+  half a pixel right and down in the shader: `x += w / vpWidth`, `y -= w / vpHeight` in clip space. The game's 2D
+  quads use integer and quarter-pixel positions without compensating (measured), so this decides whether the UI is
+  sharp. Edge rules and sub-pixel precision can still differ by single pixels (UNVERIFIED).
+- **Screen-space vertices** are absolute target pixels even under a small viewport; subtract the viewport origin.
+- **Clip space** matches (y up, z 0..1). D3D matrices are row-vector: declare them `row_major` and write `v × M`.
+- **Winding:** `CULL_CCW` = front face clockwise, cull back; `CULL_CW` = cull front.
+- **Colour order:** `D3DCOLOR` is B,G,R,A in memory: read as `UBYTE4_NORM` and swizzle `.bgra` in the shader.
+  A8R8G8B8 textures upload directly as `B8G8R8A8_UNORM`.
+- **Gamma:** none. Use UNORM (not sRGB) targets and swapchain.
+- **Stencil ops:** D3D `INCR`/`DECR` wrap (SDL `..._AND_WRAP`).
+- **DXT3** = BC2.
+
+### 3.6 Shaders
+
+Write HLSL once, compile offline, commit the generated blobs (our own code) with the script that makes them:
+
+- SPIR-V for Vulkan (DXC), DXIL for D3D12 (DXC), MSL for Metal (SDL_shadercross, through SPIRV-Cross).
+  SDL_shadercross takes HLSL or SPIR-V and emits SPIR-V, DXBC, DXIL, MSL, HLSL; **not WGSL**.
+- WGSL: from the SPIR-V with Naga or Tint. The descriptor sets 0-3 line up with SDL's WebGPU bind groups, but
+  WebGPU wants separate texture and sampler bindings in a set order: UNVERIFIED that either tool gives that layout
+  from SDL-style SPIR-V. This is the first spike (step 3). Fallback: hand-written WGSL for the few shaders.
+
+Set of shaders: one vertex source with variants per vertex layout (about 7; lights and texture-coordinate modes are
+uniforms), one fragment source with variants for one or two stages and alpha test on or off (4; specular add is
+harmless when zero).
+
+Uniforms: per frame (view, projection, viewport), per light change (lights), per draw (world, material, flags,
+texture matrices). Push only what changed: a full 1 KB per draw would be about 2 MB in the heaviest frames, over the
+WebGPU backend's 1 MiB limit.
+
+### 3.7 Pipeline count
+
+Measured over all draws: 100 distinct raw keys (primitive, layout, depth/blend/cull/fill/stencil/bias states), 218
+raw shader-state keys, 23 distinct vertex-program settings and 5 fragment settings.
+
+Dropping don't-care values (blend factors with blending off, stencil ops with stencil off, Z settings with Z off)
+leaves **50 pipelines** by primitive and layout, from 26 fixed states, 8 blend settings (counting off) and 8
+depth-stencil settings. Specular and alpha-test shader variants can split some; alpha test largely follows the blend
+mode. Estimate **50-120**. Create them lazily in a cache keyed on (layout, primitive, state bits, shader variant).
+On the web, pre-create the known list at load to avoid hitches.
+
+## 4. Plan
+
+Each step is small and ends with a check. Commit per step.
+
+| # | step | check |
+|---|---|---|
+| 0 | Inventory (this document) | `tools/gfx_inventory.py run; counts` |
+| 1 | `gfx::Device` + D3D8 backend; move calls file by file (states, lights, transforms, draws, buffers, textures) | `port.py gate`, then `check --draws` on the whole set: the same results as before each move (some race scenarios already differ, PORT_QUEUE.md) |
+| 2 | Remove D3D types from shared headers; movie renderer and screenshot onto the interface | only the D3D8 backend includes `d3d8.h`; draws unchanged; movie and screenshot keys tried by hand |
+| 3 | **Spike**, throwaway: a textured, blended triangle through SDL GPU on Vulkan and D3D12, and in a browser with SDL `main` + WebGPU; prove the HLSL → SPIR-V/DXIL/MSL/WGSL chain | screenshot on each; decides SDL version and shader tools |
+| 4 | SDL backend: device, frame recording, textures, `XYZRHW` draws, blends, viewports; a backend switch (env var) | menu, boot, intro: screenshot differences against the D3D8 backend at the same frames |
+| 5 | Transforms, static and dynamic buffers, unlit 3D, culling, depth | builder and race geometry, screenshots |
+| 6 | Lighting, material, specular, texture factor, two stages, reflection and cube maps | race, builder; per-pixel difference thresholds agreed |
+| 7 | Stencil shadows, depth bias, wireframe, skybox no-clear | bosses, weapons, adventure, split screen |
+| 8 | Movies, screenshot, resize, minimise, fullscreen | all 37 scenarios run; manual resize and Alt-Tab |
+| 9 | Linux (Vulkan), macOS (Metal), web (WebGPU) | the same screenshots per platform; CI builds |
+
+For steps 4-8: the SDL backend makes no D3D calls, so the draw-call check cannot see it. Add (a) a frame dump by
+frame number in both backends, under the harness's fixed time, and an image compare; (b) if a difference is hard to
+place, a text log of the `gfx::Device` calls from each backend (they must be identical). `port.py shots` compares two
+exes on the real display today; it needs a way to run the port twice with different backends.
+
+### Risks
+
+1. **WebGPU in SDL is unreleased and experimental**: API churn, Asyncify size and speed cost, browser differences,
+   the 1 MiB uniform limit, no line fill, depth-bias cast. Mitigation: spike early; desktop first; pin a commit.
+2. **WGSL toolchain** (3.6): may force hand-written web shaders.
+3. **Look differences**: lighting formulas, half pixel, ZBIAS, filtering and mip selection, dithering on 16-bit
+   originals. Screenshots will not be pixel-equal; agree a threshold.
+4. **BC2 absent** on some web and mobile GPUs: decompress to RGBA8 at upload.
+5. **Caps-dependent paths never traced** (1.1): the interface must report one fixed capability set (DXT3, D24S8 or
+   D32F_S8, 8 stages or 2, no software vertex processing) so those paths cannot be reached.
+6. **Frame timing**: present mode and vsync interact with the SDL3 platform layer's timing work.
+7. **Buffer churn** (index buffers every frame, re-locked static buffers): needs the arena and sub-allocation from
+   the start.
+
+## 5. Open questions for the owner
+
+1. Cut below `cDisplay` (B, recommended) or a second `cRenderer` (A)?
+2. For the browser: pin an SDL `main` commit for WebGPU now, or ship desktop on 3.4 and wait for 3.6?
+3. DXT3: keep it (same look as the original, BC2) or upload A8R8G8B8 everywhere (sharper, 4× texture memory, differs
+   from the original)?
+4. Commit generated shader blobs (recommended) or require the shader tools for every build?
