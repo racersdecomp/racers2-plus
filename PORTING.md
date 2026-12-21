@@ -22,6 +22,7 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
+| `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (no window), writes the game state after every
@@ -40,11 +41,12 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ### Results
 
-- Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino_t1, fullrace, demo,
-  weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro, bonus, bossmars, bossarctic, bosscc, bossdino,
-  advcheats; and menu, builder, options, options2, graphics, cheats (front end only, see above).
+- Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino, race_dino_t1,
+  race_xalax, race_xalax_t1, fullrace, demo, weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro,
+  bonus, bossmars, bossarctic, bosscc, bossdino, advcheats; and menu, builder, options, options2, graphics, cheats (front end
+  only, see above).
 - race also with the real Direct3D (`--real-display`, 1200 frames).
-- Different from some frame on: see the queue. No scenario crashes.
+- Not run or not equal: see the queue (17, 18). No scenario crashes.
 
 ## Finding a difference
 

@@ -10,11 +10,8 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 
 ## Drifts from the original (the first different frame)
 
-Items 1-5, 9 and 10 are fixed (son422: argument evaluation order of random draws, the dot order in `scOBox::Overlap`).
-
-6. `race_xalax_t1`: frame 2689.
-7. `race_xalax`: frame 2834.
-8. `race_dino`: frame 2983.
+None open: items 1-10 are fixed (son422: argument order of random draws, the dot order in `scOBox::Overlap`; son423: the dot
+order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Known differences in single functions (`port_fpgroup.py` lists them)
 
@@ -26,8 +23,9 @@ Items 1-5, 9 and 10 are fixed (son422: argument evaluation order of random draws
 
 ## Coverage
 
-25. Argument and operand evaluation order: VC6 evaluates arguments right to left, clang left to right. Random draws are fixed (son422);
-    other side effects inside one argument list (stream reads, counters) have not been searched for.
+25. Argument and operand order: searched with `tools/port_argorder.py` (son423); found and fixed one more (cloud positions,
+    cosmetic stream). Not seen by the tool: const methods that change something, constructors with side effects. Its `--one`
+    list was judged by the callee names, not read line by line.
 
 16. The front end is barely compared: trace the menu state, or hash the draw calls of each frame in `hook/nulld3d8.cpp`.
 17. Never run on our exe: `race_*_t2`, `fullrace_end`. Run them and add what differs here.

@@ -68,9 +68,10 @@ void cClouds::InitialiseObject()
 			Vector vel(FPROD(dist, sine), 0.0f, FPROD(dist, cosine));
 			cloud->m_HalfWidth = RAND_RANGE(minW, w);
 			cloud->m_HalfHeight = RAND_RANGE(minH, h);
-			cloud->m_Pos = Vector(FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent),
-				m_Desc.m_Heights[layer],
-				FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent));
+			// PORT: draws in VC6's right-to-left argument order, z first
+			float posZ = FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
+			float posX = FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
+			cloud->m_Pos = Vector(posX, m_Desc.m_Heights[layer], posZ);
 			cloud->m_Vel = vel;
 			cloud->m_Alpha = m_Desc.m_Alphas[layer];
 			cPolygon* mesh = &cloud->m_Mesh;
