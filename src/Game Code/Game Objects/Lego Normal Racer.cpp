@@ -186,7 +186,9 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 			if (state <= 3 || state > tRacerModeCutScene) {
 				p_time = m_pCar->m_HitStrength;
 				if (p_time != 0.0f) {
-					Vector dir;
+					// PORT: the original passes an uninitialised vector. Its z, leftover stack contents, was a code address:
+					// a positive number, so the rider plays the front crash animation.
+					Vector dir(0.0f, 0.0f, 1.0f);
 					m_pMiniFig->TellMiniFigAboutCarHit(&dir);
 					m_pCar->m_HitStrength = 0.0f;
 					m_pCar->DamageCar(p_time);
