@@ -10,6 +10,8 @@
 - Fix VC6-only C++ (for-scope, typename, old headers); keep the old DX8 SDK libs for now.
 - Exit: runs and passes the runtime race test against the preservation exe.
 
+- VC6 compatibility (owner 12-21): not a goal. Phase 0 ends with ONE cheap check (build the portable source with VC6, compare to the original exe; skip it if it takes real effort), then VC6 support and its shims are dropped and CMake + clang is the only build.
+
 ## Platform layer (replaces Win32 / DirectInput / DirectSound)
 - SDL3 for window, events, input, gamepads, timing and audio output; one thin `platform/` layer the game calls.
 - Files: one virtual file layer (case-insensitive, backslash paths, the game's archives), no Win32 file calls in game code.
