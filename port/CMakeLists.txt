@@ -16,10 +16,17 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release)
 endif()
-# -mfpmath=387 -mno-sse: the original's x87 arithmetic, so a difference is a porting bug and not SSE rounding.
+# Floating point: strict SSE2 (-ffp-contract=off, no fast-math, bundled CORE-MATH), the same on every platform.
+# -DLR2_X87=ON: the original's x87 arithmetic, so that a difference from it is a porting bug and not SSE rounding.
 # -fms-extensions -fasm-blocks: __asm blocks, anonymous structs, __declspec.
 # -fno-strict-aliasing -fwrapv: Visual C++ 6.0 assumes neither rule. No exceptions / RTTI, as in the original (no /GX, /GR).
-set(PORT_FLAGS -march=pentium3 -mfpmath=387 -mno-sse -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
+option(LR2_X87 "x87 floating point, bit-exact with the original" OFF)
+if(LR2_X87)
+  set(FP_FLAGS -march=pentium3 -mfpmath=387 -mno-sse)
+else()
+  set(FP_FLAGS -march=pentium4 -msse2 -mfpmath=sse)
+endif()
+set(PORT_FLAGS ${FP_FLAGS} -ffp-contract=off -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
   -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-math-errno -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> -fno-asynchronous-unwind-tables -w)
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g -DNDEBUG")
@@ -29,6 +36,16 @@ include("${ROOT}/cmake/lr2_sources.cmake")
 lr2_glob_sources("${ROOT}/src" SOURCES)
 list(REMOVE_ITEM SOURCES "${ROOT}/src/stubs_auto.cpp")
 lr2_order_sources("${ROOT}/src" SOURCES)
+
+if(LR2_X87)
+  add_compile_definitions(LR2_X87)
+else()
+  # Correctly rounded double transcendentals (MIT).
+  set(M "${ROOT}/third_party/core-math")
+  add_library(coremath STATIC "${M}/sin.c" "${M}/cos.c" "${M}/tan.c" "${M}/acos.c" "${M}/atan.c" "${M}/atan2.c" "${M}/pow.c" roundeven.c)
+  set_target_properties(coremath PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+  target_compile_options(coremath PRIVATE ${FP_FLAGS} -ffp-contract=off -fno-math-errno -w)
+endif()
 
 add_library(xiph STATIC)
 set(X "${ROOT}/third_party/xiph")
@@ -67,6 +84,9 @@ target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURC
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
 target_link_libraries(lr2 PRIVATE strmbase xiph d3d8 dinput8 dsound dxguid strmiids winmm ole32 oleaut32 uuid
   user32 gdi32 advapi32 shfolder)
+if(NOT LR2_X87)
+  target_link_libraries(lr2 PRIVATE coremath)
+endif()
 # Fixed base 0x400000 like the original (state traces read absolute addresses); static C++ runtime; an MSVC-style map.
 target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")

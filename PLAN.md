@@ -33,7 +33,7 @@
 - Remaining differences to expect: the few double variables on the game thread (13 lines in 10 files; at 24-bit precision the original computed them at float precision), unsuffixed double constants (rare double-rounding cases), x87's wider exponent range (overflow/denormal edge cases), and transcendentals where x87 fsin/fpatan round differently from a correctly rounded result (rare).
 - Phase 0 keeps x87 so porting bugs and FP drift stay separate; the switch then gets measured with the frame-by-frame diff, and trace-driven function tests get built only for functions that actually drift.
 - Original replays need not stay compatible (owner 12-21); pin determinism within the port (netplay, its own replays).
-- To confirm at runtime when the phase starts: read the x87 control word on the main thread during a race in the original.
+- Done 12-21 (the main thread's control word is 0x7f, 24-bit): SSE2 is the default, `LR2_X87` keeps x87. Measured drifts: PORT_QUEUE.md 26.
 
 ## 64-bit and data
 - Find every place that loads raw structs from files or stores pointers in 32-bit fields; replace with explicit readers.

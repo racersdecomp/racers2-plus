@@ -5,13 +5,23 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 
 ## Next, in order (owner 2026-12-21): after the drifts (1-10), before any SDL3 work
 
-23. Strict floating point: switch from x87 to SSE2 as PLAN.md "Floating point and determinism" says (-ffp-contract=off, no -ffast-math, no long double, a bundled correctly rounded float math library). Measure with the gate and every drift scenario; record what moves and why, and do not chase expensive x87-only spots.
 24. Picture and sound check, built before the platform layer changes either: per-frame comparison of the draw calls of both exes (see 16), a few real screenshots (menu, race, car builder; see 19), and a log of the sound calls (which sound, start/stop, volume, position) from both exes.
 
 ## Drifts from the original (the first different frame)
 
 None open: items 1-10 are fixed (son422: argument order of random draws, the dot order in `scOBox::Overlap`; son423: the dot
 order of the tornado's racer distance, which was 6, 7 and 8).
+
+## SSE2 build: drifts left after item 23 (x87 passes all of these)
+
+26. Last-digit drifts, first different frame: race_arctic 1611, race_dino_t1 1750, race 1854, race_arctic_t2 2266,
+    race_xalax 2391, bossmars 3134, race_arctic_t1 3258, bossdino 4962, demo / demoweapons / fullfire 5730, fullrace_end 7595.
+    Causes not found. In `race` the first differing floats `port.py calls` lists are cosmetic (skid and minifig values, the
+    camera at frame 1539), which hides where the physics starts to differ: function-level tests (the original's inputs and
+    outputs of a function replayed on ours) look necessary. Candidates: arithmetic with double constants or variables (rounded
+    to float by each x87 operation, not by SSE2), trig results the original kept unrounded in a variable (`float s = sinf(a)`;
+    changing those in `maths.cpp` and `BuildRotationMatrix` moved no drift frame), int to float above 2^24, static initialisers
+    (53-bit in the original).
 
 ## Known differences in single functions (`port_fpgroup.py` lists them)
 
@@ -28,8 +38,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     list was judged by the callee names, not read line by line.
 
 16. The front end is barely compared: trace the menu state, or hash the draw calls of each frame in `hook/nulld3d8.cpp`.
-17. Never run on our exe: `race_*_t2`, `fullrace_end`. Run them and add what differs here.
 18. `boot` (start-up with the movies) differs in the random generators at frame 259 and takes 112 s: find out whether the wall-clock movies make it unrepeatable (run the original twice), or fix it.
+27. `intro` is flaky in both builds (frame 141): waits on another thread advance the fake clock by a wall-clock amount
+    (`sleeps` in tap.log differ from run to run). Make the harness count such waits the same way.
 19. Pictures: compare a few screens (menu, race, car builder) of both exes on the real display.
 20. Sound, music, movies and multiplayer: nobody has listened, watched or connected yet.
 21. Function-local statics whose constructor reaches the same function again (as `cApplication::GetApp` did): read the other singletons (`grep "static c.*;"`).

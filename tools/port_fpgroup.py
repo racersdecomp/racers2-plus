@@ -23,6 +23,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "attic")]
+if __name__ == "__main__":
+    os.environ["LR2_X87"] = "1"  # it reads x87 code: the x87 build
 import port
 import fporder as fo
 

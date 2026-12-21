@@ -2,8 +2,8 @@
 """Portable build: build it, run it, and compare its behaviour with the original exe, frame by frame. See PORTING.md.
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
-  python tools/port.py gate                    THE CHECK: build, then `check race builder options adventure`. Exit 0 pass, 1 fail,
-                                               2 could not run
+  python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each
+                                               (SSE2 race: 1800 frames). Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
                                                compared with the original's and a run ends at its first different frame
@@ -19,7 +19,7 @@
                                                Direct3D capture (DIR/build-hook/d3d8_capture.txt) and the original exe are
 
 The harness is lr2tap.dll + lr2launch.exe (hook/, built with the game): no original code is changed on disk and no game
-data is copied. The original's traces are cached in build-ref/ of the main checkout (git-ignored)."""
+data is copied. --x87 (any command) builds and checks the x87 build in build-port-x87/ instead. The original's traces are cached in build-ref/ of the main checkout (git-ignored)."""
 import argparse
 import bisect
 import collections
@@ -40,7 +40,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
 
 TOOLS = tc.DEST
-BUILD = ROOT / "build-port"
+if "--x87" in sys.argv:  # the x87 build (bit-exact with the original) instead of the SSE2 one
+    sys.argv.remove("--x87")
+    os.environ["LR2_X87"] = "1"  # also for the tools that import this file again
+X87 = bool(os.environ.get("LR2_X87"))
+BUILD = ROOT / ("build-port-x87" if X87 else "build-port")
 REF = tc.main_checkout() / "build-ref"
 CONFIG = TOOLS / "local.json"
 EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
@@ -53,9 +57,16 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
+GATE_SSE2 = {"race": 1800}  # the SSE2 race drifts in frame 1854 (PORT_QUEUE.md 26)
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
+
+
+def use_build(x87):
+    global X87, BUILD, EXE, MAP
+    X87, BUILD = x87, ROOT / ("build-port-x87" if x87 else "build-port")
+    EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
 
 
 def die(msg):
@@ -91,6 +102,7 @@ def build(args=()):
         p = subprocess.run([str(TOOLS / "cmake/bin/cmake.exe"), "-S", str(ROOT / "port"), "-B", str(BUILD), "-G", "Ninja",
                             f"-DCMAKE_MAKE_PROGRAM={ninja.as_posix()}", f"-DLLVM_MINGW={(TOOLS / 'llvm-mingw').as_posix()}",
                             f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}",
+                            f"-DLR2_X87={'ON' if X87 else 'OFF'}",
                             f"-DDX8SDK_DIR={(Path(config()['shared']) / 'tools/dx8sdk').as_posix()}"],
                            capture_output=True, text=True)
         if p.returncode:
@@ -654,6 +666,21 @@ def cmd_calls(a):
     return 0
 
 
+def cmd_gate(a):
+    """Both builds: x87 must equal the original bit for bit; SSE2 too, with the race only as far as it does (GATE_SSE2)."""
+    worst, frames = 0, dict(FRAMES)
+    for x87 in (True, False):
+        use_build(x87)
+        name, t0 = "x87" if x87 else "SSE2", time.time()
+        if build():
+            return 1
+        print(f"{name} build: ok ({time.time() - t0:.1f} s)", flush=True)
+        FRAMES.clear()
+        FRAMES.update(frames if x87 else {**frames, **GATE_SSE2})
+        worst = max(worst, cmd_check(a))
+    return worst
+
+
 def harness(a):
     os.environ["LR2_SHARED"] = config()["shared"]
     os.environ["LR2_GAME_EXE"] = config()["game"]
@@ -714,12 +741,7 @@ def main():
     a = p.parse_args()
     if a.cmd == "build":
         return build(a.args)
-    if a.cmd == "gate":
-        t0 = time.time()
-        if build():
-            return 1
-        print(f"build: ok ({time.time() - t0:.1f} s)", flush=True)
-    return {"gate": cmd_check, "check": cmd_check, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
+    return {"gate": cmd_gate, "check": cmd_check, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
 
 
 if __name__ == "__main__":

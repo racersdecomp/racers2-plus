@@ -1,6 +1,6 @@
 # Porting: the clang build (Phase 0)
 
-The game builds with llvm-mingw (clang, i686, x87); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
+The game builds with llvm-mingw (clang, i686, strict SSE2; x87 as an option); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
 supported here: the matching build lives in the preservation repository. Open issues: [PORT_QUEUE.md](PORT_QUEUE.md).
 
 ## Build and run
@@ -8,7 +8,8 @@ supported here: the matching build lives in the preservation repository. Open is
 ```
 python -I tools/fetch_portable_toolchain.py          # once: llvm-mingw, CMake, Ninja into toolchain/ (pinned, SHA-256 checked)
 python tools/port.py setup --shared DIR --game EXE   # once: DIR has tools/dx8sdk and build-hook/d3d8_capture.txt; EXE = the original
-python tools/port.py build                           # incremental; build-port/LEGORacers2.exe
+python tools/port.py build                           # incremental; build-port/LEGORacers2.exe (SSE2)
+python tools/port.py build --x87                     # the x87 build, build-port-x87/; --x87 works on check and calls too
 ```
 
 Run the exe with the installed game's directory as the current directory (`/windowed` for a window). No game data is copied.
@@ -18,7 +19,7 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: build + 4 scenarios against the original | 17-24 s, about 35 s of CPU |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original (SSE2 race: first 1800 frames) | about 40 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
@@ -41,12 +42,42 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ### Results
 
+x87 build (`--x87`):
+
 - Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino, race_dino_t1,
   race_xalax, race_xalax_t1, fullrace, demo, weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro,
-  bonus, bossmars, bossarctic, bosscc, bossdino, advcheats; and menu, builder, options, options2, graphics, cheats (front end
+  bonus, bossmars, bossarctic, bosscc, bossdino, advcheats, fullrace_end, race_*_t2; and menu, builder, options, options2, graphics, cheats (front end
   only, see above).
 - race also with the real Direct3D (`--real-display`, 1200 frames).
-- Not run or not equal: see the queue (17, 18). No scenario crashes.
+- Not run or not equal: see the queue (18, 27). No scenario crashes.
+
+SSE2 build (the default), 2026-12-21: the same, except these, which drift in the last digits from the frame given (queue 26):
+
+| Scenario | First different frame |
+| --- | --- |
+| race_arctic | 1611 |
+| race_dino_t1 | 1750 |
+| race | 1854 |
+| race_arctic_t2 | 2266 |
+| race_xalax | 2391 |
+| bossmars | 3134 |
+| race_arctic_t1 | 3258 |
+| bossdino | 4962 (the racer's path and the random generator differ) |
+| demo, demoweapons, fullfire | 5730 |
+| fullrace_end | 7595 |
+
+## Floating point
+
+The default build is strict SSE2: `-msse2 -mfpmath=sse -ffp-contract=off`, no fast-math, no `long double`, and the
+transcendentals from CORE-MATH (`third_party/core-math`), so every platform computes the same. `-DLR2_X87=ON` (`--x87`) keeps
+the original's x87, the reference for porting bugs.
+
+- What an x87 transcendental returns keeps its extra bits until the first operation rounds it. `port_compat.h` imitates that:
+  `sinf` etc. give an `ExtFloat`, a correctly rounded double that rounds after one operation (binary64 functions for that
+  reason; a float `sinf` would round twice). `float s = sinf(a)` rounds at once; where the original kept the value, the x87
+  build may still do so, the SSE2 one does not.
+- `(float) largeInt * c` rounds twice on SSE and once on x87. Above 2^24 write `(float) ((double) i * c)` (the clock in
+  seconds: one ulp there made the loading screen present one frame less).
 
 ## Finding a difference
 
@@ -58,7 +89,7 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
    `--back`; keep `--only` small (Collision and Terrain are slow).
 3. Compare the function with the original's disassembly, fix it, `// PORT: reason`, `port.py gate`, then the scenario again.
 
-## What makes clang's floats differ
+## What makes clang's x87 floats differ
 
 The game runs the x87 at 24-bit precision (control word 0x7f on the main thread, read in both exes at every traced call, in races
 and while loading), so every operation rounds to a float and the order of operations matters.

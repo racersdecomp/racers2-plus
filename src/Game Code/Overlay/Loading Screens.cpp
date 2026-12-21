@@ -312,5 +312,5 @@ float cLoadingScreensManager::GetCurrentTimeInSeconds()
 	unsigned int sec;
 	unsigned int usec;
 	gpTimer()->GetTimeInMicroSeconds(&sec, &usec);
-	return (float) (int) (sec * 1000000 + usec) * (1.0f / 1000000.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	return (float) ((double) (int) (sec * 1000000 + usec) * (1.0f / 1000000.0f)); // PORT: rounded once, after the multiply (x87 loads the int exactly)
 }

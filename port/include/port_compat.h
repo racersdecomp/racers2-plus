@@ -14,9 +14,13 @@
 #endif
 #endif
 
+#include <math.h>
+
+#ifdef LR2_X87
+// The x87 build (CMake -DLR2_X87=ON), for the bit-exact comparison with the original.
 // The x87 instructions Visual C++ 6.0 inlines for these (/Oi). The CRT's versions differ in the last digit, and an fsin
 // result used at once must keep its 64-bit precision: the values stay on the x87 stack, as in the original.
-#include <math.h>
+typedef double ExtFloat; // a trig result kept unrounded
 #define PORT_X87_1(name, type, code) \
 	static __inline__ __attribute__((always_inline)) type port_##name(type x) \
 	{ \
@@ -66,5 +70,73 @@ static __inline__ double port_pow(double x, double y)
 #define atan(x) port_atan(x)
 #define atanf(x) port_atanf(x)
 #define atan2(y, x) port_atan2(y, x)
+
+
+#else
+
+// The default build: strict SSE2. Every operation rounds to a float, as the original's x87 does at its 24-bit precision,
+// except what an x87 transcendental returns: that keeps its extra bits until the first operation. ExtFloat stands for such
+// a value: a correctly rounded double (CORE-MATH, third_party/core-math) that rounds after one operation.
+#ifdef __cplusplus
+extern "C" {
+#endif
+double cr_sin(double);
+double cr_cos(double);
+double cr_tan(double);
+double cr_acos(double);
+double cr_atan(double);
+double cr_atan2(double, double);
+double cr_pow(double, double);
+#ifdef __cplusplus
+}
+
+struct ExtFloat {
+	double v;
+	operator float() const { return (float) v; }
+};
+#define PORT_EXT_OP(op) \
+	inline float operator op(ExtFloat a, ExtFloat b) { return (float) (a.v op b.v); } \
+	inline float operator op(ExtFloat a, float b) { return (float) (a.v op b); } \
+	inline float operator op(float a, ExtFloat b) { return (float) (a op b.v); } \
+	inline float operator op(ExtFloat a, double b) { return (float) (a.v op b); } \
+	inline float operator op(double a, ExtFloat b) { return (float) (a op b.v); }
+PORT_EXT_OP(+)
+PORT_EXT_OP(-)
+PORT_EXT_OP(*)
+PORT_EXT_OP(/)
+#undef PORT_EXT_OP
+inline ExtFloat operator-(ExtFloat a)
+{
+	ExtFloat r = {-a.v};
+	return r;
+}
+static inline ExtFloat port_ext(double v)
+{
+	ExtFloat r = {v};
+	return r;
+}
+static inline float F32(float x)
+{
+	return x;
+}
+// The original's fsqrt obeys the 24-bit precision: the root of a double is a float too.
+static inline float port_sqrt(double x)
+{
+	return (float) __builtin_sqrt(x);
+}
+#define sin(x) port_ext(cr_sin(x))
+#define sinf(x) port_ext(cr_sin((float) (x)))
+#define cos(x) port_ext(cr_cos(x))
+#define cosf(x) port_ext(cr_cos((float) (x)))
+#define tan(x) port_ext(cr_tan(x))
+#define tanf(x) port_ext(cr_tan((float) (x)))
+#define acos(x) port_ext(cr_acos(x))
+#define atan(x) port_ext(cr_atan(x))
+#define atanf(x) port_ext(cr_atan((float) (x)))
+#define atan2(y, x) port_ext(cr_atan2(y, x))
+#define powf(x, y) port_ext(cr_pow((float) (x), (float) (y)))
+#define sqrt(x) port_sqrt(x)
+#endif
+#endif
 
 #endif
