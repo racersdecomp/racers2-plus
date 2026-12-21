@@ -560,7 +560,7 @@ int scOBox::Intersect(scOBox& p_other)
 void scOBox::GetBoundingSphere(scSphere& p_sphere) const
 {
 	p_sphere.m_Centre = m_Centre;
-	p_sphere.m_Radius = sqrtf(m_Half.DotXYZ(m_Half));
+	p_sphere.m_Radius = sqrtf(m_Half.DotXYZ(m_Half)); // PORT: grouped as the original
 }
 
 // 0x506a30 / 0x506b90 (GetPmin / GetPmax): the extent sums were UNPARENTHESISED on purpose before the port. VC6 regroups them to the original's

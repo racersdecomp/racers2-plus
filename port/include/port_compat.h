@@ -44,6 +44,14 @@ static __inline__ __attribute__((always_inline)) float F32(float x)
 	__asm__("" : "+m"(x));
 	return x;
 }
+// VC6's powf(x, y) is pow() on doubles, used without rounding the result to 32 bits (0x501460 multiplies by it).
+static __inline__ __attribute__((always_inline)) float port_powf(float x, float y)
+{
+	float r;
+	__asm__("" : "=t"(r) : "0"(pow((double) x, (double) y)));
+	return r;
+}
+#define powf(x, y) port_powf(x, y)
 #define sin(x) port_sin(x)
 #define sinf(x) port_sinf(x)
 #define cos(x) port_cos(x)

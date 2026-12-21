@@ -284,7 +284,7 @@ void cPS2SoundInterface::PlayMusicFile(int p_track)
 
 	if (!m_pMusicStream) {
 		cMemorySystem::GetMemorySys()->m_UseCrt = 1;
-		m_pMusicStream = new cWavStream(file, 1, (IDirectSound*) g_soundDriver->m_pDs);
+		m_pMusicStream = new cWavStream(file, 1, (IDirectSound*) g_soundDriver->m_pDs); // PORT: mingw IDirectSound8 is a separate type
 		cMemorySystem::GetMemorySys()->m_UseCrt = 0;
 		m_MusicStreamCreated = 1;
 		SetMusicVolume(m_MusicVolume, m_MusicVolume);

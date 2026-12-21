@@ -118,7 +118,7 @@ int cForceContact::UpdatePhysics()
 	float lengthSq = rel.GetLengthSquared();
 	if (lengthSq >= 0.001f) {
 		// FP-A1: scale is defined inside its first use (fld st(0); fmul [rel.x])
-		rel.x *= (scale = sqrtf(impulse->DotXYZ(*impulse) / lengthSq) * mass0);
+		rel.x *= (scale = sqrtf(impulse->DotXYZ(*impulse) / lengthSq) * mass0); // PORT: grouped as the original
 		rel.y *= scale;
 		rel.z *= scale;
 		*impulse -= rel;

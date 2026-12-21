@@ -35,7 +35,7 @@ int __cdecl RayTriangleIntersect(const Vector& p_start, const Vector& p_dir, con
 
 	p_normal.Cross(edge0, edge1);
 	// PORT: every Dot below is grouped as in the original
-	float lo = p_start.DotXYZ(p_normal);
+	float lo = p_start.DotXYZ(p_normal); // PORT: the dot orders of this function are the original's
 	float hi = p_dir.DotXZY(p_normal);
 	hi *= p_t;
 	hi += lo;

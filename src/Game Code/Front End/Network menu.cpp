@@ -277,7 +277,7 @@ int cLobbyDetailsDisplay::Update(int& p_changed, const sEdgeControlData& p_input
 	}
 	case eLobbyDetailsChatEntry: {
 		int n;
-		wchar_t* chat = (wchar_t*) session->m_Chat.GetEditLine(n)->m_Text;
+		wchar_t* chat = (wchar_t*) session->m_Chat.GetEditLine(n)->m_Text; // PORT: explicit cast to wchar_t
 		m_Texts[i++]->SetText(chat, 8, 0);
 		n = (n != 0 && (FUN_inline_Session()->m_ServerState == eNetServerStateLobby || FUN_inline_Session()->m_ClientState == eNetClientStateLobby) &&
 			FUN_inline_Session()->m_IsChatEntryOpen != 0);
@@ -300,7 +300,7 @@ int cLobbyDetailsDisplay::Update(int& p_changed, const sEdgeControlData& p_input
 	}
 	case eLobbyDetailsChatLog: {
 		for (int k = 0; k < 10; k++) {
-			wchar_t* line = (wchar_t*) session->m_Chat.GetChatLine(k)->m_Text;
+			wchar_t* line = (wchar_t*) session->m_Chat.GetChatLine(k)->m_Text; // PORT: explicit cast to wchar_t
 			m_Texts[i++]->SetText(line, 8, 0);
 		}
 		break;

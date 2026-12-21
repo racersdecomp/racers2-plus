@@ -2,7 +2,8 @@
 """Portable build: build it, run it, and compare its behaviour with the original exe, frame by frame. See PORTING.md.
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
-  python tools/port.py gate                    THE CHECK: build, then `check race`. Exit 0 pass, 1 fail, 2 could not run
+  python tools/port.py gate                    THE CHECK: build, then `check race builder options adventure`. Exit 0 pass, 1 fail,
+                                               2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
                                                compared with the original's and a run ends at its first different frame
@@ -52,6 +53,7 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
+GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 
 
@@ -551,7 +553,7 @@ def main():
         if name == "check":
             c.add_argument("scenario", nargs="*")
         else:
-            c.set_defaults(scenario=["race"])
+            c.set_defaults(scenario=list(GATE))
         c.add_argument("--frames", type=int)
         c.add_argument("--every", type=int, default=1)
         c.add_argument("--full", action="store_true")

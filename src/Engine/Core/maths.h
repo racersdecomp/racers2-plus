@@ -3,6 +3,12 @@
 
 #include <math.h>
 
+// PORT: rounds an x87 result to 32 bits where the original stored it. Only the portable build needs it
+// (port/include/port_compat.h); VC6 rounds where the original did by itself.
+#ifndef __MINGW32__
+#define F32(x) (x)
+#endif
+
 // Engine vector / matrix / quaternion maths (0x4a4c60 - 0x4a5e10). The game does not use D3DX.
 
 // Every unit that includes this header gets its own copy of these: the pi constant is emitted in
