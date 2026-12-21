@@ -60,8 +60,19 @@ cLegoRacer2Application::cLegoRacer2Application()
 // FUNCTION: LEGORACERS2 0x49a760
 cApplication* cApplication::GetApp()
 {
+#ifdef __clang__ // PORT: the constructor calls GetApp() again (LoadConfigFile -> cFile). VC6 sets the static's guard before the
+	// constructor runs, clang after it: endless recursion. Same order as VC6 by hand (no atexit destructor: it does nothing).
+	static double storage[(sizeof(cLegoRacer2Application) + 7) / 8];
+	static bool built = false;
+	if (!built) {
+		built = true;
+		new (storage) cLegoRacer2Application;
+	}
+	return (cLegoRacer2Application*) storage;
+#else
 	static cLegoRacer2Application GameApp;
 	return &GameApp;
+#endif
 }
 
 // 0x49a7a0: compiler-generated destructor thunk for GameApp, registered with atexit.

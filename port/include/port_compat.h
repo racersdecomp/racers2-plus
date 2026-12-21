@@ -44,14 +44,19 @@ static __inline__ __attribute__((always_inline)) float F32(float x)
 	__asm__("" : "+m"(x));
 	return x;
 }
-// VC6's powf(x, y) is pow() on doubles, used without rounding the result to 32 bits (0x501460 multiplies by it).
-static __inline__ __attribute__((always_inline)) float port_powf(float x, float y)
+// VC6's powf(x, y): its CRT's pow (0x51b2c2) with the caller's 24-bit precision, so the CRT's exact pow differs in the last
+// digit. The result is used unrounded (hence double). Zero and negative x go another way there too.
+static __inline__ double port_pow(double x, double y)
 {
-	float r;
-	__asm__("" : "=t"(r) : "0"(pow((double) x, (double) y)));
+	double r;
+	if (!(x > 0.0)) {
+		return pow(x, y);
+	}
+	__asm__("fyl2x; fld %%st(0); frndint; fsubr %%st(0), %%st(1); fxch; fchs; f2xm1; fld1; faddp; fscale; fstp %%st(1)"
+		: "=t"(r) : "0"(x), "u"(y) : "st(1)");
 	return r;
 }
-#define powf(x, y) port_powf(x, y)
+#define powf(x, y) port_pow((double) (float) (x), (double) (float) (y))
 #define sin(x) port_sin(x)
 #define sinf(x) port_sinf(x)
 #define cos(x) port_cos(x)

@@ -54,6 +54,7 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
+STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 
 
@@ -148,6 +149,7 @@ class Run:
         rt.set_headless(not a.real_display)
         self.timeout = rt.scenario_env(scenario)
         self.env = dict(os.environ)
+        self.saves = rt.saves_fixture()  # a saved game to continue from (local-only), or None
         self.args = list(rt.GAME_ARGS)
         self.frames = a.frames or FRAMES.get(scenario) or self.timeout * 30
         import rtstate
@@ -164,6 +166,8 @@ class Run:
             h.update(rt.D3D_CAPTURE.read_bytes())
         keys = {k: v for k, v in self.env.items() if k.startswith("LR2HOOK_") and k != "LR2HOOK_D3DDATA"}
         h.update(f"{sorted(keys.items())}|{self.args}|{spec}|{a.every}|{a.real_display}".encode())
+        if self.saves:
+            h.update((self.saves / "GameSave").read_bytes())
         self.key = f"{scenario}-{h.hexdigest()[:12]}"
         self.spec = spec
 
@@ -175,7 +179,11 @@ class Run:
         self.dir.mkdir(parents=True)
         # An empty "My Documents" for this run: nothing the game saves reaches the user's. Short path: 128-byte buffer.
         self.docs = REF / "d" / n
-        (self.docs / "Games/LEGO Racers 2/Saved Games").mkdir(parents=True)
+        saved = self.docs / "Games/LEGO Racers 2/Saved Games"
+        saved.mkdir(parents=True)
+        if self.saves:
+            for f in self.saves.iterdir():
+                shutil.copy2(f, saved)
         syms = our_symbols() if self.ours else {}
         spec, taps = self.spec, []
         if self.ours:
@@ -205,6 +213,7 @@ class Run:
     def rows(self):
         """Yield the trace's lines (frame, values) as the game writes them."""
         path, buf, pos = self.dir / "trace.txt", b"", 0
+        self.hung, seen = False, time.time()
         while True:
             done = self.p.poll() is not None
             if path.exists():
@@ -212,10 +221,15 @@ class Run:
                     f.seek(pos)
                     d = f.read()
                 pos += len(d)
+                if d:
+                    seen = time.time()
                 *lines, buf = (buf + d).split(b"\n")
                 for l in lines:
                     yield l.decode().split()
             if done:
+                return
+            if time.time() - seen > STALL:
+                self.hung = True
                 return
             time.sleep(0.1)
 
@@ -250,6 +264,25 @@ def reference(run):
     return rows, None
 
 
+def reached(rows):
+    """The game modes of a trace, in order: 0 front end, 3 adventure world, 4 race, 6 bonus game."""
+    out = []
+    for r in rows:
+        if r[2] != "?" and (not out or out[-1] != int(r[2], 16)):
+            out.append(int(r[2], 16))
+    return out
+
+
+def target_mode(rt, scenario):
+    """The game mode a scenario is meant to reach, or None (front end). A run that never gets there proves nothing."""
+    for e in rt._PROBES.get(scenario, ("", []))[1]:
+        if e.startswith("0x554450="):
+            return int(e[9:])
+    if scenario == "advcheats":
+        return 3
+    return 4 if re.search("race|fire|weapons", scenario) else None
+
+
 def show(h, t, rs):
     v = rs._dec(h, t)
     return f"{v:.9g}" if t == "f" and v is not None else str(v)
@@ -264,6 +297,9 @@ def check(scenario, ref_run, run, a):
         ref, err = fut.result()
         if err:
             return 2, f"{scenario}: {err}"
+        modes, goal = reached(ref), target_mode(run.rt, scenario)
+        if goal is not None and goal not in modes:
+            return 2, f"{scenario}: the ORIGINAL never reached game mode {goal} (modes {modes}): this run would check nothing"
         if not cached:
             out.append(f"  (recorded the original's trace: {ref_run.wall:.1f} s)")
         run.start()
@@ -291,14 +327,14 @@ def check(scenario, ref_run, run, a):
         if not short:
             for _ in rows:
                 pass
-        r = run.finish(stop=short)
+        r = run.finish(stop=short or run.hung)
     cpu = f", game CPU {r['cpu_ms'] / 1000:.1f} s" if "cpu_ms" in r else ""
     want = min(run.frames, int(ref[-1][0]))
     crash = [e for e in r["exc"] if e.get("unhandled")] or (r["exc"][-1:] if r["outcome"] not in ("ALIVE", "STOPPED") else [])
-    ended = not diffs and last < want - a.every
+    ended = not diffs and last < want - a.every and not run.hung
     bad_exit = r.get("close", {}).get("state") not in (None, "CLEAN") and r["outcome"] == "ALIVE"
-    ok = not (diffs or crash or ended or bad_exit)
-    eq = f"{n} samples equal to the original up to frame {last} of {want}"
+    ok = not (diffs or crash or ended or bad_exit or run.hung)
+    eq = f"{n} samples equal to the original up to frame {last} of {want} (game modes {' '.join(map(str, modes))})"
     if diffs and a.full:
         eq = f"{n} samples compared, first difference in frame {min(d[0] for d in diffs.values())}"
     out.insert(0, f"{scenario}: {'PASS' if ok else 'FAIL'}  {eq}; {run.wall:.1f} s{cpu}"
@@ -311,6 +347,8 @@ def check(scenario, ref_run, run, a):
         kind = f" ({'write to' if e['info0'] else 'read of'} {e['info1']:#x})" if e["code"] == 0xC0000005 else ""
         out.append(f"  exception {e['code']:#x}{kind} at:")
         out += [f"    {x:#x}  {s}" for x, s in zip(stack, symbolize(stack))]
+    if run.hung:
+        out.append(f"  HANG: no new frame for {STALL} s, run stopped")
     if ended and not crash:
         out.append(f"  the run ended early; launcher and tap logs in {run.dir}")
     return 0 if ok else 1, "\n".join(out)
