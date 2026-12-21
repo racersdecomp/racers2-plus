@@ -76,6 +76,11 @@
 ## Licensing
 - LGPL-3.0-or-later like the main repo; SDL3 (zlib) and libvorbis (BSD) are compatible.
 
+## Portable and Plus (owner 2026-12-21)
+- Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the
+  network code stays in the source, switched off.
+- All network play, LAN included, is Plus: the retail game never had a working receiving side (NETWORKING.md).
+
 ## Later
 - Mods and tools (worlds, bricks, cars, minifigs), widescreen, online play; Rust only for new tools or isolated systems, not a rewrite.
 
