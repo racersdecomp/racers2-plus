@@ -1,7 +1,7 @@
 # Networking: what the original really has, and the options
 
 Investigation only (son438, 2026-12-21); no code changed, nothing run or connected. Claims cite `src/` lines or addresses
-of the retail exe (SHA-256 `074899f5...`, the reccmp target). **UNVERIFIED** marks what the code or binary did not confirm.
+of the retail exe (SHA-256 `074899f5...`, the reccmp target). **UNVERIFIED** marks what the code or binary did not confirm. Line numbers are as of commit `bc7b4a0b5`.
 Short names: `Network.cpp`, `PC Network.cpp` = `src/Engine/Networking/`; `Network Control.cpp` = `src/Game Code/Network/`.
 
 ## Answer: is there multiplayer?
@@ -28,10 +28,10 @@ Evidence, from the retail binary (a byte and disassembly scan of its own, not on
   uses slot 0. Slots for shutdown, device and provider listing and selection are never used either. So no DirectPlay object
   is ever created.
 - `Initialise`'s second argument is the only way a game message handler gets installed (`PC Network.cpp:146-155`). The engine
-  hands every game message (type >= 0) to it (`Network.cpp:248-258`). With no call there is no handler, and no function in
+  hands every game message (type >= 0) to it (`Network.cpp:249-259`). With no call there is no handler, and no function in
   the game's network unit consumes messages.
 - State that only a receive handler could write is never written: the shared random seed `m_RandomSeed` (one read at
-  `Network Control.cpp:704`; the only access to offset 0x2b08 in `.text`), the input delay `m_FrameOffset` (only set to 0,
+  `Network Control.cpp:707`; the only access to offset 0x2b08 in `.text`), the input delay `m_FrameOffset` (only set to 0,
   `Control Generic.cpp:62`), racers' `m_NetworkID` (only -1) and the "driven by the network" control type (compared, never
   set). Server state "loading" (3), "racing" (7) and client states 5 and 9 are assigned nowhere, so after START RACE the
   host waits forever and a race can never be reported finished.
@@ -68,23 +68,23 @@ DirectPlay lists: TCP/IP, IPX, serial, modem (`PC Network.cpp:335-400`). Applica
 `dplay8.h` is Windows-only, so Linux, macOS and the browser must replace or stub this layer whatever is decided.
 
 ### Setup and discovery
-- Host: a session named after the first three letters of the profile name, "xxx's Game" (`Network Control.cpp:113-130`),
+- Host: a session named after the first three letters of the profile name, "xxx's Game" (`Network Control.cpp:116-133`),
   no session flags, so no host migration (`PC Network.cpp:513-547`).
 - Join: `EnumHosts` with an address holding only the provider (`PC Network.cpp:434-447`), restarted every 5 s
-  (`Network Control.cpp:333-341`); at most 5 sessions listed. For TCP/IP that is **LAN broadcast only**:
+  (`Network Control.cpp:336-344`); at most 5 sessions listed. For TCP/IP that is **LAN broadcast only**:
   `SelectServiceProvider` reads the values it is given and never adds them to the address (`PC Network.cpp:488-508`), and
   there is no address entry screen.
-- Lobby: each joiner sends name (0x1c bytes), car (0x2fc) and minifig (0x18) (`Network Control.cpp:366-381,429-461`).
+- Lobby: each joiner sends name (0x1c bytes), car (0x2fc) and minifig (0x18) (`Network Control.cpp:369-384,432-464`).
 - Start: host sends 0x15, later race settings, grid order, start delay and a time value (0xbc bytes,
-  `Network Control.cpp:503-578`); then "loading complete" from everyone and a sync pulse (`:698-725`).
+  `Network Control.cpp:506-581`); then "loading complete" from everyone and a sync pulse (`:701-728`).
 
 ### Topology
 A DirectPlay peer session (every pair connected), used mostly as a star: a client sends input to the host only
-(`Network.cpp:903-917`), the host relays it to all (`Network.cpp:986-1013`). Re-requests of lost frames go **directly** to
-the player who owns the input (`Network.cpp:962-983`), so peers must reach each other.
+(`Network.cpp:904-918`), the host relays it to all (`Network.cpp:987-1014`). Re-requests of lost frames go **directly** to
+the player who owns the input (`Network.cpp:963-984`), so peers must reach each other.
 
 ### What is sent, how often, how big
-Every packet has an 8-byte header: size, byte-sum checksum, send id (`Network.cpp:22-26,473-485`). The checksum is never
+Every packet has an 8-byte header: size, byte-sum checksum, send id (`Network.cpp:23-27,474-486`). The checksum is never
 checked on receipt.
 
 | Packet | Payload | When | Delivery |
@@ -95,8 +95,8 @@ checked on receipt.
 | chat | 0x34 bytes | on Enter | unreliable (flags 0x4a) |
 | lobby and race messages | 8 to 0x2fc bytes | events | reliable |
 
-The control bytes are two signed axes and two button bytes. Rate: 30 per second (`Load World.h:172-175`, one physics tick
-per input frame, `:139`). With N players a client sends 30 packets/s; the host sends 30·N·(N-1): 60/s for 2 players,
+The control bytes are two signed axes and two button bytes. Rate: 30 per second (`Load World.h:173-176`, one physics tick
+per input frame, `:140`). With N players a client sends 30 packets/s; the host sends 30·N·(N-1): 60/s for 2 players,
 1680/s for 8, about 40 kB/s of game bytes and 87 kB/s with IP and UDP headers. DirectPlay's own framing and coalescing:
 **UNVERIFIED**.
 
@@ -105,8 +105,8 @@ per input frame, `:139`). With N players a client sends 30 packets/s; the host s
 - Each machine simulates every car, computer drivers included. No positions or car states are ever sent.
 - Input sampled for frame f is used at frame f - `m_FrameOffset` (`Control Generic.cpp:367-379`).
 - A frame whose remote input has not arrived stops the game until it does (`Control Generic.cpp:347-350`,
-  `Network.cpp:1056-1112`); the host also stops when a client falls behind by more than the delay (`Network.cpp:943-946`).
-- Start delay is meant to be 5 frames plus measured latency (`Network Control.cpp:542-555`). The latency term divides what
+  `Network.cpp:1057-1113`); the host also stops when a client falls behind by more than the delay (`Network.cpp:944-947`).
+- Start delay is meant to be 5 frames plus measured latency (`Network Control.cpp:545-558`). The latency term divides what
   look like seconds by milliseconds, so it would always be 5 frames (167 ms) (**UNVERIFIED**: the receiver that would apply
   it is missing).
 
@@ -118,13 +118,13 @@ anywhere).
 - **Latency:** fixed input delay, then stalls. No prediction, no adaptive delay.
 - **Loss:** input packets are not retransmitted by DirectPlay; a missing frame is re-requested one at a time after 90 ms,
   so every lost packet that matters is a visible hitch.
-- **Stall:** a busy loop with no timeout and no window messages (`Network.cpp:1075-1081`); only DirectPlay dropping the
+- **Stall:** a busy loop with no timeout and no window messages (`Network.cpp:1076-1082`); only DirectPlay dropping the
   player ends it.
 - **Player drop:** the host sends the last frame received plus the delay; at that frame the car becomes a computer car
-  (`Network Control.cpp:101-110,227-242`). The receiving side of that message is missing.
+  (`Network Control.cpp:104-113,230-245`). The receiving side of that message is missing.
 - **Host drop:** no migration ("Asked to become the new host" is only printed). In the lobby the client leaves after 2 s;
-  in a race all network cars become computer cars and the client quits (`Network Control.cpp:608-630`).
-- **Late join:** none. The host can refuse queries and connects (`Network.cpp:180-184`), and there is no way to transfer a
+  in a race all network cars become computer cars and the client quits (`Network Control.cpp:611-633`).
+- **Late join:** none. The host can refuse queries and connects (`Network.cpp:181-185`), and there is no way to transfer a
   running race.
 
 ### Players and modes
@@ -134,8 +134,8 @@ Chat lines are 18 characters.
 
 ### Latent faults in the present half
 A full revival would hit at least these (read, not run): the session-list lock stays held on an error path
-(`Network.cpp:217-224`); the locks are plain `volatile` test-and-set across threads; a new player's drop frame is reset in
-slot `n` instead of the new slot (`Network Control.cpp:652-653`, as the original); the delay units above; the stall loop;
+(`Network.cpp:218-225`); the locks are plain `volatile` test-and-set across threads; a new player's drop frame is reset in
+slot `n` instead of the new slot (`Network Control.cpp:655-656`, as the original); the delay units above; the stall loop;
 network races do not set the catch-up option, laps or racer setup locally (`Secondaries.cpp:1016-1062`), so the missing
 handler had to.
 
@@ -144,7 +144,7 @@ handler had to.
 | Dependency | State |
 | --- | --- |
 | Frame rate | Simulation is a fixed 30 Hz step, separate from rendering (`Object Control.cpp:521-600`, main loop `:620-640`); input is indexed by tick (`Platform Support.cpp:23-28`). Good for any model. That no render-rate code writes simulation state: **UNVERIFIED**. |
-| Random numbers | A "critical" stream, reseeded per race from a settable seed (`Game Control.cpp:643-646,1079-1081`, `Network Control.cpp:703-706`), and a cosmetic stream plus `rand()` seeded from the clock (`Random.cpp:15`) that are not shared. The cosmetic uses looked at in weapons, wheels and cars are visual or force feedback; that none reaches the simulation is **UNVERIFIED**. |
+| Random numbers | A "critical" stream, reseeded per race from a settable seed (`Game Control.cpp:643-646,1079-1081`, `Network Control.cpp:706-709`), and a cosmetic stream plus `rand()` seeded from the clock (`Random.cpp:15`) that are not shared. The cosmetic uses looked at in weapons, wheels and cars are visual or force feedback; that none reaches the simulation is **UNVERIFIED**. |
 | Floats | Lockstep needs bit-equal results on every machine for the whole race. |
 | Local settings | Catch-up (depends on the local option), mirror-steering cheat (applied to all input read, `Control Generic.cpp:386-396`), other cheats, leftover state from earlier races. All must be fixed by the host. |
 | Version and data | No version or data check when joining. |
