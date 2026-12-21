@@ -180,10 +180,16 @@ int cWorldSnow::Update()
 	if (m_GustTimer == -300) {
 		if (cRandom::GetRandomWrapper()->FUN_inline_Rand() > 0.995f) {
 			if (m_Mode == 1) {
-				m_Gust = Vector(((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f, -0.15f, ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f);
+				// PORT: z drawn before x, as VC6 evaluates arguments (right to left)
+				float gustZ = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				float gustX = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				m_Gust = Vector(gustX, -0.15f, gustZ);
 			}
 			else {
-				m_Gust = Vector(((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f, -0.1f, ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f);
+				// PORT: z drawn before x, as VC6 evaluates arguments (right to left)
+				float gustZ = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				float gustX = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				m_Gust = Vector(gustX, -0.1f, gustZ);
 			}
 			m_Gust -= m_Vel;
 			m_GustTimer = 200;

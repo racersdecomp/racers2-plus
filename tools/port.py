@@ -423,7 +423,7 @@ def meaningful(name):
 
 class Rec:
     """A call record cut down to what its function can use (see `meaningful`): r[0] function, r[1] this, r[168] return address,
-    r[169] x87 control word, r[j] the other dwords of the full 170-dword record that are kept."""
+    r[169] x87 control word (bit 16: `this` is on the stack), r[j] the other dwords of the full 170-dword record that are kept."""
     __slots__ = ("f", "ecx", "ret", "cw", "vals", "ix")
 
     def __init__(self, f, ecx, ret, cw, vals, ix):
@@ -502,7 +502,47 @@ def by_body(orig, left, his, pair):
     return True
 
 
-def near_calls(orig, ours, by_ours, use, show=None):
+def by_site(orig, left, his, pair, sites):
+    """Pair the calls of one function that come from the same caller in both exes, when that caller makes the same number of
+    them -> (the original's calls, ours) still unpaired. Calls on stack objects pair in execution order: where a compiler
+    puts its temporaries says nothing. Calls on other objects pair by object (`by_body`)."""
+    a, b = {}, {}
+    for i in left:
+        a.setdefault(sites[0](orig[i].ret), []).append(i)
+    for x in his:
+        b.setdefault(sites[1](x.ret), []).append(x)
+    rest, done = [], set()
+    for s, mine in a.items():
+        q = b.get(s, [])
+        if s is None or len(q) != len(mine):
+            rest += mine
+            continue
+        stack = any(orig[i].cw >> 16 for i in mine) or any(x.cw >> 16 for x in q)
+        if stack or not by_body(orig, mine, q, pair):
+            pair.update(zip(mine, q))
+        done.update(map(id, q))
+    return sorted(rest), [x for x in his if id(x) not in done]
+
+
+def caller_sites(all_pairs):
+    """(original return address -> caller, our return address -> caller): a caller is the original address of the annotated
+    function, None when it is not one (ours: every symbol of the map bounds a function)."""
+    theirs = sorted(p[0] for p in all_pairs)
+    ours = {u: o for o, u, *_ in reversed(all_pairs)}
+    starts = sorted(set(our_symbols().values()) | set(ours))
+
+    def of_theirs(ret):
+        k = bisect.bisect(theirs, ret) - 1
+        return theirs[k] if k >= 0 else None
+
+    def of_ours(ret):
+        k = bisect.bisect(starts, ret - 1) - 1
+        return ours.get(starts[k]) if k >= 0 else None
+
+    return of_theirs, of_ours
+
+
+def near_calls(orig, ours, by_ours, use, sites, show=None):
     """Yield (position, original call, our call, its number, differing dwords) for calls with slightly different floats."""
     def key(r, f, digits):  # the floats among the call's contents, exact or to about three digits
         return tuple([(r[j] + 0x1000 >> 13 if digits else r[j]) if 0x30000000 < (r[j] & 0x7fffffff) < 0x4f000000 else 0
@@ -515,8 +555,11 @@ def near_calls(orig, ours, by_ours, use, show=None):
         theirs.setdefault(r[0], []).append(i)
     for f, left in theirs.items():
         his = mine.get(f, [])
+        total = len(left)
+        left, his = by_site(orig, left, his, pair, sites)
         same = len(his) == len(left)
-        if same and any(j < 66 for j in use[f]) and by_body(orig, left, his, pair):
+        heap = not any(orig[i].cw >> 16 for i in left)
+        if same and len(left) == total and heap and any(j < 66 for j in use[f]) and by_body(orig, left, his, pair):
             continue  # a method on the same objects in the same order: the objects pair by address, the calls in order
         for digits in (False, True):  # pair equal calls, then the similar ones (one exe may have inlined some)
             if digits and same:
@@ -553,19 +596,22 @@ def near_calls(orig, ours, by_ours, use, show=None):
 
 def cmd_calls(a):
     rt = harness(a)
-    pairs = [p for p in call_pairs() if any(t in p[3] for t in a.only.split(","))]
+    every = call_pairs()
+    pairs = [p for p in every if any(t in p[3] for t in a.only.split(","))]
     pairs = [p for p in pairs if meaningful(p[2])]
     names = {o: (n, w) for o, _, n, w in pairs}
     use = {o: sorted(meaningful(n)) for o, _, n, _ in pairs}
     by_ours = {}
     for o, u, *_ in pairs:  # a folded or shared body has several names: the first stands for all
         by_ours.setdefault(u, o)
+    sites = None
     t0, lo, hi, step = time.time(), max(0, a.frame - a.back), a.frame, 0
     while True:  # each round samples up to 12 frames of (lo, hi] and keeps the interval before the first with a difference
         step = max(1, -(-(hi - lo) // 12))
         frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
         orig, ours = record_calls(rt, a, pairs, frames, use)
-        bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours, use), None)), None)
+        sites = sites or caller_sites(every)  # needs our map
+        bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours, use, sites), None)), None)
         print(f"frames {frames[0]}..{frames[-1]} every {step}: first slightly different floats in {bad} ({time.time() - t0:.0f} s)",
               flush=True)
         if bad is None:
@@ -588,7 +634,7 @@ def cmd_calls(a):
         return f"{names[starts[k]][0]} {starts[k]:#x}+{ret - starts[k]:#x}" if k >= 0 else hex(ret)
 
     show = range(int(a.show.split("-")[0]), int(a.show.split("-")[1]) + 1) if a.show else None
-    for i, r, q, k, diff in near_calls(orig[bad], ours[bad], by_ours, use, show):
+    for i, r, q, k, diff in near_calls(orig[bad], ours[bad], by_ours, use, sites, show):
         if show:
             if i in show:
                 print(f"{i} {names[r[0]][0]}: " + "  ".join(f"{what(j)} {flt(r[j])}|{flt(q[j])}" for j in diff[:8]))
@@ -599,7 +645,7 @@ def cmd_calls(a):
         told.update((r[j], q[j]) for j in new)
         prev = [names[x[0]][0].split("(")[0] for x in orig[bad][max(0, i - 6):i]]
         print(f"call {i} of frame {bad}: {names[r[0]][0]}  {r[0]:#x}  {names[r[0]][1]}  (its call {k})\n"
-              f"    x87 control word {r[169]:#x} / {q[169]:#x}; called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
+              f"    x87 control word {r[169] & 0xffff:#x} / {q[169] & 0xffff:#x}; called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
         for j in new[:6]:
             print(f"    {what(j)}: original {flt(r[j])}, ours {flt(q[j])}")
         shown += 1

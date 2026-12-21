@@ -284,7 +284,11 @@ void cExplosionHotFragments::Initiate(const Vector& p_pos, float p_a, float p_b,
 			break;
 		}
 
-		Vector vel(gRandom()->FUN_inline_Scaled(speed), gRandom()->FUN_inline_Scaled(speed), gRandom()->FUN_inline_Scaled(speed));
+		// PORT: z drawn first, as VC6 evaluates arguments (right to left)
+		float velZ = gRandom()->FUN_inline_Scaled(speed);
+		float velY = gRandom()->FUN_inline_Scaled(speed);
+		float velX = gRandom()->FUN_inline_Scaled(speed);
+		Vector vel(velX, velY, velZ);
 		(*node)->FUN_inline_SetSize(p_f, p_f);
 		(*node)->MaxSize = 0.05f;
 		(*node)->GetPosition() = m_Pos;
@@ -682,9 +686,11 @@ void cExplosionSmokingDebris::Shutdown()
 inline void LaunchDebris(cExplosionSmokingDebris* p_fx, const Vector& p_vel, float p_spin)
 {
 	p_fx->m_pHost->SetVelocity(p_vel);
-	p_fx->m_pHost->SetSpin(
-			Vector(FUN_inline_ScaledRandFloatCall(p_spin), FUN_inline_ScaledRandFloatCall(p_spin),
-				   FUN_inline_ScaledRandFloatCall(p_spin)));
+	// PORT: z drawn first, as VC6 evaluates arguments (right to left)
+	float z = FUN_inline_ScaledRandFloatCall(p_spin);
+	float y = FUN_inline_ScaledRandFloatCall(p_spin);
+	float x = FUN_inline_ScaledRandFloatCall(p_spin);
+	p_fx->m_pHost->SetSpin(Vector(x, y, z));
 }
 
 // FUNCTION: LEGORACERS2 0x4725d0
@@ -720,7 +726,11 @@ void cExplosionSmokingDebris::Initiate(const Vector& p_pos, cModel* p_model, flo
 
 	float a = FUN_inline_ScaledRandFloatCall(g_pi + g_pi);
 	float pitch = FUN_inline_ScaledRandFloatCall(p_e) + g_pi;
-	Vector rnd(FUN_inline_ScaledRandFloatCall(scale), FUN_inline_ScaledRandFloatCall(scale), FUN_inline_ScaledRandFloatCall(scale));
+	// PORT: z drawn first, as VC6 evaluates arguments (right to left)
+	float rndZ = FUN_inline_ScaledRandFloatCall(scale);
+	float rndY = FUN_inline_ScaledRandFloatCall(scale);
+	float rndX = FUN_inline_ScaledRandFloatCall(scale);
+	Vector rnd(rndX, rndY, rndZ);
 	// sinf(pitch) stays at extended precision; each component is rounded to a float before the
 	// random offset is added (a float local for it changes the simulation by 1 ulp).
 	Vector dir;
@@ -773,14 +783,18 @@ cParticle* cExplosionSmokingDebris::GetNewParticle()
 	Vector off;
 	cRandom* rnd;
 	if (m_NewParticle != 0) {
-		off = RandomOffset((rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.8f - 0.4f,
-						   (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.8f - 0.4f, cRandom::GetRandomWrapper(), 0.8f, 0.4f);
+		// PORT: y drawn before x, as VC6 evaluates arguments (right to left)
+		float offY = (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.8f - 0.4f;
+		float offX = (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.8f - 0.4f;
+		off = RandomOffset(offX, offY, cRandom::GetRandomWrapper(), 0.8f, 0.4f);
 		node->XSize = 1.0f;
 		node->YSize = 1.0f;
 	}
 	else {
-		off = RandomOffset((rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.6f - 0.3f,
-						   (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.6f - 0.3f, cRandom::GetRandomWrapper(), 0.6f, 0.3f);
+		// PORT: y drawn before x, as VC6 evaluates arguments (right to left)
+		float offY = (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.6f - 0.3f;
+		float offX = (rnd = cRandom::GetRandomWrapper())->m_Float1.rand() * 0.6f - 0.3f;
+		off = RandomOffset(offX, offY, cRandom::GetRandomWrapper(), 0.6f, 0.3f);
 		node->XSize = 0.25f;
 		node->YSize = 0.25f;
 	}

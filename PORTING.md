@@ -40,8 +40,9 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ### Results
 
-- Equal to the original in every frame: race (3600 frames), pause, twoplayer, adventure, intro, bonus, bossmars, bossarctic, bosscc,
-  race_dino_t1, advcheats; and menu, builder, options, options2, graphics, cheats (front end only, see above).
+- Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino_t1, fullrace, demo,
+  weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro, bonus, bossmars, bossarctic, bosscc, bossdino,
+  advcheats; and menu, builder, options, options2, graphics, cheats (front end only, see above).
 - race also with the real Direct3D (`--real-display`, 1200 frames).
 - Different from some frame on: see the queue. No scenario crashes.
 
@@ -66,6 +67,8 @@ Exactness is reachable; do not add tolerances.
 - **Trig results.** Where the original stored an `fsin` / `fcos` result as a float before using it, write `F32(sinf(a))`.
   Without `F32` the value keeps 64 bits, which is right where the original used it at once.
 - **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable stays a division.
+- **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.
+  Draw into locals in the original's order. The random generators' state matches either way, so only the objects show it.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).
 - On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there.
 

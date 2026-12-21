@@ -33,7 +33,10 @@ void sRainSplash::Regenerate(float p_aspect)
 {
 	float x = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f) * 0.01f;
 	x += 0.015f;
-	sPoint pos(((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f, ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f);
+	// PORT: y drawn before x, as VC6 evaluates arguments (right to left)
+	float posY = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;
+	float posX = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;
+	sPoint pos(posX, posY);
 	m_pA->SetPosition(pos);
 
 	{
@@ -274,7 +277,10 @@ int cWorldRain::Update()
 	if (m_GustTimer == -300) {
 		if (gRandom()->GetNonCriticalRandFloat() > 0.995f) {
 			// UNSURE-FORM: the two draws are spelled differently because only that gives the original's operand order.
-			m_Gust = Vector(((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.5f) * 0.15f, -0.3f, (((gRandom()->FUN_inline_RandNext() - 1.0f) - 0.5f) * 0.15f));
+			// PORT: z drawn before x, as VC6 evaluates arguments (right to left)
+			float gustZ = (((gRandom()->FUN_inline_RandNext() - 1.0f) - 0.5f) * 0.15f);
+			float gustX = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.5f) * 0.15f;
+			m_Gust = Vector(gustX, -0.3f, gustZ);
 			m_Gust -= m_Vel;
 			m_GustTimer = 400;
 			m_Gust *= 0.0025f;
@@ -655,8 +661,11 @@ void cWorldRain::SetupRainDrops()
 
 	Vector* drop = m_pDrops;
 	for (i = 0; i < m_numDrops; i++, drop++) {
-		Vector offset((gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f, (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f,
-			(gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f);
+		// PORT: z drawn first, as VC6 evaluates arguments (right to left)
+		float offsetZ = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
+		float offsetY = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
+		float offsetX = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
+		Vector offset(offsetX, offsetY, offsetZ);
 		*drop = m_Pos;
 		*drop += offset;
 	}

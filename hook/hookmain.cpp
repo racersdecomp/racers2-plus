@@ -1108,7 +1108,9 @@ LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
 		r->index = at;
 		r->ecx = c->Ecx;
 		r->ret = *(DWORD*) c->Esp;
-		r->cw = c->FloatSave.ControlWord & 0xffff;
+		// bit 16: ecx is on this thread's stack (a temporary or a local), so its address says nothing about which object it is
+		bool local = c->Ecx >= c->Esp && c->Ecx < (DWORD) ((NT_TIB*) NtCurrentTeb())->StackBase;
+		r->cw = (c->FloatSave.ControlWord & 0xffff) | (local ? 0x10000 : 0);
 		CallCopy(r->self, c->Ecx, 64);
 		for (int i = 0; i < 6; i++) {
 			r->args[i].value = ((DWORD*) c->Esp)[i + 1];
