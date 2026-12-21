@@ -28,7 +28,7 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     `fpatan` followed at once by a float store, per function, listed besides those of items 11 and 12: MoveTheWheel 0x44c750, Icespikes
     ShatterSpike 0x486700, SetCameraActive 0x4ba3b0, VizSphereGeneric 0x502180; noisy, check each in the disassembly).
 30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
-31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race to 1853). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
+31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race, adventure, every frame). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
 32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).
 
 ## Drifts from the original (the first different frame)
@@ -36,16 +36,14 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 None open: items 1-10 are fixed (son422: argument order of random draws, the dot order in `scOBox::Overlap`; son423: the dot
 order of the tornado's racer distance, which was 6, 7 and 8).
 
-## SSE2 build: drifts left after item 23 (x87 passes all of these)
+## SSE2 build
 
-26. Last-digit drifts, first different frame: race_arctic 1611, race_dino_t1 1750, race 1854, race_arctic_t2 2266,
-    race_xalax 2391, bossmars 3134, race_arctic_t1 3258, bossdino 4962, demo / demoweapons / fullfire 5730, fullrace_end 7595.
-    Causes not found. In `race` the first differing floats `port.py calls` lists are cosmetic (skid and minifig values, the
-    camera at frame 1539), which hides where the physics starts to differ: function-level tests (the original's inputs and
-    outputs of a function replayed on ours) look necessary. Candidates: arithmetic with double constants or variables (rounded
-    to float by each x87 operation, not by SSE2), trig results the original kept unrounded in a variable (`float s = sinf(a)`;
-    changing those in `maths.cpp` and `BuildRotationMatrix` moved no drift frame), int to float above 2^24, static initialisers
-    (53-bit in the original).
+26. Done (son429, `port.py calls --io`): no drift left. All 11 were porting bugs, not expected rounding: trig results that the
+    original keeps unrounded and ours rounded, in `cWeaponBloodhound`'s constructor (race_arctic, race, race_dino_t1,
+    race_arctic_t1/t2, race_xalax, bossdino, demo, demoweapons, fullfire, fullrace_end: the missile's turn limit) and
+    `cWalkerSkeleton::SteerWalkerSkeletonByAngle` (bossmars). `Matrix::RotAnglesToMatrix` had the same (minifigs; no drift).
+    The same pattern may sit elsewhere in code the scenarios do not run: `float x = sinf(...)` / `static = cosf(...)` whose
+    value is multiplied again (items 11, 12).
 
 ## Known differences in single functions (`port_fpgroup.py` lists them)
 

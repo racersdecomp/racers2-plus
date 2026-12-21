@@ -2,8 +2,8 @@
 """Portable build: build it, run it, and compare its behaviour with the original exe, frame by frame. See PORTING.md.
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
-  python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each
-                                               (SSE2 race: 1800 frames), and on x87 `check menu builder options --draws
+  python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each,
+                                               and on x87 `check menu builder options --draws
                                                --sound`. Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
@@ -17,6 +17,7 @@
   python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
       --exact           transforms and vertices as hex (last-bit differences)
   python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
+  python tools/port.py calls [SCENARIO] --frame N --io   function tests: which functions give other outputs for equal inputs
   python tools/port.py calls [SCENARIO] --frame N    where does the drift that shows in frame N come from? Records the calls
                                                of all annotated functions (this + arguments) in both exes, finds the
                                                first frame with floats that differ in the last digits, and lists those calls
@@ -63,7 +64,6 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
-GATE_SSE2 = {"race": 1800}  # the SSE2 race drifts in frame 1854 (PORT_QUEUE.md 26)
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
 GATE_PICTURES = ("menu", "builder", "options")
@@ -470,7 +470,26 @@ SIZES = {"Vector": 3, "Quaternion": 4, "Matrix": 9, "MatDiag": 3, "sPoint": 2, "
          "unsigned char": 0, "unsigned short": 0, "short": 0, "unsigned int": 1}
 
 
-def meaningful(name):
+SELF = 256  # dwords of *this in a call record (hook/hookmain.cpp sCallRec); then 6 arguments of 1 + 16, ret, cw
+ARGS, RET, REC = 2 + SELF, 2 + SELF + 102, 2 + SELF + 104
+
+
+def class_sizes():
+    """{class: sizeof} from clang's record layouts, computed once per build directory (40 s)."""
+    f = BUILD / "sizes.json"
+    if not f.exists():
+        import port_layout as pl
+        db = [e for e in json.loads((BUILD / "compile_commands.json").read_text())
+              if re.search(r"/src/(Game Code|Engine)/", e["file"].replace("\\", "/"))]
+        out = {}
+        with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+            for r, _, _ in ex.map(lambda e: pl.dump(e, []), db):
+                out.update({re.sub("^(class|struct) ", "", n): size for n, (size, _) in r.items()})
+        f.write_text(json.dumps(out))
+    return json.loads(f.read_text())
+
+
+def meaningful(name, outputs=False, sizes={}):
     """The dwords of a call record that this function's signature says exist: not the stack beyond its arguments, nor what
     follows a Vector in memory."""
     depth, params, cur = 0, [], ""
@@ -483,14 +502,15 @@ def meaningful(name):
             cur += ch
     params += [cur] * bool(cur.strip())
     cls = name.split("(")[0].rsplit("::", 1)
-    out = set(range(2, 2 + SIZES.get(cls[0], 64))) if len(cls) == 2 else set()
-    if cls[0] in SIZES and not re.match(r"operator[*+-]=|Normalise|Dot|GetLength|Magnitude|TransposedMatMul|AddScaled", cls[-1]):
+    n = SIZES.get(cls[0], min(sizes[cls[0]] // 4, SELF) if cls[0] in sizes else 64)
+    out = set(range(2, 2 + n)) if len(cls) == 2 else set()
+    if not outputs and cls[0] in SIZES and not re.match(r"operator[*+-]=|Normalise|Dot|GetLength|Magnitude|TransposedMatMul|AddScaled", cls[-1]):
         out = set()  # only written: what is in it before the call is whatever was there
     if cls[0] == "cMemorySystem" or name.startswith("operator"):
         return set()
-    at = 66
+    at = ARGS
     for t in params:
-        if at >= 168:
+        if at >= RET:
             break
         t = t.strip().replace("const", "").strip()
         base = t.rstrip("*& ").strip()
@@ -502,37 +522,47 @@ def meaningful(name):
             for _ in range(SIZES.get(base, 1) or 1):
                 out.add(at)
                 at += 17
-    return {j for j in out if j < 168}
+    return {j for j in out if j < RET}
 
 
 class Rec:
-    """A call record cut down to what its function can use (see `meaningful`): r[0] function, r[1] this, r[168] return address,
-    r[169] x87 control word (bit 16: `this` is on the stack), r[j] the other dwords of the full 170-dword record that are kept."""
-    __slots__ = ("f", "ecx", "ret", "cw", "vals", "ix")
+    """A call record cut down to what its function can use (see `meaningful`): r[0] function, r[1] this, r[RET] return address,
+    r[RET + 1] x87 control word (bit 16: `this` is on the stack), r[j] the other dwords of the full REC-dword record that are kept."""
+    __slots__ = ("f", "ecx", "ret", "cw", "vals", "ix", "arg1", "out", "eax", "st0", "done")
 
-    def __init__(self, f, ecx, ret, cw, vals, ix):
-        self.f, self.ecx, self.ret, self.cw, self.vals, self.ix = f, ecx, ret, cw, vals, ix
+    def __init__(self, f, ecx, ret, cw, vals, ix, arg1):
+        self.f, self.ecx, self.ret, self.cw, self.vals, self.ix, self.arg1 = f, ecx, ret, cw, vals, ix, arg1
+        self.out = None  # --io: the same dwords when the call returned, in the order of its return
 
     def __getitem__(self, j):
-        return self.f if j == 0 else self.ecx if j == 1 else self.ret if j == 168 else self.cw if j == 169 else self.vals[self.ix[j]]
+        return self.f if j == 0 else self.ecx if j == 1 else self.ret if j == RET else self.cw if j == RET + 1 else self.vals[self.ix[j]]
 
 
 def read_calls(out, use):
-    """Stream the binary call trace (170 dwords per call, a record without function starts a frame) into {frame: [Rec]},
+    """Stream the binary call trace (REC dwords per call, a record without function starts a frame) into {frame: [Rec]},
     keeping only the dwords listed in `use` for the function, so memory is a few dozen bytes per call instead of 700."""
     cols = {f: (u, {j: i for i, j in enumerate(u)}) for f, u in use.items()}
-    res, cur = {}, None
+    res, cur, open_, order = {}, None, [], 0
     with open(out, "rb") as fh:
         while True:
-            d = fh.read(680 * 2048)
-            d = d[:len(d) // 680 * 680]
+            d = fh.read(REC * 4 * 2048)
+            d = d[:len(d) // (REC * 4) * (REC * 4)]
             if not d:
                 return res
-            for x in struct.iter_unpack("<170I", d):
-                if x[0]:
+            for x in struct.iter_unpack(f"<{REC}I", d):
+                if x[0] >> 31:  # a return (--io): of the latest open call of this function
+                    for k in range(len(open_) - 1, -1, -1):
+                        if open_[k].f == x[0] & 0x7fffffff:
+                            r = open_.pop(k)
+                            r.out, r.eax, r.st0 = tuple([x[j] for j in cols[r.f][0]]), x[1], x[RET]
+                            order += 1
+                            r.done = order
+                            break
+                elif x[0]:
                     u = cols.get(x[0])
                     if u:
-                        cur.append(Rec(x[0], x[1], x[168], x[169], tuple([x[j] for j in u[0]]), u[1]))
+                        cur.append(Rec(x[0], x[1], x[RET], x[RET + 1], tuple([x[j] for j in u[0]]), u[1], x[ARGS]))
+                        open_.append(cur[-1])
                 else:
                     cur = res.setdefault(x[1], [])
 
@@ -549,6 +579,8 @@ def record_calls(rt, a, pairs, frames, use):
         fn.write_text("".join(f"{x:x}\n" for x in sorted({p[1] if ours else p[0] for p in pairs})))
         out = fn.with_suffix(".bin")
         out.unlink(missing_ok=True)
+        if a.io:
+            r.env["LR2HOOK_CALLS_EXIT"] = "1"
         r.env.update(LR2HOOK_CALLS=str(fn), LR2HOOK_CALLSOUT=str(out), LR2HOOK_CALLS_AT=",".join(map(str, frames)))
         r.start()
         runs.append((r, out))
@@ -626,8 +658,8 @@ def caller_sites(all_pairs):
     return of_theirs, of_ours
 
 
-def near_calls(orig, ours, by_ours, use, sites, show=None):
-    """Yield (position, original call, our call, its number, differing dwords) for calls with slightly different floats."""
+def pair_calls(orig, ours, by_ours, use, sites):
+    """{position of a call of the original: our call} of one frame."""
     def key(r, f, digits):  # the floats among the call's contents, exact or to about three digits
         return tuple([(r[j] + 0x1000 >> 13 if digits else r[j]) if 0x30000000 < (r[j] & 0x7fffffff) < 0x4f000000 else 0
                       for j in use[f]])
@@ -643,7 +675,7 @@ def near_calls(orig, ours, by_ours, use, sites, show=None):
         left, his = by_site(orig, left, his, pair, sites)
         same = len(his) == len(left)
         heap = not any(orig[i].cw >> 16 for i in left)
-        if same and len(left) == total and heap and any(j < 66 for j in use[f]) and by_body(orig, left, his, pair):
+        if same and len(left) == total and heap and any(j < ARGS for j in use[f]) and by_body(orig, left, his, pair):
             continue  # a method on the same objects in the same order: the objects pair by address, the calls in order
         for digits in (False, True):  # pair equal calls, then the similar ones (one exe may have inlined some)
             if digits and same:
@@ -661,6 +693,12 @@ def near_calls(orig, ours, by_ours, use, sites, show=None):
                     rest.append(i)
             keep = {id(x) for q in by.values() for x in q}
             left, his = rest, [x for x in his if id(x) in keep]
+    return pair
+
+
+def near_calls(orig, ours, by_ours, use, sites, show=None):
+    """Yield (position, original call, our call, its number, differing dwords) for calls with slightly different floats."""
+    pair, seen = pair_calls(orig, ours, by_ours, use, sites), {}
     for i, r in enumerate(orig):
         k = seen[r[0]] = seen.get(r[0], -1) + 1
         if i not in pair:
@@ -668,14 +706,76 @@ def near_calls(orig, ours, by_ours, use, sites, show=None):
         o = pair[i]
         # A method of a second base class is entered with the base's address in the original and the object's in ours.
         moved = sum(r[j] != o[j] and 0x38000000 < (r[j] & 0x7fffffff) < 0x48000000 and not near(r[j], o[j], 0x100000)
-                    for j in use[r[0]] if j < 66) > 2
+                    for j in use[r[0]] if j < ARGS) > 2
         if show and i in show:  # any float that differs by less than a factor of about two
-            diff = [j for j in use[r[0]] if near(r[j], o[j], 0x800000) and not (moved and j < 66)]
+            diff = [j for j in use[r[0]] if near(r[j], o[j], 0x800000) and not (moved and j < ARGS)]
             yield i, r, o, k, diff
             continue
-        diff = [j for j in use[r[0]] if near(r[j], o[j]) and not (moved and j < 66)]
+        diff = [j for j in use[r[0]] if near(r[j], o[j]) and not (moved and j < ARGS)]
         if diff:
             yield i, r, o, k, diff
+
+
+def floatlike(x):
+    return 0x30000000 < (x & 0x7fffffff) < 0x4f000000
+
+
+def failed_tests(orig, ours, by_ours, use, sigs, sites):
+    """The calls of a frame as function tests: (our order of return, original call, our call, ["where: original, ours"]) for
+    each paired call whose float inputs are equal bit for bit and whose outputs (ST0, or what the call wrote) are not.
+    Innermost first. `sigs`: {function: the record dwords its signature has}."""
+    out = []
+    for i, o in pair_calls(orig, ours, by_ours, use, sites).items():
+        r = orig[i]
+        if r.out is None or o.out is None:
+            continue
+        sig = sigs[r.f]
+        if r.eax == r.arg1 and r.arg1 > 0x10000:  # a struct returned by value: a hidden first argument before the others
+            sig = [j if j < ARGS else j + 17 for j in sig if j + 17 < RET] + list(range(ARGS + 1, ARGS + 4))
+        sig = [j for j in sig if j in r.ix]
+        before = [(r[j], o[j]) for j in sig]
+        if any(x != y and (floatlike(x) or floatlike(y)) for x, y in before):
+            continue
+        bad = []
+        for j, (x, y) in zip(sig, before):
+            p, q = r.out[r.ix[j]], o.out[o.ix[j]]
+            if p != q and (p != x or q != y) and (floatlike(p) or floatlike(q)) and abs(p - q) < 0x800000:
+                bad.append((j, p, q))
+        if r.st0 != o.st0 and 0xffffffff not in (r.st0, o.st0):
+            bad.append((-1, r.st0, o.st0))
+        if bad:
+            out.append((r.done, r, o, bad))
+    return sorted(out, key=lambda t: t[0])
+
+
+def io_report(rt, a, pairs, lo, hi, keep, every, by_ours, use, sigs, names):
+    """calls --io: the function tests of up to --samples frames of (lo, hi]; every function that fails one, once."""
+    step = max(1, -(-(hi - lo) // min(a.samples, 64)))  # 64: the harness keeps that many frame numbers
+    frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
+    t0 = time.time()
+    orig, ours = record_calls(rt, a, pairs, frames, keep)
+    sites = caller_sites(every)
+    found, count = {}, collections.Counter()
+    for f in frames:
+        for _, r, q, bad in failed_tests(orig[f], ours[f], by_ours, use, sigs, sites):
+            count[r.f] += 1
+            found.setdefault(r.f, (f, r, q, bad))
+    print(f"frames {frames[0]}..{frames[-1]} every {step}: {len(found)} functions fail a test ({time.time() - t0:.0f} s)")
+
+    def what(j):
+        if j < ARGS:
+            return "return (ST0)" if j < 0 else f"this+{(j - 2) * 4:#x}"
+        return f"arg{(j - ARGS) // 17 + 1}" + (f"+{((j - ARGS) % 17 - 1) * 4:#x}" if (j - ARGS) % 17 else "")
+
+    starts = sorted(names)
+    for fn, (f, r, q, bad) in list(found.items())[:a.max]:
+        k = bisect.bisect(starts, r.ret) - 1
+        by = names[starts[k]][0].split("(")[0] if k >= 0 else hex(r.ret)
+        print(f"{names[fn][0]}  {fn:#x}  {names[fn][1]}: {count[fn]} times, first in frame {f}, called from {by} (+{r.ret - starts[k]:#x})")
+        for j, p, v in bad[:a.values]:
+            x, y = (struct.unpack("<f", struct.pack("<I", z))[0] for z in (p, v))
+            print(f"    {what(j)}: {x:.9g} ({p:08x}) | {y:.9g} ({v:08x})")
+    return 0
 
 
 def cmd_calls(a):
@@ -685,15 +785,23 @@ def cmd_calls(a):
     pairs = [p for p in pairs if meaningful(p[2])]
     names = {o: (n, w) for o, _, n, w in pairs}
     use = {o: sorted(meaningful(n)) for o, _, n, _ in pairs}
+    sizes = class_sizes() if a.io else {}
+    sigs = {o: sorted(meaningful(n, True, sizes)) for o, _, n, _ in pairs}
+    keep = use
+    if a.io:  # the outputs too, and the slots as they are behind a hidden return pointer
+        keep = {o: sorted({*use[o], *sigs[o], *(j + 17 for j in sigs[o] if ARGS <= j < RET - 17), *range(ARGS + 1, ARGS + 4)})
+                for o in use}
     by_ours = {}
     for o, u, *_ in pairs:  # a folded or shared body has several names: the first stands for all
         by_ours.setdefault(u, o)
     sites = None
     t0, lo, hi, step = time.time(), max(0, a.frame - a.back), a.frame, 0
+    if a.io:
+        return io_report(rt, a, pairs, lo, hi, keep, every, by_ours, use, sigs, names)
     while True:  # each round samples up to 12 frames of (lo, hi] and keeps the interval before the first with a difference
         step = max(1, -(-(hi - lo) // 12))
         frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
-        orig, ours = record_calls(rt, a, pairs, frames, use)
+        orig, ours = record_calls(rt, a, pairs, frames, keep)
         sites = sites or caller_sites(every)  # needs our map
         bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours, use, sites), None)), None)
         print(f"frames {frames[0]}..{frames[-1]} every {step}: first slightly different floats in {bad} ({time.time() - t0:.0f} s)",
@@ -706,9 +814,9 @@ def cmd_calls(a):
     shown, told, starts = 0, set(), sorted(names)
 
     def what(j):
-        if j < 66:
+        if j < ARGS:
             return f"this+{(j - 2) * 4:#x}"
-        return f"arg{(j - 66) // 17 + 1}" + (f"+{((j - 66) % 17 - 1) * 4:#x}" if (j - 66) % 17 else "")
+        return f"arg{(j - ARGS) // 17 + 1}" + (f"+{((j - ARGS) % 17 - 1) * 4:#x}" if (j - ARGS) % 17 else "")
 
     def flt(x):
         return f"{struct.unpack('<f', struct.pack('<I', x))[0]:.9g}"
@@ -729,7 +837,7 @@ def cmd_calls(a):
         told.update((r[j], q[j]) for j in new)
         prev = [names[x[0]][0].split("(")[0] for x in orig[bad][max(0, i - 6):i]]
         print(f"call {i} of frame {bad}: {names[r[0]][0]}  {r[0]:#x}  {names[r[0]][1]}  (its call {k})\n"
-              f"    x87 control word {r[169] & 0xffff:#x} / {q[169] & 0xffff:#x}; called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
+              f"    x87 control word {r[RET + 1] & 0xffff:#x} / {q[RET + 1] & 0xffff:#x}; called from {caller(r[RET])}; ours at {symbolize([q[RET] - 1])[0]}\n    calls before it: {', '.join(prev)}")
         for j in new[:6]:
             print(f"    {what(j)}: original {flt(r[j])}, ours {flt(q[j])}")
         shown += 1
@@ -791,16 +899,14 @@ def cmd_shots(a):
 
 
 def cmd_gate(a):
-    """Both builds: x87 must equal the original bit for bit; SSE2 too, with the race only as far as it does (GATE_SSE2)."""
-    worst, frames = 0, dict(FRAMES)
+    """Both builds must equal the original bit for bit."""
+    worst = 0
     for x87 in (True, False):
         use_build(x87)
         name, t0 = "x87" if x87 else "SSE2", time.time()
         if build():
             return 1
         print(f"{name} build: ok ({time.time() - t0:.1f} s)", flush=True)
-        FRAMES.clear()
-        FRAMES.update(frames if x87 else {**frames, **GATE_SSE2})
         worst = max(worst, cmd_check(a))
         if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
@@ -860,6 +966,10 @@ def main():
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)
     c.add_argument("--back", type=int, default=240, help="how many frames before it to search (default 240)")
+    c.add_argument("--io", action="store_true", help="function tests: record returns too, and list the functions whose "
+                   "inputs are equal in both exes and whose outputs differ")
+    c.add_argument("--samples", type=int, default=12, help="--io: frames to test, spread over --back (default 12)")
+    c.add_argument("--values", type=int, default=3, help="--io: differing values to print per function")
     c.add_argument("--show", help="FIRST-LAST: instead list these calls of the frame with every float that differs moderately")
     c.add_argument("--only", default="", help="only functions whose source path contains one of these (comma separated)")
     c.add_argument("--max", type=int, default=12, help="calls to list (default 12)")

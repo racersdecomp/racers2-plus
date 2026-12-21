@@ -1052,7 +1052,7 @@ DWORD KeyClockMs();
 // has an int3 at its entry, and each call on the main thread appends one sCallRec: which function, the first dwords at
 // ecx, the first stack arguments with what they point at, and the return address (a record with index 0 and ecx = N starts each frame). tools/port.py calls compares the original's with ours.
 struct sCallRec {
-	DWORD index, ecx, self[64];
+	DWORD index, ecx, self[256]; // tools/port.py: SELF
 	struct {
 		DWORD value, at[16];
 	} args[6];
@@ -1079,6 +1079,49 @@ void CallCopy(DWORD* p_to, DWORD p_from, int p_n)
 		p_to[i] = !(p_from & 3) && Readable(p_from + i * 4, 4) ? ((DWORD*) p_from)[i] : 0;
 }
 
+// (son429) LR2HOOK_CALLS_EXIT=1: also a record at each call's return (index | 0x80000000): the memory at the same
+// pointers as at entry, ecx = eax, ret = ST0 as a float (0xffffffff: the x87 stack is empty). The return address on the
+// stack is replaced by g_exitStub, an int3; the real one waits in g_shadow.
+struct sShadow {
+	DWORD fn, ecx, ret, args[6];
+};
+sShadow g_shadow[512];
+int g_nShadow = 0;
+BYTE* g_exitStub = 0;
+
+DWORD St0(const CONTEXT* p_c)
+{
+	const FLOATING_SAVE_AREA* f = &p_c->FloatSave;
+	if (((f->TagWord >> (2 * ((f->StatusWord >> 11) & 7))) & 3) == 3)
+		return 0xffffffff;
+	long double x = 0;
+	memcpy(&x, f->RegisterArea, 10);
+	union {
+		float f;
+		DWORD d;
+	} u;
+	u.f = (float) x;
+	return u.d;
+}
+
+void CallExit(CONTEXT* p_c)
+{
+	sShadow* s = &g_shadow[--g_nShadow];
+	sCallRec* r = &g_callBuf[g_nCallBuf];
+	r->index = s->fn | 0x80000000;
+	r->ecx = p_c->Eax;
+	r->ret = St0(p_c);
+	r->cw = 0;
+	CallCopy(r->self, s->ecx, 256);
+	for (int i = 0; i < 6; i++) {
+		r->args[i].value = s->args[i];
+		CallCopy(r->args[i].at, s->args[i], 16);
+	}
+	if (++g_nCallBuf == 256 || !g_callThread) // a call that outlives its frame returns when nothing flushes any more
+		CallsFlush();
+	p_c->Eip = s->ret;
+}
+
 LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
 {
 	CONTEXT* c = p_ep->ContextRecord;
@@ -1095,6 +1138,10 @@ LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
 	if (code != EXCEPTION_BREAKPOINT || !g_nCallFn)
 		return EXCEPTION_CONTINUE_SEARCH;
 	DWORD at = (DWORD) p_ep->ExceptionRecord->ExceptionAddress;
+	if (at == (DWORD) g_exitStub && g_nShadow) {
+		CallExit(c);
+		return EXCEPTION_CONTINUE_EXECUTION;
+	}
 	int lo = 0, hi = g_nCallFn - 1; // the list is sorted
 	while (lo < hi) {
 		int m = (lo + hi) / 2;
@@ -1110,13 +1157,24 @@ LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
 		r->index = at;
 		r->ecx = c->Ecx;
 		r->ret = *(DWORD*) c->Esp;
+		if (g_exitStub && g_nShadow && r->ret == (DWORD) g_exitStub) // a tail call
+			r->ret = g_shadow[g_nShadow - 1].ret;
 		// bit 16: ecx is on this thread's stack (a temporary or a local), so its address says nothing about which object it is
 		bool local = c->Ecx >= c->Esp && c->Ecx < (DWORD) ((NT_TIB*) NtCurrentTeb())->StackBase;
 		r->cw = (c->FloatSave.ControlWord & 0xffff) | (local ? 0x10000 : 0);
-		CallCopy(r->self, c->Ecx, 64);
+		CallCopy(r->self, c->Ecx, 256);
 		for (int i = 0; i < 6; i++) {
 			r->args[i].value = ((DWORD*) c->Esp)[i + 1];
 			CallCopy(r->args[i].at, r->args[i].value, 16);
+		}
+		if (g_exitStub && g_nShadow < 512) {
+			sShadow* s = &g_shadow[g_nShadow++];
+			s->fn = at;
+			s->ecx = c->Ecx;
+			s->ret = *(DWORD*) c->Esp;
+			for (int i = 0; i < 6; i++)
+				s->args[i] = r->args[i].value;
+			*(DWORD*) c->Esp = (DWORD) g_exitStub;
 		}
 		if (++g_nCallBuf == 256)
 			CallsFlush();
@@ -1158,6 +1216,11 @@ void ParseCalls()
 			g_nCallFn++;
 	}
 	g_callTls = TlsAlloc();
+	char ex[8];
+	if (GetEnvironmentVariableA("LR2HOOK_CALLS_EXIT", ex, sizeof(ex))) {
+		g_exitStub = (BYTE*) VirtualAlloc(0, 16, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+		*g_exitStub = 0xcc;
+	}
 	g_callsOut = CreateFileA(out, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
 	typedef PVOID(WINAPI * tAddVeh)(ULONG, LONG(CALLBACK*)(EXCEPTION_POINTERS*));
 	tAddVeh add = (tAddVeh) GetProcAddress(GetModuleHandleA("kernel32.dll"), "AddVectoredExceptionHandler");

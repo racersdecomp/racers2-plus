@@ -86,10 +86,13 @@ cWeaponBloodhound::cWeaponBloodhound(sInitLegoWeapon* p_desc) : cWeapon(p_desc)
 {
 	m_Kind = tWeaponBloodhound;
 	float radian = g_pi * 0.0055555557f;
-	cWeaponBloodhound::m_BestAngleDot = cosf(radian * 4.0f);
-	cWeaponBloodhound::m_BestAngleRemainder = sqrtf(1.0f - cWeaponBloodhound::m_BestAngleDot * cWeaponBloodhound::m_BestAngleDot);
-	cWeaponBloodhound::m_FastAngleDot = cosf(radian * 8.0f);
-	cWeaponBloodhound::m_FastAngleRemainder = sqrtf(1.0f - cWeaponBloodhound::m_FastAngleDot * cWeaponBloodhound::m_FastAngleDot);
+	// PORT: the root's product is the unrounded cosine times the stored float, as in the original
+	ExtFloat best = cosf(radian * 4.0f);
+	cWeaponBloodhound::m_BestAngleDot = best;
+	cWeaponBloodhound::m_BestAngleRemainder = sqrtf(1.0f - best * cWeaponBloodhound::m_BestAngleDot);
+	ExtFloat fast = cosf(radian * 8.0f);
+	cWeaponBloodhound::m_FastAngleDot = fast;
+	cWeaponBloodhound::m_FastAngleRemainder = sqrtf(1.0f - fast * cWeaponBloodhound::m_FastAngleDot);
 }
 
 // FUNCTION: LEGORACERS2 0x4819f0

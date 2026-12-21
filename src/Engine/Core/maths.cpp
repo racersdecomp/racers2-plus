@@ -126,9 +126,9 @@ Matrix& Matrix::GetMatMulTransposedFirst(const Matrix& p_a, const Matrix& p_b)
 // FUNCTION: LEGORACERS2 0x4a4f60
 Matrix& Matrix::RotAnglesToMatrix(const Vector& p_angles)
 {
-	float sx = sinf(p_angles.x);
+	ExtFloat sx = sinf(p_angles.x); // PORT: not rounded, as in the original
 	float cx = F32(cosf(p_angles.x)); // PORT: rounded, as in the original
-	float sy = sinf(p_angles.y);
+	ExtFloat sy = sinf(p_angles.y); // PORT: not rounded, as in the original
 	float cy = F32(cosf(p_angles.y)); // PORT: rounded, as in the original
 	float sz = F32(sinf(p_angles.z)); // PORT: rounded, as in the original
 	float cz = F32(cosf(p_angles.z)); // PORT: rounded, as in the original

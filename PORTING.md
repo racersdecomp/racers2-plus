@@ -19,12 +19,13 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original (SSE2 race: first 1800 frames), and on x87 the draw and sound calls of menu, builder, options | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the draw and sound calls of menu, builder, options | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
 | `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
+| `python tools/port.py calls NAME --frame N --io` | function tests: which functions give other outputs for equal inputs (below) | 1-5 min |
 | `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
@@ -72,20 +73,9 @@ x87 build (`--x87`):
 - race also with the real Direct3D (`--real-display`, 1200 frames).
 - Not run or not equal: see the queue (18, 27). No scenario crashes.
 
-SSE2 build (the default), 2026-12-21: the same, except these, which drift in the last digits from the frame given (queue 26):
-
-| Scenario | First different frame |
-| --- | --- |
-| race_arctic | 1611 |
-| race_dino_t1 | 1750 |
-| race | 1854 |
-| race_arctic_t2 | 2266 |
-| race_xalax | 2391 |
-| bossmars | 3134 |
-| race_arctic_t1 | 3258 |
-| bossdino | 4962 (the racer's path and the random generator differ) |
-| demo, demoweapons, fullfire | 5730 |
-| fullrace_end | 7595 |
+SSE2 build (the default), 2026-12-21: the same scenarios are equal in every frame, `intro` included (it is flaky, queue 27).
+Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of the transforms from frame 29
+(queue 31).
 
 ## Floating point
 
@@ -112,6 +102,20 @@ the original's x87, the reference for porting bugs.
    after each draw line, the return addresses on the stack (`@4c7580`: a car shadow).
 3. Compare the function with the original's disassembly, fix it, `// PORT: reason`, `port.py gate`, then the scenario again.
 
+### Function tests (`--io`)
+
+`calls NAME --frame N --io --back B --samples S` records each call's **return** as well as its entry, in both exes, on S frames
+(at most 64) spread over the B frames before N. A paired call whose float inputs are equal bit for bit and whose result (ST0,
+or what it wrote to `this` and its pointer arguments) is not has failed: the difference is in that function or in an
+unannotated callee. There is no offline replay: both exes compute the same inputs themselves until they drift, so the
+recording is the test. No captured data is kept.
+
+Limits: it sees the first 1 KB of `this` (up to the class's size) and 64 bytes behind each pointer argument, not globals or
+what those objects point to. A function whose other inputs differ shows up as a false failure (`cDisplay::GetProjectedSize`:
+the projection matrix lies beyond 1 KB), and one that differs once, in a frame not sampled, is missed. When no test fails near
+the drift, follow the bad value back with the plain mode (`--only "Rigid Physics.h"` shows when a moving object first
+differs), then use `--io --samples 60 --back 60` there, or `--show FIRST-LAST` to see one call's inputs.
+
 ## What makes clang's x87 floats differ
 
 The game runs the x87 at 24-bit precision (control word 0x7f on the main thread, read in both exes at every traced call, in races
@@ -122,6 +126,9 @@ Exactness is reachable; do not add tolerances.
   parentheses. `Vector::Dot` is `(z + y) + x`; `DotXYZ` is `(x + y) + z`; `DotXZY` is `(x + z) + y`.
 - **Trig results.** Where the original stored an `fsin` / `fcos` result as a float before using it, write `F32(sinf(a))`.
   Without `F32` the value keeps 64 bits, which is right where the original used it at once.
+- **Trig results used unrounded.** The reverse: the original keeps an `fsin` result in a register and multiplies by it
+  (`fmul st(1)`, or `fst [x]` followed by `fmul [x]`: unrounded times rounded). `float s = sinf(a)` loses that; declare
+  `ExtFloat s`. All 11 drifts of the first SSE2 build were this (and one more place that only moved draws).
 - **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable (also a `const float`)
   stays a division. All literal divisors in `src/` that are not powers of two were checked (son432); write new ones as products.
 - **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.

@@ -179,9 +179,12 @@ void cWalkerSkeleton::SteerWalkerSkeletonByAngle(float p_time)
 	p_time = (((g_pi * 0.0055555557f) * p_time) * cMobilePhysics::DeltaTime) * 0.5f;
 	// the angle is reused for its sine; that pins the cosine before it
 	float c = cosf(p_time);
-	p_time = sinf(p_time);
+	ExtFloat sine = sinf(p_time);
 	Vector v = m_UpDir;
-	v *= p_time;
+	// PORT: by the unrounded sine, as in the original
+	v.x = v.x * sine;
+	v.y = v.y * sine;
+	v.z = v.z * sine;
 	Quaternion q;
 	q.V = v;
 	q.R = c;
