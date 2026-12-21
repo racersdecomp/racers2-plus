@@ -57,7 +57,8 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ## What makes clang's floats differ
 
-The game runs the x87 at 24-bit precision, so every operation rounds to a float and the order of operations matters.
+The game runs the x87 at 24-bit precision (control word 0x7f on the main thread, read in both exes at every traced call, in races
+and while loading), so every operation rounds to a float and the order of operations matters.
 Exactness is reachable; do not add tolerances.
 
 - **Grouping.** VC6 regroups an unparenthesised `a + b + c`; clang keeps the source's order. Write the original's grouping with
