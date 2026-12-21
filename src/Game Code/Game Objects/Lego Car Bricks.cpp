@@ -713,7 +713,8 @@ void cLegoCarBrick::CollisionEffectCallBack(cCollisionInfo* p_contact)
 	}
 	sPhysicalSurfaceProps params;
 	other->GetSurfacePropsAtPos(params, point, 1.0f);
-	gpLegoCollisionEffects->SpawnSparks(&point, contact->m_Impact.GetLength(), params.m_Colour, params.m_EffectScale);
+	// PORT: the original calls the out-of-line GetLength (0x4403a0), which sums x, y, z
+	gpLegoCollisionEffects->SpawnSparks(&point, sqrtf(contact->m_Impact.DotXYZ(contact->m_Impact)), params.m_Colour, params.m_EffectScale);
 }
 
 // FUNCTION: LEGORACERS2 0x4403d0

@@ -334,8 +334,9 @@ int cWeaponSlizer::UpdateObject(float p_time)
 		m_Up.y = MADD((m_TargetUp.y - m_Up.y) * p_time, 10.0f, m_Up.y);
 		m_Up.z = MADD((m_TargetUp.z - m_Up.z) * p_time, 10.0f, m_Up.z);
 		dir->Normalise();
-		float s = (float) sin(m_SpinAngle);
-		float c = (float) cos(m_SpinAngle);
+		// PORT: the original uses fsin / fcos at once, without rounding to float
+		double s = sin(m_SpinAngle);
+		double c = cos(m_SpinAngle);
 		Vector w;
 		w.z = -(s * dir->y);
 		w.x = c * dir->y;

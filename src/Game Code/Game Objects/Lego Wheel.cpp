@@ -603,7 +603,8 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo* p_contact_arg)
 			else {
 				vel = Vel;
 			}
-			gpLegoCollisionEffects->SpawnSparks(&worldPos, vel.GetLength(), surface->m_Colour, surface->m_EffectScale);
+			// PORT: the original calls the out-of-line GetLength (0x4403a0), which sums x, y, z
+			gpLegoCollisionEffects->SpawnSparks(&worldPos, sqrtf(vel.DotXYZ(vel)), surface->m_Colour, surface->m_EffectScale);
 		}
 	}
 }
