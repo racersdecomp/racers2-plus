@@ -51,24 +51,29 @@ static const float k_unk0x53279c = 0.07f;
 #define CH_PIECE(name, x0, y0, x1, y1, tex) \
 	{ name, x0, y0, x1, y1, 0.0f, 0.0f, 0xff, 0xff, 0xff, 0xff, tex, 0.0f, 1.0f, 1.0f, 0.0f, 0, 7, 0, 5 }
 
+// PORT: the static initialiser computes the edges at 53 bits and rounds the result once, except that most of them take
+// the border width already rounded to float (0x4658f0); clang would round every step to float.
+#define ADD(a, b) ((float) ((double) (a) + (b)))
+#define SUB(a, b, c) ((float) ((double) (a) + (b) - (float) (c))) // a + b - the rounded border width
+
 // Top-down frame: column and row edges (border width 5% of the width).
 #define TD_X0 k_unk0x53277c
-#define TD_X1 (k_unk0x532784 * 0.05f + k_unk0x53277c)
-#define TD_X2 (k_unk0x532784 + k_unk0x53277c - k_unk0x532784 * 0.05f)
+#define TD_X1 ADD((double) k_unk0x532784 * 0.05f, k_unk0x53277c)
+#define TD_X2 SUB(k_unk0x532784, k_unk0x53277c, k_unk0x532784 * 0.05f)
 #define TD_X3 (k_unk0x532784 + k_unk0x53277c)
 #define TD_Y0 k_unk0x532780
-#define TD_Y1 (k_unk0x532784 * 0.05f + k_unk0x532780)
-#define TD_Y2 (k_unk0x532788 + k_unk0x532780 - k_unk0x532784 * 0.05f)
+#define TD_Y1 ADD((float) (k_unk0x532784 * 0.05f), k_unk0x532780)
+#define TD_Y2 SUB(k_unk0x532788, k_unk0x532780, k_unk0x532784 * 0.05f)
 #define TD_Y3 (k_unk0x532788 + k_unk0x532780)
 
 // 3D frame.
 #define TH_X0 k_unk0x53278c
-#define TH_X1 (k_unk0x53278c + k_unk0x53279c * k_unk0x532794)
-#define TH_X2 (k_unk0x532794 + k_unk0x53278c - k_unk0x53279c * k_unk0x532794)
+#define TH_X1 ADD(k_unk0x53278c, (float) (k_unk0x53279c * k_unk0x532794))
+#define TH_X2 SUB(k_unk0x532794, k_unk0x53278c, k_unk0x53279c * k_unk0x532794)
 #define TH_X3 (k_unk0x532794 + k_unk0x53278c)
 #define TH_Y0 k_unk0x532790
-#define TH_Y1 (k_unk0x532790 + k_unk0x532798 * k_unk0x53279c)
-#define TH_Y2 (k_unk0x532798 + k_unk0x532790 - k_unk0x532798 * k_unk0x53279c)
+#define TH_Y1 ADD(k_unk0x532790, (float) (k_unk0x532798 * k_unk0x53279c))
+#define TH_Y2 SUB(k_unk0x532798, k_unk0x532790, k_unk0x532798 * k_unk0x53279c)
 #define TH_Y3 (k_unk0x532798 + k_unk0x532790)
 
 // The icons of the car builder screen: entries 0-7 and the name of entry 8 are constant (static data in the

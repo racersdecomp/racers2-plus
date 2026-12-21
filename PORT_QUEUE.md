@@ -6,8 +6,25 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 ## Next, in order (owner 2026-12-21): after the drifts (1-10), before any SDL3 work
 
 24. Done (son427): `check --draws --sound`, `draws`, `shots` (PORTING.md "Pictures and sound"). Found and fixed: compressed textures were blank (no DXT compression in our D3DX stand-in), the window's client area was 10 pixels smaller (PE subsystem 6.0 against 4.0), the follow camera's distance clamp summed the length in another order, one trig result in `cCircularThing::CalcIconPos` was not rounded.
-28. x87 race draws differ from frame 951 (425 of 3600 frames): a pickup is drawn at another spin angle (rotation 24 degrees against 30); state, transform and vertex columns differ. Find where the angle comes from (uninitialised member? cosmetic random draw?): `port.py draws race --frame 951`.
-29. x87 adventure draws differ from frame 1922 (2686 of 7440 frames): the original draws the quads of a box that ours does not have in that frame: `port.py draws adventure --frame 1922`. Other scenarios' `--draws --sound` have not been run.
+28. Done (son428): race frame 951. The static constructors ran in reverse link order (`port/static_order.cpp`), which changed
+    which objects are updated twice while a level loads (pickup spin one step behind); the pickup band's vertices rounded the
+    cosine before scaling it.
+29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
+33. x87 draws differ, state and sound equal (all found by son428, `port.py draws NAME --frame N`, or `calls`). The text dump
+    rounds transforms to 3 decimals: print them as hex in `hookmain.cpp` when it shows "traces equal".
+    | Scenario | First frame | Columns | Frames differing |
+    | --- | --- | --- | --- |
+    | race | 1841 | transform (one translation off by 1 ulp; sub-frame interpolation of a position, `calls`) | 46 of 3600 |
+    | adventure | 2178 | transform (view matrix; a camera, `CreateLineOfSightOri` near the flame trails) | 500 of 7440 |
+    | race_mars | 978 | draws, vertices, state, transform, vertex data, texture | 2248 of 3300 |
+    | race_dino | 951 | all but clear | 2350 of 3300 |
+    | weapons | 1393 | all but clear | 1771 of 3300 |
+    | race_xalax | 1404 | transform, vertex data | 207 of 3300 |
+    | bonus | 1139 | vertex data | 391 of 4500 |
+    | bossmars | 1383 | vertices, vertex data | 745 of 5100 |
+    | pause | 1892 | transform, vertex data | 11 of 2400 |
+    | twoplayer | 2454 | transform, vertex data | 31 of 3000 |
+
 30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
 31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race to 1853). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
 32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).

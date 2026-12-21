@@ -59,8 +59,9 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 x87 build (`--x87`):
 
-- Draw and sound calls equal in every frame: menu, builder, options. Race: sound equal (1.2 million calls), draws differ from
-  frame 951. Adventure: sound equal, draws differ from frame 1922 (queue 28, 29).
+- Draw and sound calls equal in every frame: menu, builder, options, options2, graphics, cheats, race_arctic.
+  Sound equal, draws differ: race, adventure, race_mars, race_dino, race_xalax, weapons, pause, twoplayer, bonus,
+  bossmars (queue 33).
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
 
@@ -125,6 +126,9 @@ Exactness is reachable; do not add tolerances.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).
 - On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there.
 
+Static initialisers: they run in link order as in the original (`port/static_order.cpp` undoes MinGW's reverse order), and
+VC6 ran them at 53-bit precision, so a float expression there rounds once (`Car Builder Overlays.cpp`).
+
 Other traps met so far: a reference named in `__asm` (clang reads the object, not its address); calls on stand-in classes bound
 at compile time (call through a pointer); VC6 for-scope; a function-local static whose constructor asks for it again (clang
 recurses, see `cApplication::GetApp`); vtables have one more destructor slot than VC6's; functions the harness replaces must
@@ -152,6 +156,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
 | `DirectShow Renderer.cpp` | class ids declared for mingw's `__uuidof` |
 | `Script Trigger.cpp` | call through a pointer |
+| `port/static_order.cpp` | static constructors run in link order, not reversed |
 | `xiph/ogg/os_types.h` | integer types for mingw |
 
 The VC6-only fallbacks (assembly copy macros, link-order pragmas, the `F32` no-op) are gone. One-off check before that

@@ -504,13 +504,14 @@ void cWeaponPickupBandRenderer::Initialise()
 		if (m_BandSegments > 0) {
 			do {
 				float c = (float) cos(angle);
+				float x = cosf(angle) * -0.95f; // PORT: the position takes the cosine unrounded, as in the original
 				Vector normal;
 				normal = Vector(-c, 0.0f, (float) sin(angle));
-				vertices->SetVector(Vector(c * -0.95f, 0.15f, (float) sin(angle) * 0.95f));
+				vertices->SetVector(Vector(x, 0.15f, (float) sin(angle) * 0.95f));
 				vertices->SetNormal(normal);
 				vertices->SetTextureCoord(0, cTextureUV(0.0f, v));
 				vertices->SetNextVertex();
-				vertices->SetVector(Vector(c * -0.95f, -0.15f, (float) sin(angle) * 0.95f));
+				vertices->SetVector(Vector(x, -0.15f, (float) sin(angle) * 0.95f));
 				vertices->SetNormal(normal);
 				vertices->SetTextureCoord(0, cTextureUV(1.0f, v));
 				vertices->SetNextVertex();
