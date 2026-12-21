@@ -80,6 +80,8 @@
 - Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the
   network code stays in the source, switched off.
 - All network play, LAN included, is Plus: the retail game never had a working receiving side (NETWORKING.md).
+- Plus netplay targets ROLLBACK (owner 2026-12-21): needs the whole simulation saved, restored and re-run; keep the step fixed
+  and deterministic, and prefer choices that keep simulation state separable (NETWORKING.md option c).
 
 ## Later
 - Mods and tools (worlds, bricks, cars, minifigs), widescreen, online play; Rust only for new tools or isolated systems, not a rewrite.
