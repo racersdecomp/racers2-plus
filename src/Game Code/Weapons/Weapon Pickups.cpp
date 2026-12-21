@@ -222,8 +222,8 @@ void cWeaponPickup::UpdateFloatingBrick(float p_dt)
 	m_SpinAngle = p_dt;
 	pos.y = sinf(t * 3.0f) * 0.2f + pos.y;
 	Quaternion rot;
-	rot.V = Vector(0.0f, cosf(p_dt), 0.0f);
-	rot.R = sinf(p_dt);
+	rot.V = Vector(0.0f, F32(cosf(p_dt)), 0.0f); // PORT: rounded, as in the original
+	rot.R = F32(sinf(p_dt));
 	m_pChild->SetPos(pos);
 	m_pChild->SetRot(rot);
 }

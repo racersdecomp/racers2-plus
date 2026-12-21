@@ -1487,7 +1487,7 @@ void cScrollingMenu::DoMoveUp()
 		other = (1.0f - local) * (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO;
 	}
 	else {
-		float wave = sinf((frac * g_pi) * c_unk0x5326d8);
+		ExtFloat wave = sinf((frac * g_pi) * c_unk0x5326d8); // PORT: not rounded, as in the original
 		local = wave * 0.03f;
 		value = -(wave * 0.03f);
 		other = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO + local;
@@ -1512,7 +1512,7 @@ void cScrollingMenu::DoMoveDown()
 		second = (1.0f - local) * (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO;
 	}
 	else {
-		float wave = sinf((frac * g_pi) * c_unk0x5326d8);
+		ExtFloat wave = sinf((frac * g_pi) * c_unk0x5326d8); // PORT: not rounded, as in the original
 		local = wave * 0.03f;
 		first = -(wave * 0.03f);
 		second = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO + local;
@@ -1677,8 +1677,8 @@ void cScrollingMenu::CalculateRotationQuat(Quaternion& p_out, int p_degrees)
 	turns = turns * (1.0f / 360.0f);
 	float angle = turns * (g_pi + g_pi) * 0.5f;
 	Vector axis(0.0f, 1.0f, 0.0f);
-	axis *= sinf(angle);
-	Quaternion rot(axis, cosf(angle));
+	axis *= F32(sinf(angle)); // PORT: rounded, as in the original
+	Quaternion rot(axis, F32(cosf(angle)));
 	p_out = rot;
 }
 

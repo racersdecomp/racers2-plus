@@ -81,7 +81,7 @@ int CrystalMaterialAnimator(cMaterial* p_material, int p_mode)
 		Rotation.z += c_unk0x532594;
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS * 8) + Intensity;
-		float wave = sinf(Intensity);
+		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
 		float dark = wave * 0.15f + c_unk0x532590;
 		sColour diffuse;
 		diffuse.Red = dark;
@@ -127,7 +127,7 @@ int CrystalMaterialAnimator2(cMaterial* p_material, int p_mode)
 		Rotation.z += c_unk0x532594;
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS << 4) + Intensity;
-		float wave = sinf(Intensity);
+		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
 		float dark = wave * 0.15f + c_unk0x532590;
 		sColour diffuse;
 		diffuse.Red = dark;

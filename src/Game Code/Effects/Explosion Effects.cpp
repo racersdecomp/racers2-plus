@@ -219,7 +219,7 @@ void cExplosionHotFragments::RenderDirectly(void* p_a)
 
 	glow = fade * scale;
 	for (int i = 0; i < 16; i++) {
-		float wave = sinf(phase);
+		ExtFloat wave = sinf(phase); // PORT: not rounded, as in the original
 		colours[i] = m_Color;
 		float level = ((((0.5f * wave) + 0.5f) * pulse) + glow) * 255.0f;
 		unsigned int scale8 = FloatToInt(level);
@@ -362,7 +362,7 @@ void cExplosionBlastRing::Render()
 	// 25 inner / outer point pairs round the ring. The offsets are added as whole vectors.
 	float angle = 0.0f;
 	for (int n = 25; n != 0; n--) {
-		float sinA = sinf(angle);
+		ExtFloat sinA = sinf(angle); // PORT: not rounded, as in the original
 		*vertex = m_Pos;
 		float cosA = F32(cosf(angle)); // PORT: rounded, as in the original
 		*vertex += Vector(sinA * m_Radius, 0.0f, cosA * m_Radius);

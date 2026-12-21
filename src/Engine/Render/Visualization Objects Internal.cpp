@@ -211,7 +211,7 @@ int VizSphereGeneric(Vector* p_vertices, int& p_vertexCount, unsigned short* p_i
 		float ringCos = (float) cos(ringAngle);
 		for (segment = 0; segment < 16; segment++) {
 			float angle = (float) segment * segmentStep;
-			p_vertices[*&p_vertexCount] = Vector((float) sin(angle) * ringSin, -ringCos, (-(float) cos(angle)) * ringSin);
+			p_vertices[*&p_vertexCount] = Vector(sin(angle) * ringSin, -ringCos, (-cos(angle)) * ringSin);
 			(p_vertexCount)++;
 			if (p_vertexCount > 0x90) {
 				Fatal("Wrong Number Of Vertices.");

@@ -813,26 +813,23 @@ static inline float TrigCos(float p_x)
 // FUNCTION: LEGORACERS2 0x4dddc0
 void BuildRotationMatrix(const Vector* p_angles, float* p_out)
 {
-	float sx = sinf(p_angles->x); // PORT: not rounded, as in the original
-	float c = sx;
+	ExtFloat sx = sinf(p_angles->x); // PORT: not rounded, as in the original
 	float cx = TrigCos(p_angles->x);
-	float sy = sinf(p_angles->y); // PORT: not rounded, as in the original
+	ExtFloat sy = sinf(p_angles->y); // PORT: not rounded, as in the original
 	float cy = TrigCos(p_angles->y);
 	float sz = TrigSin(p_angles->z);
 	float cz = TrigCos(p_angles->z);
-	float sysx = sy;
-	sysx *= c;
-	float sycx = sy;
-	sycx *= cx;
+	float sysx = sy * sx;
+	float sycx = sy * cx;
 
 	p_out[0] = cz * cy;
 	p_out[1] = -(sz * cy);
 	p_out[2] = sy;
 	p_out[4] = (sysx * cz) + (sz * cx);
 	p_out[5] = (cz * cx) - (sysx * sz);
-	p_out[6] = (((-(cy * c)))); // UNSURE-PAREN: macro-like paren layers (x87 pseudo count) keep the store order
-	p_out[8] = (sz * c) - (sycx * cz);
-	p_out[9] = (sycx * sz) + (cz * c);
+	p_out[6] = (((-(cy * sx)))); // UNSURE-PAREN: macro-like paren layers (x87 pseudo count) keep the store order
+	p_out[8] = (sz * sx) - (sycx * cz);
+	p_out[9] = (sycx * sz) + (cz * sx);
 	float m22 = cy * cx;
 	p_out[10] = m22;
 	p_out[15] = 1.0f;
@@ -928,8 +925,8 @@ void cDisplay::SetNoWorldMatrix()
 
 inline float Cotangent(float p_angle)
 {
-	float c = cosf(p_angle);
-	float s = sinf(p_angle);
+	ExtFloat c = cosf(p_angle); // PORT: neither is rounded, as in the original
+	ExtFloat s = sinf(p_angle);
 	return c / s;
 }
 
@@ -1415,7 +1412,7 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	if (*(int*) &sprite->Angle != 0) {
 		float angle = -sprite->Angle;
 		float sinA = F32(sinf(angle)); // PORT: rounded, as in the original
-		float cosA = cosf(angle);
+		ExtFloat cosA = cosf(angle); // PORT: not rounded, as in the original
 		sPoint half = sprite->Positions[1];
 		sPoint centre = sprite->Positions[0];
 		half -= sprite->Positions[0];

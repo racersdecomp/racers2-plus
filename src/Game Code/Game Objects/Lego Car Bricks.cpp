@@ -601,8 +601,8 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		offset.z = (sinf(angle) * 1.3f) * t;
 		float half = angle * t * 0.5f;
 		Quaternion spin;
-		spin.V = Vector(0.0f, sinf(half), 0.0f);
-		spin.R = cosf(half);
+		spin.V = Vector(0.0f, F32(sinf(half)), 0.0f); // PORT: rounded, as in the original
+		spin.R = F32(cosf(half));
 		float px = pos.x;
 		float py = pos.y;
 		float pz = pos.z;

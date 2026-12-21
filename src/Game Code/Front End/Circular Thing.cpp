@@ -441,7 +441,7 @@ void cCircularThing::CalcIconPos(float p_angle, sPoint& p_pos, float& p_scale)
 	p_pos.m_Y = CircularThingPos.m_Y + p_pos.m_Y;
 	p_pos.m_X = CircularThingCentreOffset.m_X + p_pos.m_X;
 	p_pos.m_Y = CircularThingCentreOffset.m_Y + p_pos.m_Y;
-	float s3 = sinf(g_pi * 0.5f + p_angle);
+	ExtFloat s3 = sinf(g_pi * 0.5f + p_angle); // PORT: not rounded, as in the original
 	float k;
 	if (s3 > 0.0f) {
 		k = c_unk0x52fa40;

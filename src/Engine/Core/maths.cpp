@@ -481,10 +481,10 @@ void RotVectorAroundAnAxis(Vector& p_v, const Vector& p_axis, float p_angle, uns
 	}
 
 	float half = p_angle * 0.5f;
-	float s = sinf(half);
-	axis.x *= s;
-	axis.y *= s;
-	axis.z *= s;
+	ExtFloat s = sinf(half); // PORT: not rounded, as in the original
+	axis.x = axis.x * s;
+	axis.y = axis.y * s;
+	axis.z = axis.z * s;
 	Quaternion q;
 	q.V = axis;
 	q.R = F32(cosf(half)); // PORT: rounded, as in the original

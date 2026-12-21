@@ -254,7 +254,7 @@ float cCinematicOperator::ZoomInHold(float p_dist)
 	else {
 		frac = m_invHalfMinDuration * m_Time;
 	}
-	float angle = atanf(m_FollowRadius / p_dist);
+	ExtFloat angle = atanf(m_FollowRadius / p_dist); // PORT: not rounded, as in the original
 	return RadiansToDegrees(angle * (cCinematicOperator::MAX_ZOOM_FACTOR - cCinematicOperator::ZOOM_FACTOR_RANGE * frac));
 }
 
@@ -268,7 +268,7 @@ float cCinematicOperator::ZoomIn(float p_dist)
 	else {
 		frac = m_invMinDuration * m_Time;
 	}
-	float angle = atanf(m_FollowRadius / p_dist);
+	ExtFloat angle = atanf(m_FollowRadius / p_dist); // PORT: not rounded, as in the original
 	return RadiansToDegrees(angle * (cCinematicOperator::MAX_ZOOM_FACTOR - cCinematicOperator::ZOOM_FACTOR_RANGE * frac));
 }
 
@@ -285,7 +285,7 @@ float cCinematicOperator::HoldZoomOut(float p_dist)
 	else {
 		frac = 0.0f;
 	}
-	float angle = atanf(m_FollowRadius / p_dist);
+	ExtFloat angle = atanf(m_FollowRadius / p_dist); // PORT: not rounded, as in the original
 	return RadiansToDegrees(angle * (cCinematicOperator::MAX_ZOOM_FACTOR - cCinematicOperator::ZOOM_FACTOR_RANGE * frac));
 }
 
@@ -299,20 +299,21 @@ float cCinematicOperator::ZoomOut(float p_dist)
 	else {
 		frac = 0.0f;
 	}
-	float angle = atanf(m_FollowRadius / p_dist);
+	ExtFloat angle = atanf(m_FollowRadius / p_dist); // PORT: not rounded, as in the original
 	return RadiansToDegrees(angle * (cCinematicOperator::MAX_ZOOM_FACTOR - cCinematicOperator::ZOOM_FACTOR_RANGE * frac));
 }
 
 // FUNCTION: LEGORACERS2 0x45cd60
 float cCinematicOperator::FixedSizeZoom(float p_dist)
 {
-	return RadiansToDegrees(atanf(m_FollowRadius / p_dist)) * cCinematicOperator::MIN_ZOOM_FACTOR;
+	// PORT: the arc tangent is not rounded, as in the original (here and below)
+	return (atanf(m_FollowRadius / p_dist) * (c_cineDegrees / g_pi)) * cCinematicOperator::MIN_ZOOM_FACTOR;
 }
 
 // FUNCTION: LEGORACERS2 0x45cd90
 float cCinematicOperator::CustomSizeZoom(float p_dist)
 {
-	return RadiansToDegrees(atan(m_FollowRadius / p_dist)) * m_Entry.m_ZoomValue;
+	return (atan(m_FollowRadius / p_dist) * (c_cineDegrees / g_pi)) * m_Entry.m_ZoomValue;
 }
 
 // FUNCTION: LEGORACERS2 0x45cdb0

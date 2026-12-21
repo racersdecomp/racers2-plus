@@ -198,8 +198,9 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 	else if (steer < -1.0f) {
 		steer = -1.0f;
 	}
-	steer = (float) acos(steer);
-	steer = steer / ((g_pi * 0.0055555557f) * 90.0f);
+	// PORT: the CRT's acos at 24-bit precision: the root is rounded, the arc tangent is not before the division
+	float sine = F32(sqrt((1.0f + steer) * (1.0f - steer)));
+	steer = atan2(sine, steer) / ((g_pi * 0.0055555557f) * 90.0f);
 
 	m = m_pCar->GetMatrix();
 	heading.x = m->Get(0);

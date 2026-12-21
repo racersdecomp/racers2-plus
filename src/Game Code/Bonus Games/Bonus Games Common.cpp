@@ -683,7 +683,7 @@ void cBonusGameManager::UpdateMapHUDItems()
 
 	GetMapDotPosition(screen, *m_pRacer->GetPosition());
 	m = *m_pRacer->GetOrientation();
-	m_pPlayerOverlay->SetAngle((float) atan2(m.m[0][2], -m.m[2][2]) - g_pi * 0.5f);
+	m_pPlayerOverlay->SetAngle(atan2(m.m[0][2], -m.m[2][2]) - g_pi * 0.5f); // PORT: not rounded, as in the original
 	m_pPlayerOverlay->SetPosition(screen);
 	m_pPlayerOverlay->SetVisibility(1);
 

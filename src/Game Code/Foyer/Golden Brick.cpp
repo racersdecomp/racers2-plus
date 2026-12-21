@@ -381,7 +381,10 @@ void cGoldenBrick::CalculateRotationQuat(Quaternion& p_out, const Vector& p_axis
 	Vector v = p_axis;
 	p_angle = p_angle * 0.5f;
 	v.Normalise();
-	v *= sinf(p_angle);
-	Quaternion q(v, cosf(p_angle));
+	ExtFloat s = sinf(p_angle); // PORT: not rounded, as in the original
+	v.x = v.x * s;
+	v.y = v.y * s;
+	v.z = v.z * s;
+	Quaternion q(v, F32(cosf(p_angle)));
 	p_out = q;
 }
