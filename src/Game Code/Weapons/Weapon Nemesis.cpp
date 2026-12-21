@@ -366,7 +366,7 @@ int cWeaponNemesis::PreparePhysics()
 			cGeneralMobile* kart = (cGeneralMobile*) racer->GetCurrentMobile();
 			Vector d = *kart->GetPos();
 			d -= m_Centre;
-			float dist2 = d.GetLengthSquared();
+			float dist2 = d.DotXYZ(d); // PORT: grouped as the original
 			if (dist2 <= range2) {
 				float& stun = racer->m_GripLoss; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				stun = stun + 0.05f;
