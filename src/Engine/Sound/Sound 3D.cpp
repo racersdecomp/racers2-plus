@@ -398,7 +398,7 @@ void cSound3D::Update(cSoundInstance* p_sound)
 				pos.y = pos.y - listenerPos.y;
 				pos.z = pos.z - listenerPos.z;
 
-				float ratio = (pos.Magnitude() - p_sound->m_maxDistance) / 50.0f;
+				float ratio = (pos.Magnitude() - p_sound->m_maxDistance) * (1.0f / 50.0f); // PORT: times the reciprocal, as VC6 compiled the division
 				if (ratio > 1.0f) {
 					ratio = 1.0f;
 				}

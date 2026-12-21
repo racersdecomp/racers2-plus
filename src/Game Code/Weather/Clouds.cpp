@@ -160,7 +160,7 @@ void cClouds::Render()
 			float alpha = (1.0f - (1.0f / rangeSq) * distSq) * 350.0f;
 			float height = max(cloud->m_Pos.y - FUN_inline_CameraPos()->y, 0.0f);
 			if (height < 100.0f) {
-				float cap = (height / 50.0f) * 175.0f;
+				float cap = (height * (1.0f / 50.0f)) * 175.0f; // PORT: times the reciprocal, as VC6 compiled the division
 				if (alpha > cap) {
 					alpha = cap;
 				}

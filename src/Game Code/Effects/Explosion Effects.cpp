@@ -85,7 +85,7 @@ void cExplosionFireball::Initiate(const Vector& p_pos, float p_speed, int p_fram
 {
 	m_Age = 0;
 	m_Pos = p_pos;
-	int life = FloatToInt(((p_speed * (float) p_frames) / 1000.0f) * (int) cAtomPhysics::PhysicsFPS);
+	int life = FloatToInt(((p_speed * (float) p_frames) * (1.0f / 1000.0f)) * (int) cAtomPhysics::PhysicsFPS); // PORT: times the reciprocal, as VC6 compiled the division
 	m_Phase = 0;
 	m_Life = life;
 	int step;
@@ -569,7 +569,7 @@ int cExplosionSmokingDebris::Update()
 
 	b = m_Life - 60.0f;
 	if (a > b) {
-		m_pHost->m_Fade = (a - b) / 60.0f;
+		m_pHost->m_Fade = (a - b) * (1.0f / 60.0f); // PORT: times the reciprocal, as VC6 compiled the division
 	}
 
 	cParticle** np = m_Nodes;

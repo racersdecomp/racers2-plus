@@ -525,9 +525,9 @@ int scShape::ShapeBoxRayIntersect(scOBox& p_box, cCollisionInfo& p_out)
 	}
 
 	if (m_pTree != 0) {
-		float ex = AbsBits(dir->x) * p_box.m_Half.x + AbsBits(p_box.m_Axis[1].x) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].x) * p_box.m_Half.z;
-		float ey = AbsBits(dir->y) * p_box.m_Half.x +AbsBits(p_box.m_Axis[1].y) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].y) * p_box.m_Half.z;
-		float ez = AbsBits(dir->z) * p_box.m_Half.x +AbsBits(p_box.m_Axis[1].z) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].z) * p_box.m_Half.z;
+		float ex = (AbsBits(dir->x) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].x) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].x) * p_box.m_Half.y; // PORT: grouped as the original
+		float ey = (AbsBits(dir->y) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].y) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].y) * p_box.m_Half.y; // PORT: grouped as the original
+		float ez = (AbsBits(dir->z) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].z) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].z) * p_box.m_Half.y; // PORT: grouped as the original
 		Vector hi = p_box.m_Centre;
 		Vector lo = p_box.m_Centre;
 		lo.x -= ex;

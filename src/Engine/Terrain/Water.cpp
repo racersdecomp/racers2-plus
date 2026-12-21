@@ -223,16 +223,16 @@ int cWaterSheet::UpdateObject(float p_time)
 			int y;
 			// The first cell's column must stay a named local, and the loop bound below the member.
 			int left = 0;
-			StepCell(left, 0, w - 1, 1, m_Desc.m_GridH - 1, 1);
+			StepCell(left, 0, w - 1, 1, m_Desc.m_GridH - 1, 1, true); // PORT: grouped as the original
 			for (x = 1; x < m_Desc.m_GridW - 1; x++) {
-				StepCell(x, 0, x - 1, x + 1, m_Desc.m_GridH - 1, 1);
+				StepCell(x, 0, x + 1, x - 1, m_Desc.m_GridH - 1, 1); // PORT: right before left, as the original groups the sum
 			}
 
-			StepCell(x, 0, x - 1, 0, m_Desc.m_GridH - 1, 1);
+			StepCell(x, 0, 0, x - 1, m_Desc.m_GridH - 1, 1); // PORT: the same
 
 			sWaterSheetSample* p = &m_pSamples[m_Desc.m_GridW];
 			for (y = 1; y < m_Desc.m_GridH - 1; y++) {
-				StepCell(0, y, w - 1, 1, y - 1, y + 1);
+				StepCell(0, y, w - 1, 1, y - 1, y + 1, true); // PORT: grouped as the original
 				p++;
 				for (x = 1; x < m_Desc.m_GridW - 1; x++) {
 					FUN_inline_Step(p);

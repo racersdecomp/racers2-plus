@@ -15,6 +15,7 @@ import concurrent.futures
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -155,17 +156,61 @@ def our_functions():
 IMAGES = []
 
 
+def constants(img, ins, ops="f"):
+    """The float constants a function's x87 instructions (those starting with ops) read from the exe's read-only data."""
+    out = set()
+    for i in ins:
+        m = re.fullmatch(r"dword ptr \[(0x[0-9a-f]+)\]", i.op_str)
+        if m and i.mnemonic.startswith(ops) and not i.mnemonic.startswith("fi"):
+            b = img.read(int(m[1], 16), 4)
+            sec = img.sec(int(m[1], 16))
+            if b and sec and not sec[5] & 0x80000000:  # not writable
+                out.add(int.from_bytes(b, "little"))
+    return out
+
+
+def trig(ins):
+    """fsin, fcos, fptan, fpatan in this function: "fsin:float" when the result is stored as a float at once, else "fsin:64"."""
+    out = []
+    for a, i in enumerate(ins):
+        if i.mnemonic in ("fsin", "fcos", "fptan", "fpatan"):
+            n = next((n for n in ins[a + 1:a + 12] if n.mnemonic[0] == "f" and n.mnemonic != "fxch" and n.op_str != "st(0)"), None)
+            stored = n is not None and n.mnemonic in ("fst", "fstp") and n.op_str.startswith("dword")
+            out.append(i.mnemonic + (":float" if stored else ":64"))
+    return out
+
+
+def f32(x):
+    return struct.unpack("<f", struct.pack("<I", x))[0]
+
+
+def r32(x):
+    return struct.unpack("<I", struct.pack("<f", x))[0]
+
+
+def fl(x):
+    return f"{f32(x):.9g}"
+
+
 def compare(job):
     """(label, original address, our address, our size) -> report lines"""
     label, o, u, size = job
     if not IMAGES:
         IMAGES.extend((fo.Image(port.config()["game"]), fo.Image(str(port.EXE))))
-    co = function_chains(IMAGES[0], fo.disasm_func(IMAGES[0], o))
-    if not co:
-        return []
-    cu = function_chains(IMAGES[1], list(fo.MD.disasm(IMAGES[1].read(u, size) or b"", u)))
+    io, iu = fo.disasm_func(IMAGES[0], o), list(fo.MD.disasm(IMAGES[1].read(u, size) or b"", u))
+    ko, ku = constants(IMAGES[0], io), constants(IMAGES[1], iu)
+    const = [f"    constant: original {fl(x)}, ours {fl(y)}" for x in sorted(ko - ku) for y in sorted(ku - ko) if abs(x - y) < 9]
+    mul = constants(IMAGES[0], io, "fmul")
+    for x in sorted(constants(IMAGES[1], iu, "fdiv") - constants(IMAGES[0], io, "fdiv")):
+        if any(abs(m - r32(1.0 / f32(x))) < 2 for m in mul if f32(x)):
+            const.append(f"    division: original multiplies by 1 / {fl(x)}")
+    to, tu = trig(io), trig(iu)
+    if to and tu and sorted(to) != sorted(tu):
+        const.append(f"    rounding: original {' '.join(to)}\n              ours     {' '.join(tu)}")
+    co = function_chains(IMAGES[0], io)
+    cu = function_chains(IMAGES[1], iu) if co else {}
     rows = [(co[k], cu[k]) for k in co if k in cu and not co[k] & cu[k]]
-    return [label] * bool(rows) + [f"    original {' or '.join(sorted(x))}\n    ours     {' or '.join(sorted(y))}" for x, y in rows]
+    return [label] * bool(rows or const) + const + [f"    original {' or '.join(sorted(x))}\n    ours     {' or '.join(sorted(y))}" for x, y in rows]
 
 
 def main():
@@ -193,7 +238,7 @@ def main():
             if out:
                 bad += 1
                 print("\n".join(out))
-    print(f"{len(jobs)} functions compared, {bad} with another grouping")
+    print(f"{len(jobs)} functions compared, {bad} with another grouping, constant, division or rounding")
     return 1 if bad else 0
 
 

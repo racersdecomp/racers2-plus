@@ -10,6 +10,9 @@
       --full            do not stop at the first difference: list the first difference of each field
       --fresh           run the original again instead of using its cached trace
       --real-display    use the real Direct3D (window on the desktop) instead of the null device
+  python tools/port.py calls [SCENARIO] --frame N    where does the drift that shows in frame N come from? Records the calls
+                                               of all annotated functions (this + arguments) in both exes, finds the
+                                               first frame with floats that differ in the last digits, and lists those calls
   python tools/port.py addr 0xADDR ...         function and source line of addresses of our exe
   python tools/port.py setup --shared DIR [--game EXE]   once per machine: where the DirectX 8 SDK (DIR/tools/dx8sdk), the
                                                Direct3D capture (DIR/build-hook/d3d8_capture.txt) and the original exe are
@@ -17,12 +20,14 @@
 The harness is lr2tap.dll + lr2launch.exe (hook/, built with the game): no original code is changed on disk and no game
 data is copied. The original's traces are cached in build-ref/ of the main checkout (git-ignored)."""
 import argparse
+import bisect
 import concurrent.futures
 import hashlib
 import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import time
@@ -290,9 +295,12 @@ def check(scenario, ref_run, run, a):
     ended = not diffs and last < want - a.every
     bad_exit = r.get("close", {}).get("state") not in (None, "CLEAN") and r["outcome"] == "ALIVE"
     ok = not (diffs or crash or ended or bad_exit)
-    out.insert(0, f"{scenario}: {'PASS' if ok else 'FAIL'}  {n} samples equal to the original up to frame {last} of {want}; "
-                  f"{run.wall:.1f} s{cpu}" + ("" if r["outcome"] in ("ALIVE", "STOPPED") else f"; {r['outcome']}")
-                  + (f"; exit {r['close']['state']}" if "close" in r else ""))
+    eq = f"{n} samples equal to the original up to frame {last} of {want}"
+    if diffs and a.full:
+        eq = f"{n} samples compared, first difference in frame {min(d[0] for d in diffs.values())}"
+    out.insert(0, f"{scenario}: {'PASS' if ok else 'FAIL'}  {eq}; {run.wall:.1f} s{cpu}"
+               + ("" if r["outcome"] in ("ALIVE", "STOPPED") else f"; {r['outcome']}")
+               + (f"; exit {r['close']['state']}" if "close" in r else ""))
     for name, (f, x, y, _) in sorted(diffs.items(), key=lambda kv: (kv[1][0], kv[1][3]))[:40]:
         out.append(f"  frame {f}: {name}: original {x}, ours {y}")
     for e in crash[:2]:
@@ -305,7 +313,122 @@ def check(scenario, ref_run, run, a):
     return 0 if ok else 1, "\n".join(out)
 
 
-def cmd_check(a):
+def near(x, y):
+    """The two dwords are floats that are almost, but not quite, equal."""
+    if x == y or (x ^ y) >> 31 or not 0x30000000 < (x & 0x7fffffff) < 0x4f000000:
+        return False
+    return abs(x - y) < 0x40
+
+
+def call_pairs():
+    """[(original address, our address, name, source position)] of the annotated functions that exist in both exes."""
+    import port_fpgroup as fg
+    funcs = fg.our_functions()
+    taken = {o for o, _ in TAPS.values()}
+    out = {}
+    for f in sorted([*(ROOT / "src").rglob("*.cpp"), *(ROOT / "src").rglob("*.h")]):
+        rel = f.relative_to(ROOT / "src").as_posix()
+        for i, l in enumerate(f.read_text(errors="replace").splitlines(), 1):
+            m = fg.ANN.match(l.strip())
+            if m and int(m[1], 16) not in taken:
+                hit = next((funcs[(rel, k)] for k in range(i + 1, i + 6) if (rel, k) in funcs), None)
+                if hit:
+                    out[int(m[1], 16)] = (hit[0], hit[2], f"{rel}:{i + 1}")
+    return [(o, *v) for o, v in sorted(out.items())]
+
+
+def record_calls(rt, a, pairs, frames):
+    """Run both exes, recording the calls of these frames -> ({frame: original calls}, {frame: our calls})"""
+    a.frames = max(frames) + 1
+    runs, got = [], []
+    for ours in (False, True):
+        r = Run(rt, a.scenario, ours, a)
+        r.key += "-calls"
+        fn = BUILD / "runs" / f"calls-{'ours' if ours else 'orig'}.txt"
+        fn.parent.mkdir(parents=True, exist_ok=True)
+        fn.write_text("".join(f"{x:x}\n" for x in sorted({p[1] if ours else p[0] for p in pairs})))
+        out = fn.with_suffix(".bin")
+        out.unlink(missing_ok=True)
+        r.env.update(LR2HOOK_CALLS=str(fn), LR2HOOK_CALLSOUT=str(out), LR2HOOK_CALLS_AT=",".join(map(str, frames)))
+        r.start()
+        runs.append((r, out))
+    for r, out in runs:
+        for _ in r.rows():
+            pass
+        res = r.finish()
+        d, by, cur = out.read_bytes() if out.exists() else b"", {}, None
+        for x in struct.iter_unpack("<169I", d[:len(d) // 676 * 676]):
+            if x[0]:
+                cur.append(x)
+            else:
+                cur = by.setdefault(x[1], [])
+        out.unlink(missing_ok=True)
+        got.append(by)
+        if res["outcome"] != "ALIVE":
+            die(f"the {'portable' if r.ours else 'original'} run ended with {res['outcome']}: see {r.dir}")
+    return got
+
+
+def near_calls(orig, ours, by_ours):
+    """Yield (position, original call, our call, its number, differing dwords) for calls with slightly different floats."""
+    mine, seen = {}, {}
+    for r in ours:
+        mine.setdefault(by_ours[r[0]], []).append(r)
+    for i, r in enumerate(orig):
+        k = seen[r[0]] = seen.get(r[0], -1) + 1
+        q = mine.get(r[0], [])
+        if k < len(q) and r[1:168] != q[k][1:168]:
+            diff = [j for j in range(1, 168) if near(r[j], q[k][j])]
+            if diff:
+                yield i, r, q[k], k, diff
+
+
+def cmd_calls(a):
+    rt = harness(a)
+    pairs = [p for p in call_pairs() if any(t in p[3] for t in a.only.split(","))]
+    names = {o: (n, w) for o, _, n, w in pairs}
+    by_ours = {}
+    for o, u, *_ in pairs:  # a folded or shared body has several names: the first stands for all
+        by_ours.setdefault(u, o)
+    t0, lo, hi, step = time.time(), max(0, a.frame - a.back), a.frame, 0
+    while True:  # each round samples up to 12 frames of (lo, hi] and keeps the interval before the first with a difference
+        step = max(1, -(-(hi - lo) // 12))
+        frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
+        orig, ours = record_calls(rt, a, pairs, frames)
+        bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours), None)), None)
+        print(f"frames {frames[0]}..{frames[-1]} every {step}: first slightly different floats in {bad} ({time.time() - t0:.0f} s)",
+              flush=True)
+        if bad is None:
+            return 0
+        if step == 1:
+            break
+        lo, hi = max(bad - step, 0), bad
+    shown, told, starts = 0, set(), sorted(names)
+
+    def caller(ret):
+        k = bisect.bisect(starts, ret) - 1
+        return f"{names[starts[k]][0]} {starts[k]:#x}+{ret - starts[k]:#x}" if k >= 0 else hex(ret)
+
+    for i, r, q, k, diff in near_calls(orig[bad], ours[bad], by_ours):
+        new = [j for j in diff if (r[j], q[j]) not in told]
+        if not new:
+            continue  # only repeats values already listed
+        told.update((r[j], q[j]) for j in new)
+        prev = [names[x[0]][0].split("(")[0] for x in orig[bad][max(0, i - 6):i]]
+        print(f"call {i} of frame {bad}: {names[r[0]][0]}  {r[0]:#x}  {names[r[0]][1]}  (its call {k})\n"
+              f"    called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
+        for j in new[:6]:
+            what = f"this+{(j - 2) * 4:#x}" if 2 <= j < 66 else f"arg{(j - 66) // 17 + 1}" + (
+                f"+{((j - 66) % 17 - 1) * 4:#x}" if (j - 66) % 17 else "")
+            x, y = (struct.unpack("<f", struct.pack("<I", v[j]))[0] for v in (r, q))
+            print(f"    {what}: original {x:.9g}, ours {y:.9g}")
+        shown += 1
+        if shown >= a.max:
+            break
+    return 0
+
+
+def harness(a):
     os.environ["LR2_SHARED"] = config()["shared"]
     os.environ["LR2_GAME_EXE"] = config()["game"]
     import rt
@@ -314,6 +437,11 @@ def cmd_check(a):
         die(msg)
     if not a.real_display and not rt.D3D_CAPTURE.exists():
         die(f"no {rt.D3D_CAPTURE}: port.py setup --shared DIR, or use --real-display")
+    return rt
+
+
+def cmd_check(a):
+    rt = harness(a)
     with concurrent.futures.ThreadPoolExecutor(4) as ex:  # Run() edits os.environ: build the runs one by one
         futs = []
         for s in dict.fromkeys(a.scenario or ["race"]):
@@ -344,6 +472,13 @@ def main():
         c.add_argument("--full", action="store_true")
         c.add_argument("--fresh", action="store_true")
         c.add_argument("--real-display", action="store_true")
+    c = sp.add_parser("calls")
+    c.add_argument("scenario", nargs="?", default="race")
+    c.add_argument("--frame", type=int, required=True)
+    c.add_argument("--back", type=int, default=240, help="how many frames before it to search (default 240)")
+    c.add_argument("--only", default="", help="only functions whose source path contains one of these (comma separated)")
+    c.add_argument("--max", type=int, default=12, help="calls to list (default 12)")
+    c.set_defaults(every=1, real_display=False)
     s = sp.add_parser("setup")
     s.add_argument("--shared")
     s.add_argument("--game")
@@ -357,7 +492,7 @@ def main():
         if build():
             return 1
         print(f"build: ok ({time.time() - t0:.1f} s)", flush=True)
-    return {"gate": cmd_check, "check": cmd_check, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
+    return {"gate": cmd_check, "check": cmd_check, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
 
 
 if __name__ == "__main__":

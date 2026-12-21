@@ -121,7 +121,7 @@ public:
 			int count = desc->m_Count;
 			m_Count = count;
 			if (gpRenderer->GetDetailLevel() < 7) {
-				m_Count = FloatToInt((float) (gpRenderer->GetDetailLevel() + 3) * count / 10.0f);
+				m_Count = FloatToInt((float) (gpRenderer->GetDetailLevel() + 3) * count * (1.0f / 10.0f)); // PORT: times the reciprocal, as VC6 compiled the division
 			}
 
 			float step = (g_pi + g_pi) / m_Count;

@@ -565,7 +565,7 @@ int cGameLoopTimeController::UpdateNewFrame(float& p_dt)
 		return 1;
 	}
 
-	p_dt = (float) ((m_Sec * 1000000 - sec * 1000000 - usec + m_Usec) * cAtomPhysics::PhysicsFPS) / 1000000.0f;
+	p_dt = (float) ((m_Sec * 1000000 - sec * 1000000 - usec + m_Usec) * cAtomPhysics::PhysicsFPS) * (1.0f / 1000000.0f); // PORT: times the reciprocal, as VC6 compiled the division
 
 	if (p_dt < 0.0f || p_dt > 1.001f) {
 		if (late) {

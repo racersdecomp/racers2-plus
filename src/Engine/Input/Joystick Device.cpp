@@ -436,8 +436,8 @@ LPCDIEFFECT FillTremorDescription(int p_numAxes, float p_frequency, float p_magn
 	s_wave[0] = FloatToInt(p_magnitude * 10000.0f);
 	float duration = p_duration * 1000000.0f;
 	((DIEFFECT_DX5*) s_eff)->dwDuration = FloatToInt(duration);
-	s_attack[2] = FloatToInt(duration / 5.0f);
-	s_attack[4] = FloatToInt(duration / 3.0f);
+	s_attack[2] = FloatToInt(duration * (1.0f / 5.0f)); // PORT: times the reciprocal, as VC6 compiled the division
+	s_attack[4] = FloatToInt(duration * (1.0f / 3.0f)); // PORT: times the reciprocal, as VC6 compiled the division
 	return (LPCDIEFFECT) s_eff;
 }
 

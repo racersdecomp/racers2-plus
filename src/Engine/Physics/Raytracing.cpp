@@ -34,12 +34,13 @@ int __cdecl RayTriangleIntersect(const Vector& p_start, const Vector& p_dir, con
 	edge1 -= p_v1;
 
 	p_normal.Cross(edge0, edge1);
-	float lo = p_start.Dot(p_normal);
-	float hi = p_dir.Dot(p_normal);
+	// PORT: every Dot below is grouped as in the original
+	float lo = p_start.DotXYZ(p_normal);
+	float hi = p_dir.DotXZY(p_normal);
 	hi *= p_t;
 	hi += lo;
 	// s is the one distance that every slab test below works on.
-	float s = p_v0.Dot(p_normal);
+	float s = p_v0.DotXYZ(p_normal);
 	float plane = s;
 	if (lo > hi) {
 		SWAP_BITS(lo, hi);
@@ -49,8 +50,8 @@ int __cdecl RayTriangleIntersect(const Vector& p_start, const Vector& p_dir, con
 		Vector axis;
 		axis.Cross(p_dir, edge0);
 		s = p_start.Dot(axis);
-		lo = p_v0.Dot(axis);
-		hi = p_v2.Dot(axis);
+		lo = p_v0.DotXYZ(axis);
+		hi = p_v2.DotXYZ(axis);
 		if (lo > hi) {
 			SWAP_BITS(lo, hi);
 		}
@@ -58,8 +59,8 @@ int __cdecl RayTriangleIntersect(const Vector& p_start, const Vector& p_dir, con
 		if (s >= lo && s <= hi) {
 			axis.Cross(p_dir, edge1);
 			s = p_start.Dot(axis);
-			lo = p_v1.Dot(axis);
-			hi = p_v0.Dot(axis);
+			lo = p_v1.DotXYZ(axis);
+			hi = p_v0.DotXYZ(axis);
 			if (lo > hi) {
 				SWAP_BITS(lo, hi);
 			}

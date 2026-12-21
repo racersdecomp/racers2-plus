@@ -196,7 +196,7 @@ void cMobilePhysics::UpdateVelAndw()
 	angVel = ang;
 	angVel *= InvI;
 
-	float speed = Vel.z * Vel.z + Vel.y * Vel.y + Vel.x * Vel.x;
+	float speed = Vel.DotXYZ(Vel); // PORT: grouped as the original
 	if (speed > MaxPhysicsSpeedSq) {
 		float scale = sqrtf(MaxPhysicsSpeedSq / speed);
 		P.x = scale * P.x;
@@ -206,7 +206,7 @@ void cMobilePhysics::UpdateVelAndw()
 		Vel.y = scale * Vel.y;
 		Vel.z = scale * Vel.z;
 	}
-	float spin = angVel.z * angVel.z + angVel.y * angVel.y + angVel.x * angVel.x;
+	float spin = angVel.DotXYZ(angVel); // PORT: grouped as the original
 	if (spin > MaxPhysicsAngSpeedSq) {
 		float scale = sqrtf(MaxPhysicsAngSpeedSq / spin);
 		ang.x = scale * ang.x;

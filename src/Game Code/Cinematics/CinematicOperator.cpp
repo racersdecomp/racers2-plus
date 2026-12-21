@@ -353,7 +353,7 @@ inline void AimAtTarget(cCinematicOperator* p_op, const Vector& p_from)
 	float dy = v.y - p_from.y;
 	float dz = v.z - p_from.z;
 	v.z = dz;
-	p_op->SetZoom(sqrtf(dx * dx + dy * dy + dz * dz));
+	p_op->SetZoom(sqrtf((dy * dy + dz * dz) + dx * dx)); // PORT: grouped as the original
 }
 
 // FUNCTION: LEGORACERS2 0x45ce20

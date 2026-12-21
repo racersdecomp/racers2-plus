@@ -625,7 +625,7 @@ int cLegoCar::UpdateObject(float p_time)
 		return changed;
 	}
 	cControlData input = *m_pRacer->GetControlData(0);
-	float speed = Vel.GetLength();
+	float speed = sqrtf(Vel.DotXYZ(Vel)); // PORT: grouped as the original
 	float s = 0.0f;
 	if (speed < 28.0f) {
 		s = (28.0f - speed) * 0.035714287f;
@@ -1489,15 +1489,15 @@ void cLegoCar::ProcessSounds()
 	}
 	else if (mode == eEngineLandYacht) {
 		// This is voice 1's volume.
-		engineVolume1 = (m_EngineTime * 0.1f) / 5.0f + speed / 60.0f;
+		engineVolume1 = (m_EngineTime * 0.1f) * (1.0f / 5.0f) + speed * (1.0f / 60.0f); // PORT: times the reciprocal, as VC6 compiled the division
 		engineVolume0 = 0.0f;
 		m_Voices[0]->SetPitch(speed * 0.011764706f + 0.8f);
 		m_Voices[1]->SetPitch(speed * 0.011111111f + 0.5f);
 	}
 	else {
 		if (mode == eEngineUfo) {
-			engineVolume0 = (m_EngineTime * 0.2f) / 5.0f + speed / 200.0f;
-			engineVolume1 = (m_EngineTime * 0.1f) / 5.0f + speed / 128.0f;
+			engineVolume0 = (m_EngineTime * 0.2f) * (1.0f / 5.0f) + speed * (1.0f / 200.0f); // PORT: times the reciprocal, as VC6 compiled the division
+			engineVolume1 = (m_EngineTime * 0.1f) * (1.0f / 5.0f) + speed / 128.0f; // PORT: times the reciprocal, as VC6 compiled the division
 		}
 		float pitch = speed * 0.011764706f;
 		m_Voices[0]->SetPitch(pitch + 0.8f);

@@ -294,7 +294,7 @@ int cWeaponThunderBall::UpdateObject(float p_time)
 		if (m_Radius > 50.0f) {
 			DeactivateWeapon();
 		}
-		m_Fade = 1.0f - m_Radius / 50.0f;
+		m_Fade = 1.0f - m_Radius * (1.0f / 50.0f); // PORT: times the reciprocal, as VC6 compiled the division
 		RadiusCollisionCheck(m_State, FloatToInt(m_Fade * 255.0f));
 		return r;
 	case tThunderBallStateCharging: {

@@ -15,9 +15,9 @@
 // FUNCTION: LEGORACERS2 0x509a90
 int scAABBtree::Intersect(scOBox& p_box, scColl& p_coll)
 {
-	float ex = AbsBits(p_box.m_Axis[0].x) * p_box.m_Half.x + AbsBits(p_box.m_Axis[1].x) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].x) * p_box.m_Half.z;
-	float ey = AbsBits(p_box.m_Axis[0].y) * p_box.m_Half.x + AbsBits(p_box.m_Axis[1].y) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].y) * p_box.m_Half.z;
-	float ez = AbsBits(p_box.m_Axis[0].z) * p_box.m_Half.x + AbsBits(p_box.m_Axis[1].z) * p_box.m_Half.y + AbsBits(p_box.m_Axis[2].z) * p_box.m_Half.z;
+	float ex = (AbsBits(p_box.m_Axis[0].x) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].x) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].x) * p_box.m_Half.y; // PORT: grouped as the original
+	float ey = (AbsBits(p_box.m_Axis[0].y) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].y) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].y) * p_box.m_Half.y; // PORT: grouped as the original
+	float ez = (AbsBits(p_box.m_Axis[0].z) * p_box.m_Half.x + AbsBits(p_box.m_Axis[2].z) * p_box.m_Half.z) + AbsBits(p_box.m_Axis[1].z) * p_box.m_Half.y; // PORT: grouped as the original
 
 	Vector hi = p_box.m_Centre;
 	Vector lo = p_box.m_Centre;

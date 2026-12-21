@@ -166,6 +166,9 @@ struct Vector {
 		y = p_y;
 		z = p_z;
 	}
+	// PORT: Dot in the two other groupings. VC6 regrouped the inlined sum per call site; the sites that need it name theirs.
+	float DotXYZ(const Vector& p_other) const { return ((x * p_other.x) + (y * p_other.y)) + (z * p_other.z); }
+	float DotXZY(const Vector& p_other) const { return ((x * p_other.x) + (z * p_other.z)) + (y * p_other.y); }
 	// PS2 Vector::GetLengthSquared() const (inline). The sum is unparenthesised: VC6 /O2 groups the chain
 	// differently per call site, which the old order-pinned twins (Zyx/Xyz/Xzy) stood in for.
 	float GetLengthSquared() const { return Dot(*this); }

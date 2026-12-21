@@ -24,7 +24,7 @@ cSpinner::cSpinner(sInitSpinner* p_desc)
 // FUNCTION: LEGORACERS2 0x4d7460
 void cSpinner::CalculateRotationQuat()
 {
-	m_Angle = ((g_pi * m_Speed * 2.0f) / 60.0f) * FRAME_TIME;
+	m_Angle = ((g_pi * m_Speed * 2.0f) * (1.0f / 60.0f)) * FRAME_TIME; // PORT: times the reciprocal, as VC6 compiled the division
 	m_Axis.Normalise();
 
 	// Axis-angle -> quaternion through the PS2 Quaternion(const Vector&, float) constructor: the temporary's
@@ -124,7 +124,7 @@ int cSpinner::UpdateObject(float p_dt)
 				Vector& spin = ((cMobilePhysics*) body)->w; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				Vector& move = ((cMobilePhysics*) body)->Vel; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				spin = desc->m_Axis;
-				spin *= ((g_pi * 2.0f) / 60.0f) * desc->m_Speed;
+				spin *= ((g_pi * 2.0f) * (1.0f / 60.0f)) * desc->m_Speed; // PORT: times the reciprocal, as VC6 compiled the division
 				move = desc->m_Direction;
 				move *= m_Direction * desc->m_MoveSpeed;
 			}

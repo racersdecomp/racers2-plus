@@ -1045,9 +1045,156 @@ void ParseStateTrace()
 
 DWORD KeyClockMs();
 
+// --- call trace (op321, portable build): LR2HOOK_CALLS=<file of function addresses, one hex per line>,
+// LR2HOOK_CALLSOUT=<binary output>, LR2HOOK_CALLS_AT="N,M,..": while the game computes presented frame N every listed function
+// has an int3 at its entry, and each call on the main thread appends one sCallRec: which function, the first dwords at
+// ecx, the first stack arguments with what they point at, and the return address (a record with index 0 and ecx = N starts each frame). tools/port.py calls compares the original's with ours.
+struct sCallRec {
+	DWORD index, ecx, self[64];
+	struct {
+		DWORD value, at[16];
+	} args[6];
+	DWORD ret; // return address
+};
+DWORD* g_callFn = 0;
+BYTE* g_callByte = 0;
+int g_nCallFn = 0;
+DWORD g_callsAt[64], g_callTls = 0xffffffff, g_callThread = 0;
+HANDLE g_callsOut = INVALID_HANDLE_VALUE;
+sCallRec g_callBuf[256];
+int g_nCallBuf = 0, g_nCallsAt = 0;
+
+void CallsFlush()
+{
+	DWORD w;
+	WriteFile(g_callsOut, g_callBuf, g_nCallBuf * sizeof(sCallRec), &w, 0);
+	g_nCallBuf = 0;
+}
+
+void CallCopy(DWORD* p_to, DWORD p_from, int p_n)
+{
+	for (int i = 0; i < p_n; i++)
+		p_to[i] = !(p_from & 3) && Readable(p_from + i * 4, 4) ? ((DWORD*) p_from)[i] : 0;
+}
+
+LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
+{
+	CONTEXT* c = p_ep->ContextRecord;
+	DWORD code = p_ep->ExceptionRecord->ExceptionCode;
+	if (code == EXCEPTION_SINGLE_STEP) {
+		int i = (int) TlsGetValue(g_callTls);
+		if (!i)
+			return EXCEPTION_CONTINUE_SEARCH;
+		TlsSetValue(g_callTls, 0);
+		if (g_callThread)
+			*(BYTE*) g_callFn[i - 1] = 0xcc;
+		return EXCEPTION_CONTINUE_EXECUTION;
+	}
+	if (code != EXCEPTION_BREAKPOINT || !g_nCallFn)
+		return EXCEPTION_CONTINUE_SEARCH;
+	DWORD at = (DWORD) p_ep->ExceptionRecord->ExceptionAddress;
+	int lo = 0, hi = g_nCallFn - 1; // the list is sorted
+	while (lo < hi) {
+		int m = (lo + hi) / 2;
+		if (g_callFn[m] < at)
+			lo = m + 1;
+		else
+			hi = m;
+	}
+	if (g_callFn[lo] != at)
+		return EXCEPTION_CONTINUE_SEARCH;
+	if (g_callThread == GetCurrentThreadId()) {
+		sCallRec* r = &g_callBuf[g_nCallBuf];
+		r->index = at;
+		r->ecx = c->Ecx;
+		r->ret = *(DWORD*) c->Esp;
+		CallCopy(r->self, c->Ecx, 64);
+		for (int i = 0; i < 6; i++) {
+			r->args[i].value = ((DWORD*) c->Esp)[i + 1];
+			CallCopy(r->args[i].at, r->args[i].value, 16);
+		}
+		if (++g_nCallBuf == 256)
+			CallsFlush();
+	}
+	*(BYTE*) at = g_callByte[lo];
+	TlsSetValue(g_callTls, (void*) (lo + 1));
+	c->Eip = at;
+	c->EFlags |= 0x100; // TF: put the int3 back after this one instruction
+	return EXCEPTION_CONTINUE_EXECUTION;
+}
+
+void ParseCalls()
+{
+	char path[MAX_PATH], out[MAX_PATH], buf[512];
+	if (!GetEnvironmentVariableA("LR2HOOK_CALLS", path, sizeof(path)) ||
+		!GetEnvironmentVariableA("LR2HOOK_CALLSOUT", out, sizeof(out)) ||
+		!GetEnvironmentVariableA("LR2HOOK_CALLS_AT", buf, sizeof(buf)))
+		return;
+	for (char* q = buf; *q && g_nCallsAt < 64;) {
+		char* e = q;
+		while (*e && *e != ',')
+			e++;
+		char end = *e;
+		*e = 0;
+		g_callsAt[g_nCallsAt++] = ParseMs(q) / 1000;
+		q = end ? e + 1 : e;
+	}
+	const char* text = ReadWholeFile(path);
+	const char* p;
+	int n = 0;
+	for (p = text; p && *p; p = NextLine(p))
+		n++;
+	g_callFn = (DWORD*) VirtualAlloc(0, n * 4 + 4, MEM_COMMIT, PAGE_READWRITE);
+	g_callByte = (BYTE*) VirtualAlloc(0, n + 1, MEM_COMMIT, PAGE_READWRITE);
+	for (p = text; p && *p; p = NextLine(p)) {
+		char a[16];
+		Token(p, a, sizeof(a));
+		if (a[0] && ParseHex(a, &g_callFn[g_nCallFn]))
+			g_nCallFn++;
+	}
+	g_callTls = TlsAlloc();
+	g_callsOut = CreateFileA(out, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+	typedef PVOID(WINAPI * tAddVeh)(ULONG, LONG(CALLBACK*)(EXCEPTION_POINTERS*));
+	tAddVeh add = (tAddVeh) GetProcAddress(GetModuleHandleA("kernel32.dll"), "AddVectoredExceptionHandler");
+	add(1, CallsVeh);
+	Log("CALLS %d functions in %d frames -> %s", g_nCallFn, g_nCallsAt, out);
+}
+
+// After presented frame N - 1 the int3s go in, after frame N they come out.
+void CallsFrame(DWORD p_frame)
+{
+	bool on = false;
+	for (int k = 0; k < g_nCallsAt; k++)
+		on |= g_callsAt[k] == p_frame + 1;
+	if (!g_nCallFn || (!on && !g_callThread))
+		return;
+	bool was = g_callThread != 0;
+	if (was)
+		CallsFlush();
+	if (on) {
+		memset(g_callBuf, 0, sizeof(sCallRec));
+		g_callBuf[0].ecx = p_frame + 1;
+		g_nCallBuf = 1;
+	}
+	if (on == was)
+		return;
+	g_callThread = on ? GetCurrentThreadId() : 0;
+	for (int i = 0; i < g_nCallFn; i++) {
+		BYTE* f = (BYTE*) g_callFn[i];
+		DWORD old;
+		if (on) {
+			VirtualProtect(f, 1, PAGE_EXECUTE_READWRITE, &old);
+			g_callByte[i] = *f;
+		}
+		*f = on ? 0xcc : g_callByte[i];
+	}
+	FlushInstructionCache(GetCurrentProcess(), 0, 0);
+}
+
 void StateTraceFrame()
 {
 	g_stFrame++;
+	CallsFrame(g_stFrame);
 	if (g_traceOut == INVALID_HANDLE_VALUE || g_stFrame % g_traceEvery)
 		return;
 	if (g_rt && g_rt->stopFrame && g_rt->frames > g_rt->stopFrame) // (perfA) past the frame-count stop: every
@@ -2976,6 +3123,7 @@ void InstallTaps()
 	if (add)
 		add(1, Veh);
 	ParseMemObserve(); // lay9: after Veh, so the watch handler is called first
+	ParseCalls();
 	SetUnhandledExceptionFilter(TopFilter);
 	Log("lr2hook: taps: %d import slots patched, vectored handler %s", n, add ? "installed" : "MISSING");
 }

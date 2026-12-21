@@ -436,10 +436,10 @@ float cWeaponShockwave::CalculateRingColour(float p_dist)
 	}
 
 	if (p_dist > 20.0f) {
-		return 1.0f - (p_dist - 20.0f) / 60.0f;
+		return 1.0f - (p_dist - 20.0f) * (1.0f / 60.0f); // PORT: times the reciprocal, as VC6 compiled the division
 	}
 
-	return 1.0f - (20.0f - p_dist) / 15.0f;
+	return 1.0f - (20.0f - p_dist) * (1.0f / 15.0f); // PORT: times the reciprocal, as VC6 compiled the division
 }
 
 // p_v *= p_s with the scale read through a reference (reloaded after every store).

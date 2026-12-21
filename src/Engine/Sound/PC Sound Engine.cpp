@@ -226,7 +226,7 @@ void cPS2SoundInterface::MasterSetReverb(float p_a, float p_b)
 {
 	m_unk0x34 = 1;
 	m_unk0x2c = p_a * 4000.0f - 2000.0f;
-	m_unk0x30 = p_b / 10.0f;
+	m_unk0x30 = p_b * (1.0f / 10.0f); // PORT: times the reciprocal, as VC6 compiled the division
 }
 
 // FUNCTION: LEGORACERS2 0x4af7e0

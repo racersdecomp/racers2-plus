@@ -665,8 +665,8 @@ void cLegoWheel::MoveTheWheel(float p_compression, float p_torque)
 	OffsetPos = axis;
 
 	// Rolling rotation about the wheel's local x axis (the axle): (sin, 0, 0, cos).
-	axis.Set(sinf(angle * 0.5f), 0.0f, 0.0f);
-	Quaternion spinQuat(axis, cosf(angle * 0.5f));
+	axis.Set(F32(sinf(angle * 0.5f)), 0.0f, 0.0f); // PORT: rounded, as in the original
+	Quaternion spinQuat(axis, F32(cosf(angle * 0.5f))); // PORT: rounded, as in the original
 
 	Quaternion orientation;
 	GetWheelDirection(orientation, 1);

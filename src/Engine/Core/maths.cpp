@@ -68,9 +68,9 @@ Matrix& Matrix::operator=(const Quaternion& p_rot)
 // FUNCTION: LEGORACERS2 0x4a4e00
 Vector& Vector::operator*=(const Matrix& p_m)
 {
-	float tx = (p_m.m[0][0] * x) + (p_m.m[0][1] * y) + (p_m.m[0][2] * z);
-	float ty = (p_m.m[1][0] * x) + (p_m.m[1][1] * y) + (p_m.m[1][2] * z);
-	float tz = (p_m.m[2][0] * x) + (p_m.m[2][1] * y) + (p_m.m[2][2] * z);
+	float tx = ((p_m.m[0][1] * y) + (p_m.m[0][2] * z)) + (p_m.m[0][0] * x); // PORT: grouped as the original
+	float ty = ((p_m.m[1][1] * y) + (p_m.m[1][2] * z)) + (p_m.m[1][0] * x); // PORT: grouped as the original
+	float tz = ((p_m.m[2][1] * y) + (p_m.m[2][2] * z)) + (p_m.m[2][0] * x); // PORT: grouped as the original
 	z = tz;
 	y = ty;
 	x = tx;
@@ -80,9 +80,9 @@ Vector& Vector::operator*=(const Matrix& p_m)
 // FUNCTION: LEGORACERS2 0x4a4e50
 Vector& Vector::TransposedMatMul(const Matrix& p_m)
 {
-	float tx = (p_m.m[0][0] * x) + (p_m.m[1][0] * y) + (p_m.m[2][0] * z);
-	float ty = (p_m.m[0][1] * x) + (p_m.m[1][1] * y) + (p_m.m[2][1] * z);
-	float tz = (p_m.m[0][2] * x) + (p_m.m[1][2] * y) + (p_m.m[2][2] * z);
+	float tx = ((p_m.m[1][0] * y) + (p_m.m[2][0] * z)) + (p_m.m[0][0] * x); // PORT: grouped as the original
+	float ty = ((p_m.m[1][1] * y) + (p_m.m[2][1] * z)) + (p_m.m[0][1] * x); // PORT: grouped as the original
+	float tz = ((p_m.m[1][2] * y) + (p_m.m[2][2] * z)) + (p_m.m[0][2] * x); // PORT: grouped as the original
 	z = tz;
 	y = ty;
 	x = tx;
@@ -127,11 +127,11 @@ Matrix& Matrix::GetMatMulTransposedFirst(const Matrix& p_a, const Matrix& p_b)
 Matrix& Matrix::RotAnglesToMatrix(const Vector& p_angles)
 {
 	float sx = sinf(p_angles.x);
-	float cx = cosf(p_angles.x);
+	float cx = F32(cosf(p_angles.x)); // PORT: rounded, as in the original
 	float sy = sinf(p_angles.y);
-	float cy = cosf(p_angles.y);
-	float sz = sinf(p_angles.z);
-	float cz = cosf(p_angles.z);
+	float cy = F32(cosf(p_angles.y)); // PORT: rounded, as in the original
+	float sz = F32(sinf(p_angles.z)); // PORT: rounded, as in the original
+	float cz = F32(cosf(p_angles.z)); // PORT: rounded, as in the original
 	float sysx = sy * sx;
 	float sycx = sy * cx;
 
@@ -297,17 +297,17 @@ Quaternion& Quaternion::operator*=(const Quaternion& p_other)
 	Vector b = V;
 	a *= R;
 	b *= p_other.R;
-	R = (p_other.R * R) - ((V.x * p_other.V.x) + (V.y * p_other.V.y) + (V.z * p_other.V.z));
+	R = (p_other.R * R) - (((V.y * p_other.V.y) + (V.z * p_other.V.z)) + (V.x * p_other.V.x)); // PORT: grouped as the original
 	V.Cross(V, p_other.V);
+	V += b; // PORT: b before a, as the original adds them
 	V += a;
-	V += b;
 	return *this;
 }
 
 // FUNCTION: LEGORACERS2 0x4a55f0
 Quaternion& Quaternion::operator=(const Matrix& p_m)
 {
-	float trace = p_m.Get(0) + p_m.Get(4) + p_m.Get(8);
+	float trace = (p_m.Get(4) + p_m.Get(8)) + p_m.Get(0); // PORT: grouped as the original
 	if (trace >= 0.0f) {
 		float s = sqrtf(trace + 1.0f);
 		R = s * 0.5f;
@@ -443,7 +443,7 @@ void Quaternion::CreateDirectionOri(const Vector& p_dir, Vector& p_up, int p_fla
 void Quaternion::CreateReorientationQuat(const Vector& p_a, const Vector& p_b)
 {
 	Vector axis;
-	float d = (p_a.x * p_b.x) + (p_a.y * p_b.y) + (p_a.z * p_b.z);
+	float d = p_a.DotXZY(p_b); // PORT: grouped as the original
 	float c2 = (d + 1.0f) * 0.5f;
 	float c = sqrt(c2);
 	float s = sqrt(1.0f - c2);
@@ -487,7 +487,7 @@ void RotVectorAroundAnAxis(Vector& p_v, const Vector& p_axis, float p_angle, uns
 	axis.z *= s;
 	Quaternion q;
 	q.V = axis;
-	q.R = cosf(half);
+	q.R = F32(cosf(half)); // PORT: rounded, as in the original
 	Matrix m;
 	m = q;
 	p_v *= m;

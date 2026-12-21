@@ -67,11 +67,16 @@ public:
 	// One wave step of cell (column, row) with its four neighbour columns / rows. UpdateObject
 	// expands it at the first five sites and calls the out-of-line copy at the rest. UNSURE-NAME
 	// FUNCTION: LEGORACERS2 0x4f7c90
-	void StepCell(int p_a, int p_b, int p_c, int p_d, int p_e, int p_f)
+	// PORT: p_sideFirst adds the height of p_c before p_f, as the original groups the sum at two of the inlined sites.
+	void StepCell(int p_a, int p_b, int p_c, int p_d, int p_e, int p_f, bool p_sideFirst = false)
 	{
 		int row = p_b << m_RowShift;
 		float t = m_pSamples[(p_e << m_RowShift) + p_a].m_Height + m_pSamples[(p_f << m_RowShift) + p_a].m_Height +
 				  m_pSamples[row + p_c].m_Height + m_pSamples[row + p_d].m_Height;
+		if (p_sideFirst) {
+			t = ((m_pSamples[(p_e << m_RowShift) + p_a].m_Height + m_pSamples[row + p_c].m_Height) +
+				 m_pSamples[(p_f << m_RowShift) + p_a].m_Height) + m_pSamples[row + p_d].m_Height;
+		}
 		sWaterSheetSample* cell = &m_pSamples[row + p_a];
 		t = (t * 0.25f - cell->m_Height) * m_Desc.m_WaveSpeed + cell->m_Velocity;
 		cell->m_Velocity = t;

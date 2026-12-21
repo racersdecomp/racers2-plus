@@ -586,15 +586,15 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 	axis.x = cAIObject::FUN_inline_MGet(matrix, 0, 2);
 	axis.y = cAIObject::FUN_inline_MGet(matrix, 1, 2);
 	axis.z = cAIObject::FUN_inline_MGet(matrix, 2, 2);
-	if (target.GetLengthSquared() < 0.001f) {
+	if (target.DotXZY(target) < 0.001f) { // PORT: grouped as the original
 		target = Vector(0.0f, 0.0f, 1.0f);
 	}
-	if ((axis.x * axis.x) + axis.y * axis.y + axis.z * axis.z < 0.001f) {
+	if (axis.DotXZY(axis) < 0.001f) { // PORT: grouped as the original
 		axis = Vector(0.0f, 0.0f, 1.0f);
 	}
 	axis.Normalise();
 	target.Normalise();
-	float dot = axis.y * target.y + axis.z * target.z + (axis.x * target.x);
+	float dot = axis.DotXZY(target); // PORT: grouped as the original
 	if (dot > 1.0f) {
 		dot = 1.0f;
 	}
@@ -607,11 +607,11 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 	axis.x = cAIObject::FUN_inline_MGet(matrix, 0, 0);
 	axis.y = cAIObject::FUN_inline_MGet(matrix, 1, 0);
 	axis.z = cAIObject::FUN_inline_MGet(matrix, 2, 0);
-	if ((axis.x * axis.x) + axis.y * axis.y + axis.z * axis.z < 0.001f) {
+	if (axis.DotXZY(axis) < 0.001f) { // PORT: grouped as the original
 		axis = Vector(1.0f, 0.0f, 0.0f);
 	}
 	axis.Normalise();
-	float side = axis.y * target.y + axis.z * target.z + (axis.x * target.x);
+	float side = axis.DotXZY(target); // PORT: grouped as the original
 	if (steer < 0.2f) {
 		m_StraightTime += p_time;
 	}
@@ -633,13 +633,13 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		}
 		Vector cross;
 		cross.Cross(up, dir);
-		if (cross.GetLengthSquared() < 0.001f) {
+		if (cross.DotXZY(cross) < 0.001f) { // PORT: grouped as the original
 			cross = Vector(0.0f, 1.0f, 0.0f);
 		}
 		else {
 			cross.Normalise();
 		}
-		float lat = axis.y * cross.y + axis.z * cross.z + (axis.x * cross.x);
+		float lat = axis.DotXZY(cross); // PORT: grouped as the original
 		float right18 = node->m_Width0;
 		float right1c = node->m_Width1;
 		float absLat;
@@ -694,7 +694,7 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 			m_StraightTime = 0.0f;
 		}
 		unsigned short extra = node->m_SlowDown;
-		float speedScale = (float) extra / 100.0f;
+		float speedScale = (float) extra * (1.0f / 100.0f); // PORT: times the reciprocal, as VC6 compiled the division
 		if (IsCar(m_pCar)) {
 			speedScale = (((cLegoCar*) m_pCar)->m_pRacer->m_EngineUpgrade + 1.0f) * speedScale;
 		}

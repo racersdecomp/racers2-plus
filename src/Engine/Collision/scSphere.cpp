@@ -51,8 +51,8 @@ int scSphere::RayIntersect(const Vector& p_origin, const Vector& p_dir, cCollisi
 {
 	Vector d = p_origin;
 	d -= m_Centre;
-	float a = p_dir.GetLengthSquared();
-	float b = 2.0f * d.Dot(p_dir);
+	float a = p_dir.DotXYZ(p_dir); // PORT: grouped as the original
+	float b = 2.0f * d.DotXZY(p_dir); // PORT: grouped as the original
 	float c = d.GetLengthSquared() - m_RadiusSq;
 	float disc = b * b - 4.0f * a * c;
 
@@ -89,7 +89,7 @@ float scSphere::FindCollisionDepth(const Vector& p_origin, const Vector& p_dir) 
 	float dx = centre.x - p_origin.x;
 	float dy = centre.y - p_origin.y;
 	float dz = centre.z - p_origin.z;
-	float a = (p_dir.z * p_dir.z) + (p_dir.y * p_dir.y) + (p_dir.x * p_dir.x);
+	float a = p_dir.DotXYZ(p_dir); // PORT: grouped as the original
 	float b = ((dz * p_dir.z) + (dx * p_dir.x)) + (dy * p_dir.y);
 	b = b + b;
 	float disc = (b * b) - ((((dz * dz) + (dx * dx)) + (dy * dy)) - m_RadiusSq) * a * 4.0f;

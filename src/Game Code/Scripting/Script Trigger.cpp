@@ -84,7 +84,7 @@ int cScriptTrigger::UpdateObject(float p_dt)
 		float dx = mine.x - pos->x;
 		float dy = mine.y - pos->y;
 		float dz = mine.z - pos->z;
-		if (!((dx * dx) + (dy * dy) + (dz * dz) < m_RadiusSq)) {
+		if (!(((dy * dy) + (dz * dz)) + (dx * dx) < m_RadiusSq)) { // PORT: grouped as the original
 			inside = 0;
 		}
 

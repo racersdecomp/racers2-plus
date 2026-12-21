@@ -94,7 +94,7 @@ float EmbeddedPushFraction(float p_speed)
 		clamped = p_speed;
 	}
 
-	float t = (clamped - 5.0f) / 15.0f;
+	float t = (clamped - 5.0f) * (1.0f / 15.0f); // PORT: times the reciprocal, as VC6 compiled the division
 	return t * (0.7f - 0.3f) + 0.3f;
 }
 

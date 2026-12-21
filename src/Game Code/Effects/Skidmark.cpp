@@ -50,7 +50,7 @@ int cWheelTrack::CalculateDirections(const Vector& p_pos, const Vector& p_dir, V
 	p_side.z = (p_delta.x * p_dir.y) - (p_dir.x * p_delta.y);
 	p_side.x = x;
 	p_side.y = y;
-	float len = (float) sqrt(x * x + y * y + p_side.z * p_side.z);
+	float len = (float) sqrt((y * y + p_side.z * p_side.z) + x * x); // PORT: grouped as the original
 	if (len < 0.0001f) {
 		return 0;
 	}

@@ -294,7 +294,7 @@ int cMultiFrameTexture::Load()
 done:
 	cMemorySystem::GetMemorySys()->FreeMemory(buf);
 	if (NumFrames > 0) {
-		scale = (float) (int) cAtomPhysics::PhysicsFPS / 30.0f;
+		scale = (float) (int) cAtomPhysics::PhysicsFPS * (1.0f / 30.0f); // PORT: times the reciprocal, as VC6 compiled the division
 		scale *= cAtomPhysics::PhysicsDeltaMS;
 		gpRenderer->SetupTextureRedirection(m_Id, TextureIndices[0]);
 		for (i = 1; i < NumFrames; i++) {

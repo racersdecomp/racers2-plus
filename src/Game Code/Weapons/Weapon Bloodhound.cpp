@@ -214,7 +214,7 @@ void cWeaponBloodhound::UseWeapon()
 	m_Up.x = matrix->Get(1);
 	m_Up.y = matrix->Get(4);
 	m_Up.z = matrix->Get(7);
-	m_FlySpeed = Vel.GetLength();
+	m_FlySpeed = sqrtf(Vel.DotXYZ(Vel)); // PORT: grouped as the original
 	SetRot(*kart->GetRot());
 	m_matrix = Rot;
 	SetPos(*m_pOwnerRacer->GetPosition());

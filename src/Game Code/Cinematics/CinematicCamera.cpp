@@ -156,7 +156,7 @@ void cCinematicCamera::SetTrackSpline(const cSpline* p_target)
 	m_TrackStart = p_target->m_pPoints[0].m_Pos;
 	m_TrackDirection = p_target->m_pPoints[1].m_Pos;
 	m_TrackDirection -= m_TrackStart;
-	m_TrackInvLengthSq = 1.0f / m_TrackDirection.GetLengthSquared();
+	m_TrackInvLengthSq = 1.0f / m_TrackDirection.DotXYZ(m_TrackDirection); // PORT: grouped as the original
 }
 
 // FUNCTION: LEGORACERS2 0x45b660

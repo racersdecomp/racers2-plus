@@ -590,7 +590,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 			}
 			Vector target = position;
 			Vector* vel = &((cGeneralMobile*) m_pCurrentMobile)->GetVel();
-			p_distance = ((vel->GetLength() * g_mpsToMph) * 0.4f) + 24.0f;
+			p_distance = ((sqrtf(vel->DotXYZ(*vel)) * g_mpsToMph) * 0.4f) + 24.0f; // PORT: grouped as the original
 			if (gpRaceData->WorldID == tWorldDino && p_distance > 32.0f) {
 				p_distance = 32.0f;
 			}
@@ -734,7 +734,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	unsigned int cheats = FUN_inline_ActiveCheats();
 	if ((cheats & (1 << tLegoCheatWideAngleCam)) != 0 && (cheats & (1 << tLegoCheatTopDown)) == 0) {
 		Vector* v = &((cGeneralMobile*) m_pCurrentMobile)->GetVel();
-		float speed = (SquareRoot(v->GetLengthSquared()) * g_mpsToMph) * 0.0076923077f;
+		float speed = (SquareRoot(v->DotXYZ(*v)) * g_mpsToMph) * 0.0076923077f; // PORT: grouped as the original
 		if (1.0f < speed) {
 			speed = 1.0f;
 		}

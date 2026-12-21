@@ -282,7 +282,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 	t = p_rel.Dot(*p_axes);
 	t = AbsBits(t);
 	ra = ax;
-	rb = c00 * bx + c01 * by + c02 * bz;
+	rb = (c01 * by + c02 * bz) + c00 * bx; // PORT: grouped as the original
 	*p_depths = ra + rb - t;
 	if (*p_depths < 0.0f) {
 		return 0;
@@ -322,7 +322,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 
 	*p_axes = B[0];
 	t = AbsBits(p_rel.Dot(*p_axes));
-	*p_depths = (c00 * ax + c10 * ay + c20 * az) + bx - t;
+	*p_depths = ((c00 * ax + c20 * az) + c10 * ay) + bx - t; // PORT: grouped as the original
 	if (*p_depths < 0.0f) {
 		return 0;
 	}
@@ -560,19 +560,19 @@ int scOBox::Intersect(scOBox& p_other)
 void scOBox::GetBoundingSphere(scSphere& p_sphere) const
 {
 	p_sphere.m_Centre = m_Centre;
-	p_sphere.m_Radius = sqrtf(m_Half.z * m_Half.z + m_Half.y * m_Half.y + m_Half.x * m_Half.x);
+	p_sphere.m_Radius = sqrtf(m_Half.DotXYZ(m_Half));
 }
 
-// 0x506a30 / 0x506b90 (GetPmin / GetPmax): the extent sums are UNPARENTHESISED on purpose. VC6 regroups them to the original's
+// 0x506a30 / 0x506b90 (GetPmin / GetPmax): the extent sums were UNPARENTHESISED on purpose before the port. VC6 regroups them to the original's
 // (a0 + a2) + a1 only in this spelling (member access, no `float* f` view; explicit parentheses put the three
 // Abs expansions in the wrong order). The grouping is behaviour.
 // FUNCTION: LEGORACERS2 0x506a30
 Vector scOBox::GetPmin() const
 {
 	Vector extent;
-	extent.x = AbsBits(m_Axis[0].x) * m_Half.x + AbsBits(m_Axis[1].x) * m_Half.y + AbsBits(m_Axis[2].x) * m_Half.z;
-	extent.y = AbsBits(m_Axis[0].y) * m_Half.x + AbsBits(m_Axis[1].y) * m_Half.y + AbsBits(m_Axis[2].y) * m_Half.z;
-	extent.z = AbsBits(m_Axis[0].z) * m_Half.x + AbsBits(m_Axis[1].z) * m_Half.y + AbsBits(m_Axis[2].z) * m_Half.z;
+	extent.x = (AbsBits(m_Axis[0].x) * m_Half.x + AbsBits(m_Axis[2].x) * m_Half.z) + AbsBits(m_Axis[1].x) * m_Half.y; // PORT: grouped as the original
+	extent.y = (AbsBits(m_Axis[0].y) * m_Half.x + AbsBits(m_Axis[2].y) * m_Half.z) + AbsBits(m_Axis[1].y) * m_Half.y; // PORT: grouped as the original
+	extent.z = (AbsBits(m_Axis[0].z) * m_Half.x + AbsBits(m_Axis[2].z) * m_Half.z) + AbsBits(m_Axis[1].z) * m_Half.y; // PORT: grouped as the original
 	Vector corner = m_Centre;
 	corner -= extent;
 	return corner;
@@ -582,9 +582,9 @@ Vector scOBox::GetPmin() const
 Vector scOBox::GetPmax() const
 {
 	Vector extent;
-	extent.x = AbsBits(m_Axis[0].x) * m_Half.x + AbsBits(m_Axis[1].x) * m_Half.y + AbsBits(m_Axis[2].x) * m_Half.z;
-	extent.y = AbsBits(m_Axis[0].y) * m_Half.x + AbsBits(m_Axis[1].y) * m_Half.y + AbsBits(m_Axis[2].y) * m_Half.z;
-	extent.z = AbsBits(m_Axis[0].z) * m_Half.x + AbsBits(m_Axis[1].z) * m_Half.y + AbsBits(m_Axis[2].z) * m_Half.z;
+	extent.x = (AbsBits(m_Axis[0].x) * m_Half.x + AbsBits(m_Axis[2].x) * m_Half.z) + AbsBits(m_Axis[1].x) * m_Half.y; // PORT: grouped as the original
+	extent.y = (AbsBits(m_Axis[0].y) * m_Half.x + AbsBits(m_Axis[2].y) * m_Half.z) + AbsBits(m_Axis[1].y) * m_Half.y; // PORT: grouped as the original
+	extent.z = (AbsBits(m_Axis[0].z) * m_Half.x + AbsBits(m_Axis[2].z) * m_Half.z) + AbsBits(m_Axis[1].z) * m_Half.y; // PORT: grouped as the original
 	Vector corner = m_Centre;
 	corner += extent;
 	return corner;

@@ -748,9 +748,10 @@ static inline int PlaneAxis(sSatAxis* p_out, const Vector& p_normal, float p_d, 
 	float nx = p_normal.x;
 	float ny = p_normal.y;
 	float nz = p_normal.z;
-	p_out->m_Radius = (hx * AbsBits(((nz * A0->z) + (nx * A0->x)) + ny * A0->y))
-		+ (hy * AbsBits((ny * A1->y) + (nx * A1->x) + nz * A1->z))
-		+ (hz * AbsBits((ny * A2->y) + (nx * A2->x) + nz * A2->z));
+	// PORT: grouped as the original
+	p_out->m_Radius = ((hx * AbsBits(((nz * A0->z) + (nx * A0->x)) + ny * A0->y))
+		+ (hz * AbsBits((ny * A2->y) + (nx * A2->x) + nz * A2->z)))
+		+ (hy * AbsBits((ny * A1->y) + (nx * A1->x) + nz * A1->z));
 	p_out->m_Min = d - ((nx * p_box.m_Centre.x) + (ny * p_box.m_Centre.y) + nz * p_box.m_Centre.z);
 	if (AbsBits(p_out->m_Min) > p_out->m_Radius) {
 		return 1;
@@ -845,7 +846,7 @@ int scTriangle::FastOverlap(const scOBox& p_box, sSatAxis* p_out) const
 		return 0;
 	}
 	p_out++;
-	float e12a0 = AbsBits(e12.Dot(*A0));
+	float e12a0 = AbsBits(e12.DotXYZ(*A0)); // PORT: grouped as the original
 	if (p_out->EdgeAxis(A1, &e12, e12a0 * hz + e12a2 * hx, &rel, &f01)) {
 		return 0;
 	}

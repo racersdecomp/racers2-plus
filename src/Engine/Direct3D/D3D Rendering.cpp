@@ -813,10 +813,10 @@ static inline float TrigCos(float p_x)
 // FUNCTION: LEGORACERS2 0x4dddc0
 void BuildRotationMatrix(const Vector* p_angles, float* p_out)
 {
-	float sx = TrigSin(p_angles->x);
+	float sx = sinf(p_angles->x); // PORT: not rounded, as in the original
 	float c = sx;
 	float cx = TrigCos(p_angles->x);
-	float sy = TrigSin(p_angles->y);
+	float sy = sinf(p_angles->y); // PORT: not rounded, as in the original
 	float cy = TrigCos(p_angles->y);
 	float sz = TrigSin(p_angles->z);
 	float cz = TrigCos(p_angles->z);
@@ -852,7 +852,7 @@ void MultiplyMatrixInPlace(float* p_lhs, const float* p_rhs)
 	const float (*rhs)[4] = (const float (*)[4]) p_rhs;
 	for (int i = 0; i < 4; i++) {
 		for (int j = 0; j < 4; j++) {
-			product[i][j] = lhs[i][0] * rhs[0][j] + lhs[i][1] * rhs[1][j] + lhs[i][2] * rhs[2][j] + lhs[i][3] * rhs[3][j];
+			product[i][j] = ((lhs[i][0] * rhs[0][j] + lhs[i][1] * rhs[1][j]) + lhs[i][3] * rhs[3][j]) + lhs[i][2] * rhs[2][j]; // PORT: grouped as the original
 		}
 	}
 	COPY_MEMORY(p_lhs, product, 0x40, copy)
@@ -1083,7 +1083,7 @@ void cDisplay::CreateBumpMapDirections(cRenderGroup& p_group)
 			b.y = e2y * du1 - du2 * e1y;
 			b.z = e2z * du1 - du2 * e1z;
 			float len;
-			if ((len = t.GetLength()) > 0.0001f) {
+			if ((len = sqrtf(t.DotXYZ(t))) > 0.0001f) { // PORT: grouped as the original
 				len = 1.0f / len;
 				t.x = len * t.x;
 				t.y = len * t.y;

@@ -211,7 +211,7 @@ cCinematicCamera* cCinematicDirectorImp::FindCameraForShot(sCinematicShot* p_ent
 		float dx = c.x - pos.x;
 		float dy = c.y - pos.y;
 		float dz = c.z - pos.z;
-		float dist = dx * dx + dy * dy + dz * dz;
+		float dist = (dy * dy + dz * dz) + dx * dx; // PORT: grouped as the original
 		if (dist < bestDist) {
 			bestDist = dist;
 			c = camera->m_Position;

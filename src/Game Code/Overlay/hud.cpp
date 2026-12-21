@@ -1223,7 +1223,7 @@ void cHUD::UpdateRacePosition()
 void cHUD::UpdateSpeedo()
 {
 	Vector* velocity = &pRacer->GetCurrentMobile()->GetVel();
-	float speed = SquareRoot(velocity->GetLengthSquared()) * g_mpsToMph;
+	float speed = SquareRoot(velocity->DotXYZ(*velocity)) * g_mpsToMph; // PORT: grouped as the original
 	if (speed < CurrentSpeed) {
 		SchmittTimer = cMobilePhysics::DeltaTime + SchmittTimer;
 	}
@@ -1301,7 +1301,7 @@ void cHUD::UpdateCPArrow(float p_time)
 		if (foyer->GetTargetPos(targetPos)) {
 			delta = targetPos;
 			delta -= *pRacer->GetCurrentMobile()->GetPos();
-			dist = delta.GetLength();
+			dist = sqrtf(delta.DotXZY(delta)); // PORT: grouped as the original
 			targetIndex = 1;
 			targetMatrix = *pRacer->GetCurrentMobile()->cObject::pPhysicsObject->GetMatrix();
 			threshold = 0.0f;
@@ -1805,7 +1805,7 @@ void cHUD::UpdateWeaponIcon(float p_time)
 			alphaA = 1.0f;
 		}
 		else {
-			float pulse = WeaponTimer / 0.2f;
+			float pulse = WeaponTimer * (1.0f / 0.2f); // PORT: times the reciprocal, as VC6 compiled the division
 			alphaA = pulse * (1.0f - g_weaponPulseAlpha) + g_weaponPulseAlpha;
 			WeaponTimer = p_time + WeaponTimer;
 		}

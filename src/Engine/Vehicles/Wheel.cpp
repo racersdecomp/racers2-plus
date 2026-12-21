@@ -257,7 +257,7 @@ int cWheel::UpdatePhysics()
 	if (m_pPartner && m_pPartner->m_InContact) {
 		other = (m_pPartner->m_StateFrames + other) >> 1;
 	}
-	limit = (float) other / 10.0f;		// and again
+	limit = (float) other * (1.0f / 10.0f);		// and again // PORT: times the reciprocal, as VC6 compiled the division
 	if (limit > 1.0f) {
 		limit = 1.0f;
 	}
@@ -292,24 +292,24 @@ void cWheel::GetWheelDirection(Quaternion& p_out, int p_relative)
 		angle = angle * 0.5f;
 		Vector axis;
 		axis.x = 0.0f;
-		axis.y = sinf(angle);
+		axis.y = F32(sinf(angle)); // PORT: rounded, as in the original
 		axis.z = 0.0f;
 		Quaternion q;
 		q.V = axis;
-		q.R = cosf(angle);
+		q.R = F32(cosf(angle)); // PORT: rounded, as in the original
 		p_out = q;
 		return;
 	}
 
 	angle = angle * 0.5f;
-	float s = sinf(angle);
+	float s = F32(sinf(angle)); // PORT: rounded, as in the original
 	Matrix* m = car->GetMatrix();
 	Vector axis;
 	axis.Set(m->m[0][1], m->m[1][1], m->m[2][1]);
 	axis *= s;
 	Quaternion q;
 	q.V = axis;
-	q.R = cosf(angle);
+	q.R = F32(cosf(angle)); // PORT: rounded, as in the original
 	p_out = q;
 }
 
@@ -367,10 +367,10 @@ void cWheel::MoveTheWheel(float p_compression, float p_torque)
 	OffsetPos = v;
 
 	// Rolling rotation about the wheel's local x axis (the axle): (sin, 0, 0, cos).
-	v.Set(sinf(angle * 0.5f), 0.0f, 0.0f);
+	v.Set(F32(sinf(angle * 0.5f)), 0.0f, 0.0f); // PORT: rounded, as in the original
 	Quaternion spinQuat;
 	spinQuat.V = v;
-	spinQuat.R = cosf(angle * 0.5f);
+	spinQuat.R = F32(cosf(angle * 0.5f)); // PORT: rounded, as in the original
 
 	Quaternion q;
 	GetWheelDirection(q, 1);

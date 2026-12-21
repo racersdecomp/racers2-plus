@@ -14,4 +14,44 @@
 #endif
 #endif
 
+// The x87 instructions Visual C++ 6.0 inlines for these (/Oi). The CRT's versions differ in the last digit, and an fsin
+// result used at once must keep its 64-bit precision: the values stay on the x87 stack, as in the original.
+#include <math.h>
+#define PORT_X87_1(name, type, code) \
+	static __inline__ __attribute__((always_inline)) type port_##name(type x) \
+	{ \
+		type r; \
+		__asm__(code : "=t"(r) : "0"(x)); \
+		return r; \
+	}
+PORT_X87_1(sin, double, "fsin")
+PORT_X87_1(sinf, float, "fsin")
+PORT_X87_1(cos, double, "fcos")
+PORT_X87_1(cosf, float, "fcos")
+PORT_X87_1(tan, double, "fptan; fstp %%st(0)")
+PORT_X87_1(tanf, float, "fptan; fstp %%st(0)")
+PORT_X87_1(atan, double, "fld1; fpatan")
+PORT_X87_1(atanf, float, "fld1; fpatan")
+static __inline__ __attribute__((always_inline)) double port_atan2(double y, double x)
+{
+	double r;
+	__asm__("fpatan" : "=t"(r) : "0"(x), "u"(y) : "st(1)");
+	return r;
+}
+// The value rounded to 32 bits, for a result the original stored in a float before using it (clang keeps 64 bits of it).
+static __inline__ __attribute__((always_inline)) float F32(float x)
+{
+	__asm__("" : "+m"(x));
+	return x;
+}
+#define sin(x) port_sin(x)
+#define sinf(x) port_sinf(x)
+#define cos(x) port_cos(x)
+#define cosf(x) port_cosf(x)
+#define tan(x) port_tan(x)
+#define tanf(x) port_tanf(x)
+#define atan(x) port_atan(x)
+#define atanf(x) port_atanf(x)
+#define atan2(y, x) port_atan2(y, x)
+
 #endif

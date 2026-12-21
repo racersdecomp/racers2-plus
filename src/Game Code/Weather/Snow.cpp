@@ -239,7 +239,7 @@ int cWorldSnow::Update()
 		float dx = delta.x;
 		float dy = delta.y;
 		float dz = delta.z;
-		float speed = delta.GetLength();
+		float speed = sqrtf(delta.DotXYZ(delta)); // PORT: grouped as the original
 		Matrix m = *m_pOwner->GetMatrix();
 		Vector fwd = m.GetColumn(2);
 
