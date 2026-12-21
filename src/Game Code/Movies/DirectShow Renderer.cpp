@@ -141,12 +141,12 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 									if (graph->QueryInterface(__uuidof(IMediaEvent), (void**) &events) == 0) {
 										renderer->CopyFrame();
 										control->Run();
-										GetAsyncKeyState(VK_ESCAPE);
+										Platform::KeyHit(Platform::eKey_Escape);
 
 										if (renderer->IsPlaying(events) == 1) {
 											do {
 												Platform::Delay(100);
-												if (p_skippable == 1 && (GetAsyncKeyState(VK_ESCAPE) & 1)) {
+												if (p_skippable == 1 && Platform::KeyHit(Platform::eKey_Escape)) {
 													break;
 												}
 											} while (renderer->IsPlaying(events) == 1);

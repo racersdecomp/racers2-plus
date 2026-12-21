@@ -88,7 +88,7 @@ int GameMain(char* p_cmdLine)
 		}
 	}
 
-	GetAsyncKeyState(VK_F10);
+	Platform::KeyHit(Platform::eKey_F10);
 	g_appState.m_Active = 1;
 
 	int running = 1;
@@ -110,7 +110,7 @@ int GameMain(char* p_cmdLine)
 		}
 
 		if (running && g_appState.m_Active) {
-			if (GetAsyncKeyState(VK_F10) & 1) {
+			if (Platform::KeyHit(Platform::eKey_F10)) {
 				TakeScreenShot();
 			}
 			AppMainLoop();

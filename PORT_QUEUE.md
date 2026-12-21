@@ -75,7 +75,10 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Platform layer (steps: PLAN.md)
 
-35. Not checked on SDL's window (op327): full screen (exclusive Direct3D 8 mode on a borderless window), the real keyboard, mouse and
-    gamepad through DirectInput, chat typing in the lobby, the end-of-track message of CD music, minimising, a high-density display.
+35. Not checked on SDL's window (op327): full screen (exclusive Direct3D 8 mode on a borderless window), chat typing in the
+    lobby, the end-of-track message of CD music, minimising, a high-density display.
+37. Input (son439), needs a person: play with the real keyboard (menus, name entry, key binding screen, F10, ESC in movies),
+    a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
+    force-feedback wheel (the haptic path has never run), the mouse in full screen.
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".

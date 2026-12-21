@@ -45,49 +45,42 @@ void cMMTimer::KillPeriodicEvent(int* p_id)
 	}
 }
 
+// The one lock of this kind, the controller poll's. PORT: kept once made, so that a poll running late finds it.
+static Platform::sLock* s_pollLock;
+static Platform::sLock* s_openLock; // null before CreateNamedMutex and after CloseMutex
+
 // FUNCTION: LEGORACERS2 0x4f4b60
-int cMMTimer::CreateNamedMutex(LPCSTR p_name, HANDLE* p_mutex)
+int cMMTimer::CreateNamedMutex(LPCSTR p_name, Platform::sLock** p_mutex)
 {
-	HANDLE mutex = CreateMutexA(NULL, FALSE, p_name);
-	*p_mutex = mutex;
-	return mutex != NULL;
+	if (!s_pollLock) {
+		s_pollLock = Platform::NewLock();
+	}
+	s_openLock = s_pollLock;
+	*p_mutex = s_openLock;
+	return s_openLock != NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x4f4b90
-void cMMTimer::CloseMutex(HANDLE* p_mutex)
+void cMMTimer::CloseMutex(Platform::sLock** p_mutex)
 {
 	if (*p_mutex) {
-		CloseHandle(*p_mutex);
+		s_openLock = NULL;
 	}
 	*p_mutex = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4f4bb0
-HANDLE cMMTimer::LockNamedMutex(LPCSTR p_name, int p_wait)
+Platform::sLock* cMMTimer::LockNamedMutex(LPCSTR p_name, int p_wait)
 {
-	DWORD timeout = 0;
-	HANDLE mutex = OpenMutexA(MUTEX_ALL_ACCESS, FALSE, p_name);
-	if (mutex) {
-		if (p_wait) {
-			timeout = INFINITE;
-		}
-
-		if (WaitForSingleObject(mutex, timeout) != WAIT_OBJECT_0) {
-			ReleaseMutex(mutex);
-			CloseHandle(mutex);
-			return 0;
-		}
-	}
-
-	return mutex;
+	Platform::sLock* lock = s_openLock;
+	return Platform::TryLock(lock) ? lock : 0; // PORT: nothing asks to wait
 }
 
 // FUNCTION: LEGORACERS2 0x4f4c00
-void cMMTimer::UnlockNamedMutex(HANDLE* p_mutex)
+void cMMTimer::UnlockNamedMutex(Platform::sLock** p_mutex)
 {
 	if (*p_mutex) {
-		ReleaseMutex(*p_mutex);
-		CloseHandle(*p_mutex);
+		Platform::Unlock(*p_mutex);
 		*p_mutex = 0;
 	}
 }

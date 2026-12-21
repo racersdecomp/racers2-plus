@@ -66,7 +66,7 @@ void cControlInterface::Initialise(unsigned int p_rate, unsigned int p_ticksPerF
 // FUNCTION: LEGORACERS2 0x4b7c70
 int cControlInterface::Restart(int p_keep)
 {
-	HANDLE token = LockControlInterface();
+	Platform::sLock* token = LockControlInterface();
 	while (!token) {
 		token = LockControlInterface();
 	}
@@ -447,7 +447,7 @@ unsigned int cControlInterface::GetRealTimeInputFrame()
 // FUNCTION: LEGORACERS2 0x4b85a0
 int cControlInterface::PollInputDevices(int p_force)
 {
-	HANDLE token = LockControlInterface();
+	Platform::sLock* token = LockControlInterface();
 	if (!token) {
 		return 0;
 	}

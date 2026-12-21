@@ -773,6 +773,13 @@ HRESULT STDMETHODCALLTYPE TapCreateDevice(void* p_this, REFGUID p_guid, void** p
 	return hr;
 }
 
+// Scripted and fixed-step runs have no game controllers: what is plugged in must not change them.
+HRESULT STDMETHODCALLTYPE TapEnumDevices(void*, DWORD p_class, void*, void*, DWORD)
+{
+	Log("KEYS  EnumDevices(class %lu): no controllers", p_class);
+	return 0;
+}
+
 HRESULT WINAPI TapDirectInput8Create(HINSTANCE p_inst, DWORD p_version, REFIID p_iid, LPVOID* p_out, LPUNKNOWN p_outer)
 {
 	typedef HRESULT(WINAPI * tDI8C)(HINSTANCE, DWORD, REFIID, LPVOID*, LPUNKNOWN);
@@ -780,6 +787,9 @@ HRESULT WINAPI TapDirectInput8Create(HINSTANCE p_inst, DWORD p_version, REFIID p
 	HRESULT hr = real(p_inst, p_version, p_iid, p_out, p_outer);
 	if (hr == 0 && p_out && *p_out) // IDirectInput8A slot 3 = CreateDevice
 		PatchVtableSlot(*p_out, 3, (void*) TapCreateDevice, (void**) &g_realCreateDevice);
+	static void* s_realEnumDevices;
+	if (hr == 0 && p_out && *p_out && (g_nKeys || g_fixedStep)) // slot 4 = EnumDevices
+		PatchVtableSlot(*p_out, 4, (void*) TapEnumDevices, &s_realEnumDevices);
 	Log("KEYS  DirectInput8Create tapped (keyboard state scripted)");
 	return hr;
 }
@@ -3332,10 +3342,43 @@ int PlatformWindowVisible() // see TapGetActiveWindow
 	return 1;
 }
 
-sPlatformTap g_platformTaps[7] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
+// The platform layer's input functions: the script, as TapGetDeviceState and TapGetAsyncKeyState give the original.
+void PlatformReadKeyboard(unsigned char* p_keys)
+{
+	for (int i = 0; i < 256; i++)
+		p_keys[i] = 0;
+	for (int k = 0; k < g_nKeys; k++)
+		if (ScriptedDown(-1, g_keys[k].dik, 0))
+			p_keys[g_keys[k].dik] = 0x80;
+	if (g_autoKeys & 1) p_keys[0xc8] = 0x80;
+	if (g_autoKeys & 2) p_keys[0xcb] = 0x80;
+	if (g_autoKeys & 4) p_keys[0xcd] = 0x80;
+	if (g_autoKeys & 8) p_keys[0xd0] = 0x80;
+}
+
+void PlatformReadMouse(void* p_mouse) // Platform::sMouse, 16 bytes
+{
+	for (int i = 0; i < 4; i++)
+		((DWORD*) p_mouse)[i] = 0;
+}
+
+int PlatformKeyHit(int p_key) // Platform::eKey_Escape or eKey_F10
+{
+	return TapGetAsyncKeyState(p_key == 0x01 ? VK_ESCAPE : p_key == 0x44 ? VK_F10 : 0) & 1;
+}
+
+int PlatformGamepadCount()
+{
+	return 0;
+}
+
+const int c_clockTaps = 7, c_inputTaps = 4;
+sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
 	{"p_frequency", 0, (void*) PlatformFrequency}, {"p_delay", 0, (void*) PlatformDelay},
 	{"p_addtimer", 0, (void*) PlatformAddTimer}, {"p_removetimer", 0, (void*) PlatformRemoveTimer},
-	{"p_visible", 0, (void*) PlatformWindowVisible}};
+	{"p_visible", 0, (void*) PlatformWindowVisible}, {"p_keys", 0, (void*) PlatformReadKeyboard},
+	{"p_mouse", 0, (void*) PlatformReadMouse}, {"p_keyhit", 0, (void*) PlatformKeyHit},
+	{"p_padcount", 0, (void*) PlatformGamepadCount}};
 bool g_platformClock = false;
 
 int InstallPlatformClock()
@@ -3343,12 +3386,26 @@ int InstallPlatformClock()
 	int n = 0;
 	if (!g_fixedStep)
 		return 0;
-	for (int i = 0; i < 7; i++)
+	for (int i = 0; i < c_clockTaps; i++)
 		if (g_platformTaps[i].at && WriteJmp(g_platformTaps[i].at, (DWORD) g_platformTaps[i].to))
 			n++;
 	g_platformClock = n == 7;
 	if (n)
 		Log("CLOCK platform layer: %d of 7 functions replaced%s", n, n == 7 ? "" : ": WARNING, the clock is mixed");
+	return n;
+}
+
+// Scripted and fixed-step runs: call after ParseKeys().
+int InstallPlatformInput()
+{
+	int n = 0;
+	if (!g_nKeys && !g_fixedStep)
+		return 0;
+	for (int i = c_clockTaps; i < c_clockTaps + c_inputTaps; i++)
+		if (g_platformTaps[i].at && WriteJmp(g_platformTaps[i].at, (DWORD) g_platformTaps[i].to))
+			n++;
+	if (n)
+		Log("KEYS  platform layer: %d of 4 input functions replaced%s", n, n == c_inputTaps ? "" : ": WARNING");
 	return n;
 }
 
@@ -3419,6 +3476,7 @@ void InstallTaps()
 	n += InstallClock(game);
 	g_t0 = GetTickCount(); // through the clock tap when one is installed: key and shot times are game time
 	ParseKeys();
+	n += InstallPlatformInput();
 	// GetAsyncKeyState always (without a script it passes the real key through, plus the pending-close ESC)
 	n += PatchIat(game, "user32.dll", "GetAsyncKeyState", (void*) TapGetAsyncKeyState);
 	n += PatchIat(g_base, "user32.dll", "GetAsyncKeyState", (void*) TapGetAsyncKeyState);
@@ -3850,7 +3908,7 @@ void ApplyTap()
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
 		else if (StrEqI(key, "tscread")) c_fixedAt[2] = v;
-		for (int t = 0; t < 7; t++)
+		for (int t = 0; t < c_clockTaps + c_inputTaps; t++)
 			if (StrEqI(key, g_platformTaps[t].name)) g_platformTaps[t].at = v;
 	}
 	Log("lr2tap: syms %s%s: debugwrite %08x amsgexit %08x movieplay %08x tsc %08x %08x %08x", path,

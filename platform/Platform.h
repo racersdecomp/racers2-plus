@@ -53,6 +53,67 @@ void Delay(unsigned int p_ms);
 int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user);
 void RemoveTimer(int p_id);
 
+// --- Locks (in this process; a thread may take its own again). Never destroyed: there are few.
+struct sLock;
+sLock* NewLock();
+int TryLock(sLock* p_lock); // 0 if another thread has it, or p_lock is null
+void Unlock(sLock* p_lock);
+
+// --- Input
+// The state is what the last PollEvent() that returned 0 had seen; any thread may read it. Nothing is down while the window
+// does not have the focus. The harness replaces ReadKeyboard, ReadMouse, KeyHit and GamepadCount.
+
+// Keys by PC scan code (set 1, extended keys + 0x80): DirectInput's DIK numbers, which saved key bindings hold.
+enum { eKey_Escape = 0x01, eKey_F10 = 0x44, eKey_Count = 0x100 };
+void ReadKeyboard(unsigned char* p_keys); // eKey_Count bytes, 0x80 if down
+// 1 if it went down since the last call. Takes the system's events itself, for loops that do not call PollEvent.
+int KeyHit(int p_key);
+
+struct sMouse {
+	int m_X, m_Y, m_Wheel;      // movement since the last read; the wheel counts 120 per notch
+	unsigned char m_Buttons[4]; // left, right, middle, fourth
+};
+void ReadMouse(sMouse* p_mouse);
+
+// Pads and joysticks present at the first call, numbered from 0; one unplugged later reads as at rest.
+int GamepadCount();
+
+struct sGamepadInfo {
+	char m_Name[128];
+	int m_Buttons;
+	int m_Axes;
+	int m_ForceAxes; // 0: no rumble and no force feedback
+};
+void GetGamepadInfo(int p_pad, sGamepadInfo* p_info);
+
+// As DirectInput shows an Xbox controller, whatever the pad: axes left X, left Y, left trigger minus right trigger,
+// right X, right Y, unused; buttons A, B, X, Y, left and right shoulder, back, start, left and right stick.
+// Joysticks and wheels without that layout: their own axes and buttons in their own order.
+struct sGamepad {
+	int m_Axes[6]; // -255 to 255
+	unsigned char m_Buttons[32];
+};
+void ReadGamepad(int p_pad, sGamepad* p_state);
+
+// --- Force feedback, in DirectInput's units. A pad has a few slots, each holding one effect. Devices with force feedback
+// (wheels) get the effects; rumble pads get a mix on their two motors (springs and friction cannot be felt there).
+enum eForceType { eForce_Constant, eForce_Spring, eForce_Friction, eForce_Sine };
+enum { eForce_Slots = 8 };
+struct sForce {
+	eForceType m_Type;
+	int m_Axes;              // 1 or 2
+	int m_Magnitude;         // constant and sine: up to 10000, constant may be negative
+	int m_Direction[2];      // cartesian
+	int m_Coefficient;       // spring and friction: up to 10000, may be negative
+	unsigned int m_PeriodUs; // sine
+	unsigned int m_DurationUs; // eForce_Forever until stopped
+};
+const unsigned int eForce_Forever = 0xffffffffu;
+void StartForce(int p_pad, int p_slot, const sForce* p_force); // starts or restarts
+void StopForce(int p_pad, int p_slot);
+void StopAllForces(int p_pad);
+void SetAutoCentre(int p_pad, int p_on);
+
 } // namespace Platform
 
 #endif // PLATFORM_LAYER_H

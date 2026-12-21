@@ -15,13 +15,13 @@ cControlInterface g_controlInterface;
 cControlInterface* gpControlInterface = &g_controlInterface;
 
 // FUNCTION: LEGORACERS2 0x4b94c0
-HANDLE cControlInterface::LockControlInterface()
+Platform::sLock* cControlInterface::LockControlInterface()
 {
 	return g_pTimer->LockNamedMutex("ATDControlInterfacePollMutex", 0);
 }
 
 // FUNCTION: LEGORACERS2 0x4b94e0
-void cControlInterface::UnlockControlInterface(HANDLE p_mutex)
+void cControlInterface::UnlockControlInterface(Platform::sLock* p_mutex)
 {
 	g_pTimer->UnlockNamedMutex(&p_mutex);
 }
@@ -41,7 +41,7 @@ int cControlInterface::InitialiseThread()
 // FUNCTION: LEGORACERS2 0x4b9560
 void cControlInterface::ShutdownThread()
 {
-	HANDLE mutex = LockControlInterface();
+	Platform::sLock* mutex = LockControlInterface();
 	while (!mutex) {
 		mutex = LockControlInterface();
 	}

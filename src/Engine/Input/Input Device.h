@@ -1,8 +1,7 @@
 #ifndef INPUTDEVICE_H
 #define INPUTDEVICE_H
 
-#define DIRECTINPUT_VERSION 0x0800
-#include <dinput.h>
+#include "platform/Platform.h"
 
 // Kind of an input device (PS2 Inputs.h): the input manager's device lookup, a controller binding's
 // source device and a player's chosen device.
@@ -21,7 +20,7 @@ enum eDeviceType {
 // VTABLE: LEGORACERS2 0x536ed4
 class cInputDevice {
 public:
-	cInputDevice() : Used(0) {}
+	cInputDevice() : Used(0), m_Buttons(0), m_AxisCount(0) { Name[0] = 0; }
 	virtual int UpdateFromHardware(int p_flag) = 0;                      // poll
 	virtual int IsButtonDown(unsigned int p_button) = 0;           // button down
 	virtual float GetButton(int p_button) = 0;                  // pure; each device defines it (copies fold into the joystick's 0x4ee050)
@@ -70,21 +69,20 @@ public:
 	// FUNCTION: LEGORACERS2 0x4038d0 FOLDED
 	virtual void RemoveRumble() {} // PS2 RemoveRumble
 
-	void ReadProductName(); // UNSURE-NAME
-
 	int Used;                    // 0x04 PS2 Used (0x00 there: MW puts the vptr last)
 	eDeviceType Type;            // 0x08
 	char Name[0x80];             // 0x0c
-	// PC only (DirectInput); PS2 cInputDevice ends with Name (size 0x8c with its vptr):
-	LPDIRECTINPUTDEVICE8 Device; // 0x8c
-	DIDEVCAPS Caps;              // 0x90
+	// PC only; PS2 cInputDevice ends with Name (size 0x8c with its vptr).
+	// PORT: the platform layer's devices instead of a DirectInput device and its DIDEVCAPS.
+	int m_Buttons; // how many the device has
+	int m_AxisCount;
 };
 
 // Global instance at 0x653080.
 // VTABLE: LEGORACERS2 0x535914
 class cInputManager {
 public:
-	cInputManager() : m_DirectInput(0), m_numDevices(0) {}
+	cInputManager() : m_numDevices(0) {}
 
 	virtual int SwitchAllForceFeedback(int p_time);                       // vtable+0x00 0x4af000
 	virtual int Initialise();                                 // vtable+0x04 0x4aed30 init
@@ -93,9 +91,7 @@ public:
 	virtual cInputDevice* GetNextDevice(int p_index, eDeviceType p_type); // vtable+0x10 0x4af1a0
 
 	void AddDevice(cInputDevice* p_device); // UNSURE-NAME
-	void AcquireDevices(); // acquire the active devices. UNSURE-NAME
 
-	LPDIRECTINPUT8 m_DirectInput;  // 0x04
 	int m_numDevices;              // 0x08
 	cInputDevice* m_Devices[0x20]; // 0x0c
 	cInputDevice* m_pKeyboard;      // 0x8c (also in m_devices)

@@ -2,31 +2,10 @@
 
 #include "Engine/Core/maths.h"
 
-#include "Engine/Core/Asm Memory.h"
-
-// UNSURE-NAME (NAME-FIT)
-// GLOBAL: LEGORACERS2 0x6e455c
-HRESULT g_keyboardResult;
-
 // FUNCTION: LEGORACERS2 0x4ec590
 int cKeyboardDevice::UpdateFromHardware(int p_flag)
 {
-	if (Device) {
-		g_keyboardResult = Device->GetDeviceState(sizeof(m_Keys), m_Keys);
-
-		if (g_keyboardResult) {
-			g_keyboardResult = Device->Acquire();
-
-			if (!g_keyboardResult) {
-				g_keyboardResult = Device->GetDeviceState(sizeof(m_Keys), m_Keys);
-				return 1;
-			} else {
-				void* zeroDst = m_Keys;
-				ZERO_VARS(zeroDst, 0x100, keyZero);
-			}
-		}
-	}
-
+	Platform::ReadKeyboard(m_Keys); // PORT: was DirectInput's GetDeviceState
 	return 1;
 }
 

@@ -3,6 +3,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h> // the system's entry point: calls main() below
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,6 +15,256 @@
 
 static SDL_Window* s_window;
 static int s_textInput;
+
+// Input: written by the event watch and UpdatePads() on the main thread, read by any thread.
+static unsigned char s_keys[Platform::eKey_Count];
+static unsigned char s_keyPressed[Platform::eKey_Count]; // since the last KeyHit
+static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
+static unsigned char s_mouseButtons[4];
+
+// SDL's scancodes (USB) to PC set 1 / DirectInput.
+static const struct {
+	unsigned short m_Sdl;
+	unsigned char m_Code;
+} s_scanCodes[] = {
+	{SDL_SCANCODE_A, 0x1e}, {SDL_SCANCODE_B, 0x30}, {SDL_SCANCODE_C, 0x2e}, {SDL_SCANCODE_D, 0x20},
+	{SDL_SCANCODE_E, 0x12}, {SDL_SCANCODE_F, 0x21}, {SDL_SCANCODE_G, 0x22}, {SDL_SCANCODE_H, 0x23},
+	{SDL_SCANCODE_I, 0x17}, {SDL_SCANCODE_J, 0x24}, {SDL_SCANCODE_K, 0x25}, {SDL_SCANCODE_L, 0x26},
+	{SDL_SCANCODE_M, 0x32}, {SDL_SCANCODE_N, 0x31}, {SDL_SCANCODE_O, 0x18}, {SDL_SCANCODE_P, 0x19},
+	{SDL_SCANCODE_Q, 0x10}, {SDL_SCANCODE_R, 0x13}, {SDL_SCANCODE_S, 0x1f}, {SDL_SCANCODE_T, 0x14},
+	{SDL_SCANCODE_U, 0x16}, {SDL_SCANCODE_V, 0x2f}, {SDL_SCANCODE_W, 0x11}, {SDL_SCANCODE_X, 0x2d},
+	{SDL_SCANCODE_Y, 0x15}, {SDL_SCANCODE_Z, 0x2c}, {SDL_SCANCODE_1, 0x02}, {SDL_SCANCODE_2, 0x03},
+	{SDL_SCANCODE_3, 0x04}, {SDL_SCANCODE_4, 0x05}, {SDL_SCANCODE_5, 0x06}, {SDL_SCANCODE_6, 0x07},
+	{SDL_SCANCODE_7, 0x08}, {SDL_SCANCODE_8, 0x09}, {SDL_SCANCODE_9, 0x0a}, {SDL_SCANCODE_0, 0x0b},
+	{SDL_SCANCODE_RETURN, 0x1c}, {SDL_SCANCODE_ESCAPE, 0x01}, {SDL_SCANCODE_BACKSPACE, 0x0e},
+	{SDL_SCANCODE_TAB, 0x0f}, {SDL_SCANCODE_SPACE, 0x39}, {SDL_SCANCODE_MINUS, 0x0c},
+	{SDL_SCANCODE_EQUALS, 0x0d}, {SDL_SCANCODE_LEFTBRACKET, 0x1a}, {SDL_SCANCODE_RIGHTBRACKET, 0x1b},
+	{SDL_SCANCODE_BACKSLASH, 0x2b}, {SDL_SCANCODE_NONUSHASH, 0x2b}, {SDL_SCANCODE_SEMICOLON, 0x27},
+	{SDL_SCANCODE_APOSTROPHE, 0x28}, {SDL_SCANCODE_GRAVE, 0x29}, {SDL_SCANCODE_COMMA, 0x33},
+	{SDL_SCANCODE_PERIOD, 0x34}, {SDL_SCANCODE_SLASH, 0x35}, {SDL_SCANCODE_CAPSLOCK, 0x3a},
+	{SDL_SCANCODE_F1, 0x3b}, {SDL_SCANCODE_F2, 0x3c}, {SDL_SCANCODE_F3, 0x3d}, {SDL_SCANCODE_F4, 0x3e},
+	{SDL_SCANCODE_F5, 0x3f}, {SDL_SCANCODE_F6, 0x40}, {SDL_SCANCODE_F7, 0x41}, {SDL_SCANCODE_F8, 0x42},
+	{SDL_SCANCODE_F9, 0x43}, {SDL_SCANCODE_F10, 0x44}, {SDL_SCANCODE_F11, 0x57}, {SDL_SCANCODE_F12, 0x58},
+	{SDL_SCANCODE_F13, 0x64}, {SDL_SCANCODE_F14, 0x65}, {SDL_SCANCODE_F15, 0x66},
+	{SDL_SCANCODE_PRINTSCREEN, 0xb7}, {SDL_SCANCODE_SCROLLLOCK, 0x46}, {SDL_SCANCODE_PAUSE, 0xc5},
+	{SDL_SCANCODE_INSERT, 0xd2}, {SDL_SCANCODE_HOME, 0xc7}, {SDL_SCANCODE_PAGEUP, 0xc9},
+	{SDL_SCANCODE_DELETE, 0xd3}, {SDL_SCANCODE_END, 0xcf}, {SDL_SCANCODE_PAGEDOWN, 0xd1},
+	{SDL_SCANCODE_RIGHT, 0xcd}, {SDL_SCANCODE_LEFT, 0xcb}, {SDL_SCANCODE_DOWN, 0xd0}, {SDL_SCANCODE_UP, 0xc8},
+	{SDL_SCANCODE_NUMLOCKCLEAR, 0x45}, {SDL_SCANCODE_KP_DIVIDE, 0xb5}, {SDL_SCANCODE_KP_MULTIPLY, 0x37},
+	{SDL_SCANCODE_KP_MINUS, 0x4a}, {SDL_SCANCODE_KP_PLUS, 0x4e}, {SDL_SCANCODE_KP_ENTER, 0x9c},
+	{SDL_SCANCODE_KP_1, 0x4f}, {SDL_SCANCODE_KP_2, 0x50}, {SDL_SCANCODE_KP_3, 0x51}, {SDL_SCANCODE_KP_4, 0x4b},
+	{SDL_SCANCODE_KP_5, 0x4c}, {SDL_SCANCODE_KP_6, 0x4d}, {SDL_SCANCODE_KP_7, 0x47}, {SDL_SCANCODE_KP_8, 0x48},
+	{SDL_SCANCODE_KP_9, 0x49}, {SDL_SCANCODE_KP_0, 0x52}, {SDL_SCANCODE_KP_PERIOD, 0x53},
+	{SDL_SCANCODE_KP_EQUALS, 0x8d}, {SDL_SCANCODE_NONUSBACKSLASH, 0x56}, {SDL_SCANCODE_APPLICATION, 0xdd},
+	{SDL_SCANCODE_INTERNATIONAL1, 0x73}, {SDL_SCANCODE_INTERNATIONAL2, 0x70},
+	{SDL_SCANCODE_INTERNATIONAL3, 0x7d}, {SDL_SCANCODE_INTERNATIONAL4, 0x79},
+	{SDL_SCANCODE_INTERNATIONAL5, 0x7b}, {SDL_SCANCODE_LCTRL, 0x1d}, {SDL_SCANCODE_LSHIFT, 0x2a},
+	{SDL_SCANCODE_LALT, 0x38}, {SDL_SCANCODE_LGUI, 0xdb}, {SDL_SCANCODE_RCTRL, 0x9d},
+	{SDL_SCANCODE_RSHIFT, 0x36}, {SDL_SCANCODE_RALT, 0xb8}, {SDL_SCANCODE_RGUI, 0xdc},
+};
+static unsigned char s_codeOfScancode[SDL_SCANCODE_COUNT];
+
+static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
+{
+	switch (p_event->type) {
+	case SDL_EVENT_KEY_DOWN:
+	case SDL_EVENT_KEY_UP: {
+		int code = p_event->key.scancode < SDL_SCANCODE_COUNT ? s_codeOfScancode[p_event->key.scancode] : 0;
+		if (code) {
+			s_keys[code] = p_event->key.down ? 0x80 : 0;
+			if (p_event->key.down && !p_event->key.repeat) {
+				s_keyPressed[code] = 1;
+			}
+		}
+		break;
+	}
+	case SDL_EVENT_MOUSE_MOTION:
+		SDL_AddAtomicInt(&s_mouseX, (int) p_event->motion.xrel);
+		SDL_AddAtomicInt(&s_mouseY, (int) p_event->motion.yrel);
+		break;
+	case SDL_EVENT_MOUSE_WHEEL:
+		SDL_AddAtomicInt(&s_mouseWheel, (int) (p_event->wheel.y * 120.0f));
+		break;
+	case SDL_EVENT_MOUSE_BUTTON_DOWN:
+	case SDL_EVENT_MOUSE_BUTTON_UP: {
+		// DirectInput's order: left, right, middle.
+		int button = p_event->button.button == SDL_BUTTON_RIGHT    ? 1
+					 : p_event->button.button == SDL_BUTTON_MIDDLE ? 2
+																   : p_event->button.button - 1;
+		if (button >= 0 && button < 4) {
+			s_mouseButtons[button] = p_event->button.down ? 0x80 : 0;
+		}
+		break;
+	}
+	case SDL_EVENT_WINDOW_FOCUS_LOST:
+		memset(s_keys, 0, sizeof(s_keys));
+		memset(s_mouseButtons, 0, sizeof(s_mouseButtons));
+		break;
+	}
+	return true;
+}
+
+// --- Pads
+
+struct sPad {
+	SDL_Gamepad* m_pGamepad; // null for a joystick without the gamepad layout
+	SDL_Joystick* m_pJoystick;
+	SDL_Haptic* m_pHaptic; // force feedback; else rumble, if any
+	Platform::sGamepadInfo m_Info;
+	Platform::sGamepad m_State;
+	Platform::sForce m_Forces[Platform::eForce_Slots];
+	Uint64 m_Start[Platform::eForce_Slots]; // 0: not running
+	int m_Effect[Platform::eForce_Slots];   // SDL's haptic effect + 1
+	int m_Rumble;                           // can rumble
+	Uint16 m_Low, m_High;                   // sent last
+	Uint64 m_Sent;
+};
+
+static sPad s_pads[8];
+static int s_numPads = -1;
+
+static int AxisValue(int p_value) // SDL's -32768..32767 to the game's -255..255
+{
+	return (p_value * 255 + (p_value < 0 ? -16383 : 16383)) / 32767 < -255
+			   ? -255
+			   : (p_value * 255 + (p_value < 0 ? -16383 : 16383)) / 32767;
+}
+
+static void UpdatePad(sPad* p_pad)
+{
+	static const SDL_GamepadButton c_buttons[] = {
+		SDL_GAMEPAD_BUTTON_SOUTH,         SDL_GAMEPAD_BUTTON_EAST,           SDL_GAMEPAD_BUTTON_WEST,
+		SDL_GAMEPAD_BUTTON_NORTH,         SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,  SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
+		SDL_GAMEPAD_BUTTON_BACK,          SDL_GAMEPAD_BUTTON_START,          SDL_GAMEPAD_BUTTON_LEFT_STICK,
+		SDL_GAMEPAD_BUTTON_RIGHT_STICK};
+	Platform::sGamepad* state = &p_pad->m_State;
+	int i;
+
+	if (p_pad->m_pGamepad) {
+		SDL_Gamepad* pad = p_pad->m_pGamepad;
+		state->m_Axes[0] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX));
+		state->m_Axes[1] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY));
+		state->m_Axes[2] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+									 - SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+		state->m_Axes[3] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX));
+		state->m_Axes[4] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
+		for (i = 0; i < 10; i++) {
+			state->m_Buttons[i] = SDL_GetGamepadButton(pad, c_buttons[i]) ? 0x80 : 0;
+		}
+	}
+	else {
+		for (i = 0; i < 6 && i < p_pad->m_Info.m_Axes; i++) {
+			state->m_Axes[i] = AxisValue(SDL_GetJoystickAxis(p_pad->m_pJoystick, i));
+		}
+		for (i = 0; i < p_pad->m_Info.m_Buttons; i++) {
+			state->m_Buttons[i] = SDL_GetJoystickButton(p_pad->m_pJoystick, i) ? 0x80 : 0;
+		}
+	}
+}
+
+static void OpenPads()
+{
+	s_numPads = 0;
+	int count = 0;
+	SDL_JoystickID* ids = SDL_GetJoysticks(&count);
+	for (int i = 0; ids && i < count && s_numPads < 8; i++) {
+		sPad* pad = &s_pads[s_numPads];
+		memset(pad, 0, sizeof(*pad));
+		if (SDL_IsGamepad(ids[i])) {
+			pad->m_pGamepad = SDL_OpenGamepad(ids[i]);
+			pad->m_pJoystick = pad->m_pGamepad ? SDL_GetGamepadJoystick(pad->m_pGamepad) : NULL;
+		}
+		else {
+			pad->m_pJoystick = SDL_OpenJoystick(ids[i]);
+		}
+		if (!pad->m_pJoystick) {
+			continue;
+		}
+
+		Platform::sGamepadInfo* info = &pad->m_Info;
+		const char* name = SDL_GetJoystickName(pad->m_pJoystick);
+		SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
+		info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+		info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
+
+		if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
+			pad->m_pHaptic = SDL_OpenHapticFromJoystick(pad->m_pJoystick);
+			if (pad->m_pHaptic && !(SDL_GetHapticFeatures(pad->m_pHaptic) & SDL_HAPTIC_CONSTANT)) {
+				SDL_CloseHaptic(pad->m_pHaptic); // a rumble pad
+				pad->m_pHaptic = NULL;
+			}
+		}
+		pad->m_Rumble = SDL_GetBooleanProperty(SDL_GetJoystickProperties(pad->m_pJoystick),
+											   SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
+		info->m_ForceAxes = pad->m_pHaptic ? SDL_min(SDL_max(SDL_GetNumHapticAxes(pad->m_pHaptic), 1), 2)
+							: pad->m_Rumble ? 2
+											: 0;
+		s_numPads++;
+	}
+	SDL_free(ids);
+}
+
+// The rumble of the running effects. No DirectInput rule covers two motors, so: a constant force drives both; a sine
+// wave both, more of the heavy (low) motor the slower it is (30 Hz and up: more of the light one); springs and friction
+// are nothing to feel without an axis that moves.
+static void UpdateRumble(sPad* p_pad)
+{
+	if (p_pad->m_pHaptic || !p_pad->m_Rumble) {
+		return;
+	}
+
+	Uint64 now = SDL_GetTicks();
+	float low = 0.0f;
+	float high = 0.0f;
+	for (int i = 0; i < Platform::eForce_Slots; i++) {
+		const Platform::sForce* force = &p_pad->m_Forces[i];
+		if (!p_pad->m_Start[i]) {
+			continue;
+		}
+		if (force->m_DurationUs != Platform::eForce_Forever && now + 1 - p_pad->m_Start[i] > force->m_DurationUs / 1000) {
+			p_pad->m_Start[i] = 0;
+			continue;
+		}
+
+		float strength = fabsf((float) force->m_Magnitude) / 10000.0f;
+		if (force->m_Type == Platform::eForce_Constant) {
+			low += strength;
+			high += strength;
+		}
+		else if (force->m_Type == Platform::eForce_Sine && force->m_PeriodUs) {
+			float fast = SDL_min(1000000.0f / (float) force->m_PeriodUs / 30.0f, 1.0f);
+			low += strength * (1.0f - 0.5f * fast);
+			high += strength * (0.5f + 0.5f * fast);
+		}
+	}
+
+	if (s_window && !(SDL_GetWindowFlags(s_window) & SDL_WINDOW_INPUT_FOCUS)) {
+		low = high = 0.0f; // DirectInput's effects stop with the focus
+	}
+
+	Uint16 lowValue = (Uint16) (SDL_min(low, 1.0f) * 65535.0f);
+	Uint16 highValue = (Uint16) (SDL_min(high, 1.0f) * 65535.0f);
+	if (lowValue != p_pad->m_Low || highValue != p_pad->m_High || ((lowValue || highValue) && now - p_pad->m_Sent > 100)) {
+		p_pad->m_Low = lowValue;
+		p_pad->m_High = highValue;
+		p_pad->m_Sent = now;
+		// Short, and renewed above: it ends by itself if the game stops asking.
+		SDL_RumbleJoystick(p_pad->m_pJoystick, lowValue, highValue, 250);
+	}
+}
+
+static void UpdatePads()
+{
+	for (int i = 0; i < s_numPads; i++) {
+		UpdatePad(&s_pads[i]);
+		UpdateRumble(&s_pads[i]);
+	}
+}
+
+static sPad* Pad(int p_pad)
+{
+	return p_pad >= 0 && p_pad < s_numPads ? &s_pads[p_pad] : NULL;
+}
 
 int main(int p_argc, char** p_argv)
 {
@@ -55,7 +306,17 @@ int Init()
 	SDL_RegisterApp("Saracen II", CS_HREDRAW | CS_VREDRAW, NULL); // the original's window class
 #endif
 	SDL_SetHint(SDL_HINT_QUIT_ON_LAST_WINDOW_CLOSE, "0"); // eEvent_Close comes from the window only
-	return SDL_Init(SDL_INIT_VIDEO);
+	for (size_t i = 0; i < SDL_arraysize(s_scanCodes); i++) {
+		s_codeOfScancode[s_scanCodes[i].m_Sdl] = s_scanCodes[i].m_Code;
+	}
+	if (!SDL_Init(SDL_INIT_VIDEO)) {
+		return 0;
+	}
+	// Without these the game runs, with no pads.
+	SDL_InitSubSystem(SDL_INIT_GAMEPAD);
+	SDL_InitSubSystem(SDL_INIT_HAPTIC);
+	SDL_AddEventWatch(InputWatch, NULL);
+	return 1;
 }
 
 void Quit()
@@ -101,6 +362,10 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	}
 
 	SDL_RaiseWindow(s_window);
+	if (p_fullscreen) {
+		// The mouse moves the game, not a pointer: no screen edge stops it.
+		SDL_SetWindowRelativeMouseMode(s_window, true);
+	}
 	return 1;
 }
 
@@ -158,6 +423,7 @@ int PollEvent(sEvent* p_event)
 		}
 
 		if (!SDL_PollEvent(&event)) {
+			UpdatePads();
 			return 0;
 		}
 
@@ -254,6 +520,169 @@ void RemoveTimer(int p_id)
 	if (p_id > 0 && p_id <= 8 && s_timers[p_id - 1].m_Id) {
 		SDL_RemoveTimer(s_timers[p_id - 1].m_Id);
 		s_timers[p_id - 1].m_Id = 0;
+	}
+}
+
+// --- Locks
+
+struct sLock {
+	SDL_Mutex* m_pMutex;
+};
+
+sLock* NewLock()
+{
+	sLock* lock = new sLock;
+	lock->m_pMutex = SDL_CreateMutex();
+	return lock;
+}
+
+int TryLock(sLock* p_lock)
+{
+	return p_lock && SDL_TryLockMutex(p_lock->m_pMutex);
+}
+
+void Unlock(sLock* p_lock)
+{
+	SDL_UnlockMutex(p_lock->m_pMutex);
+}
+
+// --- Input
+
+void ReadKeyboard(unsigned char* p_keys)
+{
+	memcpy(p_keys, s_keys, sizeof(s_keys));
+}
+
+int KeyHit(int p_key)
+{
+	SDL_PumpEvents();
+	int hit = s_keyPressed[p_key];
+	s_keyPressed[p_key] = 0;
+	return hit;
+}
+
+void ReadMouse(sMouse* p_mouse)
+{
+	p_mouse->m_X = SDL_SetAtomicInt(&s_mouseX, 0);
+	p_mouse->m_Y = SDL_SetAtomicInt(&s_mouseY, 0);
+	p_mouse->m_Wheel = SDL_SetAtomicInt(&s_mouseWheel, 0);
+	memcpy(p_mouse->m_Buttons, s_mouseButtons, sizeof(s_mouseButtons));
+}
+
+int GamepadCount()
+{
+	if (s_numPads < 0) {
+		OpenPads();
+	}
+	return s_numPads;
+}
+
+void GetGamepadInfo(int p_pad, sGamepadInfo* p_info)
+{
+	memset(p_info, 0, sizeof(*p_info));
+	if (sPad* pad = Pad(p_pad)) {
+		*p_info = pad->m_Info;
+	}
+}
+
+void ReadGamepad(int p_pad, sGamepad* p_state)
+{
+	memset(p_state, 0, sizeof(*p_state));
+	sPad* pad = Pad(p_pad);
+	if (pad && SDL_JoystickConnected(pad->m_pJoystick)) {
+		*p_state = pad->m_State;
+	}
+}
+
+// --- Force feedback
+
+static void RunHaptic(sPad* p_pad, int p_slot, const sForce* p_force)
+{
+	SDL_HapticEffect effect;
+	SDL_zero(effect);
+	Uint32 length =
+		p_force->m_DurationUs == eForce_Forever ? SDL_HAPTIC_INFINITY : SDL_max(p_force->m_DurationUs / 1000, 1u);
+	SDL_HapticDirection direction;
+	SDL_zero(direction);
+	direction.type = SDL_HAPTIC_CARTESIAN;
+	direction.dir[0] = p_force->m_Direction[0];
+	direction.dir[1] = p_force->m_Direction[1];
+
+	switch (p_force->m_Type) {
+	case eForce_Constant:
+		effect.type = SDL_HAPTIC_CONSTANT;
+		effect.constant.direction = direction;
+		effect.constant.length = length;
+		effect.constant.level = (Sint16) (p_force->m_Magnitude * 32767 / 10000);
+		break;
+	case eForce_Sine:
+		effect.type = SDL_HAPTIC_SINE;
+		effect.periodic.direction = direction;
+		effect.periodic.length = length;
+		effect.periodic.period = (Uint16) SDL_min(p_force->m_PeriodUs / 1000, 65535u);
+		effect.periodic.magnitude = (Sint16) (p_force->m_Magnitude * 32767 / 10000);
+		break;
+	default:
+		effect.type = p_force->m_Type == eForce_Spring ? SDL_HAPTIC_SPRING : SDL_HAPTIC_FRICTION;
+		effect.condition.direction = direction;
+		effect.condition.length = length;
+		for (int i = 0; i < p_force->m_Axes && i < 3; i++) {
+			effect.condition.right_sat[i] = effect.condition.left_sat[i] = 0xffff;
+			effect.condition.right_coeff[i] = effect.condition.left_coeff[i] =
+				(Sint16) (p_force->m_Coefficient * 32767 / 10000);
+		}
+		break;
+	}
+
+	int id = p_pad->m_Effect[p_slot] - 1;
+	if (id < 0 || !SDL_UpdateHapticEffect(p_pad->m_pHaptic, id, &effect)) {
+		id = SDL_CreateHapticEffect(p_pad->m_pHaptic, &effect);
+		p_pad->m_Effect[p_slot] = id + 1;
+	}
+	if (id >= 0) {
+		SDL_RunHapticEffect(p_pad->m_pHaptic, id, 1);
+	}
+}
+
+void StartForce(int p_pad, int p_slot, const sForce* p_force)
+{
+	sPad* pad = Pad(p_pad);
+	if (!pad || p_slot < 0 || p_slot >= eForce_Slots) {
+		return;
+	}
+	pad->m_Forces[p_slot] = *p_force;
+	pad->m_Start[p_slot] = SDL_GetTicks() + 1; // 0 is "not running"
+	if (pad->m_pHaptic) {
+		RunHaptic(pad, p_slot, p_force);
+	}
+	UpdateRumble(pad);
+}
+
+void StopForce(int p_pad, int p_slot)
+{
+	sPad* pad = Pad(p_pad);
+	if (!pad || p_slot < 0 || p_slot >= eForce_Slots) {
+		return;
+	}
+	pad->m_Start[p_slot] = 0;
+	if (pad->m_pHaptic && pad->m_Effect[p_slot]) {
+		SDL_StopHapticEffect(pad->m_pHaptic, pad->m_Effect[p_slot] - 1);
+	}
+	UpdateRumble(pad);
+}
+
+void StopAllForces(int p_pad)
+{
+	for (int i = 0; i < eForce_Slots; i++) {
+		StopForce(p_pad, i);
+	}
+}
+
+void SetAutoCentre(int p_pad, int p_on)
+{
+	sPad* pad = Pad(p_pad);
+	if (pad && pad->m_pHaptic) {
+		SDL_SetHapticAutocenter(pad->m_pHaptic, p_on ? 100 : 0);
 	}
 }
 

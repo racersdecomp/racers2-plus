@@ -64,7 +64,9 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
         "p_ms": (None, "__ZN8Platform12MillisecondsEv"), "p_counter": (None, "__ZN8Platform7CounterEv"),
         "p_frequency": (None, "__ZN8Platform16CounterFrequencyEv"), "p_delay": (None, "__ZN8Platform5DelayEj"),
         "p_addtimer": (None, "__ZN8Platform8AddTimerEjPFvPvES0_"), "p_removetimer": (None, "__ZN8Platform11RemoveTimerEi"),
-        "p_visible": (None, "__ZN8Platform13WindowVisibleEv")}
+        "p_visible": (None, "__ZN8Platform13WindowVisibleEv"),
+        "p_keys": (None, "__ZN8Platform12ReadKeyboardEPh"), "p_mouse": (None, "__ZN8Platform9ReadMouseEPNS_6sMouseE"),
+        "p_keyhit": (None, "__ZN8Platform6KeyHitEi"), "p_padcount": (None, "__ZN8Platform12GamepadCountEv")}
 # The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
 # ours makes the picture the size asked for, so ask for the same one.
 OUR_ARGS = ["/width", "630", "/height", "447"]
@@ -123,8 +125,8 @@ def jobs(args=()):
 
 
 # The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list
-# (JOYSTICK and HAPTIC, AUDIO, GPU); that builds another library next to the old one.
-SDL_OFF = ("AUDIO GPU RENDER CAMERA JOYSTICK HAPTIC HIDAPI POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
+# (AUDIO, GPU); that builds another library next to the old one.
+SDL_OFF = ("AUDIO GPU RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
            "DUMMYVIDEO SHARED TEST_LIBRARY TESTS EXAMPLES").split()
 
 
@@ -962,6 +964,11 @@ def cmd_gate(a):
         if build():
             return 1
         print(f"{name} build: ok ({time.time() - t0:.1f} s)", flush=True)
+        if x87:  # the platform layer's input, which the harness replaces in the game
+            p = subprocess.run([str(BUILD / "lr2platformtest.exe")], capture_output=True, text=True, errors="replace",
+                               timeout=60)
+            print((p.stdout + p.stderr).strip(), flush=True)
+            worst = max(worst, p.returncode if p.returncode in (0, 1, 2) else 1)
         worst = max(worst, cmd_check(a))
         if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,

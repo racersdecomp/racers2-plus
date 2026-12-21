@@ -24,6 +24,10 @@
 - Now: `GameMain` (the layer owns the system's entry point), `Init` / `Quit` / `ClaimSingleInstance`; one window (`OpenWindow`,
   `CloseWindow`, `GetWindowSize`, `WindowVisible`, `RaiseWindow`, `ShowCursor`); `PollEvent` with two events, close and typed
   text (`SetTextInput`); `Milliseconds`, `Counter`, `CounterFrequency`, `Delay`, `AddTimer`, `RemoveTimer`.
+- Input: `ReadKeyboard` (by PC scan code, which is DirectInput's DIK number: saved bindings hold it), `KeyHit`, `ReadMouse`,
+  `GamepadCount`, `GetGamepadInfo`, `ReadGamepad`, `StartForce` / `StopForce`, `SetAutoCentre`, and `NewLock` / `TryLock`.
+  Every pad reads as DirectInput shows an Xbox controller. Force effects carry the numbers the original gave DirectInput;
+  wheels get them through SDL's haptics, rumble pads a motor mix (`UpdateRumble`: our choice, no DirectInput rule exists).
 - Rules: plain functions, one window, polled; add a function only when game code needs it. Everything that reads the clock goes
   through the layer, because the harness replaces those functions in our exe (PORTING.md).
 - SDL3 comes as pinned source (3.4.22, SHA-256 in `tools/fetch_portable_toolchain.py`, unpacked in `toolchain/sdl3`).
@@ -32,11 +36,9 @@
 
 ### Steps, one at a time
 1. Done 12-21: window, events, timing. Direct3D 8, DirectInput, DirectSound and MCI run on SDL's window handle.
-2. Input. `Platform` gets the state of the keyboard (by scancode), of the mouse, and of up to N gamepads, plus rumble; behind
-   it `PC Inputs.cpp`, `Joystick Device.cpp`, the F10 and ESC reads (`GetAsyncKeyState`), and an in-process mutex for the named
-   one of the controller poll. Take JOYSTICK, HAPTIC (and HIDAPI for more pads) off `SDL_OFF`. The harness feeds its scripted keys at
-   the new functions in our exe and at DirectInput in the original. Saved key bindings hold DirectInput codes: keep the numbers,
-   translate in the layer.
+2. Done 12-21: input. DirectInput is gone; the harness feeds its script at the layer's functions in our exe and at
+   DirectInput in the original, and neither sees a game controller. New against the original: rumble on pads (DirectInput
+   shows no force feedback for an Xbox controller).
 3. Files. One place that opens files: case-insensitive, both slashes, a read-only game directory and a user directory for saves and
    settings (`SDL_GetPrefPath`; today My Documents and the registry). The game's archive code stays above it.
 4. Audio. SDL audio stream and our own mixer behind the `cSound*` drivers; the harness logs the calls at that class boundary in our

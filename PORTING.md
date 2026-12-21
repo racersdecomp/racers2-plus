@@ -19,7 +19,7 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the draw and sound calls of menu, builder, options | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's input test and the draw and sound calls of menu, builder, options | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
@@ -54,6 +54,10 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
   `/width 630 /height 447` (`OUR_ARGS`) to compare equal pictures. With other window frames that number changes: read
   "back buffer" in the original's `tap.log`.
 - A function added to the layer that depends on time, focus or the user needs a tap too.
+- Input: scripted and fixed-step runs replace `ReadKeyboard`, `ReadMouse`, `KeyHit` and `GamepadCount` with the script (no
+  mouse, no controllers); the original gets the same through its DirectInput and `GetAsyncKeyState`, and enumerates no
+  controllers. So the scenarios do not run the layer's own input code: `build-port/lr2platformtest.exe`
+  (`port/platform_test.cpp`) does, with injected SDL events and a virtual gamepad.
 
 ## Pictures and sound
 
@@ -180,6 +184,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
 | `DirectShow Renderer.cpp` | class ids declared for mingw's `__uuidof` |
 | `Script Trigger.cpp` | call through a pointer |
+| `PC Inputs.cpp`, `Keyboard / Mouse / Joystick Device.cpp`, `Multimedia Timer.cpp` | input and the poll lock on the platform layer; DIEFFECT builders fill `Platform::sForce` |
 | `WinMain.cpp`, `Window Setup.cpp`, `Timing.cpp`, `Multimedia Timer.cpp` | on the platform layer; the editor's window, the window class and the clock and processor measurements are gone |
 | `D3D Rendering.cpp` | draws while the window is visible, not only with the focus |
 | `Load World.h`, `Network Control.cpp` | typed characters for the chat instead of the window message hook |

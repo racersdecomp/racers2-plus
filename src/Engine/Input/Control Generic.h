@@ -221,7 +221,7 @@ struct sControlInterfaceData {
 	int m_Timer;                            // 0xcc polling timer event (Control Interface.cpp)
 	int m_unk0xd0;                          // 0xd0
 	int m_unk0xd4;                          // 0xd4
-	HANDLE m_Mutex;                         // 0xd8 "ATDControlInterfacePollMutex"
+	Platform::sLock* m_Mutex;               // 0xd8 "ATDControlInterfacePollMutex"
 	int m_unk0xdc;                          // 0xdc
 };
 
@@ -232,8 +232,8 @@ public:
 	int ReplayAllowed(); // no record has wrapped its history
 	virtual int InitialiseThread();              // 0x4b9500 start
 	virtual void ShutdownThread();             // 0x4b9560 stop
-	virtual HANDLE LockControlInterface();           // 0x4b94c0 lock, returns the poll mutex or 0
-	virtual void UnlockControlInterface(HANDLE p_mutex); // 0x4b94e0 unlock
+	virtual Platform::sLock* LockControlInterface();           // 0x4b94c0 lock, returns the poll mutex or 0
+	virtual void UnlockControlInterface(Platform::sLock* p_mutex); // 0x4b94e0 unlock
 
 	void Initialise(unsigned int p_rate, unsigned int p_ticksPerFrame);
 	int Restart(int p_keep);
