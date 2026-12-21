@@ -15,6 +15,7 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 3. `race_mars_t1`: frame 2355, r6 position, a jump as in 2.
 4. `race_arctic`: frame 2511, r7 position, a jump.
 5. `race_arctic_t1`: frame 2620, r2 position, a jump.
+   Findings (son420): `calls race_arctic --frame 2511` first showed small float differences from frame 2274 (cWeaponSlizer::UpdateObject sin/cos rounded, the sparks strength of cLegoWheel / cLegoCarBrick::CollisionEffectCallBack summed z,y,x where the original's out-of-line GetLength 0x4403a0 sums x,y,z; both fixed, the first small difference moved to 2445). The jump frames did not move in any of 2-10 (fullrace 4261, mars_t1 2355, arctic 2511, arctic_t1 2620, xalax_t1 2689, xalax 2834, dino 2983, mars 3191, bossdino 3862, demo 2164). Still open: in arctic frame 2445 a body's matrix (m[1][1]) differs by 1 ulp in `StoreCurrentInvI` after `Matrix::operator=(Quaternion)` 0x4a4d30 (our disassembly looks equivalent; maybe bodies mispaired, see 22). A global `GetLength` as x,y,z breaks arctic at 1285: other inlined callers use z,y,x.
 6. `race_xalax_t1`: frame 2689.
 7. `race_xalax`: frame 2834.
 8. `race_dino`: frame 2983.
