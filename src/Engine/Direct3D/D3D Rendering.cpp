@@ -1414,7 +1414,7 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	// original: listing 0x4df3db emits cmp dword ptr [esi+0x40], ebx (0) before fld [esi+0x40] (same bit-pattern float test as FLOAT_BITS in 0x4df7d0)
 	if (*(int*) &sprite->Angle != 0) {
 		float angle = -sprite->Angle;
-		float sinA = sinf(angle);
+		float sinA = F32(sinf(angle)); // PORT: rounded, as in the original
 		float cosA = cosf(angle);
 		sPoint half = sprite->Positions[1];
 		sPoint centre = sprite->Positions[0];

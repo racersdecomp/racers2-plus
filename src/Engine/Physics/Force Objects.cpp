@@ -72,7 +72,7 @@ int cForceContact::UpdatePhysics()
 	// UNSURE-REF: reference local reproduces original order; author intent unverified. Reading the normal through
 	// its own reference gives this sum the z, y, x term order.
 	const Vector& normalDir = m_unk0xc0;
-	float v = (rel.x * normalDir.x) + (rel.y * normalDir.y) + (rel.z * normalDir.z);
+	float v = ((rel.y * normalDir.y) + (rel.z * normalDir.z)) + (rel.x * normalDir.x); // PORT: grouped as the original
 	Vector normal;
 	normal = normalDir;
 	normal *= v;

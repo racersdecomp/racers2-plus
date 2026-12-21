@@ -524,7 +524,7 @@ float cSpline::CalculateCurveLength(int p_index, float p_t, float p_t0, int p_st
 				GetPoint(cur, p_index, s);
 				Vector diff = cur;
 				diff -= pos;
-				float seg = diff.GetLength();
+				float seg = sqrtf(diff.DotXZY(diff)); // PORT: grouped as the original
 				pos = cur;
 				total = seg + total;
 				if (inRange) {

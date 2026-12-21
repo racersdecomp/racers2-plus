@@ -171,7 +171,7 @@ int cGoldenBrick::UpdateObject(float p_time)
 			if (node) {
 				float phi = RAND_SCALED(TWO_PI);
 				float theta = FUN_inline_NonCriticalScaled(TWO_PI);
-				float sinTheta = sinf(theta);
+				float sinTheta = F32(sinf(theta)); // PORT: rounded, as in the original
 
 				Vector offset;
 				offset.x = (sinf(phi) * sinTheta) * 1.5f;

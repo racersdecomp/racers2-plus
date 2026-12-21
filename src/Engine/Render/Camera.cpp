@@ -165,10 +165,10 @@ void cCamera::SetCameraActive()
 
 	int i;
 	if (Perspective) {
-		float c = cosf(halfX);
+		float c = F32(cosf(halfX)); // PORT: rounded, as in the original
 		CullingPlanes.Normals[1] = Vector(c, 0.0f, sinf(halfX));
 		CullingPlanes.Normals[2] = Vector(-c, 0.0f, sinf(halfX));
-		c = cosf(halfY);
+		c = F32(cosf(halfY)); // PORT: rounded, as in the original
 		CullingPlanes.Normals[3] = Vector(0.0f, c, sinf(halfY));
 		CullingPlanes.Normals[4] = Vector(0.0f, -c, sinf(halfY));
 

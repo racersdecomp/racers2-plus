@@ -297,7 +297,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 	t = p_rel.Dot(*p_axes);
 	t = AbsBits(t);
 	ra = ay;
-	rb = c10 * bx + c11 * by + c12 * bz;
+	rb = (c11 * by + c12 * bz) + c10 * bx; // PORT: grouped as the original
 	*p_depths = ra + rb - t;
 	if (*p_depths < 0.0f) {
 		return 0;
@@ -312,7 +312,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 	t = p_rel.Dot(*p_axes);
 	t = AbsBits(t);
 	ra = az;
-	rb = c20 * bx + c21 * by + c22 * bz;
+	rb = (c21 * by + c22 * bz) + c20 * bx; // PORT: grouped as the original
 	*p_depths = ra + rb - t;
 	if (*p_depths < 0.0f) {
 		return 0;
@@ -331,7 +331,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 
 	*p_axes = B[1];
 	t = AbsBits(p_rel.Dot(*p_axes));
-	*p_depths = (c01 * ax + c11 * ay + c21 * az) + by - t;
+	*p_depths = ((c01 * ax + c21 * az) + c11 * ay) + by - t; // PORT: grouped as the original
 	if (*p_depths < 0.0f) {
 		return 0;
 	}
@@ -340,7 +340,7 @@ int scOBox::Overlap(const scOBox& p_other, Vector& p_rel, Vector* p_axes, float*
 
 	*p_axes = B[2];
 	t = AbsBits(p_rel.Dot(*p_axes));
-	*p_depths = (c02 * ax + c12 * ay + c22 * az) + bz - t;
+	*p_depths = ((c02 * ax + c22 * az) + c12 * ay) + bz - t; // PORT: grouped as the original
 	if (*p_depths < 0.0f) {
 		return 0;
 	}

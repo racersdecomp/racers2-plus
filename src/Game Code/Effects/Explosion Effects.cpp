@@ -359,7 +359,7 @@ void cExplosionBlastRing::Render()
 	for (int n = 25; n != 0; n--) {
 		float sinA = sinf(angle);
 		*vertex = m_Pos;
-		float cosA = cosf(angle);
+		float cosA = F32(cosf(angle)); // PORT: rounded, as in the original
 		*vertex += Vector(sinA * m_Radius, 0.0f, cosA * m_Radius);
 		vertex++;
 		*vertex = m_Pos;
