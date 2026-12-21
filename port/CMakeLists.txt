@@ -20,7 +20,7 @@ endif()
 # -fms-extensions -fasm-blocks: __asm blocks, anonymous structs, __declspec.
 # -fno-strict-aliasing -fwrapv: Visual C++ 6.0 assumes neither rule. No exceptions / RTTI, as in the original (no /GX, /GR).
 set(PORT_FLAGS -march=pentium3 -mfpmath=387 -mno-sse -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
-  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-asynchronous-unwind-tables -w)
+  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> -fno-asynchronous-unwind-tables -w)
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g1 -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g1 -DNDEBUG")
 
@@ -70,3 +70,19 @@ target_link_libraries(lr2 PRIVATE strmbase xiph d3d8 dinput8 dsound dxguid strmi
 # Fixed base 0x400000 like the original (state traces read absolute addresses); static C++ runtime; an MSVC-style map.
 target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
+
+# The harness replaces the clock and movie functions at their entry points: nothing may inline them.
+set_property(SOURCE "${ROOT}/src/Engine/Core/Timing.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline)
+
+# Test harness (tools/port.py): lr2tap.dll (scripted input, fixed clock, null Direct3D, state trace; no game code) and the
+# launcher that loads it into the game process.
+add_library(lr2tap SHARED "${ROOT}/hook/hookmain.cpp")
+target_compile_definitions(lr2tap PRIVATE LR2_TAPONLY WIN32 _WINDOWS)
+target_compile_options(lr2tap PRIVATE ${PORT_FLAGS})
+set_target_properties(lr2tap PROPERTIES PREFIX "")
+target_link_libraries(lr2tap PRIVATE user32 gdi32 advapi32)
+target_link_options(lr2tap PRIVATE -static -Wl,-e,_HookEntry@12)
+add_executable(lr2launch "${ROOT}/hook/launcher.cpp")
+target_compile_options(lr2launch PRIVATE ${PORT_FLAGS})
+target_link_libraries(lr2launch PRIVATE user32 gdi32)
+target_link_options(lr2launch PRIVATE -static)

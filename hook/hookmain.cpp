@@ -29,6 +29,13 @@
 
 #include "rtshared.h"
 
+#ifdef __MINGW32__ // the portable build's tap DLL (port/CMakeLists.txt): built with clang, LR2_TAPONLY
+#define _DllMainCRTStartup DllMainCRTStartup
+#define __try if (1) // the SEH blocks of the tap build only guard the scripted network menu
+#undef __except
+#define __except(...) else
+#endif
+
 #include <d3d8.h>
 #include "nulld3d8.h"
 #include "nulld3d8.cpp" // (nd1) one object with the harness: hook_gen / sb.py treat hookmain.obj as harness code
@@ -2982,6 +2989,9 @@ bool SigAt(DWORD p_at, const short* p_sig, int p_n, const char* p_what)
 {
 	const BYTE* p = (const BYTE*) p_at;
 	bool ok = p_at && !IsBadReadPtr(p, p_n);
+#ifdef __MINGW32__ // clang's code has other bytes; tools/port.py takes the addresses from the map of the exe it launches
+	return ok;
+#endif
 	for (int i = 0; ok && i < p_n; i++)
 		if (p_sig[i] < 0x100 && p[i] != (BYTE) p_sig[i])
 			ok = false;
@@ -3083,9 +3093,13 @@ __int64 __fastcall FakeTscRead(char*)
 bool LooksLikeTscRead(DWORD p_at)
 {
 	const BYTE* p = (const BYTE*) p_at;
-	if (IsBadReadPtr(p, 0x15))
+	int range = 0x14;
+#ifdef __MINGW32__
+	range = 0x40;
+#endif
+	if (IsBadReadPtr(p, range + 1))
 		return false;
-	for (int b = 0; b < 0x14; b++)
+	for (int b = 0; b < range; b++)
 		if (p[b] == 0x0f && p[b + 1] == 0x31)
 			return true;
 	return false;

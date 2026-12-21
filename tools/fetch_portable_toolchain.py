@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Install the portable build's toolchain (llvm-mingw, CMake, Ninja) under toolchain/ (git-ignored).
+"""Install the portable build's toolchain (llvm-mingw, CMake, Ninja) under toolchain/ (git-ignored) in the main
+checkout; its git worktrees use the same copy.
 
   python -I tools/fetch_portable_toolchain.py            download what is missing, print the environment to use
   python -I tools/fetch_portable_toolchain.py --check    only report what is installed (exit 1 if anything is missing)
@@ -11,12 +12,24 @@ import argparse
 import concurrent.futures
 import hashlib
 import shutil
+import subprocess
 import sys
 import urllib.request
 import zipfile
 from pathlib import Path
 
-DEST = Path(__file__).resolve().parent.parent / "toolchain"
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main_checkout():
+    """The main checkout of this repository: its git worktrees share one toolchain/ and one build-ref/."""
+    p = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                       capture_output=True, text=True)
+    d = Path(p.stdout.strip()).parent if p.returncode == 0 else ROOT
+    return d if (d / "tools").is_dir() else ROOT
+
+
+DEST = main_checkout() / "toolchain"
 GH = "https://github.com/"
 # name: (url, sha256, directory to add to PATH, below toolchain/<name>/)
 TOOLS = {
