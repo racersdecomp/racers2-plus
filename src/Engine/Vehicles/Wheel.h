@@ -12,14 +12,7 @@ struct cCollisionInfo;
 // cCar: a cGeneralMobileFadable whose parent object (m_parent, +0x40) is the car. It is held to the ground
 // by a two-body constraint (the cPassiveForceObject second base at +0x18c) and applies the suspension / friction impulses itself.
 
-// Placement new (the runtime has no <new>).
-#if !defined(_NEW_) && !defined(_INC_NEW) && !defined(__clang__) // PORT: <new> has it
-inline void* operator new(size_t, void* p_where)
-{
-	return p_where;
-}
-inline void operator delete(void*, void*) {}
-#endif
+#include <new> // PORT: placement new comes from here
 
 
 // The wheel's description (PS2 sInitWheel): the mobile description plus the wheel's parameters from 0xf0.

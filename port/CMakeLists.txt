@@ -1,5 +1,5 @@
-# Portable build: the game exe with clang (llvm-mingw), i686, x87. Separate from the matching build in ../CMakeLists.txt
-# (Visual C++ 6.0), which does not include this directory. Driven by tools/port.py; see PORTING.md.
+# Portable build: the game exe with clang (llvm-mingw), i686, x87. The only build
+# Driven by tools/port.py; see PORTING.md.
 cmake_minimum_required(VERSION 3.25)
 project(lr2port LANGUAGES C CXX)
 

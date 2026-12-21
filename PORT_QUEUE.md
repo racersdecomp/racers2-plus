@@ -35,4 +35,8 @@ scenario named in the line. Several drifts may share a cause: after each fix run
 
 ## Tools
 
-22. `port.py calls`: pair bodies by their address order instead of only by content, and record no more than the class size, so that the false leads in 1 go away.
+22. `port.py calls`: pairing by address order only helps calls on heap objects; methods on stack temporaries (`Vector::operator*=(Matrix const&)` in 1, frame 1395) still pair in the wrong order and show as a false lead. Pair those by return site instead (needs the caller's function in both exes).
+
+## Known x87-only spots / checks recorded
+
+- VC6 one-off (2026-12-21): the sources still build with the preservation VC6 toolchain; reccmp 4545 functions at 100% against 4668 at the fork point (127 lost, 4 gained), all in functions edited with `// PORT:` (list: notes son419). Not fixed; VC6 is no longer a goal.

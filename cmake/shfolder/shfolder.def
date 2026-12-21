@@ -1,6 +1,0 @@
-; Import library for SHFOLDER.dll, built at build time (cmake/lr2_libs.cmake lr2_shfolder_import): VC98 ships no
-; shfolder.lib. LIB resolves the export against shfolder_stub.c's object, so the import is _SHGetFolderPathA@20 with
-; name type "undecorate" (the DLL's export name SHGetFolderPathA), like a Platform SDK import library.
-LIBRARY SHFOLDER.dll
-EXPORTS
-  SHGetFolderPathA

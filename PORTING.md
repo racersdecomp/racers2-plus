@@ -1,7 +1,7 @@
 # Porting: the clang build (Phase 0)
 
-The game built with llvm-mingw (clang, i686, x87) next to the untouched Visual C++ 6.0 build. `port/` is a separate CMake
-project; the root `CMakeLists.txt` and the matching tools still describe the VC6 build. Open issues: [PORT_QUEUE.md](PORT_QUEUE.md).
+The game builds with llvm-mingw (clang, i686, x87); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
+supported here: the matching build lives in the preservation repository. Open issues: [PORT_QUEUE.md](PORT_QUEUE.md).
 
 ## Build and run
 
@@ -82,12 +82,11 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | Where | Change |
 | --- | --- |
 | `Engine/Core/Asm Memory.h` | copy / fill macros use memcpy / memset |
-| `Engine/Core/maths.h` | `DotXYZ`, `DotXZY`; `F32` does nothing in VC6 |
+| `Engine/Core/maths.h` | `DotXYZ`, `DotXZY` |
 | `Engine/Collision/Hull Model.h`, `scShell.h` | a union member with a constructor; a doubled anonymous struct |
-| `scInterface Implementation.cpp`, `scShell.cpp`, `Brick Collision.cpp`, `Load World.cpp` | code that only steered VC6's link order or CRT, left out |
 | `D3D Buffers.h`, `D3D Renderer Setup.h` | pure functions of classes that are used in arrays got empty bodies |
 | `D3D Rendering.cpp` | a reference used in `__asm` |
-| `D3D Textures.cpp` | D3DX8 calls replaced by `port/d3dx_port.cpp`; const |
+| `D3D Textures.cpp` | D3DX8 calls replaced by `port/d3dx_port.cpp` (no `d3dx8.lib`); const |
 | `Pause.h`, `Pause.cpp` | const parameter |
 | `CD Music.cpp`, `Sound Streaming.cpp` | mingw's `IDirectSound8` is another type |
 | `PC Sound Engine.cpp` | redeclaration outside the class removed |
@@ -99,5 +98,6 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Script Trigger.cpp` | call through a pointer |
 | `xiph/ogg/os_types.h` | integer types for mingw |
 
-The VC6 compiler still accepts all sources (syntax check). The edited functions no longer match the original byte for byte
-there; the preservation tree is the place for matching.
+The VC6-only fallbacks (assembly copy macros, link-order pragmas, the `F32` no-op) are gone. One-off check before that
+(2026-12-21): the same sources built with the preservation VC6 toolchain still compile and link; reccmp scores 4545 functions
+at 100% against 4668 at the fork point (127 lost, 4 gained; accuracy 98.83% against 99.01%), the loss being the `// PORT:` edits.

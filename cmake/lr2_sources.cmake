@@ -1,4 +1,4 @@
-# The game's source tree, shared by CMakeLists.txt (the reccmp exe) and hook/CMakeLists.txt (the runtime-test DLL).
+# The game's source tree, used by port/CMakeLists.txt.
 #   src/Game Code/<folder>/   the objects the original linked from the command line (folders: notes/workers/op319.md)
 #   src/Engine/<folder>/      the objects of the original's engine library
 #   src/stubs_auto.cpp        generated (tools/autostub.py)
@@ -7,7 +7,7 @@
 # with a space as 8.3 short names (GAMECO~1), which would end up in the debug information.
 set(LR2_SRC_ROOTS "Game Code" "Engine")
 
-# lr2_glob_sources(<src dir> <out>): every game unit (not src/xiphgap/, which cmake/lr2_libs.cmake places)
+# lr2_glob_sources(<src dir> <out>): every game unit (not src/xiphgap/)
 macro(lr2_glob_sources src out)
   file(GLOB ${out} CONFIGURE_DEPENDS "${src}/*.cpp" "${src}/*.c")
   foreach(d ${LR2_SRC_ROOTS})

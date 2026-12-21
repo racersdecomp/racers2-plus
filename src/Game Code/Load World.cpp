@@ -60,7 +60,7 @@ cLegoRacer2Application::cLegoRacer2Application()
 // FUNCTION: LEGORACERS2 0x49a760
 cApplication* cApplication::GetApp()
 {
-#ifdef __clang__ // PORT: the constructor calls GetApp() again (LoadConfigFile -> cFile). VC6 sets the static's guard before the
+	// PORT: the constructor calls GetApp() again (LoadConfigFile -> cFile). VC6 sets the static's guard before the
 	// constructor runs, clang after it: endless recursion. Same order as VC6 by hand (no atexit destructor: it does nothing).
 	static double storage[(sizeof(cLegoRacer2Application) + 7) / 8];
 	static bool built = false;
@@ -69,10 +69,6 @@ cApplication* cApplication::GetApp()
 		new (storage) cLegoRacer2Application;
 	}
 	return (cLegoRacer2Application*) storage;
-#else
-	static cLegoRacer2Application GameApp;
-	return &GameApp;
-#endif
 }
 
 // 0x49a7a0: compiler-generated destructor thunk for GameApp, registered with atexit.
@@ -732,17 +728,6 @@ extern unsigned int ___xi_a;
 // GLOBAL: LEGORACERS2 0x53df00
 extern unsigned int ___xi_z;
 
-#ifndef __clang__ // PORT: Visual C++ 6.0 CRT internals, declared only for the matching tools
-// CRT data operands of __initstdio (the $CRT_C_Initializer(2) entry): our PDB names them, the
-// original has no PDB, so name them at the original's addresses (read from the original's code).
-// GLOBAL: LEGORACERS2 0x703a40
-extern unsigned int __nstream;
-// GLOBAL: LEGORACERS2 0x702a28
-extern unsigned int ___piob;
-// the loop bound is &_iob[_IOB_ENTRIES]; the PDB names that address __sys_errlist
-// GLOBAL: LEGORACERS2 0x551158
-extern unsigned int __sys_errlist;
-#endif
 
 // LIBRARY: LEGORACERS2 0x51b1b3
 // __exit

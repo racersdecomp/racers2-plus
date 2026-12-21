@@ -421,7 +421,39 @@ def meaningful(name):
     return {j for j in out if j < 168}
 
 
-def record_calls(rt, a, pairs, frames):
+class Rec:
+    """A call record cut down to what its function can use (see `meaningful`): r[0] function, r[1] this, r[168] return address,
+    r[169] x87 control word, r[j] the other dwords of the full 170-dword record that are kept."""
+    __slots__ = ("f", "ecx", "ret", "cw", "vals", "ix")
+
+    def __init__(self, f, ecx, ret, cw, vals, ix):
+        self.f, self.ecx, self.ret, self.cw, self.vals, self.ix = f, ecx, ret, cw, vals, ix
+
+    def __getitem__(self, j):
+        return self.f if j == 0 else self.ecx if j == 1 else self.ret if j == 168 else self.cw if j == 169 else self.vals[self.ix[j]]
+
+
+def read_calls(out, use):
+    """Stream the binary call trace (170 dwords per call, a record without function starts a frame) into {frame: [Rec]},
+    keeping only the dwords listed in `use` for the function, so memory is a few dozen bytes per call instead of 700."""
+    cols = {f: (u, {j: i for i, j in enumerate(u)}) for f, u in use.items()}
+    res, cur = {}, None
+    with open(out, "rb") as fh:
+        while True:
+            d = fh.read(680 * 2048)
+            d = d[:len(d) // 680 * 680]
+            if not d:
+                return res
+            for x in struct.iter_unpack("<170I", d):
+                if x[0]:
+                    u = cols.get(x[0])
+                    if u:
+                        cur.append(Rec(x[0], x[1], x[168], x[169], tuple([x[j] for j in u[0]]), u[1]))
+                else:
+                    cur = res.setdefault(x[1], [])
+
+
+def record_calls(rt, a, pairs, frames, use):
     """Run both exes, recording the calls of these frames -> ({frame: original calls}, {frame: our calls})"""
     a.frames = max(frames) + 1
     runs, got = [], []
@@ -440,17 +472,34 @@ def record_calls(rt, a, pairs, frames):
         for _ in r.rows():
             pass
         res = r.finish()
-        d, by, cur = out.read_bytes() if out.exists() else b"", {}, None
-        for x in struct.iter_unpack("<170I", d[:len(d) // 680 * 680]):
-            if x[0]:
-                cur.append(x)
-            else:
-                cur = by.setdefault(x[1], [])
+        cols = {}
+        for o, u, *_ in pairs:  # ours: a folded or shared body has several names, the first stands for all
+            cols.setdefault(u if r.ours else o, use[o])
+        by = read_calls(out, cols) if out.exists() else {}
         out.unlink(missing_ok=True)
         got.append(by)
         if res["outcome"] != "ALIVE":
             die(f"the {'portable' if r.ours else 'original'} run ended with {res['outcome']}: see {r.dir}")
     return got
+
+
+def by_body(orig, left, his, pair):
+    """Pair the calls of one method by the object they run on: the n-th lowest `this` of the original with the n-th lowest of
+    ours, then the calls on it in order. Nearly equal bodies cannot be swapped this way. Only when both exes call the same
+    number of objects the same number of times (else the heap order says nothing); returns whether it paired."""
+    a, b = {}, {}
+    for i in left:
+        a.setdefault(orig[i].ecx, []).append(i)
+    for x in his:
+        b.setdefault(x.ecx, []).append(x)
+    if len(a) != len(b):
+        return False
+    ka, kb = sorted(a), sorted(b)
+    if any(len(a[p]) != len(b[q]) for p, q in zip(ka, kb)):
+        return False
+    for p, q in zip(ka, kb):
+        pair.update(zip(a[p], b[q]))
+    return True
 
 
 def near_calls(orig, ours, by_ours, use, show=None):
@@ -467,6 +516,8 @@ def near_calls(orig, ours, by_ours, use, show=None):
     for f, left in theirs.items():
         his = mine.get(f, [])
         same = len(his) == len(left)
+        if same and any(j < 66 for j in use[f]) and by_body(orig, left, his, pair):
+            continue  # a method on the same objects in the same order: the objects pair by address, the calls in order
         for digits in (False, True):  # pair equal calls, then the similar ones (one exe may have inlined some)
             if digits and same:
                 pair.update(zip(left, his))
@@ -513,7 +564,7 @@ def cmd_calls(a):
     while True:  # each round samples up to 12 frames of (lo, hi] and keeps the interval before the first with a difference
         step = max(1, -(-(hi - lo) // 12))
         frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
-        orig, ours = record_calls(rt, a, pairs, frames)
+        orig, ours = record_calls(rt, a, pairs, frames, use)
         bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours, use), None)), None)
         print(f"frames {frames[0]}..{frames[-1]} every {step}: first slightly different floats in {bad} ({time.time() - t0:.0f} s)",
               flush=True)
