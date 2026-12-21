@@ -254,8 +254,8 @@ struct scAABBtree {
 		struct {
 			unsigned int m_LongAxisMask; // eLongAxis* flags (x 4, y 2, z 1)
 			int m_unk0x98;               // number of long axes
-			Vector m_Min; // box minimum
-			Vector m_Max; // box maximum
+			struct { float x, y, z; } m_Min; // box minimum // PORT: was Vector (it has a constructor)
+			struct { float x, y, z; } m_Max; // box maximum
 		};
 	};
 	scFlatCorner m_FlatCorners[4]; // 0xb4 corners of a flat box in its plane

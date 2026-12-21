@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Install the portable build's toolchain (llvm-mingw, CMake, Ninja) under toolchain/ (git-ignored).
+
+  python -I tools/fetch_portable_toolchain.py            download what is missing, print the environment to use
+  python -I tools/fetch_portable_toolchain.py --check    only report what is installed (exit 1 if anything is missing)
+
+Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
+unpacked (Python's zipfile, each into its own new directory), never executed. Nothing is installed system-wide.
+"""
+import argparse
+import concurrent.futures
+import hashlib
+import shutil
+import sys
+import urllib.request
+import zipfile
+from pathlib import Path
+
+DEST = Path(__file__).resolve().parent.parent / "toolchain"
+GH = "https://github.com/"
+# name: (url, sha256, directory to add to PATH, below toolchain/<name>/)
+TOOLS = {
+    "llvm-mingw": (
+        GH + "mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-x86_64.zip",
+        "3a8a99a53ba23f48e8f9c41214e3170a97aeb1b0b7d9dd2eb4e2c514669a2797", "bin"),
+    "cmake": (
+        GH + "Kitware/CMake/releases/download/v4.4.6/cmake-4.4.6-windows-x86_64.zip",
+        "fb1f767933b9a3c4676599457844abbd8e02c2ad5d363adb60883257836d9938", "bin"),
+    "ninja": (
+        GH + "ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
+        "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65", ""),
+}
+
+
+def installed(name):
+    stamp = DEST / name / ".sha256"
+    return stamp.exists() and stamp.read_text().strip() == TOOLS[name][1]
+
+
+def install(name):
+    url, sha, _ = TOOLS[name]
+    tmp = DEST / f".{name}.tmp"
+    shutil.rmtree(tmp, ignore_errors=True)
+    tmp.mkdir(parents=True)
+    zpath = tmp / "download.zip"
+    h = hashlib.sha256()
+    req = urllib.request.Request(url, headers={"User-Agent": "fetch-toolchain"})
+    with urllib.request.urlopen(req, timeout=60) as r, open(zpath, "wb") as f:
+        while chunk := r.read(1 << 20):
+            h.update(chunk)
+            f.write(chunk)
+    if h.hexdigest() != sha:
+        shutil.rmtree(tmp)
+        raise RuntimeError(f"{name}: SHA-256 is {h.hexdigest()}, expected {sha}")
+    out = tmp / "x"
+    with zipfile.ZipFile(zpath) as z:
+        for n in z.namelist():
+            if not (out / n).resolve().is_relative_to(out.resolve()):
+                raise RuntimeError(f"{name}: unsafe path in archive: {n}")
+        z.extractall(out)
+    top = list(out.iterdir())
+    root = top[0] if len(top) == 1 and top[0].is_dir() else out  # drop the archive's single top directory
+    (root / ".sha256").write_text(sha + "\n")
+    shutil.rmtree(DEST / name, ignore_errors=True)
+    shutil.move(str(root), str(DEST / name))
+    shutil.rmtree(tmp)
+    return f"{name}: installed"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--check", action="store_true")
+    a = p.parse_args()
+    missing = [n for n in TOOLS if not installed(n)]
+    if a.check:
+        for n in TOOLS:
+            print(f"{n}: {'missing' if n in missing else 'ok'}")
+        return 1 if missing else 0
+    rc = 0
+    with concurrent.futures.ThreadPoolExecutor() as ex:
+        for f in [ex.submit(install, n) for n in missing]:
+            try:
+                print(f.result())
+            except Exception as e:
+                print(f"FAILED {e}", file=sys.stderr)
+                rc = 1
+    if rc:
+        return rc
+    dirs = [(DEST / n / sub) for n, (_, _, sub) in TOOLS.items()]
+    print("\nPowerShell:  $env:PATH = \"" + ";".join(str(d) for d in dirs) + ";$env:PATH\"")
+    print("bash:        export PATH=\"" + ":".join("$(cygpath -u '%s')" % d for d in dirs) + ":$PATH\"")
+    print("(tools/port.py finds toolchain/ by itself; PATH is only needed for running cmake or ninja by hand)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

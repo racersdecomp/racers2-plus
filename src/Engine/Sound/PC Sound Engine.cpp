@@ -33,7 +33,7 @@ cPS2SoundInterface* g_soundManager = 0;
 // GLOBAL: LEGORACERS2 0x549f50
 int g_soundAtExitPending = 1; // set until the sound system exit handler is registered. UNSURE-NAME
 
-int cSoundInterface::GetReverbType();
+// PORT: out-of-class redeclaration removed: int cSoundInterface::GetReverbType();
 
 // FloatToInt (rounds with the FPU mode): maths.h.
 

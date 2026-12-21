@@ -1022,7 +1022,7 @@ void cHUD::UpdateNetworkRaceResultsText()
 			sHudRacer* racer = table->FUN_inline_Find(mob);
 			if (racer->GetRacePosition() == i + 1) {
 				finisher = racer;
-				name = gTheGameManager.pNetControl->FUN_inline_GetPlayerName(gTheGameManager.pNetControl->FUN_inline_FindPlayer(car->m_NetworkID))->Chars;
+				name = (unsigned short*) gTheGameManager.pNetControl->FUN_inline_GetPlayerName( /* PORT: wchar_t */ gTheGameManager.pNetControl->FUN_inline_FindPlayer(car->m_NetworkID))->Chars;
 			}
 		}
 		pStrings[3 + i]->SetFont(*font);

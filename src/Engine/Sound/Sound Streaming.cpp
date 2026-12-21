@@ -30,7 +30,7 @@ void cPS2SoundInterface::StreamingSFXInit(int p_a, int p_unused1, int p_unused2)
 		m_QueueUsed[i] = 0;
 	}
 
-	m_pCommentaryPlayer = new cCommentaryPlayer(p_a, g_soundDriver->m_pDs, 0x5622, 1);
+	m_pCommentaryPlayer = new cCommentaryPlayer(p_a, (LPDIRECTSOUND) g_soundDriver->m_pDs, /* PORT: mingw IDirectSound8 is a separate type */ 0x5622, 1);
 	if (m_pCommentaryPlayer) {
 		m_CommentaryRunning = 1;
 	}

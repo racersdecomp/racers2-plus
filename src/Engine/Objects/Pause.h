@@ -21,7 +21,7 @@ class cPauseModeController;
 // VTABLE: LEGORACERS2 0x5360d0
 class cPauseMode : public cObject {
 public:
-	cPauseMode(sInitCObject& p_desc);
+	cPauseMode(const sInitCObject& p_desc); // PORT: const (called with a temporary)
 
 	void RegisterPMController(cPauseModeController* p_listener); // set the listener
 	void UnregisterPMController(cPauseModeController* p_listener); // clear the listener (argument unused)

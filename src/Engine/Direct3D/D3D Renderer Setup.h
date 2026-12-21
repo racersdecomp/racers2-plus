@@ -377,6 +377,7 @@ class cDisplayMovieTexture : public cBaseTexture {
 public:
 	cDisplayMovieTexture() : cBaseTexture(2) {}
 
+	virtual int Initialise(const char*) { return 0; } // PORT: was pure (arrays of this class exist)
 	virtual int Load();
 	virtual void Update(); // VTable0x08
 	virtual void Remove(); // 0x4ea440 (D3D Buffers.cpp)

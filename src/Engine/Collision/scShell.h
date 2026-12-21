@@ -315,10 +315,7 @@ public:
 				unsigned int m_Fixed : 1;
 			};
 		};
-		struct {                    // the same word as the constructor writes it
-			unsigned int m_Index : 31;
-			unsigned int m_Fixed : 1;
-		};
+		// PORT: VC6 accepted a second copy of the anonymous bit-field struct here ("as the constructor writes it")
 	};
 	cCollisionObject** m_ppChildren;      // 0x8c
 	int m_numChildren;              // 0x90

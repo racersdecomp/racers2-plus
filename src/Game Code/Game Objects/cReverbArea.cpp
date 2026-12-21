@@ -268,7 +268,8 @@ void cReverbAreaManager::SetDefaultsAndInitialise(int p_effect, float p_a, float
 	m_DefaultReverbParam1 = p_b;
 
 	int count = cObjectList::GetpObjList()->GetNumWorldCameras();
-	for (int i = 0; i < count; i++) {
+	int i; // PORT: for-scope
+	for (i = 0; i < count; i++) {
 		m_Listeners[i] = cObjectList::GetpObjList()->GetWorldCamera(i);
 	}
 

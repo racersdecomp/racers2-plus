@@ -79,7 +79,8 @@ int cScriptTrigger::UpdateObject(float p_dt)
 
 		cTriggerPlayerObj* object = player->m_pCurrentMobile;
 		Vector mine = m_Pos;
-		Vector* pos = object->m_MobilePhysics.GetPos();
+		cPosSource* source = &object->m_MobilePhysics; // PORT: through a pointer, or clang binds to the stand-in class
+		Vector* pos = source->GetPos();
 		float dx = mine.x - pos->x;
 		float dy = mine.y - pos->y;
 		float dz = mine.z - pos->z;

@@ -26,3 +26,6 @@ reccmp-build.yml
 /third_party/strmbase/library_folds_auto.h
 /tools/extlibs/
 /tools/env.local.sh
+
+# Portable build (tools/fetch_portable_toolchain.py, tools/port.py)
+/toolchain/

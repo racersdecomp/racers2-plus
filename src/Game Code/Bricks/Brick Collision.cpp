@@ -14,7 +14,9 @@
 // PS2 functions that are dead-stripped on both builds (FindTriSpan, SpanIntersect, cBrickCollisionBox::FindSpan /
 // Intersect / Enclose, GetGridPosFromModelPos) - geometry code that would call an out-of-line maths.cpp function. Their
 // bodies are not recoverable (no PS2 code or types), so this directive stands in; which maths.cpp symbol is arbitrary.
+#ifndef __clang__ // PORT: VC6 link-order scaffolding
 #pragma comment(linker, "/include:?Normalise@Vector@@QAEMXZ")
+#endif
 
 // 0x403450 / 0x403460: the maths.h 2 pi initialiser of this unit (TWOPI copy at 0x5538b4).
 // 0x403470 / 0x403480: the dynamic initialiser of AxesVec (not annotated).

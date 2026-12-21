@@ -47,7 +47,9 @@ int FUN_004da9f0(const char* p_name, sMipOptions* p_options);
 // texture entries at cDisplay+0x23960, size and format choices. The class is declared in D3D Renderer Setup.h.
 
 
+#ifndef __clang__ // PORT: port/d3dx_port.cpp instead
 #pragma comment(lib, "d3dx8.lib")
+#endif
 
 int FUN_004dabe0(const char* p_haystack, const char* p_needle, int* p_out);
 // GLOBAL: LEGORACERS2 0x54acdc
@@ -1398,7 +1400,7 @@ int FUN_004dabe0(const char* p_haystack, const char* p_needle, int* p_out)
 {
 	char buffer[260] = "";
 	char* out = buffer;
-	char* found = strstr(p_haystack, p_needle);
+	char* found = (char*) strstr(p_haystack, p_needle); // PORT: const
 	if (found) {
 		found += strlen(p_needle);
 		char ch = *found;

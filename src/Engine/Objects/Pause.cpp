@@ -12,8 +12,8 @@
 cPauseMode gPauseMode = cPauseMode(sInitCObject(cObjectControl(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), &String24("Global Pause Mode"), &String24("")));
 
 // FUNCTION: LEGORACERS2 0x4bb6f0
-cPauseMode::cPauseMode(sInitCObject& p_desc)
-	: cObject(tGeneral, &p_desc, 0), m_Paused(0), m_PauseRequested(0), m_UnpauseRequested(0), m_pPauseArg(0),
+cPauseMode::cPauseMode(const sInitCObject& p_desc)
+	: cObject(tGeneral, (sInitCObject*) &p_desc, 0), m_Paused(0), m_PauseRequested(0), m_UnpauseRequested(0), m_pPauseArg(0),
 	  m_UnpauseArg(0), m_Time(0), m_TimerEnd(-1.0f), m_pListener(0)
 {
 }

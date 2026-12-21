@@ -1,0 +1,7 @@
+# llvm-mingw from toolchain/ (tools/fetch_portable_toolchain.py)
+set(CMAKE_SYSTEM_NAME Windows)
+set(CMAKE_SYSTEM_PROCESSOR i686)
+set(T "${CMAKE_CURRENT_LIST_DIR}/../toolchain/llvm-mingw/bin")
+set(CMAKE_C_COMPILER "${T}/i686-w64-mingw32-clang.exe")
+set(CMAKE_CXX_COMPILER "${T}/i686-w64-mingw32-clang++.exe")
+set(CMAKE_RC_COMPILER "${T}/i686-w64-mingw32-windres.exe")

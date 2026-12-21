@@ -13,7 +13,7 @@ struct cCollisionInfo;
 // by a two-body constraint (the cPassiveForceObject second base at +0x18c) and applies the suspension / friction impulses itself.
 
 // Placement new (the runtime has no <new>).
-#if !defined(_NEW_) && !defined(_INC_NEW)
+#if !defined(_NEW_) && !defined(_INC_NEW) && !defined(__clang__) // PORT: <new> has it
 inline void* operator new(size_t, void* p_where)
 {
 	return p_where;

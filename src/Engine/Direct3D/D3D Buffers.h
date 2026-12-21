@@ -102,7 +102,7 @@ public:
 	virtual void Close(int p_written, int p_unused);         // 0x4ab900: unlock (1: written)
 	virtual void SetModifiable(int p_modifiable);            // 0x4ab9c0: sets bit 4
 	virtual void SetDirectAccess(int p_direct);              // 0x4e9fa0
-	virtual void Optimise() = 0; // pure in the original (_purecall in the vtable)
+	virtual void Optimise() {} // PORT: was = 0 (arrays of this class exist); pure in the original (_purecall in the vtable)
 	virtual void* GetHardwareBuffer(); // 0x4ab850 (shared with cD3DVertexBuffer::GetVertexSize)
 
 	int CreateDeviceBuffer();
@@ -162,7 +162,7 @@ public:
 	virtual void Copy(cSourceVertexBuffer& p_source);                            // 0x14 0x4e9d00
 	virtual void SetModifiable(int p_modifiable);                          // 0x18 0x4e9df0
 	virtual void SetDirectAccess(int p_direct);                            // 0x1c 0x4e9d80
-	virtual void Optimise() = 0;                                           // 0x20 pure
+	virtual void Optimise() {} // 0x20 PORT: was = 0 (arrays of this class exist)
 	virtual void* GetHardwareBuffer();                                     // 0x24 0x4ab590: the Direct3D buffer
 	virtual int GetFlags();                                                // 0x28 0x4ab5a0
 	virtual int GetVertexSize();                                           // 0x2c 0x4ab850

@@ -54,6 +54,10 @@ extern "C" const GUID CLSID_DSoundRender;
 // Its __uuidof data and the two interface ids below are the compiler's uuid COMDATs in .data (0x549698
 // IMediaEvent, 0x5496a8 IMediaControl, 0x549770 this one), placed with the unit's strings.
 struct __declspec(uuid("{71771540-2017-11cf-ae26-0020afd79767}")) CLSID_TextureRenderer;
+#ifdef __MINGW32__ // PORT: mingw's __uuidof needs the ids declared this way
+__CRT_UUID_DECL(CLSID_TextureRenderer, 0x71771540, 0x2017, 0x11cf, 0xae, 0x26, 0x00, 0x20, 0xaf, 0xd7, 0x97, 0x67)
+__CRT_UUID_DECL(IMediaEvent, 0x56a868b6, 0x0ad4, 0x11ce, 0xb0, 0x3a, 0x00, 0x20, 0xaf, 0x0b, 0xa7, 0x70)
+#endif
 
 // GLOBAL: LEGORACERS2 0x549698
 // _GUID_56a868b6_0ad4_11ce_b03a_0020af0ba770
