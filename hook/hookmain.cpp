@@ -1054,7 +1054,7 @@ struct sCallRec {
 	struct {
 		DWORD value, at[16];
 	} args[6];
-	DWORD ret; // return address
+	DWORD ret, cw; // return address, x87 control word
 };
 DWORD* g_callFn = 0;
 BYTE* g_callByte = 0;
@@ -1108,6 +1108,7 @@ LONG CALLBACK CallsVeh(EXCEPTION_POINTERS* p_ep)
 		r->index = at;
 		r->ecx = c->Ecx;
 		r->ret = *(DWORD*) c->Esp;
+		r->cw = c->FloatSave.ControlWord & 0xffff;
 		CallCopy(r->self, c->Ecx, 64);
 		for (int i = 0; i < 6; i++) {
 			r->args[i].value = ((DWORD*) c->Esp)[i + 1];

@@ -21,6 +21,7 @@ The harness is lr2tap.dll + lr2launch.exe (hook/, built with the game): no origi
 data is copied. The original's traces are cached in build-ref/ of the main checkout (git-ignored)."""
 import argparse
 import bisect
+import collections
 import concurrent.futures
 import hashlib
 import json
@@ -167,7 +168,7 @@ class Run:
     def start(self):
         rt = self.rt
         n = hashlib.sha1(f"{self.key}{self.ours}{os.getpid()}{time.time()}".encode()).hexdigest()[:8]
-        self.dir = BUILD / "runs" / f"{self.scenario}-{'ours' if self.ours else 'orig'}"
+        self.dir = BUILD / "runs" / f"{self.key if self.key.endswith('-calls') else self.scenario}-{'ours' if self.ours else 'orig'}"
         shutil.rmtree(self.dir, ignore_errors=True)
         self.dir.mkdir(parents=True)
         # An empty "My Documents" for this run: nothing the game saves reaches the user's. Short path: 128-byte buffer.
@@ -313,11 +314,11 @@ def check(scenario, ref_run, run, a):
     return 0 if ok else 1, "\n".join(out)
 
 
-def near(x, y):
+def near(x, y, ulps=0x40):
     """The two dwords are floats that are almost, but not quite, equal."""
     if x == y or (x ^ y) >> 31 or not 0x30000000 < (x & 0x7fffffff) < 0x4f000000:
         return False
-    return abs(x - y) < 0x40
+    return abs(x - y) < ulps
 
 
 def call_pairs():
@@ -335,6 +336,45 @@ def call_pairs():
                 if hit:
                     out[int(m[1], 16)] = (hit[0], hit[2], f"{rel}:{i + 1}")
     return [(o, *v) for o, v in sorted(out.items())]
+
+
+SIZES = {"Vector": 3, "Quaternion": 4, "Matrix": 9, "MatDiag": 3, "sPoint": 2, "float": 1, "int": 1, "char": 0, "void": 0,
+         "unsigned char": 0, "unsigned short": 0, "short": 0, "unsigned int": 1}
+
+
+def meaningful(name):
+    """The dwords of a call record that this function's signature says exist: not the stack beyond its arguments, nor what
+    follows a Vector in memory."""
+    depth, params, cur = 0, [], ""
+    for ch in re.sub(r"\) const$", ")", name)[name.find("(") + 1:-1]:
+        depth += {"(": 1, "<": 1, ")": -1, ">": -1}.get(ch, 0)
+        if ch == "," and not depth:
+            params.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    params += [cur] * bool(cur.strip())
+    cls = name.split("(")[0].rsplit("::", 1)
+    out = set(range(2, 2 + SIZES.get(cls[0], 64))) if len(cls) == 2 else set()
+    if cls[0] in SIZES and not re.match(r"operator[*+-]=|Normalise|Dot|GetLength|Magnitude|TransposedMatMul|AddScaled", cls[-1]):
+        out = set()  # only written: what is in it before the call is whatever was there
+    if cls[0] == "cMemorySystem" or name.startswith("operator"):
+        return set()
+    at = 66
+    for t in params:
+        if at >= 168:
+            break
+        t = t.strip().replace("const", "").strip()
+        base = t.rstrip("*& ").strip()
+        if t[-1:] in "*&":
+            n = SIZES.get(base, 16)
+            out |= set(range(at + 1, at + 1 + n))
+            at += 17
+        else:  # by value: one record slot per dword
+            for _ in range(SIZES.get(base, 1) or 1):
+                out.add(at)
+                at += 17
+    return {j for j in out if j < 168}
 
 
 def record_calls(rt, a, pairs, frames):
@@ -357,7 +397,7 @@ def record_calls(rt, a, pairs, frames):
             pass
         res = r.finish()
         d, by, cur = out.read_bytes() if out.exists() else b"", {}, None
-        for x in struct.iter_unpack("<169I", d[:len(d) // 676 * 676]):
+        for x in struct.iter_unpack("<170I", d[:len(d) // 680 * 680]):
             if x[0]:
                 cur.append(x)
             else:
@@ -369,24 +409,59 @@ def record_calls(rt, a, pairs, frames):
     return got
 
 
-def near_calls(orig, ours, by_ours):
+def near_calls(orig, ours, by_ours, use, show=None):
     """Yield (position, original call, our call, its number, differing dwords) for calls with slightly different floats."""
-    mine, seen = {}, {}
+    def key(r, f, digits):  # the floats among the call's contents, exact or to about three digits
+        return tuple([(r[j] + 0x1000 >> 13 if digits else r[j]) if 0x30000000 < (r[j] & 0x7fffffff) < 0x4f000000 else 0
+                      for j in use[f]])
+
+    mine, theirs, pair, seen = {}, {}, {}, {}
     for r in ours:
         mine.setdefault(by_ours[r[0]], []).append(r)
     for i, r in enumerate(orig):
+        theirs.setdefault(r[0], []).append(i)
+    for f, left in theirs.items():
+        his = mine.get(f, [])
+        same = len(his) == len(left)
+        for digits in (False, True):  # pair equal calls, then the similar ones (one exe may have inlined some)
+            if digits and same:
+                pair.update(zip(left, his))
+                break
+            by = {}
+            for x in his:
+                by.setdefault(key(x, f, digits), collections.deque()).append(x)
+            rest = []
+            for i in left:
+                q = by.get(key(orig[i], f, digits))
+                if q:
+                    pair[i] = q.popleft()
+                else:
+                    rest.append(i)
+            keep = {id(x) for q in by.values() for x in q}
+            left, his = rest, [x for x in his if id(x) in keep]
+    for i, r in enumerate(orig):
         k = seen[r[0]] = seen.get(r[0], -1) + 1
-        q = mine.get(r[0], [])
-        if k < len(q) and r[1:168] != q[k][1:168]:
-            diff = [j for j in range(1, 168) if near(r[j], q[k][j])]
-            if diff:
-                yield i, r, q[k], k, diff
+        if i not in pair:
+            continue
+        o = pair[i]
+        # A method of a second base class is entered with the base's address in the original and the object's in ours.
+        moved = sum(r[j] != o[j] and 0x38000000 < (r[j] & 0x7fffffff) < 0x48000000 and not near(r[j], o[j], 0x100000)
+                    for j in use[r[0]] if j < 66) > 2
+        if show and i in show:  # any float that differs by less than a factor of about two
+            diff = [j for j in use[r[0]] if near(r[j], o[j], 0x800000) and not (moved and j < 66)]
+            yield i, r, o, k, diff
+            continue
+        diff = [j for j in use[r[0]] if near(r[j], o[j]) and not (moved and j < 66)]
+        if diff:
+            yield i, r, o, k, diff
 
 
 def cmd_calls(a):
     rt = harness(a)
     pairs = [p for p in call_pairs() if any(t in p[3] for t in a.only.split(","))]
+    pairs = [p for p in pairs if meaningful(p[2])]
     names = {o: (n, w) for o, _, n, w in pairs}
+    use = {o: sorted(meaningful(n)) for o, _, n, _ in pairs}
     by_ours = {}
     for o, u, *_ in pairs:  # a folded or shared body has several names: the first stands for all
         by_ours.setdefault(u, o)
@@ -395,7 +470,7 @@ def cmd_calls(a):
         step = max(1, -(-(hi - lo) // 12))
         frames = [f for f in range(hi, max(lo, 1), -step)][::-1]
         orig, ours = record_calls(rt, a, pairs, frames)
-        bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours), None)), None)
+        bad = next((f for f in frames if next(near_calls(orig[f], ours[f], by_ours, use), None)), None)
         print(f"frames {frames[0]}..{frames[-1]} every {step}: first slightly different floats in {bad} ({time.time() - t0:.0f} s)",
               flush=True)
         if bad is None:
@@ -405,23 +480,33 @@ def cmd_calls(a):
         lo, hi = max(bad - step, 0), bad
     shown, told, starts = 0, set(), sorted(names)
 
+    def what(j):
+        if j < 66:
+            return f"this+{(j - 2) * 4:#x}"
+        return f"arg{(j - 66) // 17 + 1}" + (f"+{((j - 66) % 17 - 1) * 4:#x}" if (j - 66) % 17 else "")
+
+    def flt(x):
+        return f"{struct.unpack('<f', struct.pack('<I', x))[0]:.9g}"
+
     def caller(ret):
         k = bisect.bisect(starts, ret) - 1
         return f"{names[starts[k]][0]} {starts[k]:#x}+{ret - starts[k]:#x}" if k >= 0 else hex(ret)
 
-    for i, r, q, k, diff in near_calls(orig[bad], ours[bad], by_ours):
+    show = range(int(a.show.split("-")[0]), int(a.show.split("-")[1]) + 1) if a.show else None
+    for i, r, q, k, diff in near_calls(orig[bad], ours[bad], by_ours, use, show):
+        if show:
+            if i in show:
+                print(f"{i} {names[r[0]][0]}: " + "  ".join(f"{what(j)} {flt(r[j])}|{flt(q[j])}" for j in diff[:8]))
+            continue
         new = [j for j in diff if (r[j], q[j]) not in told]
         if not new:
             continue  # only repeats values already listed
         told.update((r[j], q[j]) for j in new)
         prev = [names[x[0]][0].split("(")[0] for x in orig[bad][max(0, i - 6):i]]
         print(f"call {i} of frame {bad}: {names[r[0]][0]}  {r[0]:#x}  {names[r[0]][1]}  (its call {k})\n"
-              f"    called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
+              f"    x87 control word {r[169]:#x} / {q[169]:#x}; called from {caller(r[168])}; ours at {symbolize([q[168] - 1])[0]}\n    calls before it: {', '.join(prev)}")
         for j in new[:6]:
-            what = f"this+{(j - 2) * 4:#x}" if 2 <= j < 66 else f"arg{(j - 66) // 17 + 1}" + (
-                f"+{((j - 66) % 17 - 1) * 4:#x}" if (j - 66) % 17 else "")
-            x, y = (struct.unpack("<f", struct.pack("<I", v[j]))[0] for v in (r, q))
-            print(f"    {what}: original {x:.9g}, ours {y:.9g}")
+            print(f"    {what(j)}: original {flt(r[j])}, ours {flt(q[j])}")
         shown += 1
         if shown >= a.max:
             break
@@ -476,6 +561,7 @@ def main():
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)
     c.add_argument("--back", type=int, default=240, help="how many frames before it to search (default 240)")
+    c.add_argument("--show", help="FIRST-LAST: instead list these calls of the frame with every float that differs moderately")
     c.add_argument("--only", default="", help="only functions whose source path contains one of these (comma separated)")
     c.add_argument("--max", type=int, default=12, help="calls to list (default 12)")
     c.set_defaults(every=1, real_display=False)
