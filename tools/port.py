@@ -118,7 +118,7 @@ def translate(expr, syms):
 
 
 def symbolize(addrs):
-    p = subprocess.run([str(BIN / "llvm-symbolizer.exe"), f"--obj={EXE}", "--demangle", "--relative-address=false",
+    p = subprocess.run([str(BIN / "llvm-symbolizer.exe"), f"--obj={EXE}", "--demangle",
                         "--output-style=LLVM", "--basenames", "--inlines", *[hex(a) for a in addrs]], capture_output=True, text=True)
     return [" <- ".join(b.splitlines()[k] + " " + ":".join(b.splitlines()[k + 1].split(":")[:-1])
                         for k in range(0, len(b.splitlines()) - 1, 2)) for b in p.stdout.strip().split("\n\n")]

@@ -1544,9 +1544,10 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 	float minSize = 0.002f;
 	const Vector* pos = &p_particle.GetPosition();
 	Vector screen;
+	cParticle* particle = &p_particle; // PORT: clang reads the object, not its address, for a reference in __asm
 	__asm {
 		mov edx, pos
-		mov ecx, p_particle
+		mov ecx, particle
 		fld dword ptr [edx]
 		fmul dword ptr [g_display.m_Transforms.m_Matrices + 7 * 0x40 + 0x08]
 		fld dword ptr [edx + 4]
