@@ -15,6 +15,7 @@
       --draws           also compare every frame's draw calls (state, transforms, vertices, textures in effect)
       --sound           also compare the sound calls (the game then runs on a silent stand-in for DirectSound)
   python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
+      --exact           transforms and vertices as hex (last-bit differences)
   python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
   python tools/port.py calls [SCENARIO] --frame N    where does the drift that shows in frame N come from? Records the calls
                                                of all annotated functions (this + arguments) in both exes, finds the
@@ -746,6 +747,8 @@ def cmd_draws(a):
     text = []
     for r in runs:
         r.key += "-draws"
+        if a.exact:
+            r.env["LR2HOOK_TRACE_EXACT"] = "1"
         r.start()
     for r in runs:
         for _ in r.rows():
@@ -865,6 +868,7 @@ def main():
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)
     c.add_argument("--max", type=int, default=60, help="diff lines to print (default 60)")
+    c.add_argument("--exact", action="store_true", help="transforms and every vertex as hex")
     c.set_defaults(every=1, real_display=False)
     c = sp.add_parser("shots")
     c.add_argument("scenario", nargs="?", default="menu")

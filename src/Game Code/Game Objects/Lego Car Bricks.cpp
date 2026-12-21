@@ -179,8 +179,8 @@ void cCarBrickManager::InitialiseObject()
 						else if (depth > 5.0f) {
 							depth = 5.0f;
 						}
-						model->pShadowFaceInfo->SetDimensions(*model->pBoundingBox, 2.0f - (width - 2.0f) / 3.0f,
-													  1.5f - 0.5f * ((depth - 2.0f) / 3.0f));
+						model->pShadowFaceInfo->SetDimensions(*model->pBoundingBox, 2.0f - (width - 2.0f) * (1.0f / 3.0f), // PORT: times the reciprocal, as VC6 compiled the division
+													  1.5f - 0.5f * ((depth - 2.0f) * (1.0f / 3.0f))); // PORT: times the reciprocal, as VC6 compiled the division
 					}
 				}
 				else {

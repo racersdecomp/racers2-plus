@@ -1434,9 +1434,9 @@ void cDisplay::SetBackgroundColour(sColour4 p_colour)
 	D3DMATERIAL8* material = &m_Material;
 	memset(material, 0, sizeof(D3DMATERIAL8));
 
-	material->Ambient.r = material->Diffuse.r = material->Specular.r = (float) p_colour.m_R / 255.0f;
-	material->Ambient.g = material->Diffuse.g = material->Specular.g = (float) p_colour.m_G / 255.0f;
-	material->Ambient.b = material->Diffuse.b = material->Specular.b = (float) p_colour.m_B / 255.0f;
+	material->Ambient.r = material->Diffuse.r = material->Specular.r = (float) p_colour.m_R * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	material->Ambient.g = material->Diffuse.g = material->Specular.g = (float) p_colour.m_G * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	material->Ambient.b = material->Diffuse.b = material->Specular.b = (float) p_colour.m_B * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
 	material->Ambient.a = material->Diffuse.a = material->Specular.a = 1.0f;
 	material->Emissive.r = 1.0f;
 	material->Emissive.g = 1.0f;

@@ -67,10 +67,10 @@ void cLight::SwitchLight(int p_enable)
 void cAmbientLight::SetLightInfo()
 {
 	float colour[4];
-	colour[0] = Desc.Colour.Red / 255.0f;
-	colour[1] = Desc.Colour.Green / 255.0f;
-	colour[2] = Desc.Colour.Blue / 255.0f;
-	colour[3] = Desc.Colour.Alpha / 255.0f;
+	colour[0] = Desc.Colour.Red * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	colour[1] = Desc.Colour.Green * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	colour[2] = Desc.Colour.Blue * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
+	colour[3] = Desc.Colour.Alpha * (1.0f / 255.0f); // PORT: times the reciprocal, as VC6 compiled the division
 	GetDisplay()->SetAmbientColour(colour);
 }
 

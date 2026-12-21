@@ -60,7 +60,7 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 x87 build (`--x87`):
 
 - Draw and sound calls equal in every frame: menu, builder, options, options2, graphics, cheats, race_arctic.
-  Sound equal, draws differ: race, adventure, race_mars, race_dino, race_xalax, weapons, pause, twoplayer, bonus,
+  race_mars too. Sound equal, draws differ: race, adventure, race_dino, race_xalax, weapons, pause, twoplayer, bonus,
   bossmars (queue 33).
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
@@ -108,6 +108,8 @@ the original's x87, the reference for porting bugs.
    the code that ran just before the first listed call. It is a hint, not proof: nearly equal bodies can be paired the wrong
    way round, and memory past the end of a small object can show up. If the first frame of the range already differs, raise
    `--back`; keep `--only` small (Collision and Terrain are slow).
+   For draws that differ only in the last bits, `port.py draws NAME --frame N --exact` prints transforms and vertices as hex and,
+   after each draw line, the return addresses on the stack (`@4c7580`: a car shadow).
 3. Compare the function with the original's disassembly, fix it, `// PORT: reason`, `port.py gate`, then the scenario again.
 
 ## What makes clang's x87 floats differ
@@ -120,7 +122,8 @@ Exactness is reachable; do not add tolerances.
   parentheses. `Vector::Dot` is `(z + y) + x`; `DotXYZ` is `(x + y) + z`; `DotXZY` is `(x + z) + y`.
 - **Trig results.** Where the original stored an `fsin` / `fcos` result as a float before using it, write `F32(sinf(a))`.
   Without `F32` the value keeps 64 bits, which is right where the original used it at once.
-- **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable stays a division.
+- **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable (also a `const float`)
+  stays a division. All literal divisors in `src/` that are not powers of two were checked (son432); write new ones as products.
 - **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.
   Draw into locals in the original's order. The random generators' state matches either way, so only the objects show it.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).

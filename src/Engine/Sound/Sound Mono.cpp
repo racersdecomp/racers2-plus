@@ -338,7 +338,7 @@ void cSoundMono::Update(cSoundInstance* p_sound)
 			pos.y = pos.y - listenerPos.y;
 			pos.z = pos.z - listenerPos.z;
 
-			float ratio = (200.0f - pos.Magnitude()) / 200.0f;
+			float ratio = (200.0f - pos.Magnitude()) * (1.0f / 200.0f); // PORT: times the reciprocal, as VC6 compiled the division
 
 			if (ratio > 1.0f) {
 				ratio = 1.0f;

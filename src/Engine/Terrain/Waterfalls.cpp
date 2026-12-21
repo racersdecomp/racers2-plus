@@ -295,7 +295,7 @@ void cWaterFall::FindWaterfallEdges(int p_unused)
 
 		float length = FMAX(FMIN(m_Length, 50.0f), 10.0f);
 		float intensity = FMAX(FMIN(m_Desc.m_Intensity, 1.0f), 0.0f);
-		length = (intensity * length) / 50.0f;
+		length = (intensity * length) * (1.0f / 50.0f); // PORT: times the reciprocal, as VC6 compiled the division
 		m_numSpray = FloatToInt(length * 32.0f) & 0xfffffffe;
 		m_numDrops = FloatToInt(length * 32.0f);
 		m_numSplash = FloatToInt(length * 64.0f);

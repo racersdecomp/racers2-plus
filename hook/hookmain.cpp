@@ -2102,7 +2102,9 @@ HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_sr
 //     v x,y,z|colour|u,v ... (the first 4 vertices; hashes cover every vertex the draw reads, positions
 //     rounded to 1/4)
 // The device's state is shadowed all the time (cheap) so each frame file is self-contained.
-#define TR_BUF (8 << 20)
+// LR2HOOK_TRACE_EXACT=1: transforms and every vertex read as hex (the other numbers are rounded for reading).
+#define TR_BUF (64 << 20)
+bool g_trExact = false;
 char* g_trBuf = 0;
 DWORD g_trLen = 0;
 bool g_trOn = false, g_trEnabled = false;
@@ -2357,7 +2359,10 @@ void TrDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYT
 			o = line + wsprintfA(line, "xf %d", m);
 			for (int k = 0; k < 16; k++) {
 				*o++ = ' ';
-				o = FmtF(o, (&g_xf[m]._11)[k], 3);
+				if (g_trExact)
+					o += wsprintfA(o, "%08lx", ((const DWORD*) &g_xf[m])[k]);
+				else
+					o = FmtF(o, (&g_xf[m]._11)[k], 3);
 			}
 			TrAdd(line);
 			g_xfP[m] = g_xf[m];
@@ -2449,7 +2454,33 @@ void TrDraw(const char* p_kind, D3DPRIMITIVETYPE p_type, UINT p_count, const BYT
 	else
 		o += wsprintfA(o, " (vertices not read)");
 	wsprintfA(o, " raw %08lx", g_lastVtxHash);
+	if (g_trExact) { // the return addresses on the stack, in the exe's code: who drew this
+		BYTE* base = (BYTE*) GetModuleHandleA(0);
+		IMAGE_NT_HEADERS* nt = (IMAGE_NT_HEADERS*) (base + ((IMAGE_DOS_HEADER*) base)->e_lfanew);
+		BYTE* lo = base + nt->OptionalHeader.BaseOfCode;
+		BYTE* hi = lo + nt->OptionalHeader.SizeOfCode;
+		char* w = line + lstrlenA(line);
+		DWORD* sp = (DWORD*) &nt;
+		DWORD* top = (DWORD*) __readfsdword(4);
+		for (int shown = 0; sp < top && shown < 10; sp++) {
+			BYTE* r = (BYTE*) *sp;
+			if (r > lo + 8 && r < hi && (r[-5] == 0xe8 || r[-2] == 0xff || r[-3] == 0xff || r[-6] == 0xff)) {
+				w += wsprintfA(w, " @%06lx", (DWORD) r);
+				shown++;
+			}
+		}
+	}
 	TrAdd(line);
+	if (g_trExact && p_vtx && isFvf && p_stride && p_stride <= 128)
+		for (int i = 0; i < nv; i++) {
+			UINT vi = p_idx ? (p_idx32 ? ((const DWORD*) p_idx)[p_first + i] : ((const WORD*) p_idx)[p_first + i]) : p_first + i;
+			if ((vi + 1) * p_stride > p_nVtxData)
+				continue;
+			char* w = line + wsprintfA(line, " v%d", i);
+			for (UINT k = 0; k + 4 <= p_stride; k += 4)
+				w += wsprintfA(w, " %08lx", *(const DWORD*) (p_vtx + vi * p_stride + k));
+			TrAdd(line);
+		}
 }
 
 typedef HRESULT(STDMETHODCALLTYPE* tSetRS8)(IDirect3DDevice8*, D3DRENDERSTATETYPE, DWORD);
@@ -2681,6 +2712,7 @@ bool ParseTrace()
 		if (g_trN < 1)
 			g_trN = 1;
 	}
+	g_trExact = GetEnvironmentVariableA("LR2HOOK_TRACE_EXACT", buf, sizeof(buf)) != 0;
 	g_trBuf = (char*) VirtualAlloc(0, TR_BUF, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
 	g_trEnabled = g_trBuf != 0;
 	Log("TRACE %d points x %d frames, dir %s", g_nTrPts, g_trN, g_trDir);

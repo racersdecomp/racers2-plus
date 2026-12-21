@@ -1089,7 +1089,7 @@ void cDisplay::CreateBumpMapDirections(cRenderGroup& p_group)
 				t.y = len * t.y;
 				t.z = len * t.z;
 			}
-			if ((len = b.GetLength()) > 0.0001f) {
+			if ((len = sqrtf(b.DotXYZ(b))) > 0.0001f) { // PORT: grouped as the original
 				len = 1.0f / len;
 				b.x = len * b.x;
 				b.y = len * b.y;
@@ -1120,13 +1120,13 @@ void cDisplay::CreateBumpMapDirections(cRenderGroup& p_group)
 			}
 		}
 		float len;
-		if ((len = t.GetLength()) > 0.0001f) {
+		if ((len = sqrtf(t.DotXYZ(t))) > 0.0001f) { // PORT: grouped as the original
 			len = 1.0f / len;
 			t.x = len * t.x;
 			t.y = len * t.y;
 			t.z = len * t.z;
 		}
-		if ((len = b.GetLength()) > 0.0001f) {
+		if ((len = sqrtf(b.DotXYZ(b))) > 0.0001f) { // PORT: grouped as the original
 			len = 1.0f / len;
 			b.x = len * b.x;
 			b.y = len * b.y;

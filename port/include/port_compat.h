@@ -56,7 +56,7 @@ static __inline__ double port_pow(double x, double y)
 	if (!(x > 0.0)) {
 		return pow(x, y);
 	}
-	__asm__("fyl2x; fld %%st(0); frndint; fsubr %%st(0), %%st(1); fxch; fchs; f2xm1; fld1; faddp; fscale; fstp %%st(1)"
+	__asm__("fyl2x; fld %%st(0); frndint; fsubr %%st(0), %%st(1); fxch; f2xm1; fld1; faddp; fscale; fstp %%st(1)"
 		: "=t"(r) : "0"(x), "u"(y) : "st(1)");
 	return r;
 }

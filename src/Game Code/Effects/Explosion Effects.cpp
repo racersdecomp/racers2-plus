@@ -297,10 +297,11 @@ void cExplosionHotFragments::Initiate(const Vector& p_pos, float p_a, float p_b,
 		// DOUBLE-PAREN: the layers on both draws place the scheduler window cut (5 entries).
 		float t1 = (gRandom()->m_Float1.GetScaledRand((TWO_PI)));
 		float t2 = (gRandom()->m_Float1.GetScaledRand((TWO_PI)));
-		Vector dir; // sinf(t2) is evaluated twice
-		dir.x = sinf(t1) * sinf(t2) * p_a;
+		Vector dir;
+		float s2 = F32(sinf(t2)); // PORT: stored once, rounded, as in the original
+		dir.x = sinf(t1) * s2 * p_a;
 		dir.y = -cosf(t2) * p_a;
-		dir.z = cosf(t1) * sinf(t2) * p_a;
+		dir.z = cosf(t1) * s2 * p_a;
 		dir += vel;
 		(*node)->GetVelocity() = dir;
 	}

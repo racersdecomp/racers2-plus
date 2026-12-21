@@ -893,7 +893,7 @@ void cAISupervisor::GetAverageCurve(cAISection** p_section, int* p_quad, const V
 		sum += dir;
 	}
 
-	sum /= 5.0f;
+	sum *= 1.0f / 5.0f; // PORT: times the reciprocal, as VC6 compiled the division
 	if (p_forward == 0) {
 		sum.x = -sum.x;
 		sum.z = -sum.z;

@@ -264,7 +264,7 @@ int cFireWork::Update()
 			cParticle** slot = Particles;
 			for (i = 0; i < 16; i++) {
 				float angle1 = i * step1;
-				float s1 = sinf(angle1);
+				float s1 = F32(sinf(angle1)); // PORT: rounded, as in the original
 				cRandom* skip = cRandom::GetRandomWrapper();
 				skip->m_Int1.FUN_inline_Next();
 				for (int j = 0; j < 32; j++) {

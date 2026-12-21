@@ -10,21 +10,23 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     which objects are updated twice while a level loads (pickup spin one step behind); the pickup band's vertices rounded the
     cosine before scaling it.
 29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
-33. x87 draws differ, state and sound equal (all found by son428, `port.py draws NAME --frame N`, or `calls`). The text dump
-    rounds transforms to 3 decimals: print them as hex in `hookmain.cpp` when it shows "traces equal".
-    | Scenario | First frame | Columns | Frames differing |
+33. x87 draws differ, state and sound equal. son432 fixed: the x87 `powf` imitation was wrong (a sign: water course ribbons),
+    divisions by a literal (car shadows of built cars and others), the binormal length order, trig results in the firework and
+    hot-fragment bursts. race_mars is now equal. Left (`port.py draws NAME --frame N --exact` prints hex and the call chain):
+    | Scenario | First frame | Frames differing | Seen |
     | --- | --- | --- | --- |
-    | race | 1841 | transform (one translation off by 1 ulp; sub-frame interpolation of a position, `calls`) | 46 of 3600 |
-    | adventure | 2178 | transform (view matrix; a camera, `CreateLineOfSightOri` near the flame trails) | 500 of 7440 |
-    | race_mars | 978 | draws, vertices, state, transform, vertex data, texture | 2248 of 3300 |
-    | race_dino | 951 | all but clear | 2350 of 3300 |
-    | weapons | 1393 | all but clear | 1771 of 3300 |
-    | race_xalax | 1404 | transform, vertex data | 207 of 3300 |
-    | bonus | 1139 | vertex data | 391 of 4500 |
-    | bossmars | 1383 | vertices, vertex data | 745 of 5100 |
-    | pause | 1892 | transform, vertex data | 11 of 2400 |
-    | twoplayer | 2454 | transform, vertex data | 31 of 3000 |
-
+    | race | 1841 | 46 of 3600 | one translation 1 ulp off (sub-frame interpolation of a position) |
+    | adventure | 2178 | 500 of 7440 | not a world transform (view matrix) |
+    | race_dino | 1316 | 15 of 3300 | a character's matrices and skinned mesh clearly different (animation), not last bits |
+    | race_xalax | 1404 | 158 of 3300 | the same kind |
+    | weapons | 2637 | 42 of 3300 | not looked at |
+    | bonus | 1255 | 750 of 4500 | particles; the count changes from run to run (with `--sound`: 1416, 257) although state is equal |
+    | bossmars | 1383 | 20 of 5100 | 2D particles: other positions and colours (order or positions, not looked at) |
+    | pause | 1892 | 11 of 2400 | not looked at |
+    | twoplayer | 2454 | 31 of 3000 | not looked at |
+34. Trig results: compare the rest of the functions where the two exes round differently (a script that counts `fsin` / `fcos` /
+    `fpatan` followed at once by a float store, per function, listed besides those of items 11 and 12: MoveTheWheel 0x44c750, Icespikes
+    ShatterSpike 0x486700, SetCameraActive 0x4ba3b0, VizSphereGeneric 0x502180; noisy, check each in the disassembly).
 30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
 31. SSE2: draw transforms differ in the last bits from frame 29 in every scenario (x87 equal); sound calls are equal (menu, builder, options, race to 1853). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
 32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).
