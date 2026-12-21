@@ -76,6 +76,14 @@
 ## Licensing
 - LGPL-3.0-or-later like the main repo; SDL3 (zlib) and libvorbis (BSD) are compatible.
 
+## Graphics decisions (owner 2026-12-21, answers GRAPHICS.md section 5)
+- Device interface below cDisplay (option B). Keep DXT3, unpack only where BC2 is missing. Commit compiled shaders.
+- SDL: one pinned development commit for desktop and web (built from source) until a release has the web GPU backend;
+  move the pin on purpose and run the gate; desktop may fall back to a release if the pin causes trouble.
+- Browser spike early (WGSL chain, Asyncify).
+- A later step may rewrite rendering and the core loop if that ends up cleaner: the original is the oracle. A rewritten
+  renderer is judged by game state and pictures, no longer by draw calls.
+
 ## Portable and Plus (owner 2026-12-21)
 - Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the
   network code stays in the source, switched off.
