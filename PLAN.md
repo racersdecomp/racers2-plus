@@ -22,10 +22,13 @@
 - Step 2: a modern backend through SDL3's GPU API (Vulkan / Metal / D3D12, WebGPU in the browser), emulating the fixed-function states the game uses with a small shader set.
 - Compare frames against the original (hook harness screenshots) per scene; widescreen and resolution options come after parity.
 
-## Floating point and determinism
-- The original uses x87 with its own precision; SSE2 will drift slightly in physics and replays.
-- Phase 0 keeps x87 to separate porting bugs from FP drift; then move to SSE2 with /fp:precise-style settings and measure drift with recorded-input replays against the preservation build.
-- Owner 12-21: replays from the original need not stay compatible, so SSE2 drift is acceptable; pin determinism only within the port (network sync, its own replays).
+## Floating point and determinism (settled 12-21)
+- Fact: the game never passes D3DCREATE_FPU_PRESERVE and never sets the FPU control word itself, so D3D8 puts the main thread's x87 into single precision (24-bit, round to nearest) at CreateDevice. Gameplay math on the main thread therefore already rounds every add/sub/mul/div/sqrt to float, which is what IEEE float on SSE/NEON/wasm does. Code before device creation and on other threads runs at the CRT default (53-bit).
+- Plan: strict IEEE everywhere (SSE2 / NEON / wasm): no -ffast-math, -ffp-contract=off, no long double, and a bundled correctly rounded float math library (e.g. CORE-MATH) for sin/cos/atan2/pow etc. Result: identical on every platform and the browser, and expected to be nearly bit-identical to the original.
+- Remaining differences to expect: the few double variables on the game thread (13 lines in 10 files; at 24-bit precision the original computed them at float precision), unsuffixed double constants (rare double-rounding cases), x87's wider exponent range (overflow/denormal edge cases), and transcendentals where x87 fsin/fpatan round differently from a correctly rounded result (rare).
+- Phase 0 keeps x87 so porting bugs and FP drift stay separate; the switch then gets measured with the frame-by-frame diff, and trace-driven function tests get built only for functions that actually drift.
+- Original replays need not stay compatible (owner 12-21); pin determinism within the port (netplay, its own replays).
+- To confirm at runtime when the phase starts: read the x87 control word on the main thread during a race in the original.
 
 ## 64-bit and data
 - Find every place that loads raw structs from files or stores pointers in 32-bit fields; replace with explicit readers.
