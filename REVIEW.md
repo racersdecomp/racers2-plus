@@ -104,7 +104,7 @@ looked at.
 
 | # | Finding | How it showed |
 | --- | --- | --- |
-| 1 | Two players with different graphics detail fell out of step in the first second or so: the host's level went into the settings, but the renderer, which the water and scenery ask, kept the player's own. The default level depends on the PC's speed | `netplay_test.py --unlike 1`: desync at tick 32 (with 2 and 3 also in play) |
+| 1 | Two players with different graphics detail fell out of step on Dino and Mars within seconds: the host's level went into the settings, but the renderer, which the water and scenery ask, kept the player's own. The default level depends on the PC's speed | without the fix, `netplay_test.py --unlike 1`: desync at tick 104 (`--map 2 2`) and 146 (`--map 3 3`); Sandy Bay and Arctic passed |
 | 2 | `/netlaps` had no effect, and each side raced its own save's lap count: the race is set up again when the world loads. Out of step when a car crossed the line. The other player's rumble was switched back on the same way | `--unlike 4`: desync at tick 3656; the race held 2 laps after `/netlaps 1` |
 | 3 | A false desync ended the race when the players' split screen layouts differed: the hash held the HUD's arrow | the only differing objects at tick 32 |
 | 4 | One datagram of another build took player 2's place for good; so did a caller who left again | `netplay_fuzz.py lobby` failed before |
