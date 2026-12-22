@@ -1074,13 +1074,15 @@ extern const sLanguageEntry LanguageTablePAL[8] = {
 extern const sLanguageEntry LanguageTableNTSC[1] = {{3, 574}};
 
 // PLUS: the graphics page. The rows' lists are pMenuItems[9] and [18] onwards, by row.
-enum { ePlusRow_Size, ePlusRow_Limit, ePlusRow_Distance, ePlusRow_Renderer, ePlusRow_More, ePlusRow_Back };
-static const int c_frameLimits[] = {0, 30, 60, 90, 120, 144, PlusSettings::c_noLimit}; // in the order of PlusText::eScreenRate
+enum { ePlusRow_Display, ePlusRow_Size, ePlusRow_Limit, ePlusRow_Distance, ePlusRow_More, ePlusRow_Back };
+enum { ePlusRow_Renderer = 4 }; // on the page behind MORE
+static const int c_frameLimits[] = {0, 30, 60, 90, 120, 144, 165, 240, PlusSettings::c_noLimit}; // in the order of PlusText::eScreenRate
 enum { c_frameLimitCount = sizeof(c_frameLimits) / sizeof(c_frameLimits[0]) };
 static sScreenResStore s_sizes[PlusText::eOwnCount];
 static int s_sizeShown;
 static int s_limitShown;
 static int s_distanceShown;
+static int s_windowShown;
 
 // The sizes to choose from, with their names; -> how many. The first is the desktop's own (0 x 0) in full screen, and in a
 // window its present size if that is not in the list.
@@ -1126,7 +1128,7 @@ static int ListSizes(int* p_shown)
 static int HasRenderers()
 {
 #if defined(_WIN32) && !defined(_WIN64)
-	return getenv("LR2_GFX") == 0;
+	return !PlusSettings::Original() && getenv("LR2_GFX") == 0;
 #else
 	return 0;
 #endif
@@ -1147,6 +1149,17 @@ void cMenuManager::PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_ti
 	}
 	s_distanceShown = PlusSettings::NearestDistance((int) cRenderObject::DefaultFadeFront);
 	sPoint at(MenuPos.m_X + FindMenuMaxStringWidth(p_titleScale, 1.0f) * 0.5f + 0.22f, p_firstRow);
+	s_windowShown = !gpDisplayChars->m_Fullscreen;
+	labels[0] = PlusText::eFullScreen;
+	labels[1] = PlusText::eWindow;
+	int displays = 2;
+#ifdef __EMSCRIPTEN__ // the browser's to change
+	labels[0] = labels[s_windowShown];
+	s_windowShown = 0;
+	displays = 1;
+#endif
+	((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Display, at, labels, displays, s_windowShown, 0, 1, 1.0f, 0.28f, 1);
+	at.m_Y += p_rowGap;
 	for (i = 0; i < count; i++) {
 		labels[i] = PlusText::eOwn + i;
 	}
@@ -1162,13 +1175,6 @@ void cMenuManager::PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_ti
 	}
 	((cStringSelect*) pMenuItems[19])
 		->Begin(ePlusRow_Distance, at, labels, PlusSettings::eDistance_Count, s_distanceShown, 0, 1, 1.0f, 0.28f, 0);
-	if (HasRenderers()) {
-		at.m_Y += p_rowGap;
-		labels[0] = PlusText::eSdl;
-		labels[1] = PlusText::eDirect3D8;
-		((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Renderer, at, labels, 2,
-			PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8, 0, 1, 1.0f, 0.28f, 1);
-	}
 }
 
 void cMenuManager::SavePlusGraphics()
@@ -1188,14 +1194,31 @@ void cMenuManager::SavePlusGraphics()
 		PlusSettings::Set(PlusSettings::eDrawDistance, distance);
 		cRenderObject::ChangeDetailLevel(gpGameData->m_DetailLevel);
 	}
-	if (HasRenderers() && pMenuItems[20]->Active) {
-		int renderer = ((cStringSelect*) pMenuItems[20])->m_Selected;
-		if (renderer != (PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8)) {
-			PlusSettings::Set(PlusSettings::eRenderer, renderer ? PlusSettings::eRenderer_D3D8 : PlusSettings::eRenderer_SDL);
-		}
-	}
 	int size = ((cStringSelect*) pMenuItems[9])->m_Selected;
-	if (size != s_sizeShown || reset) {
+	int window = ((cStringSelect*) pMenuItems[20])->m_Selected;
+	if (window != s_windowShown) {
+		// The size of the one says nothing about the other, unless it was chosen with it.
+		sScreenResStore mode = s_sizes[size];
+		int own = size != s_sizeShown && mode.m_Width != 0;
+		if (!own) {
+			Platform::GetDesktopSize(&mode.m_Width, &mode.m_Height);
+			if (window) {
+				mode.m_Width = mode.m_Width / 4 * 3;
+				mode.m_Height = mode.m_Height / 4 * 3;
+			}
+		}
+		mode.m_Bpp = 32;
+		if (gTheGameManager.pSecondaryManager->SetScreenResolution(mode, !window)) {
+			PlusSettings::Set(PlusSettings::eWindowed, window);
+			PlusSettings::Set(PlusSettings::eWidth, own ? mode.m_Width : 0);
+			PlusSettings::Set(PlusSettings::eHeight, own ? mode.m_Height : 0);
+			gpGameData->m_vRAMSchemeGame = tVRAMHighQuality;
+			gpGameData->m_vRAMSchemeSecondaries = tVRAMHighQuality;
+		}
+		s_windowShown = window;
+		s_sizeShown = size;
+	}
+	else if (size != s_sizeShown || reset) {
 		sScreenResStore mode = s_sizes[size];
 		int desktop = mode.m_Width == 0;
 		if (desktop) {
@@ -1380,8 +1403,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		SetActivePlayers(3);
 		break;
 	case tMenuGraphics: {
-		MenuPos = sPoint(0.375f, 0.4f);
-		rowGap = 0.12f;
+		MenuPos = sPoint(0.375f, HasRenderers() ? 0.37f : 0.4f); // PLUS: one row and a line more
+		rowGap = HasRenderers() ? 0.105f : 0.12f;
 		style = 0;
 		pStrings[6]->SetText(0x7a, 0, 0);
 		pStrings[0]->SetText(0x32c, 0, 0);
@@ -1392,6 +1415,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		int plusRow = !HasCommandLineSwitch("/stretch");
 		if (plusRow) {
 			pStrings[3]->SetText(PlusText::eUiOffset, 0, 0); // the resolution is on the page before this one
+			if (HasRenderers()) {
+				pStrings[ePlusRow_Renderer]->SetText(PlusText::eRenderer, 0, 0);
+			}
 		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
@@ -1464,27 +1490,30 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (offset != 0) {
 			sPoint place(at.m_X + 0.15f, MenuPos.m_Y + titleOffset + titleGap + rowGap * 3.0f);
 			offset->Begin(3, place, PlusSettings::UiOffset(), 0, PlusSettings::c_maxUiOffset, 0);
+			if (HasRenderers()) {
+				int labels[2] = {PlusText::eSdl, PlusText::eDirect3D8};
+				place.m_X += 0.08f;
+				place.m_Y += rowGap;
+				((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Renderer, place, labels, 2,
+					PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8, 0, 1, 1.0f, 0.28f, 1);
+				pStrings[7]->SetText(PlusText::eNextStart, 0, 0); // after the columns were measured
+			}
 		}
 		break;
 	}
 	case tMenuPlusGraphics: // PLUS
-		MenuPos = sPoint(0.31f, HasRenderers() ? 0.4f : 0.45f);
+		MenuPos = sPoint(0.31f, 0.4f);
 		rowGap = 0.09f;
 		style = 0;
 		pStrings[6]->SetText(0x7a, 0, 0);
+		pStrings[ePlusRow_Display]->SetText(PlusText::eDisplay, 0, 0);
 		pStrings[ePlusRow_Size]->SetText(0x80, 0, 0);
 		pStrings[ePlusRow_Limit]->SetText(PlusText::eFrameLimit, 0, 0);
 		pStrings[ePlusRow_Distance]->SetText(PlusText::eDrawDistance, 0, 0);
-		if (HasRenderers()) {
-			pStrings[ePlusRow_Renderer]->SetText(PlusText::eRenderer, 0, 0);
-		}
 		pStrings[ePlusRow_More]->SetText(PlusText::eDetails, 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		PlusGraphicsPage(rowGap, MenuPos.m_Y + titleOffset + titleGap, titleScale);
-		if (HasRenderers()) {
-			pStrings[7]->SetText(PlusText::eNextStart, 0, 0); // after the columns were measured
-		}
 		break;
 	case tMenuLanguage: {
 		MenuPos = sPoint(0.5f, 0.5f);
@@ -3715,6 +3744,12 @@ void cMenuManager::SaveMenuData()
 		int c = FloatToInt(GetSliderValue(2) * 4.0f) + 1;
 		if (!HasCommandLineSwitch("/stretch")) {
 			PlusSettings::SetUiOffset(GetNumberValue(3)); // PLUS
+			if (HasRenderers() && pMenuItems[20]->Active) {
+				int renderer = ((cStringSelect*) pMenuItems[20])->m_Selected;
+				if (renderer != (PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8)) {
+					PlusSettings::Set(PlusSettings::eRenderer, renderer ? PlusSettings::eRenderer_D3D8 : PlusSettings::eRenderer_SDL);
+				}
+			}
 		}
 		int changed = 0;
 		if (a != gpGameData->m_DetailLevel || b != gpGameData->m_ImageQuality || c != gpGameData->m_GraphicsCompression) {

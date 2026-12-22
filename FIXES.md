@@ -126,6 +126,9 @@ Harness only (the game was right, the check was not)
   backend ran out of 2 GB and crashed at the start (seen under Wine with a software Vulkan driver).
 - Plus: the GRAPHICS page has wide sizes, a frame limit, the draw distance and the renderer, and the detail level applies from
   the start (PLUS.md "The settings menu").
+- Plus: what a tick moves without physics (particles, menus and HUD, water, bones, effects) is drawn between ticks above 30
+  frames a second, and the shockwave's sparks stay in place above 60 (PLUS.md "High refresh rate").
+- Plus: DISPLAY on the GRAPHICS page changes between full screen and a window while the game runs.
 - Plus: the first start asks for the game's files (a disc image, the disc or an installed folder) and sets them up; LINUX.md
   "First start".
 - Plus: a UI OFFSET setting (GRAPHICS > MORE, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.

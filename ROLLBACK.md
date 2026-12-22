@@ -85,7 +85,8 @@ contents. Not traced further; it shows in no compared field.
 | One tick, re-run | median 0.05 to 0.23 ms, p99 0.24 to 0.57 ms |
 | One tick in play | median 0.1 to 0.4 ms, p99 0.3 to 0.7 ms |
 
-Restore, re-run 8 ticks and save once is about 8 to 12 ms of a 33 ms tick on this PC. Slower targets were not measured.
+Restore, re-run 8 ticks and save once is about 8 to 12 ms of a 33 ms tick on this PC. (Plus keeps the 30 Hz tick at any frame
+rate, and what it blends for the pictures in between is not in the snapshot: PLUS.md "High refresh rate".) Slower targets were not measured.
 
 ## What netplay still needs
 

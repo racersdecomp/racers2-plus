@@ -51,6 +51,7 @@
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Overlay/Font.h"
 #include "Game Code/Overlay/hud.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 #undef private
 #undef protected
 
@@ -1200,6 +1201,7 @@ void RunTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	if (cObjectList::PhysicalAndCollidablesValid != 1) {
 		p_list->ValidatePhysicalAndCollidables();
 	}
+	SubFrame::BeginTick();
 	p_list->StoreOldPQ();
 	p_list->MoveAllObjects(p_dt);
 	p_list->UpdateAllObjects(p_dt);

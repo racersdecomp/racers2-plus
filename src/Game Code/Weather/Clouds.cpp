@@ -7,6 +7,7 @@
 #include "Engine/Core/Math Macros.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Compiler-generated: the maths.h 2 pi initialiser (0x46a920/0x46a930, TWOPI at 0x57165c) and
 // the factory object's initialiser (0x46b290/0x46b2a0).
@@ -123,6 +124,7 @@ int cClouds::UpdateObject(float p_time)
 	float twice = m_Desc.m_Extent + m_Desc.m_Extent;
 	sCloud* cloud = m_pClouds;
 	for (int i = 0; i < m_Total; i++) {
+		SubFrame::Track(&cloud[i].m_Pos.x, 3, m_Desc.m_Extent); // PLUS
 		cloud[i].m_Pos += cloud[i].m_Vel;
 		if (-m_Desc.m_Extent > cloud[i].m_Pos.x) {
 			cloud[i].m_Pos.x = twice + cloud[i].m_Pos.x;

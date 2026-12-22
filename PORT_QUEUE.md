@@ -141,7 +141,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 54. Done (son469): a pad plugged in later is opened and the game gets a device for it; a replugged one takes its old
     number. Tested with SDL's virtual pads at the platform layer; not with hardware, nor choosing one in the game's menu.
 55. Kept, as the original (son469): the simulation takes its step from the frame time, so a limit changes what it is
-    given.
+    given. Corrected on plus (op343): a race's ticks are a fixed 1/30 s and give the same state at 30 to 150 frames a second
+    (`tools/rate_test.py`); only menus and loading go on by the frame.
 56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
     message queue was not.
 57. Done for cut-off files (son469, son495). Every read ends in `cFile::ReadRaw` or `ReadCompressed`: a short read now

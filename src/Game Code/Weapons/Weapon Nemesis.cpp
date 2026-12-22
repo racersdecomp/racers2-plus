@@ -6,6 +6,7 @@
 #include "Engine/Collision/scInterface Implementation.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Unit 0x486aa0 - 0x4888a0: the tornado weapon. 0x486aa0 is the maths.h 2 pi initialiser (its jmp
 // thunk is the last function of the previous unit). 0x486ab0 - 0x486b00 are the Game Statics.h
@@ -244,6 +245,11 @@ void cWeaponNemesis::DeactivateWeapon()
 // FUNCTION: LEGORACERS2 0x4878b0
 int cWeaponNemesis::UpdateObject(float p_time)
 {
+	SubFrame::Track(&m_WhorlSize, 1); // PLUS
+	SubFrame::Track(&m_SwayAngle, 1, 1.0f); // PLUS
+	SubFrame::Track(&m_RingAngle, 1, 1.0f); // PLUS
+	SubFrame::Track(&m_BobAngle, 1, 1.0f); // PLUS
+	SubFrame::Track(m_WhispAngles, 7, 1.0f); // PLUS
 	int result = cWeapon::UpdateObject(p_time);
 	if (m_State >= tWeaponStateInUse) {
 		m_RingAngle = p_time + p_time + m_RingAngle;

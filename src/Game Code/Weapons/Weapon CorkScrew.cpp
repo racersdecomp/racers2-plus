@@ -20,6 +20,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 4 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -574,6 +575,9 @@ void cWeaponCorkScrew::UpdateEngineEffect()
 	float half = 0.75f;
 	float depth = -2.0f;
 	sCorkQuad* quad = m_TrailQuads;
+	for (int k = 0; k < 32; k++) {
+		SubFrame::Track(&m_TrailQuads[k >> 2].m_Verts[k & 3].m_Pos.x, 3, 6.0f); // PLUS
+	}
 
 	for (int i = 0; i < 8; i++) {
 		Vector corner;

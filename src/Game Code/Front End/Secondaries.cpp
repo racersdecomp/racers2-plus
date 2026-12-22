@@ -1650,6 +1650,7 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
 }
 
 int ResizeBackBuffer(int p_width, int p_height); // PLUS: D3D Renderer Setup.cpp
+int SwitchFullscreen(int p_full, int p_width, int p_height);
 
 // PLUS: in a window the back buffer is as large as the window's picture, also after the window is resized (the original's
 // resolution menu does nothing in a window). Called between frames.
@@ -1688,7 +1689,7 @@ void FollowWindowSize()
 }
 
 // FUNCTION: LEGORACERS2 0x429620
-int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
+int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode, int p_full)
 {
 	// PORT: the original returned 0 here in a window (Fullscreen == 0).
 	int unit = -1;
@@ -1712,7 +1713,12 @@ int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 		old.m_Height = gpDisplayChars->m_Height;
 	}
 	display = gpRenderer;
-	int ok = display->SetScreenResolution(p_mode.m_Width, p_mode.m_Height, p_mode.m_Bpp, 0);
+	int wasFull = gpDisplayChars->m_Fullscreen;
+	int ok = p_full != -1 && p_full != wasFull ? SwitchFullscreen(p_full, p_mode.m_Width, p_mode.m_Height) // PLUS
+		: display->SetScreenResolution(p_mode.m_Width, p_mode.m_Height, p_mode.m_Bpp, 0);
+	if (ok == 0 && gpDisplayChars->m_Fullscreen != wasFull) {
+		SwitchFullscreen(wasFull, old.m_Width, old.m_Height); // PLUS: and the size below
+	}
 	// The exit path shares the final `return ok` (L15 tail duplication copies it back): an early `return`
 	// there lets c2 fold ok to 0 (`xor eax,eax`) and merge it with the first exit, which kills the late pushes.
 	if (ok == 0 && gpRenderer->SetScreenResolution(old.m_Width, old.m_Height, old.m_Bpp, 0) == 0) {

@@ -556,6 +556,39 @@ int GetDesktopRefresh()
 	return mode && mode->refresh_rate > 1.0f ? (int) (mode->refresh_rate + 0.5f) : 60;
 }
 
+void SetFullscreen(int p_full, int p_width, int p_height)
+{
+	if (!s_window) {
+		return;
+	}
+#ifdef _WIN32
+	SDL_Rect screen = {0, 0, 640, 480};
+	SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen);
+	s_topmost = p_full;
+	SDL_SetWindowResizable(s_window, !p_full);
+	SDL_SetWindowBordered(s_window, !p_full);
+	SDL_SetWindowAlwaysOnTop(s_window, p_full != 0);
+	if (p_full) {
+		SDL_SetWindowPosition(s_window, screen.x, screen.y);
+		SDL_SetWindowSize(s_window, screen.w, screen.h);
+	}
+	else {
+		SDL_SetWindowSize(s_window, p_width, p_height);
+		SDL_SetWindowPosition(s_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+	}
+#else
+	SDL_SetWindowFullscreen(s_window, p_full != 0);
+	if (!p_full) {
+		SDL_SyncWindow(s_window);
+		SDL_SetWindowResizable(s_window, true);
+		SDL_SetWindowSize(s_window, p_width, p_height);
+	}
+#endif
+	SDL_SyncWindow(s_window);
+	SDL_SetWindowRelativeMouseMode(s_window, p_full != 0);
+	ShowCursor(!p_full);
+}
+
 void SetWindowSize(int p_width, int p_height)
 {
 	SDL_SetWindowSize(s_window, p_width, p_height);

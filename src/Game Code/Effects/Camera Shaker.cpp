@@ -12,6 +12,7 @@
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Engine/Render/Camera.h"
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 #define AT(T, p, off) (*(T*) ((char*) (p) + (off)))
 
@@ -140,6 +141,7 @@ void cEffectCameraShaker::Update(float p_time)
 					}
 				}
 
+				SubFrame::Track(&car->m_ShakeDelta.x, 3); // PLUS
 				car->m_ShakeDelta = sum;
 			}
 		}

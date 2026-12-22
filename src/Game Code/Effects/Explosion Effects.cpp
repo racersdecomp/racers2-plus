@@ -14,6 +14,7 @@
 #include "Engine/Render/RGBA.h"
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Collision/scInterface.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 
 // Own-unit constants.
@@ -333,6 +334,7 @@ void cExplosionBlastRing::Initialise()
 // FUNCTION: LEGORACERS2 0x471bc0
 int cExplosionBlastRing::Update()
 {
+	SubFrame::Track(&m_Radius, 1); // PLUS
 	m_Radius = m_RadiusStep + m_Radius;
 	m_Phase += m_Step;
 	m_Spin = m_SpinStep + m_Spin;

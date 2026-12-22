@@ -14,7 +14,7 @@
 
 namespace
 {
-const unsigned int c_step = 33333; // us per frame
+const unsigned int c_step = 33333; // us per frame: one simulation tick
 
 struct sKey {
 	unsigned int m_at, m_until; // ms of key time
@@ -40,6 +40,9 @@ const struct {
 FILE* s_file;
 unsigned long long s_us;
 unsigned int s_reads, s_frames, s_stop;
+unsigned int s_perTick = 1; // PLUS: LR2_REPLAY_PER_TICK: presented frames in each c_step...
+unsigned int s_perTickFrom; // ... from this step on
+unsigned int s_part;        // the coming frame's place in its step; 0: at the step's own time
 SDL_ThreadID s_main;
 sKey s_keys[128];
 int s_numKeys;
@@ -249,6 +252,11 @@ void Start()
 	s_main = SDL_GetCurrentThreadID();
 	const char* stop = getenv("LR2_REPLAY_FRAMES");
 	s_stop = stop ? (unsigned int) atoi(stop) : 0;
+	const char* perTick = getenv("LR2_REPLAY_PER_TICK");
+	if (perTick) {
+		sscanf(perTick, "%u,%u", &s_perTick, &s_perTickFrom);
+		s_perTick = SDL_clamp(s_perTick, 1u, 100u);
+	}
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
 	ParsePads(getenv("LR2_REPLAY_PADS"), getenv("LR2_REPLAY_PAD"));
 	Platform::SoundUseDevice(0); // Frame() mixes: play positions follow the fake clock
@@ -422,8 +430,15 @@ void Frame()
 	if (!s_file) {
 		return;
 	}
-	s_us += c_step;
 	s_reads = 0;
+	unsigned int parts = s_frames >= s_perTickFrom ? s_perTick : 1;
+	int between = s_part != 0; // PLUS: this frame's time is not a whole step's: nothing is written for it
+	s_part = s_part + 1 < parts ? s_part + 1 : 0;
+	s_us += s_part ? c_step / parts : c_step - c_step / parts * (parts - 1);
+	if (between) {
+		RunTimers();
+		return;
+	}
 	s_frames++;
 	RunTimers();
 	static float s_mixed[1470 * 2]; // a frame at 44100 Hz

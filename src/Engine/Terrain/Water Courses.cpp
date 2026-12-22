@@ -11,6 +11,7 @@
 #include <math.h>
 #include <string.h>
 #include "Engine/Terrain/Terrain Oclusion.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 
 // VC6 leaks the variable of a for loop into the enclosing scope; give it standard scoping.
@@ -273,6 +274,9 @@ int cWaterCourse::UpdateObject(float p_time)
 	m_Frame++;
 	for (int i = 0; i < m_Desc.m_numPoints; i++) {
 		cWaterCourseGrid* seg = (cWaterCourseGrid*) ((char*) m_pSegments + i * sizeof(cWaterCourseGrid)); // PORT: was * 0x3c (x86_64: larger)
+		SubFrame::Track(&seg->m_Uv0.V, 1, 4.0f); // PLUS
+		SubFrame::Track(&seg->m_Uv1.V, 1, 4.0f); // PLUS
+		SubFrame::Touch(&seg->m_Built, 0); // PLUS
 		float scroll = m_Desc.m_ScrollSpeed0 * 0.001f;
 		if (m_Desc.m_Reverse == 0) {
 			seg->m_Uv0.V = scroll + seg->m_Uv0.V;
@@ -344,7 +348,7 @@ void cWaterCourseGrid::UpdateUVCoords(int p_mode, int p_index, int p_frame, floa
 			char* leftVertex = m_pVertices->GetVertexOffset(0);
 			char* rightVertex = m_pVertices->GetVertexOffset(0) + m_pVertices->GetTextureCoordsOffset() + 4;
 			int stride = m_pVertices->GetVertexSize();
-			float base = (float) ((m_Grid - 1) * p_index) + (float) p_frame * 0.05f;
+			float base = (float) ((m_Grid - 1) * p_index) + ((float) p_frame - SubFrame::Back()) * 0.05f; // PLUS: Back
 			for (int row = 0; row < m_Grid; row++) {
 				float height = m_pHeights[row];
 				int phase = FloatToInt(256.0f / (g_pi + g_pi) * ((float) row + base));

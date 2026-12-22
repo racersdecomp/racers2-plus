@@ -12,6 +12,7 @@
 
 #include <math.h>
 #include "Engine/Render/BGRA.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 98 unused class-static declarations move 5 of 6 guards of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -80,6 +81,7 @@ int CrystalMaterialAnimator(cMaterial* p_material, int p_mode)
 		Rotation.x += 0.0013f;
 		Rotation.y = Rotation.y + 0.0025f;
 		Rotation.z += c_materialSpinStep;
+		SubFrame::Track(&RotationMatrix.m[0][0], 9); // PLUS
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS * 8) + Intensity;
 		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
@@ -126,6 +128,7 @@ int CrystalMaterialAnimator2(cMaterial* p_material, int p_mode)
 		Rotation.x += 0.0013f;
 		Rotation.y = Rotation.y + 0.0025f;
 		Rotation.z += c_materialSpinStep;
+		SubFrame::Track(&RotationMatrix.m[0][0], 9); // PLUS
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS << 4) + Intensity;
 		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
@@ -202,6 +205,7 @@ int ShieldMaterialAnimator(cMaterial* p_material, int p_mode)
 		Rotation.x = Rotation.x + 0.03f;
 		Rotation.y = Rotation.y + 0.05f;
 		Rotation.z = Rotation.z + 0.02f;
+		SubFrame::Track(&RotationMatrix.m[0][0], 9); // PLUS
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		ShieldColour = ShieldColour + ShieldColourDelta;
 		sFxRgba colour;
@@ -239,6 +243,7 @@ int MechShieldMaterialAnimator(cMaterial* p_material, int p_mode)
 		Rotation.x = Rotation.x + 0.03f;
 		Rotation.y = Rotation.y + 0.05f;
 		Rotation.z = Rotation.z + 0.02f;
+		SubFrame::Track(&RotationMatrix.m[0][0], 9); // PLUS
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 	}
 	return 1;
@@ -299,6 +304,7 @@ int ShaftsMaterialAnimator(cMaterial* p_material, int p_mode)
 		return 1;
 	}
 	if (p_mode == tMaterialCallbackUpdate) {
+		SubFrame::Track(&Emissive.Red, 4); // PLUS
 		float phase = Angle;
 		Angle = phase + AngleDelta;
 		if (Angle > g_pi + g_pi) {
@@ -488,7 +494,13 @@ int PortalMaterialAnimator(cMaterial* p_material, int p_mode)
 	}
 	if (p_mode == tMaterialCallbackUpdate) {
 		Rotation.z += c_materialSpinStep;
+		SubFrame::Track(&RotationMatrix.m[0][0], 9); // PLUS
 		RotationMatrix.RotAnglesToMatrix(Rotation);
+		SubFrame::Track(&Scale, 1); // PLUS
+		SubFrame::Track(&XOffset, 1); // PLUS
+		SubFrame::Track(&YOffset, 1); // PLUS
+		SubFrame::Track(&Up.x, 3); // PLUS
+		SubFrame::Track(&Right.x, 3); // PLUS
 		float spin = Rotation.z;
 		spin *= -3.0f;
 		RotationMatrix2.RotAnglesToMatrix(Vector(0.0f, 0.0f, spin));

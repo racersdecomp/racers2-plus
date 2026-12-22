@@ -626,11 +626,11 @@ int cDisplay::Init()
 			width = 640;
 			height = 480;
 		}
-		else if (HasCommandLineSwitch("/windowed")) {
+		else if (PlusSettings::WantsWindow()) {
 			width = height = 0;
 		}
 	}
-	else if (HasCommandLineSwitch("/windowed")) {
+	else if (PlusSettings::WantsWindow()) {
 		int desktopWidth;
 		int desktopHeight;
 		Platform::GetDesktopSize(&desktopWidth, &desktopHeight);
@@ -663,7 +663,7 @@ int cDisplay::Init()
 		windowed = 1;
 	}
 	else {
-		windowed = HasCommandLineSwitch("/windowed");
+		windowed = PlusSettings::WantsWindow(); // PLUS: or the player's choice
 	}
 
 	gpDisplayChars->SetMode(width, height, bpp, windowed == 0);
@@ -1217,6 +1217,37 @@ int cDisplay::FollowVerticalSync()
 int ResizeBackBuffer(int p_width, int p_height)
 {
 	return g_display.ResizeBackBuffer(p_width, p_height);
+}
+
+// PLUS: between a window and full screen while the game runs. 0: the device did not take it.
+int cDisplay::SwitchFullscreen(int p_full, int p_width, int p_height)
+{
+	m_Fullscreen = p_full;
+	gpDisplayChars->m_Fullscreen = p_full;
+	m_PresentParams.Windowed = !p_full;
+	m_PresentParams.BackBufferCount = 1;
+	m_PresentParams.MultiSampleType = D3DMULTISAMPLE_NONE;
+	if (p_full) {
+		FollowVerticalSync();
+		Platform::SetFullscreen(1, p_width, p_height);
+		return SetScreenResolution(p_width, p_height, 32, 0);
+	}
+	m_PresentParams.FullScreen_RefreshRateInHz = 0;
+	m_PresentParams.FullScreen_PresentationInterval = 0;
+	// The device leaves full screen before the window changes: until then the display is not the desktop's.
+	if (!ResizeBackBuffer(p_width, p_height)) {
+		return 0;
+	}
+	Platform::SetFullscreen(0, p_width, p_height);
+	int width;
+	int height;
+	Platform::GetWindowSize(&width, &height);
+	return (width == p_width && height == p_height) || width < 64 || height < 64 || ResizeBackBuffer(width, height);
+}
+
+int SwitchFullscreen(int p_full, int p_width, int p_height)
+{
+	return g_display.SwitchFullscreen(p_full, p_width, p_height);
 }
 
 // Changes the full-screen mode: finds the closest mode (retrying with any refresh rate), resets the

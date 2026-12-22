@@ -16,6 +16,7 @@
 #include "Game Code/AI/Berg AI.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 6 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -234,6 +235,7 @@ void cWeaponThunderBall::DeactivateWeapon()
 // FUNCTION: LEGORACERS2 0x48f1d0
 int cWeaponThunderBall::UpdateObject(float p_time)
 {
+	SubFrame::Track(&m_Angle.x, 3, 1.0f); // PLUS
 	int r = cWeapon::UpdateObject(p_time);
 	int hit = 0;
 	// The two input bytes as one word, first byte high (orig: xor ebx; mov bh,[eax]; mov bl,[eax+1]).

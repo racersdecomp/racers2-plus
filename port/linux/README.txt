@@ -47,7 +47,7 @@ Rumble can be turned off under GAME OPTIONS > CONTROLS > PLAYER 1 > VIBRATION. A
 from sleep or a pad's connection is lost.
 
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides.
-GAME OPTIONS > GRAPHICS has other sizes, a frame limit and the draw distance; GAME OPTIONS > SOUND has the volumes. They
+GAME OPTIONS > GRAPHICS has a window, other sizes, a frame limit and the draw distance; GAME OPTIONS > SOUND has the volumes. They
 are kept as soon as they are changed.
 
 Switches (in Steam: the game's Properties > Launch Options): /windowed (with /width 1024 /height 768), /skipintro,

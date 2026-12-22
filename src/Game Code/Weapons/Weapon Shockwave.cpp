@@ -16,6 +16,7 @@
 #include "Game Code/Effects/Camera Shaker.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 101 unused class-static declarations move 2 of 2 guards of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -148,6 +149,7 @@ void cWeaponShockwave::DeactivateWeapon()
 // FUNCTION: LEGORACERS2 0x48a2f0
 int cWeaponShockwave::UpdateObject(float p_time)
 {
+	SubFrame::Track(m_RingRadius, 6, 5.0f); // PLUS
 	int r = cWeapon::UpdateObject(p_time);
 	if (m_State >= tWeaponStateInUse) {
 		Vector pos = m_pOwnerRacer->GetCurrentMobile()->pRenderObject->Pos;
@@ -558,12 +560,21 @@ void cShockwaveParticles::RenderDirectly(void* p_a)
 	Vector delta = m_Position;
 	cParticle** node = m_Nodes;
 	delta -= m_PositionDelta;
+	// PLUS: the tick leaves the particles round the origin and each drawing moves them by the way since the last one; that sum is
+	// wrong from a tick's third drawing on (over 60 frames a second), so here they go back after each.
+	if (SubFrame::On()) {
+		delta = m_Position;
+	}
 	if (m_Count > 0) {
 		gpRenderer->SetRenderPipeline(tParticleRendering);
 		gpRenderer->SetupParticleRendering(m_Tex, (*node)->Transparency, (*node)->GetXSize(), (*node)->GetMaxSize());
 		for (int i = 0; i < m_Count; i++, node++) {
+			Vector at = (*node)->Position; // PLUS
 			(*node)->Position += delta;
 			gpRenderer->RenderParticle(**node);
+			if (SubFrame::On()) {
+				(*node)->Position = at; // PLUS
+			}
 		}
 
 		gpRenderer->SetRenderPipeline(tUndoParticleRendering);

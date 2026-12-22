@@ -6,6 +6,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Free list, sorted by address.
 // GLOBAL: LEGORACERS2 0x578c58
@@ -209,6 +210,7 @@ void cMemorySystem::FreeMemory(void* p_ptr)
 		return;
 	}
 
+	SubFrame::Forget(p_ptr, ((sMemBlock*) p_ptr - 1)->m_Size * sizeof(sMemBlock)); // PLUS
 	EnterFunction();
 	InternalFree(p_ptr);
 	ExitFunction();

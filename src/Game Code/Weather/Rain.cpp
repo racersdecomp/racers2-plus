@@ -18,6 +18,7 @@
 #include "Engine/Core/Random.h"
 #include "Engine/Render/Camera.h"
 #include "Game Code/Front End/Secondaries.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 7 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -244,6 +245,7 @@ void cWorldRain::Initialise()
 // FUNCTION: LEGORACERS2 0x46c360
 int cWorldRain::Update()
 {
+	SubFrame::Track(&m_pDrops[0].x, m_numDrops * 3, 5.0f); // PLUS: not over the box's edge
 	int spawn = 0;
 	Vector delta;
 	Vector hi = m_Pos;

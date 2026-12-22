@@ -6,6 +6,7 @@
 #include "Engine/Core/maths.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Compiler-generated: the maths.h 2 pi initialiser (0x475bb0/0x475bc0, TWOPI at 0x572690) and
 // the initialisers of the four globals below (0x475bd0.., 0x475c00.., 0x475c30.., 0x475c60..).
@@ -149,9 +150,20 @@ void cEffectFlameTrails::Reset()
 	UpdateIntensities = 0;
 }
 
+// PLUS: where the points are before a tick changes them.
+void cEffectFlameTrails::TrackTrails()
+{
+	for (int i = 0; i < m_Active; i++) {
+		for (int k = 0; k < m_Trails[i].m_Count; k++) {
+			SubFrame::Track(&m_Trails[i].m_Points[k].m_Pos.x, 8, 4.0f); // the whole point
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x476090
 int cEffectFlameTrails::Update()
 {
+	TrackTrails(); // PLUS
 	float dt = cAtomPhysics::PhysicsDeltaTime;
 	TextureFrame += TextureFrameDelta;
 	if (TextureFrame >= TextureFrameMax) {
@@ -338,6 +350,7 @@ void cEffectFlameTrails::RenderDirectly(void* p_a)
 // FUNCTION: LEGORACERS2 0x4766c0
 void cEffectFlameTrails::DropTrail(Vector& p_pos, Vector& p_dir, cAtomPhysics* p_owner, int p_flag)
 {
+	TrackTrails(); // PLUS
 	int i = 0;
 	UpdateIntensities = 1;
 	sFlameTrail* trail = m_Trails;
@@ -478,6 +491,7 @@ void cEffectFlameTrails::ExtendTrail(Vector& p_pos, Vector& p_dir, int p_flag, s
 		return;
 	}
 
+	SubFrame::TrackFrom(&next->m_Pos.x, &next[-1].m_Pos.x, 8, 4.0f); // PLUS: the new point grows out of the last one
 	next->m_Pos = p_pos;
 	next->m_Life = cEffectFlameTrails::m_MaxSectionTime;
 	if (p_flag != 0) {

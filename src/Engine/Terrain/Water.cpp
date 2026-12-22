@@ -10,6 +10,7 @@
 #include "Engine/Core/Random.h"
 #include "Engine/Terrain/Water Courses.h"
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Compilation unit 0x4f6f50 - 0x4f8450. 0x4f6f50 (jmp thunk) / 0x4f6f60: compiler-generated
 // dynamic initialiser of this unit's copy of TWOPI, from maths.h. Not annotated.
@@ -215,6 +216,8 @@ int cWaterSheet::UpdateObject(float p_time)
 	if (m_NeedsUpdate != 0 || NetSim()) { // PLUS: m_NeedsUpdate is set by drawing
 		m_NeedsUpdate = 0;
 		if (gpRenderer->GetDetailLevel() > 2) {
+			SubFrame::Track(&m_pSamples[0].m_Height, m_numVertices[0], 0.0f, sizeof(sWaterSheetSample) / sizeof(float)); // PLUS
+			SubFrame::Touch(&m_Lod, -1); // PLUS: the vertices
 			int w = m_Desc.m_GridW;
 			if (m_Desc.m_DropInterval != 0) {
 				m_DropCounter++;

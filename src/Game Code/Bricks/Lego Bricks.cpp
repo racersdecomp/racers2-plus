@@ -6,6 +6,7 @@
 #include "Engine/Objects/Object Flags.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // 0x403870 / 0x403880: the maths.h 2 pi initialiser of this unit.
 // 0x4038d0 - 0x403930 are trivial inline virtuals of cObject and cAtomPhysics (ret, ret 8,
@@ -87,6 +88,7 @@ void cLegoBrickObject::ShutDownObject()
 // FUNCTION: LEGORACERS2 0x403a50
 int cLegoBrickObject::UpdateObject(float p_time)
 {
+	SubFrame::Track(&m_CurY, 1); // PLUS
 	if (m_State & 0x80) {
 		GetControl().SetRenderSleep(1);
 	}

@@ -502,6 +502,7 @@ public:
 	virtual int SetScreenResolution(int p_width, int p_height, int p_bpp, int p_refresh); // 0x174: 0x4ad640
 	virtual int UseHighResolutionTextures();                                          // 0x178: 0x4dc4c0
 	virtual int FollowVerticalSync(); // PLUS
+	int SwitchFullscreen(int p_full, int p_width, int p_height); // PLUS
 	virtual void SetMirrored(int p_value);                              // 0x17c: 0x4ac0f0
 	virtual void SetLoadingTexture(int p_value);                              // 0x180: 0x4ac100
 	virtual eVideoRAMScheme GetVideoRAMScheme();                                          // 0x184: 0x4ac110

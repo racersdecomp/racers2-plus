@@ -229,7 +229,7 @@ public:
 	int CopyLoadedDataFromBuffer(); // PS2 name (PS2 body tests the 0xf00cf00c magic + checksums, returns 0 on failure)
 	int ReadSaveGameFile(); // UNSURE-NAME: reads the save file into the buffer, CopyLoadedDataFromBuffer, SetUpStuffAfterLoadingGameData
 	void SetUpStuffAfterLoadingGameData();
-	int SetScreenResolution(const sScreenResStore& p_mode); // PS2 SetScreenResolution(const sScreenResStore&)
+	int SetScreenResolution(const sScreenResStore& p_mode, int p_full = -1 /* PLUS: 0, 1: also change to a window, to full screen */); // PS2 SetScreenResolution(const sScreenResStore&)
 	int GetButtonPressed(int p_mask);
 	int GetCamera3D(cCamera*& p_out);
 	void ReturnCamera3D(cCamera*& p_out, int p_id);

@@ -8,12 +8,13 @@ namespace PlusSettings
 {
 enum eSetting {
 	eUiOffset,
-	eWidth, eHeight,     // the picture's size in full screen, or a window's at the start; 0: the desktop's
+	eWidth, eHeight,     // the picture's size in full screen, or a window's at the start; 0: the desktop's, or three quarters of it
 	eFrameLimit,         // frames per second; 0: the screen's rate, c_noLimit: as many as there can be
 	eDrawDistance,       // eDistance_*; not set: what the detail level gives, as in the original
 	eRenderer,           // eRenderer_*
 	eSfxVolume, eMusicVolume, // thousandths
 	eDetail, eQuality, eCompression, // the original's three sliders
+	eWindowed,           // 1: start in a window ("/windowed" does so whatever this says)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };
@@ -21,6 +22,8 @@ enum { eDistance_Near, eDistance_Medium, eDistance_Far, eDistance_Furthest, eDis
 const int c_noLimit = -1;
 const int c_unset = -1000;
 
+int WantsWindow(); // at the start: "/windowed", or the player's choice
+int Original(); // "/stretch"
 int Get(eSetting p_setting); // c_unset if the player never chose
 void Set(eSetting p_setting, int p_value);
 

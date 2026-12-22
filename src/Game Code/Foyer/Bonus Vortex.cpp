@@ -11,6 +11,7 @@
 #include "Engine/Physics/Rigid Physics.h" // UNSURE: nothing here uses it; its declarations give Render's static guard the original's .bss place
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Unit 0x439380 - 0x43a0d0. Static initialisers (in this order): 0x439380/0x439390 (TWOPI, 0x56c348,
 // from maths.h), 0x4393a0/0x4393b0, 0x4393d0/0x4393e0, 0x439400 - 0x439520 (the colours),
@@ -185,6 +186,10 @@ void cBonusVortex::ShutDownObject()
 int cBonusVortex::UpdateObject(float p_time)
 {
 	if (m_Active) {
+		SubFrame::Track(&m_AngleA, 1); // PLUS
+		SubFrame::Track(&m_AngleB, 1); // PLUS
+		SubFrame::Track(&m_AngleC, 1); // PLUS
+		SubFrame::Track(m_Whisp, 5); // PLUS
 		m_AngleB = p_time + p_time + m_AngleB;
 		m_AngleA = p_time * 0.5f + m_AngleA;
 		m_AngleC = p_time * 2.6f + m_AngleC;

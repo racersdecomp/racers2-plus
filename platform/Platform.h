@@ -27,6 +27,8 @@ void CloseWindow();
 void GetWindowSize(int* p_width, int* p_height); // of the picture, in pixels
 void GetDesktopSize(int* p_width, int* p_height); // PLUS: of the primary display, in pixels; 0 if not known
 int GetDesktopRefresh(); // PLUS: of the primary display, in pictures a second; 60 if not known
+// PLUS: between a window of this size and full screen (as OpenWindow makes them); returns once it is done
+void SetFullscreen(int p_full, int p_width, int p_height);
 void SetWindowSize(int p_width, int p_height);   // of the picture; returns once the window has it
 void* SdlWindow();                               // the SDL_Window, for the SDL GPU backend (gfx/DeviceSDL.cpp)
 int WindowVisible();                             // open and not minimised, whether it has the focus or not

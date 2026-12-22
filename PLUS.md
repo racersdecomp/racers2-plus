@@ -76,19 +76,24 @@ Connection design (agreed 2026-12-22):
 - First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "First start". Decided, review: a
   folder set up this way needs no disc in the drive on Windows either.
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
+  Built (2026-12-22): "High refresh rate" below.
 - Rumble; suspend and resume on the Deck.
 - Not for now: ghost sharing, photo mode, rejoin / spectate.
 
 ## The settings menu: decided, review
 
-- GAME OPTIONS > GRAPHICS, by pad or keyboard: SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, RENDERER, MORE (the original
-  page: detail level, picture quality, texture compression, and UI OFFSET). Volumes stay under GAME OPTIONS > SOUND and
+- GAME OPTIONS > GRAPHICS, by pad or keyboard: DISPLAY, SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, MORE (the
+  original page: detail level, picture quality, texture compression; and UI OFFSET, RENDERER). Volumes stay under GAME OPTIONS > SOUND and
   in the pause menu.
 - Every choice is kept in `plus.cfg` in the saves' folder at once, without saving a game. B keeps them too, as EXIT does.
+- DISPLAY: full screen (the default) or a window, changed on leaving the page and kept for the next start. The new one gets
+  the desktop's size, or three quarters of it, unless a size was chosen with it. `/windowed` starts in a window whatever
+  is kept.
 - SCREEN RESOLUTION: DESKTOP (full screen; the default), the driver's modes, and the usual heights in the desktop's own
   shape, so a wide screen gets wide sizes. A kept size bigger than the desktop is ignored. `/width` and `/height` win.
-- FRAME LIMIT: the screen's own rate (vertical sync, the default), 30, 60, 90, 120, 144, or none. Drawing only: the game
-  is still computed 30 times a second.
+- FRAME LIMIT: the screen's own rate (vertical sync, the default), 30, 60, 90, 120, 144, 165, 240, or none. Drawing
+  only: the game is still computed 30 times a second, and drawn in between ("High refresh rate" below). A limit equal to
+  the screen's rate leaves the timing to the screen.
 - DRAW DISTANCE: how far away objects still appear, near (150) to furthest (8142); the original's detail levels give
   150 to 750. Far (750) is the default. Drawing only: races compute the same (near, far and furthest compared).
 - RENDERER: **SDL GPU is the default**, with Direct3D 8 to choose in the 32-bit Windows program (from the next start).
@@ -97,7 +102,27 @@ Connection design (agreed 2026-12-22):
 - The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
   slider moved.
 - `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
-- Not there: a switch between window and full screen (`/windowed`).
+
+## High refresh rate: decided, review
+
+- **The simulation stays at 30 ticks a second.** It always was fixed: `GetPhysicsFPS` is 30, and the main loop runs as many
+  ticks as the clock asks for, whatever the frame rate. (PORT_QUEUE.md 55 said the step follows the frame time. It does
+  not in a race; menus and loading do go on by the frame.)
+- Why not 60 or 120: the driving is tuned for 30. With the tick rate changed and nothing else, the same keys give another
+  game: the player's speed one second after the start is 6.0 at 30, 7.9 at 60, 9.9 at 120 (Sandy Bay), and the other worlds
+  are alike. It would also double what a rollback re-runs in the same time (ROLLBACK.md: 8 ticks in 8 to 12 ms).
+- **Pictures between ticks.** The original already draws cars, bricks, wheels and the camera between their last two ticks.
+  Everything else stood still for a tick: at 90 a second, two pictures of three. Now particles, the pictures and texts over
+  the race, bones, the sea and other water, rain, clouds, pickups, flames, weapon effects, spinning scenery and the camera's
+  shake are blended too (`src/Engine/Render/Sub Frame.h`, `port/sub_frame.cpp`).
+- The blended values are put in just before a frame is drawn and the exact ones back after it, so no tick sees them. They
+  are outside netplay's snapshots, and netplay's own tick loop uses the same calls.
+- As in the original the picture is up to one tick (33 ms) behind the simulation.
+- Still in steps of 1/30 s: animated textures (picture by picture), lightning, tyre marks, the thunderball's blast and shooting
+  stars.
+- The original's shockwave sparks flew off above 60 frames a second (each drawing moved them on from the last); mended.
+- Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
+  state of every tick.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 

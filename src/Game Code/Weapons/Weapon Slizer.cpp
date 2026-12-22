@@ -14,6 +14,7 @@
 #include "Game Code/AI/Berg AI.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 
 // Unit 0x48b490 - 0x48da50: the slizer disk weapon and its sensor. The 2 pi initialiser is
@@ -536,6 +537,11 @@ void cWeaponSlizer::UpdateTrail(float p_time)
 {
 	m_TrailHead = (m_TrailHead + 1) % 0x40;
 	sSlizerTrail* trail = &m_Trail[m_TrailHead];
+	for (int k = 0; k < 0x40; k++) { // PLUS: the new piece grows out of the last one
+		const sSlizerTrail* from = &m_Trail[k == m_TrailHead ? (k + 0x3f) % 0x40 : k];
+		SubFrame::TrackFrom(&m_Trail[k].m_Left.x, &from->m_Left.x, 6, 6.0f); // and m_Right
+		SubFrame::Track(&m_Trail[k].m_Life, 1, 0.5f);
+	}
 	m_ParticleIndex++;
 	cParticle* node = m_Particles[m_ParticleIndex % 0x30];
 	Matrix mat;

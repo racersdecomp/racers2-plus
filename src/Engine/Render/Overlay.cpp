@@ -10,6 +10,7 @@
 #include "Engine/Render/Screen Shape.h"
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 
 // 0x4b2d10 (jmp thunk) / 0x4b2d20: compiler-generated dynamic initialiser of this unit's copy of
@@ -29,6 +30,7 @@ cOverlayManager gOverlayManager(OVERLAY_MANAGER_DESC);
 // FUNCTION: LEGORACERS2 0x4b2de0
 void cOverlay::ReInitialise(const sOverlayProps* p_desc)
 {
+	SubFrame::Fresh(this); // PLUS
 	Desc = *p_desc;
 	Flags = 3;
 }
@@ -494,6 +496,7 @@ void cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager* p_manager)
 // FUNCTION: LEGORACERS2 0x4b38c0
 void cTextString::ReInitialise(int p_id, const sTextStringProps& p_desc)
 {
+	SubFrame::Fresh(this); // PLUS
 	Desc = p_desc;
 	Flags = 3;
 	SetText(p_id, Desc.TextFlags, Desc.WorkTime);

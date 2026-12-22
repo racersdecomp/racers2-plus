@@ -9,6 +9,7 @@
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
 
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 #ifndef FUN_INLINE_QUAT4
 #define FUN_INLINE_QUAT4 // also in Actor Factory.h / Lego Normal Racer.h
@@ -34,6 +35,10 @@ int cSkeleton::UpdateObject(float p_time)
 		return 0;
 	}
 
+	for (int i = 0; i < m_numBones; i++) { // PLUS
+		SubFrame::TrackRotation(&m_pBones[i].m_WorldRot.V.x);
+		SubFrame::Track(&m_pBones[i].m_WorldPos.x, 3, 1.0f);
+	}
 	RefreshSkeletonForNewFrame();
 	if (m_HeadLookAtEnabled == 1) {
 		CalculateHeadPoint(p_time);
@@ -43,6 +48,8 @@ int cSkeleton::UpdateObject(float p_time)
 	if (m_pRenderSkin) {
 		m_pRenderSkin->m_BlendDirty = 1;
 		m_SkeletonDisplayOff |= 0x2000;
+		SubFrame::Touch(&m_pRenderSkin->m_BlendDirty, 1); // PLUS
+		SubFrame::TouchBits(&m_SkeletonDisplayOff, 0x2000); // PLUS
 	}
 
 	return 1;

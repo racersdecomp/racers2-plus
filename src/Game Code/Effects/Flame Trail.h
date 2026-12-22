@@ -69,6 +69,7 @@ public:
 	void DropTrail(Vector& p_pos, Vector& p_dir, cAtomPhysics* p_owner, int p_flag);  // add a point to the owner's trail
 	void StartANewTrail(Vector& p_pos, Vector& p_dir, cAtomPhysics* p_owner, int p_flag, sFlameTrail* p_prev); // start a trail
 	void ExtendTrail(Vector& p_pos, Vector& p_dir, int p_flag, sFlameTrail* p_trail); // extend a trail
+	void TrackTrails(); // PLUS
 	void UpdateFlamePoint(Vector& p_dir, sFlameTrail* p_trail); // the sideways vector of the last point
 
 	int m_Active;                 // 0x0004

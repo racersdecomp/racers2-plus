@@ -20,9 +20,9 @@ namespace
 {
 
 const char* const c_names[eCount] = {"uioffset", "width", "height", "framelimit", "drawdistance", "renderer", "sfxvolume",
-	"musicvolume", "detail", "quality", "compression"};
+	"musicvolume", "detail", "quality", "compression", "windowed"};
 const int c_ranges[eCount][2] = {{0, c_maxUiOffset}, {0, 16384}, {0, 16384}, {c_noLimit, 1000}, {0, eDistance_Count - 1},
-	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}};
+	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}};
 const int c_distances[eDistance_Count] = {150, 400, 750, 8142}; // 750: the original's at the highest detail level
 int s_values[eCount];
 int s_read;
@@ -65,6 +65,8 @@ void Read()
 	}
 }
 
+} // namespace
+
 int Original()
 {
 	static int s_original = -1;
@@ -74,7 +76,10 @@ int Original()
 	return s_original;
 }
 
-} // namespace
+int WantsWindow()
+{
+	return HasCommandLineSwitch("/windowed") || Get(eWindowed) == 1;
+}
 
 int Get(eSetting p_setting)
 {
@@ -138,6 +143,9 @@ void ApplyFrameLimit()
 	gfx::VerticalSync() = sync;
 	if (gpDisplayChars) {
 		gpDisplayChars->m_Vsync = sync;
+	}
+	if (sync && limit >= refresh - 1) {
+		limit += 1 + limit / 50; // the screen keeps the time: two clocks for one rate would drop a frame now and then
 	}
 	Platform::SetFrameLimit(limit > 0 ? limit : 0);
 }

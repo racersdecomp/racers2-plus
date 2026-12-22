@@ -8,6 +8,7 @@
 #include "Engine/Core/Memory.h"
 #include "Engine/Render/Texture UV.h"
 #include <math.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 
 // VC6 leaks the variable of a for loop into the enclosing scope.
@@ -154,6 +155,8 @@ void cSea::ShutDownObject()
 // FUNCTION: LEGORACERS2 0x4fe3b0
 int cSea::UpdateObject(float p_time)
 {
+	SubFrame::Track(&m_WaveHeight, 1); // PLUS
+	SubFrame::Track(&m_TextureScroll.m_X, 2); // PLUS
 	float phase = cAtomPhysics::Physics30FPSRatio * 0.02f + m_WavePhase;
 	m_WavePhase = phase;
 	if (phase > g_pi + g_pi) {

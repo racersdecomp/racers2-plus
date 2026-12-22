@@ -21,6 +21,7 @@
 #include "Engine/Core/Net Sim.h" // PLUS
 #include "Engine/Core/Net Play.h" // PLUS
 #include "Engine/Core/Random.h" // PLUS
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 extern cRandom* g_pRandomMade; // Random.cpp
 #ifdef LR2_ROLLBACK_TEST
@@ -686,6 +687,7 @@ void AppMainLoop()
 			list->ValidatePhysicalAndCollidables();
 		}
 
+		SubFrame::BeginTick(); // PLUS
 		list->StoreOldPQ();
 		list->MoveAllObjects(time);
 		TimeBar_Stop(handle);
@@ -712,6 +714,8 @@ void AppMainLoop()
 		}
 	}
 
+	SubFrame::EndTicks(); // PLUS
+
 	// PLUS: /netsim: drawing and the other per-frame code draw from the cosmetic random stream, which ticks use too; a
 	// re-run tick has no frames, so the frames' draws do not move the stream.
 	cRandom* random = NetSim() ? g_pRandomMade : 0; // not GetRandomWrapper: making it seeds it
@@ -731,7 +735,9 @@ void AppMainLoop()
 		list->ValidatePhysicalAndCollidables();
 	}
 
+	SubFrame::BeginDraw(dt); // PLUS
 	list->RenderAllObjects(dt);
+	SubFrame::EndDraw(); // PLUS
 	if (random) { // PLUS
 		random->m_Float1 = cosmeticFloat;
 		random->m_Int1 = cosmeticInt;

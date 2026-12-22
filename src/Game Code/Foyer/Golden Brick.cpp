@@ -12,6 +12,7 @@
 
 #include <math.h>
 #include <string.h>
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // ci-ui merge: views of other units forward inline to the real classes.
 #include "Game Code/Game Control/Story Control.h"
@@ -141,6 +142,9 @@ void cGoldenBrick::ShutDownObject()
 // FUNCTION: LEGORACERS2 0x43b980
 int cGoldenBrick::UpdateObject(float p_time)
 {
+	SubFrame::TrackRotation(&m_Rot.V.x); // PLUS
+	SubFrame::Track(&m_Angle, 1, 1.0f); // PLUS
+	SubFrame::Track(&m_Fade, 1); // PLUS
 	if (m_State) {
 		m_Rot *= m_Step;
 		m_Counter++;

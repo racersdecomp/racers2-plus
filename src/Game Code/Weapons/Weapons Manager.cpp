@@ -3,6 +3,7 @@
 #include "Game Code/Weapons/Weapons Manager.h"
 
 #include "Engine/Objects/CheckPoint.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // ci-ui merge: views of other units forward inline to the real classes.
 #include "Game Code/Weapons/Lego Weapons.h"
@@ -589,6 +590,12 @@ void cWeaponPickupBandRenderer::Shutdown()
 // FUNCTION: LEGORACERS2 0x490e50
 int cWeaponPickupBandRenderer::Update()
 {
+	SubFrame::Track(&m_BandMatrix.m[0][0], 9); // PLUS
+	SubFrame::Track(&m_ShellMatrix.m[0][0], 9); // PLUS
+	SubFrame::Track(&m_BandColour.Red, 4); // PLUS
+	SubFrame::Track(&m_ShellColour.Red, 4); // PLUS
+	SubFrame::Track(&m_BandBrightness, 1); // PLUS
+	SubFrame::Track(&m_ShellBrightness, 1); // PLUS
 	m_BandHue += m_BandHueSpeed;
 	if (m_BandHue >= 0x1680000) {
 		m_BandHue -= 0x1680000;
@@ -703,6 +710,8 @@ void cBonusPickupRenderer::Shutdown()
 // FUNCTION: LEGORACERS2 0x4914b0
 int cBonusPickupRenderer::Update()
 {
+	SubFrame::Track(&m_MatrixA.m[0][0], 9); // PLUS
+	SubFrame::Track(&m_MatrixB.m[0][0], 9); // PLUS
 	m_Angle += m_AngleSpeed;
 	if (m_Angle >= 0x1680000) {
 		m_Angle -= 0x1680000;

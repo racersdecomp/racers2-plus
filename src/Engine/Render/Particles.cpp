@@ -1,6 +1,7 @@
 #include "Engine/Render/Particles.h"
 #include "Engine/Core/Engine Linking.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
+#include "Engine/Render/Sub Frame.h" // PLUS
 
 // Unit 0x4bd250 - 0x4bd5cc. Compiler-generated: the maths.h 2 pi initialiser (0x4bd250/0x4bd260,
 // TWOPI at 0x67a3c4) and gParticleManager's constructor / atexit thunks (0x4bd270, 0x4bd280,
@@ -121,6 +122,7 @@ cParticle* cParticleManager::GetParticle()
 		m_pUsed->m_pPrev = node;
 	}
 	m_pUsed = node;
+	SubFrame::Fresh(node); // PLUS
 
 	node->Colour = cBGRA(0xffffffff);
 	node->ColourStore = cBGRA(0xffffffff);

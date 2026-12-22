@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Render Object.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include "Game Code/Load World.h"
 #include "Game Code/Game Control/Plus Settings.h"
 
@@ -164,6 +165,7 @@ const Vector* cRenderObject::GetCentreOffset() const
 // FUNCTION: LEGORACERS2 0x4a9d90
 void cRenderObject::SetPosition(const Vector& p_pos)
 {
+	SubFrame::Track(&Pos.x, 3, 6.0f); // PLUS: what a tick turns or moves without physics (Xalax's searchlights)
 	Pos = p_pos;
 	cBoundingBox* bounds = pBounds;
 
@@ -176,6 +178,7 @@ void cRenderObject::SetPosition(const Vector& p_pos)
 // FUNCTION: LEGORACERS2 0x4a9ff0
 void cRenderObject::SetOrientation(const Quaternion& p_rot)
 {
+	SubFrame::TrackRotation(&Rot.V.x); // PLUS
 	Rot = p_rot;
 	cBoundingBox* bounds = pBounds;
 
