@@ -975,6 +975,8 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 	// the original reads the stack slot it shares with this conversion's argument.
 	float lift;
 	int z1 = FloatToInt(max.z * p_terrain->m_invTileSizeZ - 0.5f);
+	// PORT: the original reads that argument when no tile is processed; here the variable was left unset.
+	lift = max.z * p_terrain->m_invTileSizeZ - 0.5f;
 
 	if (x1 < 0) {
 		x1 = 0;

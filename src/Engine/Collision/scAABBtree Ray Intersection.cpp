@@ -111,6 +111,9 @@ void scAABBtree::Intersect(const Vector& p_a, const Vector& p_b, cCollisionInfo&
 	// e follows the queue's current entry (carried round the loop from the pop); the body also
 	// reads the entry through the queue itself (fx47: that split is what gives the original's slots).
 	Vector half;
+	// PORT: FindBranchScale writes only the axes the tree splits; the original reads what its stack slot held for the
+	// others. Zero gives the original's results (sun glare and others); left unset, ours varied with the stack.
+	half.x = half.y = half.z = 0.0f;
 	sNodeEntry* e = StackSpace.GetCurrent();
 	while (!StackSpace.IsEmpty()) {
 		sNodeEntry* cur = StackSpace.m_pCur;

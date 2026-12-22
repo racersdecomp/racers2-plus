@@ -10,18 +10,12 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     which objects are updated twice while a level loads (pickup spin one step behind); the pickup band's vertices rounded the
     cosine before scaling it.
 29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
-33. x87 draws differ, state and sound equal. son440 fixed the seven scenarios son434 left (race, race_dino, race_xalax,
-    weapons, twoplayer, bossmars are equal in every frame; bonus only in some runs, below). Then every other scenario but `boot` was checked; left
-    (`port.py draws NAME --frame N --exact`, which now ignores the return addresses when comparing):
-    | Scenario | First frame | Frames differing | Seen |
-    | --- | --- | --- | --- |
-    | bonus | 1190-1260 or none | 0 or about 800 of 4500 | vertex data; varies from run to run although state is equal (one run of five was equal in all frames); which exe varies is not known |
-    | demo, demoweapons | 4916 | 108 of 6000 | texture; not looked at |
-    | fullfire | 4916 | 225 of 7800 | the same frame; not looked at |
-    | bossarctic | 4182 | 5 of 5100 | vertex data; not looked at |
-    | race_mars_t2 | 1307 | 15 of 3300 | vertex data; not looked at |
-    | race_arctic_t2 | 2402 | 7 of 3300 | draws, textures; not looked at (19 frames before the snow gust fix) |
-    | intro | 12 | 129 of 140 | texture; its state check also stops at frame 140 of 1650 (27) |
+33. Done (son440, son443): x87 draw and sound calls and state are equal in every frame of every scenario but `boot`.
+    son443's causes: `scAABBtree::Intersect` read an uninitialised `half` (race_mars_t2, race_arctic_t2, bossarctic);
+    `cDisplay::GetTerrainGeometry` read an uninitialised `lift`; harness: blank test of compressed textures (demo,
+    demoweapons, fullfire), movies (intro), real DirectSound (bonus varied from run to run).
+39. Uninitialised reads in code the scenarios do not run would show the same way (PORTING.md "Finding a difference"):
+    try `-ftrivial-auto-var-init=pattern` or `-Wuninitialized` over `src/` and compare with the original's disassembly.
 34. Done (son434): every `fsin` / `fcos` / `fptan` / `fpatan` of the original checked against our source (`port_trigsites.py`
     lists them with what consumes each result). Also: the CRT's `acos` rounds its square root at 24 bits and leaves the arc
     tangent unrounded (bonus game steering).
@@ -57,11 +51,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     list was judged by the callee names, not read line by line.
 
 16. Done for x87 (son427): draw calls per frame in menu, builder, options are equal and in the gate.
-18. `boot` and `intro` cannot be compared frame by frame: the original's movies (DirectShow) run on the wall clock and present
-    another number of frames than ours (pl_mpeg, on the game's clock). To test what follows the movies, start the
-    comparison at the front end in both exes (the harness would have to count frames from there).
-27. `intro` is flaky in both builds (frame 141): waits on another thread advance the fake clock by a wall-clock amount
-    (`sleeps` in tap.log differ from run to run). Make the harness count such waits the same way.
+18. `boot` (the movies, no input) has not been run since the harness stopped counting movie frames (son443).
+27. Done (son443): the movies no longer count frames or advance the fake clock (PORTING.md "Pictures and sound").
 19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
 20. Music (the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared
     (24). Measured only (son439): the real game puts out a steady signal in the menu through our mixer.
@@ -84,8 +75,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 37. Input (son439), needs a person: play with the real keyboard (menus, name entry, key binding screen, F10, ESC in movies),
     a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
     force-feedback wheel (the haptic path has never run), the mouse in full screen.
-38. `intro` with pl_mpeg (son445): our run goes to all 1650 frames, with the movies skipped by ESC, to the main menu. The first
-    difference is that the original creates its random generators (frame 141) and ours does not; see 18.
+38. Done (son443): `intro` runs all 1650 frames, equal, with pl_mpeg in our exe (see 27).
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".
 

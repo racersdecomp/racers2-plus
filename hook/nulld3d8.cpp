@@ -1717,7 +1717,12 @@ DWORD NdTextureHash(IDirect3DBaseTexture8* p_t)
 	if (p_t->GetType() == D3DRTYPE_TEXTURE) {
 		NdTexture* t = (NdTexture*) (IDirect3DTexture8*) p_t;
 		for (DWORD i = 0; i < t->m_levels; i++)
-			h = (((h ^ t->m_surf[i]->m_desc.Width) * 16777619u) ^ t->m_surf[i]->Hash()) * 16777619u;
+		{
+			// PORT: compressed levels below the top do not count: in a nearly transparent texture D3DX leaves a small
+			// level all zero where our compressor keeps the colour under alpha 0, so "blank or not" differs there.
+			DWORD v = i && IsDxt(t->m_surf[i]->m_desc.Format) ? 0 : t->m_surf[i]->Hash();
+			h = (((h ^ t->m_surf[i]->m_desc.Width) * 16777619u) ^ v) * 16777619u;
+		}
 	}
 	else if (p_t->GetType() == D3DRTYPE_CUBETEXTURE) {
 		NdCube* t = (NdCube*) (IDirect3DCubeTexture8*) p_t;

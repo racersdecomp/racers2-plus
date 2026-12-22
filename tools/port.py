@@ -13,7 +13,7 @@
       --fresh           run the original again instead of using its cached trace
       --real-display    use the real Direct3D (window on the desktop) instead of the null device
       --draws           also compare every frame's draw calls (state, transforms, vertices, textures in effect)
-      --sound           also compare the sound calls (the game then runs on a silent stand-in for DirectSound)
+      --sound           also compare the sound calls (a headless run always uses a silent stand-in for DirectSound)
   python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
       --exact           transforms and vertices as hex (last-bit differences)
   python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
@@ -253,6 +253,7 @@ class Run:
             h.update((ROOT / f).read_bytes())
         if not a.real_display:
             h.update(rt.D3D_CAPTURE.read_bytes())
+            h.update(b"nullsound")  # see start()
         keys = {k: v for k, v in self.env.items() if k.startswith("LR2HOOK_") and k != "LR2HOOK_D3DDATA"}
         h.update(f"{sorted(keys.items())}|{self.args}|{spec}|{a.every}|{a.real_display}".encode())
         self.logs = [k for k in LOGS if getattr(a, k, False)]  # queue 24: draw hashes, sound calls
@@ -295,6 +296,8 @@ class Run:
                    LR2HOOK_TRACE_EVERY=str(self.a.every), LR2HOOK_STOPFRAME=str(self.frames), LR2HOOK_DOCS=str(self.docs))
         for k in self.logs:
             env[LOGS[k]] = str(self.dir / f"{k}.txt")
+        if not self.a.real_display:  # always the silent stand-in for DirectSound, also without --sound: with the
+            env[LOGS["sound"]] = str(self.dir / "sound.txt")  # real device some draws vary from run to run (bonus: water)
         if getattr(self.a, "trace_frame", None):
             env.update(LR2HOOK_TRACE_DIR=str(self.dir), LR2HOOK_TRACE_FRAMES=str(self.a.trace_frame - 1))
         if getattr(self.a, "shot_times", None):

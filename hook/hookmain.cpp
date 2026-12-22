@@ -557,6 +557,8 @@ void ParseKeys()
 }
 
 DWORD KeyClockMs();
+bool g_inMovie = false; // TapMovieThrough
+
 // (net1) press a key from the harness (DirectInput only), for p_hold ms of key time starting now. Reuses expired
 // injected slots; the first call also makes the real keyboard ignored (g_nKeys > 0), like any key script.
 void InjectKey(const char* p_name, DWORD p_hold)
@@ -665,6 +667,8 @@ SHORT WINAPI TapGetAsyncKeyState(int p_vk)
 			return (SHORT) 0x8001;
 		}
 	}
+	if (g_inMovie && g_nKeys && p_vk == VK_ESCAPE)
+		return (SHORT) 0x8001;
 	bool first = false;
 	if (g_nKeys && ScriptedDown(p_vk, -1, &first))
 		return (SHORT) (0x8000 | (first ? 1 : 0));
@@ -2135,6 +2139,8 @@ void DrawHashFrame(DWORD p_frame);
 HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_src, CONST RECT* p_dst, HWND p_wnd,
 	CONST RGNDATA* p_dirty)
 {
+	if (g_inMovie) // TapMovieThrough
+		return g_realPresent8(p_this, p_src, p_dst, p_wnd, p_dirty);
 	if (g_rt) { // (perfA) frame count + the fixed-step frame-count stop (the launcher ends the run on `stopped`)
 		g_rt->frames++;
 		if (g_rt->stopFrame && g_rt->frames >= g_rt->stopFrame) {
@@ -2386,6 +2392,13 @@ void HashDraw(D3DPRIMITIVETYPE p_type, UINT p_count, const BYTE* p_vtx, UINT p_s
 		DWORD t = NdTextureHash(g_tex[s]);
 		g_dh[DH_TEX] = Mix(g_dh[DH_TEX], &t, 4);
 	}
+}
+
+void ResetDrawHash()
+{
+	g_dhDraws = g_dhVerts = 0;
+	for (int i = 0; i < DH_N; i++)
+		g_dh[i] = 2166136261u;
 }
 
 void DrawHashFrame(DWORD p_frame)
@@ -3225,6 +3238,16 @@ void RunSyncTimers()
 	s_in = false;
 }
 
+// After a movie took its time back: a timer started or run during it would wait for that time to come again.
+void RebaseSyncTimers()
+{
+	for (int i = 0; i < 8; i++) {
+		sSyncTimer* t = &g_syncTimers[i];
+		if (t->live && t->next > g_fakeUs + t->periodUs)
+			t->next = g_fakeUs + t->periodUs;
+	}
+}
+
 UINT WINAPI TapTimeSetEvent(UINT p_delay, UINT p_res, LPTIMECALLBACK p_cb, DWORD p_user, UINT p_flags)
 {
 	if (g_syncTimersOn && !(p_flags & TIME_CALLBACK_EVENT_SET) && !(p_flags & TIME_CALLBACK_EVENT_PULSE)) {
@@ -3609,6 +3632,9 @@ DWORD DEBUG_WRITE = 0x4ab310; // standalone tap mode (LR2_TAPONLY): our exe's ad
 DWORD MOVIE_PLAY = 0x499500;
 DWORD g_moviePlayOurs = 0;
 
+extern DWORD g_fixedStep, g_readsInFrame; // the clock section below
+extern LONGLONG g_fakeUs;
+
 int __cdecl TapMovieSkip(const char* p_file, int)
 {
 	Log("FAST  movie skipped: %s", p_file ? p_file : "?");
@@ -3617,11 +3643,56 @@ int __cdecl TapMovieSkip(const char* p_file, int)
 
 bool WriteJmp(DWORD p_from, DWORD p_to);
 
+// PORT: fixed step without fast start (the intro scenario): the movies play, but outside the check. The original's
+// (DirectShow) runs on the wall clock, ours (pl_mpeg) on the game's, so they present other numbers of frames. While one
+// plays, frames are not counted, and a scripted run holds ESC down (the keys' own clock stands too), which ends the
+// skippable ones. The fake clock runs (ours needs it to reach the end) and is set back afterwards.
+void ResetDrawHash();
+void RebaseSyncTimers();
+
+BYTE g_movieCode[5], g_movieJmp[5]; // the movie player's first bytes: its own, and the jump to TapMovieThrough
+
+void PatchMovie(const BYTE* p_bytes)
+{
+	DWORD old;
+	VirtualProtect((void*) MOVIE_PLAY, 5, PAGE_EXECUTE_READWRITE, &old);
+	for (int i = 0; i < 5; i++)
+		((BYTE*) MOVIE_PLAY)[i] = p_bytes[i];
+	FlushInstructionCache(GetCurrentProcess(), (void*) MOVIE_PLAY, 5);
+}
+
+int __cdecl TapMovieThrough(const char* p_file, int p_skippable)
+{
+	PatchMovie(g_movieCode);
+	Log("MOVIE start: %s", p_file ? p_file : "?");
+	LONGLONG fake = g_fakeUs;
+	DWORD reads = g_readsInFrame;
+	g_inMovie = g_fixedStep != 0;
+	int r = ((int(__cdecl*)(const char*, int)) MOVIE_PLAY)(p_file, p_skippable);
+	if (g_inMovie) {
+		g_inMovie = false;
+		g_fakeUs = fake;
+		g_readsInFrame = reads;
+		RebaseSyncTimers();
+		ResetDrawHash();
+	}
+	PatchMovie(g_movieJmp);
+	return r;
+}
+
 void InstallFastStart()
 {
 	char buf[8];
-	if (!GetEnvironmentVariableA("LR2HOOK_FASTSTART", buf, sizeof(buf)) || buf[0] == '0')
+	if (!GetEnvironmentVariableA("LR2HOOK_FASTSTART", buf, sizeof(buf)) || buf[0] == '0') {
+		if (MOVIE_PLAY && (MOVIE_PLAY != 0x499500 || LooksLikeMoviePlay(MOVIE_PLAY))) {
+			for (int i = 0; i < 5; i++)
+				g_movieCode[i] = ((BYTE*) MOVIE_PLAY)[i];
+			if (WriteJmp(MOVIE_PLAY, (DWORD) TapMovieThrough))
+				for (int i = 0; i < 5; i++)
+					g_movieJmp[i] = ((BYTE*) MOVIE_PLAY)[i];
+		}
 		return;
+	}
 	// PORT: an address other than the original's came from our map (LR2TAP_SYMS), for code of its own: no bytes to check.
 	bool a = (MOVIE_PLAY != 0x499500 || LooksLikeMoviePlay(MOVIE_PLAY)) && WriteJmp(MOVIE_PLAY, (DWORD) TapMovieSkip);
 	bool b = g_moviePlayOurs && LooksLikeMoviePlay(g_moviePlayOurs) && WriteJmp(g_moviePlayOurs, (DWORD) TapMovieSkip);

@@ -94,19 +94,24 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
 
 pl_mpeg (`third_party/pl_mpeg`, MIT) decodes; `platform/Movie.cpp` plays the sound through the mixer's one streamed
 source; `Movie Renderer.cpp` draws. The clock is `Platform::Milliseconds`, so under the harness our movies take the same
-frames in every run. The original's run on the wall clock: `boot` and `intro`, which play them, **cannot be compared frame
-by frame** (queue 27 / 38), and their frames differ by construction. To decode every movie without a window:
+frames in every run. The original's run on the wall clock, so a movie's own frames differ by construction and are not compared ("Pictures
+and sound" below); what follows them is (`intro`). To decode every movie without a window:
 `build-port/lr2platformtest.exe --movie "FILE|FILE|..."` (size, pictures, length, seconds with sound, peak).
 
 ## Pictures and sound
 
 - `--draws` (null Direct3D): per presented frame, a hash of the clears and, at every draw, of the state, transforms, lights,
   textures and the exact bytes of the vertices read. Redundant or reordered state calls do not count, only what is in effect.
-  Compressed textures count only as size, format and blank or not: our DXT compressor (`port/d3dx_port.cpp`) is not D3DX's.
+  Compressed textures count only as size, format and, for the top level, blank or not: our DXT compressor
+  (`port/d3dx_port.cpp`) is not D3DX's.
   Not covered: render targets, `CopyRects` to the back buffer, anything a real driver does with the calls.
-- `--sound`: both exes run on a stand-in DirectSound (`hook/nulldsound.cpp`: the original's at its import, ours in place of
-  `Platform::SoundCreate`) whose play positions follow the fixed clock. The
-  log has every create / play (with a hash of the samples) / stop / volume / pan / frequency / 3D position call. Not covered:
+- Sound device: every headless run of both exes uses a stand-in DirectSound (`hook/nulldsound.cpp`: the original's at its
+  import, ours in place of `Platform::SoundCreate`) whose play positions follow the fixed clock. With the real device some
+  draws differed from run to run in both exes (bonus: the water's vertices; why is not known; seen before our mixer).
+- Movies (`intro`): while one plays, the harness counts no frames, and a scripted run holds ESC down, which ends the
+  skippable ones; the fake clock is set back afterwards. The movies' pictures are not compared.
+- `--sound`: compares the stand-in's log. It has every create / play (with a hash of the samples) / stop / volume / pan /
+  frequency / 3D position call. Not covered:
   movie sound (the original's is DirectShow's, ours does not go through DirectSound), the music stream's refills (its notifications never fire), what is heard.
 - What is heard is our mixer's job, checked apart from the game: `lr2platformtest` (in the gate) renders it without a device
   and holds it to the gains, frequencies, positions and notifications measured from DirectSound. The comparison with
@@ -123,21 +128,16 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ### Results
 
-x87 build (`--x87`):
+x87 build (`--x87`), 2026-12-21:
 
-- Draw and sound calls equal in every frame: every scenario but bonus (varies by run), demo, demoweapons, fullfire, bossarctic, race_mars_t2,
-  race_arctic_t2 and intro (queue 33); `boot` not run.
+- State, draw calls and sound calls equal in every frame: every scenario but `boot` (not run).
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
 
-- Equal to the original in every frame: race, race_arctic, race_arctic_t1, race_mars, race_mars_t1, race_dino, race_dino_t1,
-  race_xalax, race_xalax_t1, fullrace, demo, weapons, demoweapons, fullfire, giveweapons, pause, twoplayer, adventure, intro,
-  bonus, bossmars, bossarctic, bosscc, bossdino, advcheats, fullrace_end, race_*_t2; and menu, builder, options, options2, graphics, cheats (front end
-  only, see above).
 - race also with the real Direct3D (`--real-display`, 1200 frames).
-- Not run or not equal: see the queue (18, 27). No scenario crashes.
+- Not run: `boot` (queue 18).
 
-SSE2 build (the default), 2026-12-21: the same scenarios are equal in every frame, `intro` included (it is flaky, queue 27).
+SSE2 build (the default), 2026-12-21: the state is equal in every frame of every scenario but `boot` (not run).
 Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of some transforms (queue 31).
 
 ## Floating point
@@ -163,6 +163,10 @@ the original's x87, the reference for porting bugs.
    `--back`; keep `--only` small (Collision and Terrain are slow).
    For draws that differ only in the last bits, `port.py draws NAME --frame N --exact` prints transforms and vertices as hex and,
    after each draw line, the return addresses on the stack (`@4c7580`: a car shadow).
+If no function test fails but draws differ, or recording calls makes the difference go away or move, suspect an
+uninitialised local: build with `-ftrivial-auto-var-init=zero` (`FP_FLAGS` in `port/CMakeLists.txt`); if that fixes it,
+give the flag to half of the source files at a time (`set_source_files_properties`) until one is left.
+
 3. Compare the function with the original's disassembly, fix it, `// PORT: reason`, `port.py gate`, then the scenario again.
 
 ### Function tests (`--io`)
