@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Overlay/Font.h"
 #include "Engine/Render/Display Options.h"
@@ -1120,7 +1121,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		style = 0;
 		pStrings[6]->SetText(0x64, 0, 0);
 		pStrings[0]->SetText(0x67, 0, 0);
-		pStrings[1]->SetText(0x68, 0, 0);
+		if (Tour::Offered()) {
+			pStrings[1]->SetText((unsigned char*) "TOUR", 0, 0); // PLUS: in Arcade's place under /tour
+		}
+		else {
+			pStrings[1]->SetText(0x68, 0, 0);
+		}
 		pStrings[2]->SetText(0x69, 0, 0);
 		pStrings[3]->SetText(0x6a, 0, 0);
 		pStrings[4]->SetText(0x141, 0, 0);
@@ -2009,6 +2015,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			title = 0x39b;
 		}
 		pStrings[6]->SetText(title, 0, 0);
+		if (Tour::Active() && gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces) {
+			// PLUS: the tour is won by beating Rocket Racer
+			pStrings[6]->SetText((unsigned char*) (Tour::LastRaceWon() ? "TOUR WON!" : "TOUR OVER"), 0, 0);
+		}
 		if (gpRaceData->AdventureMode != 0) {
 			pStrings[0]->SetText(0x14c, 0, 0);
 			if (gpRaceData->WorldID != tWorldSandyBay) {
@@ -2080,6 +2090,20 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[2]->SetText(0x85, 0, 0);
 		pStrings[3]->SetText(0x88, 0, 0);
 		break;
+	case tMenuTourCard: {
+		// PLUS: three cards; their descriptions and the lines around them are placed below
+		MenuPos = sPoint(0.5f, 0.5f);
+		style = 1;
+		MenuCancellable = 0;
+		static char s_Title[48];
+		snprintf(s_Title, sizeof(s_Title), "NEXT: %s (%d/%d)", Tour::NextRaceName(gpRaceData->CurrLeagueRace),
+			gpRaceData->CurrLeagueRace + 1, Tour::RaceCount);
+		pStrings[6]->SetText((unsigned char*) s_Title, 0, 0);
+		for (i = 0; i < Tour::CardsOffered; i++) {
+			pStrings[i]->SetText((unsigned char*) Tour::CardName(Tour::OfferedCard(i)), 0, 0);
+		}
+		break;
+	}
 	case tMenuBonusAward:
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 1;
@@ -2137,8 +2161,46 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 	pStrings[7]->SetPosition(pos, 1);
 	pStrings[8]->SetScale(helpScale);
 	pStrings[8]->SetPosition(helpPos, 1);
+	if (p_screen == tMenuTourCard) {
+		LayoutTourCards(); // PLUS
+		return;
+	}
 	FindMenuBounds();
 	UpdateMenuTab(1);
+}
+
+// PLUS: the card page: each name with its description under it, then the cards held. The menu box is made to cover all
+// of them (FindMenuBounds knows only the first eight texts).
+void cMenuManager::LayoutTourCards()
+{
+	int i;
+	sPoint pos(0.5f, 0.24f);
+	pStrings[6]->SetPosition(pos, 1);
+	static char s_Held[128];
+	Tour::Summary(s_Held, sizeof(s_Held));
+	for (i = 0; i < Tour::CardsOffered; i++) {
+		pos.m_Y = 0.34f + 0.11f * (float) i;
+		pStrings[i]->SetPosition(pos, 1);
+		pos.m_Y += 0.05f;
+		cTextString* text = pStrings[9 + i];
+		text->SetText((unsigned char*) Tour::CardText(Tour::OfferedCard(i)), 0, 0);
+		text->SetScale(0.4f);
+		text->SetPosition(pos, 1);
+	}
+	cTextString* held = pStrings[12];
+	held->SetText((unsigned char*) s_Held, 0, 0);
+	held->SetScale(0.35f);
+	held->SetPosition(sPoint(0.5f, 0.69f), 1);
+	FindMenuBounds();
+	for (i = 9; i <= 12; i++) {
+		sPoint low;
+		sPoint high;
+		pStrings[i]->GetStringBounds(low, high);
+		MenuBoundMin.m_X = low.m_X < MenuBoundMin.m_X ? low.m_X : MenuBoundMin.m_X;
+		MenuBoundMin.m_Y = low.m_Y < MenuBoundMin.m_Y ? low.m_Y : MenuBoundMin.m_Y;
+		MenuBoundMax.m_X = high.m_X > MenuBoundMax.m_X ? high.m_X : MenuBoundMax.m_X;
+		MenuBoundMax.m_Y = high.m_Y > MenuBoundMax.m_Y ? high.m_Y : MenuBoundMax.m_Y;
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x420be0
@@ -2323,6 +2385,11 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuAdventure, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_Arcade:
+			if (Tour::Offered()) {
+				Tour::Start(); // PLUS: the tracks are drawn; next the name, driver and car
+				PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
+				break;
+			}
 			gpRaceData->RaceType = tRaceTypeArcade;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
@@ -2997,7 +3064,7 @@ int cMenuManager::SelectMenuItem()
 		break;
 	case tMenuChooseCar:
 		if (item == 0) {
-			if (gpRaceData->RaceType == tRaceTypeLeague) {
+			if (gpRaceData->RaceType == tRaceTypeLeague && !Tour::Active()) { // PLUS: a tour has no track list
 				if (gpRaceData->GameType == tGameTypeSplitScreen && ActivePlayers == 1) {
 					if (demos->StateMenu(2) != 0) {
 						NextActivePlayers = 2;
@@ -3212,6 +3279,11 @@ int cMenuManager::SelectMenuItem()
 			break;
 		case ePostRaceItem_NextRace:
 			if (demos->StateMenu(ActivePlayers) != 0) {
+				if (Tour::Active()) {
+					Tour::Offer(); // PLUS: a card first
+					PushMenu(tMenuTourCard, tMenuControlSameAsParent, 0);
+					break;
+				}
 				PopMenu(1, 1);
 				MenuReturnVal = tMenuReturnNextRace;
 			} else {
@@ -3295,6 +3367,15 @@ int cMenuManager::SelectMenuItem()
 			gTheGameManager.pStoryManager->SetTargetJumpPoint(kind);
 			FinishMenu(1);
 			MenuReturnVal = tMenuReturnAdventure;
+		} else {
+			result = 0;
+		}
+		break;
+	case tMenuTourCard: // PLUS
+		if (item >= 0 && item < Tour::CardsOffered) {
+			Tour::Pick(item);
+			FinishMenu(1);
+			MenuReturnVal = tMenuReturnNextRace;
 		} else {
 			result = 0;
 		}

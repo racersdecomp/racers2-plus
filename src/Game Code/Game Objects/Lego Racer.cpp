@@ -13,6 +13,7 @@
 #include "Game Code/Weapons/Weapons Manager.h" // PLUS
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
 #include <stdio.h>
@@ -396,6 +397,7 @@ int cLegoRacer::UpdateObject(float p_time)
 	}
 	UpdateShield();
 	m_MagnaTrack.Update();
+	Tour::UpdateRacer(this, p_time); // PLUS
 	CheckRage(p_time);
 	if (m_HitTimer > 0.0f) {
 		m_HitTimer = m_HitTimer - p_time;
@@ -1265,8 +1267,8 @@ void cLegoRacer::UpdateShield()
 void cLegoRacer::TriggerShield(float p_unused)
 {
 	// PLUS: the mech's shield also outside adventure when a human drives it
-	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker())) {
-		if (m_RacerType != tRacerTypeMarsBoss) {
+	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker() || Tour::Active())) {
+		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
 			cStoryManager* save = gTheGameManager.pStoryManager;
 			if (save->m_Medals.HasCarUpgrade(tCarUpgradeShield) == 0) {
 				return;
@@ -1290,6 +1292,10 @@ void cLegoRacer::TriggerShield(float p_unused)
 // FUNCTION: LEGORACERS2 0x44b060
 int cLegoRacer::CanHaveShield()
 {
+	// PLUS: a tour's ARMOUR or MARS SHIELD card
+	if (m_ControlType == tRacerControlHuman && (Tour::Cards(tTourCardShield) || Tour::Cards(tTourCardBlock))) {
+		return 1;
+	}
 	// PLUS: the played mech has its ability in every race
 	if (m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) {
 		return 1;

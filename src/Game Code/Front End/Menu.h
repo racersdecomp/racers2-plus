@@ -143,6 +143,7 @@ public:
 	int CanCancelMenu();
 	void FinishMenu(int p_flag);
 	void CreateMenu(eMenuType p_screen, int p_selected);
+	void LayoutTourCards(); // PLUS
 	void RemoveMenu(int p_flag);
 	cMenuItem* GetMenuItem(int p_screen);
 	int SelectMenuItem();

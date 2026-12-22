@@ -3,6 +3,7 @@ extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, 
 
 #include "platform/Platform.h"
 #include "Engine/Core/Text Case.h" // PLUS
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
 #include "Engine/Windows/Window Setup.h"
@@ -969,6 +970,9 @@ static inline void SetComputerRacerType(int racer) // HELPER-FIT
 	default:
 		gpRaceData->RacerData[racer].RacerType = tRacerTypeNormal;
 	}
+	if (Tour::Finale()) {
+		gpRaceData->RacerData[racer].RacerType = tRacerTypeXalaxBoss; // PLUS: the tour ends against Rocket Racer
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x428650
@@ -1026,6 +1030,9 @@ void cSecondaryManager::SetRaceData()
 			if (HasCommandLineSwitch("/racers")) {
 				gpRaceData->NumberOfRacers = GetCommandLineSwitchInt("/racers");
 			}
+			if (Tour::Finale()) {
+				gpRaceData->NumberOfRacers = 2; // PLUS: one against one, as in the adventure
+			}
 		}
 	}
 
@@ -1061,6 +1068,9 @@ void cSecondaryManager::SetRaceData()
 			break;
 		default:
 			gpRaceData->CatchUp = gpGameData->m_CatchUp;
+		}
+		if (Tour::Active()) {
+			gpRaceData->CatchUp = 0; // PLUS: it would hide what the cards do
 		}
 	}
 
@@ -1152,6 +1162,13 @@ void cSecondaryManager::SetRaceData()
 				player->WheelUpgrade = 0.0f;
 				player->ShieldUpgrade = 0.0f;
 				player->EngineUpgrade = 0.0f;
+			}
+
+			if (Tour::Active()) {
+				// PLUS: the tour's cards
+				player->EngineUpgrade = Tour::EngineUpgrade();
+				player->WheelUpgrade = Tour::WheelUpgrade();
+				player->ShieldUpgrade = Tour::ShieldUpgrade();
 			}
 
 			if (m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatSuperSpeed)) {
@@ -1277,7 +1294,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo* p_characters, int* p_mode
 				}
 				break;
 			case tWorldXalax:
-				if (gpRaceData->RaceType == tRaceTypeAdventureRace && gpRaceData->TrackID == 5) {
+				if ((gpRaceData->RaceType == tRaceTypeAdventureRace && gpRaceData->TrackID == 5) || Tour::Finale()) { // PLUS
 					index = 0x35;
 				}
 				else {
@@ -2023,6 +2040,9 @@ cLegoRacer* cSecondaryManager::InformRaceHasFinished()
 		}
 
 		gpRaceData->CurrLeagueRace++;
+		if (Tour::Active()) {
+			Tour::RaceFinished(result == race->m_pRacer[0]); // PLUS
+		}
 		break;
 	case tRaceTypeAdventureRace:
 		gTheGameManager.pStoryManager->InformRaceResult(result);

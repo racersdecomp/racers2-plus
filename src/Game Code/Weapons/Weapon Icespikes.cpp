@@ -10,6 +10,9 @@
 #include "Engine/Core/Description Init.h"
 #include "Engine/Objects/Object Flags.h"
 #include "Game Code/Game Objects/Lego Object Messages.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "Engine/Terrain/Terrain Generic.h" // PLUS
+#include "Engine/Terrain/Terrain.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 3 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -337,12 +340,24 @@ int cWeaponIcespikes::DropASpike()
 {
 	cLegoRacer* owner = m_pOwnerRacer;
 
-	if (owner->m_RacerType != tRacerTypeArcticBoss)
+	// PLUS: in a tour the player's car raises a spike on the ground under it
+	int tourCar = owner->m_RacerType == tRacerTypeNormal && Tour::Cards(tTourCardIce);
+	if (owner->m_RacerType != tRacerTypeArcticBoss && !tourCar)
 		return 0;
 
 	Vector position = *owner->GetPosition();
-	Vector spikePos = *((cLegoBergRacer*) owner)->GetLastGroundContact();
-	Vector direction = *((cLegoBergRacer*) owner)->GetSurfaceNormal();
+	Vector spikePos = position;
+	Vector direction(0.0f, 1.0f, 0.0f);
+	if (tourCar) {
+		cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
+		if (!terrain)
+			return 0;
+		terrain->GetSupportPoint(position, spikePos, direction);
+	}
+	else {
+		spikePos = *((cLegoBergRacer*) owner)->GetLastGroundContact();
+		direction = *((cLegoBergRacer*) owner)->GetSurfaceNormal();
+	}
 	Vector delta = position;
 	delta -= spikePos;
 

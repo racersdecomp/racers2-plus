@@ -2,6 +2,7 @@
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Weapons/Weapons Manager.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Lego Normal Racer.h"
 
 #include "Engine/Core/maths.h"
@@ -203,6 +204,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 					UpdateRage(0.2f);
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
+					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
 					FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
@@ -432,6 +434,9 @@ void cLegoNormalRacer::UpdateWheelie(float p_dt)
 void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 {
 	if (m_HitTimer <= 0.0f) {
+		if (Tour::BlockHit(this)) {
+			return; // PLUS: the MARS SHIELD card
+		}
 		switch (p_a) {
 		case tWeaponTornado: {
 			cLegoCar* car = m_pCar;

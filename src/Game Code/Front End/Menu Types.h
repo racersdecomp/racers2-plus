@@ -65,6 +65,7 @@ enum eMenuType {
 	tMenuSparkySaveGame = 46,
 	tMenuJumpPoint = 47,
 	tMenuBonusAward = 48,
+	tMenuTourCard = 49, // PLUS: the tour's choice of an upgrade card
 	MaxMenus = 49
 };
 

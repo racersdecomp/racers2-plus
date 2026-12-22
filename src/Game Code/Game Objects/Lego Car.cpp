@@ -28,6 +28,7 @@
 #include "Engine/Collision/scInterface Implementation.h"
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Debug Handling.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 21 unused class-static declarations move 3 of 3 guards of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -1409,7 +1410,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 				int type = gpRaceData->RaceType; // int, not eRaceType: the generated code depends on it
 				if (type != tRaceTypeTimeAttack) {
 					float f = (1.0f / cLegoCar::m_MinCollisionVelThreshold) * speed;
-					if (type == tRaceTypeAdventureRace || type == tRaceTypeFoyer) {
+					if (type == tRaceTypeAdventureRace || type == tRaceTypeFoyer || Tour::Active()) { // PLUS: the tour
 						f = (1.0f - m_DamageResistance * 0.9f) * f;
 					}
 					m_HitStrength = f;
