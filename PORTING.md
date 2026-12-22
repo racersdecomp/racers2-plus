@@ -276,6 +276,9 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | Where | Change |
 | --- | --- |
 | `Engine/Core/Asm Memory.h` | copy / fill macros use memcpy / memset |
+| Inline asm outside `Engine/Direct3D` | C++: memcpy / memset, `lrintf`, plain float sums, `__builtin_debugtrap`; the x87 control word is GNU asm |
+| `Render/Model File.h`, `Terrain/Terrain File.h` | structs with pointers read from files field by field (PLATFORMS.md) |
+| `Core/Text Case.h` and its users | own stricmp / strupr / strlwr; `GlobalAlloc` is `malloc` / `calloc` |
 | `Engine/Core/maths.h` | `DotXYZ`, `DotXZY` |
 | `Engine/Collision/Hull Model.h`, `scShell.h` | a union member with a constructor; a doubled anonymous struct |
 | `D3D Buffers.h`, `D3D Renderer Setup.h` | pure functions of classes that are used in arrays got empty bodies |
