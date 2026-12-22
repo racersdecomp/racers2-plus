@@ -329,6 +329,25 @@ cStoryManager::cStoryManager()
 	}
 	m_Valid = 0;
 	m_Backup.m_Valid = 0;
+	// PORT: a save holds all of m_Backup, which outside an adventure is never filled, so it held what was on the
+	// heap before; the members with no constructor of their own are zeroed here, in both blocks.
+	sSaveData* blocks[2] = {this, &m_Backup};
+	for (int j = 0; j < 2; j++) {
+		sSaveData* data = blocks[j];
+		data->m_numPlayers = 0;
+		memset(data->m_Values, 0, sizeof(data->m_Values));
+		memset(data->m_Records, 0, sizeof(data->m_Records));
+		data->m_WorldID = 0;
+		data->m_StoryScript = 0;
+		data->m_FinishAction = 0;
+		data->m_TargetJumpPoint = 0;
+		data->m_FoyerStartSlot = 0;
+		data->m_Unlocks.Reset();
+		data->m_XalaxBossBeaten = 0;
+		data->m_DifficultyOffset = 0;
+		data->m_Magic = 0;
+		data->m_CheckSum = 0;
+	}
 }
 
 // Empty on PC (PS2 name; the Game Manager calls it, 0x407250 / 0x407f40); shared with the other empty functions.
