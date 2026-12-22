@@ -19,6 +19,8 @@ the three boot videos). No game data goes into the repository: the retail exe ta
 
 ## Linux (cross-build and check under Wine)
 
+The native Linux program is another build: [LINUX.md](LINUX.md).
+
 The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
 wine (32-bit) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
 
@@ -100,7 +102,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 | `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
-| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)) | 10-20 s each |
+| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
 | `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a

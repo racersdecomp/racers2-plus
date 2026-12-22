@@ -96,6 +96,14 @@ Harness only (the game was right, the check was not)
 - SCREEN RESOLUTION works in a window too: moving the slider and confirming resizes it (the original does nothing). The
   colour depth stays the desktop's; the choice is saved as in full screen, when a game is saved. Scenario `resolutionw`
   equals the original only up to the confirmation where the slider is shown (it needs more than one listed mode).
+- Linux: a player's device in a race is a gamepad when one is there at the start and nothing is saved; the original's is always
+  the keyboard, and a Steam Deck has none.
+- Linux: the first start takes the largest 4:3 size of the screen's height instead of 640x480; full screen leaves the
+  desktop's mode alone. No disc check and no `/options` dialog.
+- SDL GPU: with the window hidden or minimised the game waits for the graphics card after each frame. The frames piled up
+  before (more than 6 GB in a replay on software Vulkan).
+- The music stream's destructor reads its thread's state afresh each time (the compiler could keep it in a register and wait
+  for ever).
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).

@@ -20,7 +20,8 @@ Steam Deck
 Controls
 --------
 Menus with a pad: left stick, A to confirm, LB to go back (the original's choice of buttons). The d-pad does nothing, as in the original.
-In a race each player's device and buttons are under GAME OPTIONS > CONTROLS.
+In a race with a pad: left stick to steer, A to accelerate, press the left stick to pause. Each player's device and
+buttons are under GAME OPTIONS > CONTROLS.
 Keyboard: arrows, Enter, Escape.
 
 Full screen is the normal way; the picture is 4:3 with black at the sides, as large as the screen allows. The size is
