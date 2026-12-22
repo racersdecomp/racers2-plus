@@ -62,6 +62,9 @@ Connection design (agreed 2026-12-22):
   with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
   Decided, review: the symbols are drawn by our own code (INPUT.md), because kenney.nl refused the automated download.
 - Native Linux build of Plus, widescreen at the Deck's 1280x800.
+- Built (2026-12-22): all of the above, with rumble, and a race that pauses after a sleep or a lost pad; see INPUT.md.
+  Decided, review: each action has two bindings on each device; the menus' bindings are one set for both players; the
+  original's unused VIBRATION page is reachable. Not yet tried on a real Deck, through Steam Input or with a real pad.
 
 ## Also agreed (owner, 2026-12-22)
 - Online: each player gets a full screen of their own, not split screen.
