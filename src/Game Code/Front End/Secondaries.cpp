@@ -877,9 +877,8 @@ void cSecondaryManager::UpdateLoadSave(float p_time)
 			Platform::MakeDirectory(path.Name);
 			strcat(path.Name, "\\");
 			strcat(path.Name, g_saveFileName);
-			cFile file(path.Name, tFileWrite, 0);
-			m_LoadSaveSuccess = file.Write(&LoadSaveDataBuffer, 0x9df0);
-			file.CloseFile();
+			// PORT: was written over the old save, which a crash or a full disk then lost too.
+			m_LoadSaveSuccess = Platform::SaveFile(path.Name, &LoadSaveDataBuffer, 0x9df0);
 			cApplication::GetApp()->SetGraphicsSettings(cApplication::GetApp()->GetGraphicsSettings(), 1);
 			LoadSaveState = tSecLSFinish;
 			message = m_LoadSaveSuccess ? 0x118 : 0x119;

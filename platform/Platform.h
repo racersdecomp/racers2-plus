@@ -118,6 +118,9 @@ int FileRead(sFile* p_file, void* p_buf, unsigned int p_size);        // bytes r
 int FileWrite(sFile* p_file, const void* p_buf, unsigned int p_size); // bytes written, -1 on failure
 long long FileSeek(sFile* p_file, long long p_offset, eSeek p_from);  // the new position, -1 on failure
 long long FileSize(sFile* p_file);                                    // -1 on failure
+// Replaces the whole file: written beside it as "<path>.new", flushed to the disk, renamed over it. 0 on failure, and
+// what was there stays. For saves and settings, which a crash or a full disk must not take.
+int SaveFile(const char* p_path, const void* p_buf, unsigned int p_size);
 int PathExists(const char* p_path);                                   // a file or a directory
 int MakeDirectory(const char* p_path); // the last part of it; 1 also if it is there
 int ChangeDirectory(const char* p_path);

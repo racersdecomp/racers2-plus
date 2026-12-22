@@ -127,7 +127,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     and a failure is only seen with `LR2_GFX_LOG` set. Wanted: make the device again and upload the textures' CPU copies.
 51. No check sees a movie's picture: with `ShowPicture` drawing nothing the gate passed. `frames boot --at mN` compares the two
     backends by hand.
-52. Saves are written over the old file: a crash or a full disk while saving loses both. Write another file, then rename.
+52. Done (son469): saves and `LR2.cfg` are written as `<name>.new`, flushed and renamed over the old file
+    (`Platform::SaveFile`). Not forced: a real crash or power cut; on other systems the directory is not flushed.
 53. Paths to saves are cut at 128 bytes less the longest name appended (`sFileName`); a deep `Documents` folder has no saves.
 54. Gamepads are looked for once, at the first `GamepadCount`: one plugged in later is not seen.
 55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.

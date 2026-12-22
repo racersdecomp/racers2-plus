@@ -8,6 +8,10 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 static int s_failed, s_checks;
 
@@ -215,6 +219,40 @@ static void TestGamepad()
 	CHECK(state.m_Axes[0] == 0 && !state.m_Buttons[3]);
 }
 
+static int Holds(const char* p_path, const char* p_text)
+{
+	char buf[32] = {0};
+	Platform::sFile* file = Platform::FileOpen(p_path, Platform::eOpen_Read);
+	int read = Platform::FileRead(file, buf, sizeof(buf));
+	Platform::FileClose(file);
+	return read == (int) strlen(p_text) && !memcmp(buf, p_text, read);
+}
+
+// A save that cannot be written leaves the old one and nothing beside it.
+static void TestSaveFile(const char* p_root)
+{
+	char path[1200], side[1200];
+	SDL_snprintf(path, sizeof(path), "%s/Save", p_root);
+	SDL_snprintf(side, sizeof(side), "%s/Save.new", p_root);
+	CHECK(Platform::SaveFile(path, "first", 5) && Holds(path, "first"));
+	CHECK(Platform::SaveFile(path, "second", 6) && Holds(path, "second") && !SDL_GetPathInfo(side, NULL));
+	SDL_SetHint("LR2_SAVE_FAIL", "1"); // the disk fills up
+	CHECK(!Platform::SaveFile(path, "third", 5) && Holds(path, "second") && !SDL_GetPathInfo(side, NULL));
+	SDL_SetHint("LR2_SAVE_FAIL", "0");
+	CHECK(SDL_CreateDirectory(side)); // the side file cannot be made
+	CHECK(!Platform::SaveFile(path, "third", 5) && Holds(path, "second"));
+	CHECK(SDL_RemovePath(side));
+#ifdef _WIN32
+	// The old file cannot be replaced: someone holds it without sharing.
+	HANDLE held = CreateFileA(path, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
+	CHECK(held != INVALID_HANDLE_VALUE);
+	CHECK(!Platform::SaveFile(path, "third", 5) && !SDL_GetPathInfo(side, NULL));
+	CloseHandle(held);
+	CHECK(Holds(path, "second"));
+#endif
+	CHECK(SDL_RemovePath(path));
+}
+
 static void TestFiles()
 {
 	char* temp = SDL_GetCurrentDirectory();
@@ -223,6 +261,7 @@ static void TestFiles()
 	SDL_free(temp);
 	CHECK(Platform::MakeDirectory(root));
 	CHECK(Platform::MakeDirectory(root)); // there already
+	TestSaveFile(root);
 
 	char path[1200];
 	SDL_snprintf(path, sizeof(path), "%s\\Game Data", root);

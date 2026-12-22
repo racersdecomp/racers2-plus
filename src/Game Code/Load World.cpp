@@ -633,9 +633,7 @@ void cLegoRacer2Application::SaveConfigFile()
 	s_record.m_magic = m_ConfigMagicNumber;
 	s_record.m_mode = m_Mode;
 
-	cFile file(path.Name, tFileWrite, 0);
-	file.Write(&s_record, 0x10);
-	file.CloseFile();
+	Platform::SaveFile(path.Name, &s_record, 0x10); // PORT: not written over the old file (Platform.h)
 
 	cFileCat::GetFileCat()->SetFlags(1, 0);
 }

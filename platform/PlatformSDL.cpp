@@ -832,6 +832,26 @@ long long FileSize(sFile* p_file)
 	return size;
 }
 
+int SaveFile(const char* p_path, const void* p_buf, unsigned int p_size)
+{
+	char path[1024], side[1024 + 4];
+	ResolvePath(p_path, path, sizeof(path));
+	SDL_snprintf(side, sizeof(side), "%s.new", path);
+	SDL_IOStream* stream = SDL_IOFromFile(side, "wb");
+	if (!stream) {
+		return 0;
+	}
+	// The hint is the test's: a disk that fills up half way.
+	unsigned int size = SDL_GetHintBoolean("LR2_SAVE_FAIL", false) ? p_size / 2 : p_size;
+	bool ok = SDL_WriteIO(stream, p_buf, size) == p_size && SDL_FlushIO(stream);
+	ok = SDL_CloseIO(stream) && ok;
+	ok = ok && SDL_RenamePath(side, path);
+	if (!ok) {
+		SDL_RemovePath(side);
+	}
+	return ok;
+}
+
 int PathExists(const char* p_path)
 {
 	char path[1024];

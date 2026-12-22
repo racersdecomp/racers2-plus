@@ -89,6 +89,8 @@ Harness only (the game was right, the check was not)
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one
   model shares bitmap 9 of 5; the menu ring took an angle from a pointer's bits; lap timers read a description that was gone.
+- A save or `LR2.cfg` is written beside the old file and renamed over it; the original writes over it, so a crash or a
+  full disk loses the old one too. Same bytes.
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 
 ## Original-game quirks kept (candidates for Plus)
