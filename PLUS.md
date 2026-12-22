@@ -65,6 +65,7 @@ Connection design (agreed 2026-12-22):
 
 ## Also agreed (owner, 2026-12-22)
 - Online: each player gets a full screen of their own, not split screen.
+- Rollback snapshots: measure with 8 players; consider saving only what changed (diffs) instead of full copies.
 - No computer racers online, Rocket Racer included: the multiplayer tour finale is players only, on his track.
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
