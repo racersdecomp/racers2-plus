@@ -3,7 +3,7 @@
 
   python3 tools/linux.py build [ninja args]    SDL3 (once), then build-linux/LEGORacers2
   python3 tools/linux.py test                  the platform layer's test (needs a display: Xvfb will do)
-  python3 tools/linux.py package               build-linux/lr2-linux/ and lr2-linux.tar.gz: the program, its start script and a
+  python3 tools/linux.py package               build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz: the program, its start script and a
                                                README, for a player's own game files
   python3 tools/linux.py symbolize FILE        the functions of a crash in a player's lr2.log (same build)
 
@@ -126,7 +126,7 @@ def glibc_needed(exe):
 
 def package():
     build()
-    out = BUILD / "lr2-linux"
+    out = BUILD / "lr2-plus-linux"
     shutil.rmtree(out, ignore_errors=True)
     (out / "licenses").mkdir(parents=True)
     run([TOOLS / "llvm-mingw/bin/llvm-strip", "-o", out / "LEGORacers2", EXE], "strip")
@@ -143,14 +143,14 @@ def package():
                          ("ogg.txt", third / "xiph/ogg/COPYING"), ("vorbis.txt", third / "xiph/vorbis/COPYING"),
                          ("pl_mpeg.md", third / "pl_mpeg/README.md")):
         shutil.copyfile(source, out / "licenses" / name)
-    archive = BUILD / "lr2-linux.tar.gz"
+    archive = BUILD / "lr2-plus-linux.tar.gz"
 
     def plain(m):  # no account names of the machine it was made on
         m.uid = m.gid = 0
         m.uname = m.gname = ""
         return m
     with tarfile.open(archive, "w:gz") as t:
-        t.add(out, "lr2-linux", filter=plain)
+        t.add(out, "lr2-plus-linux", filter=plain)
     print(f"{out}\n{archive} ({archive.stat().st_size / 1e6:.1f} MB), needs glibc {'.'.join(map(str, needs))}")
 
 

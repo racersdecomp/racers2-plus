@@ -1,6 +1,7 @@
-LEGO Racers 2 for Linux (x86-64), also for the Steam Deck
-=========================================================
+LEGO Racers 2 plus for Linux (x86-64), also for the Steam Deck
+==============================================================
 
+The game with additions: controllers with their own button hints, wide screens, and more (switches below).
 This is a rebuilt program without the game's files. You need your own copy of the game (PC, 2001), installed.
 
 You need: 64-bit Linux with glibc 2.30 or newer, and a graphics driver with Vulkan. SteamOS has both.
@@ -11,12 +12,15 @@ You need: 64-bit Linux with glibc 2.30 or newer, and a graphics driver with Vulk
 
 Steam Deck
 ----------
-1. Desktop Mode: copy this folder to the Deck, for example to /home/deck/lr2, with the game's files in lr2/game.
-2. In a terminal (Konsole):   chmod +x ~/lr2/lr2.sh ~/lr2/LEGORacers2
+1. Desktop Mode: copy lr2-plus-linux.tar.gz to the Deck's home folder, right-click it and extract it there. That makes the
+   folder /home/deck/lr2-plus-linux. Copy the game's files into it as "game".
+2. If lr2.sh does not start later, in a terminal (Konsole):
+   chmod +x ~/lr2-plus-linux/lr2.sh ~/lr2-plus-linux/LEGORacers2
 3. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set
    the file type at its bottom to All Files). Leave "Force the use of a specific Steam Play compatibility
    tool" off: this is a Linux program.
-4. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad" (the game reads an Xbox pad).
+4. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". Hints show the
+   Deck's own buttons; with another pad connected, that pad's.
 
 Controls
 --------
@@ -38,7 +42,8 @@ from sleep or a pad's connection is lost.
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
 are under GAME OPTIONS > GRAPHICS.
 
-Switches: /windowed (with /width 1024 /height 768), /skipintro.
+Switches (in Steam: the game's Properties > Launch Options): /windowed (with /width 1024 /height 768), /skipintro,
+/tour (a series of races with upgrade cards, in Arcade's place in the menu).
 Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/
 
 If something goes wrong, lr2.log beside lr2.sh says what happened.

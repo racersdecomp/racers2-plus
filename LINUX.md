@@ -12,7 +12,7 @@ On Linux, no root; needs python3, cmake and ninja.
 python3 -I tools/fetch_portable_toolchain.py --linux   # once: llvm-mingw, SDL3's source, the Steam Runtime's SDK (pinned, SHA-256 checked)
 python3 tools/linux.py build                           # build-linux/LEGORacers2; the first time also SDL3 (under a minute)
 python3 tools/linux.py test                            # the platform layer's test (needs a display: Xvfb will do)
-python3 tools/linux.py package                         # build-linux/lr2-linux/ and lr2-linux.tar.gz, for players
+python3 tools/linux.py package                         # build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz, for players
 python3 tools/linux.py symbolize lr2.log               # the functions of a crash in a player's log (same build)
 ```
 
