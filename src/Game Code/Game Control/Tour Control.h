@@ -28,6 +28,7 @@ int Offered(); // /tour was given
 int Active();  // the race data is a tour's
 int Finale();  // ... and its world and track are Rocket Racer's
 void Start();  // draws the tracks, fills the league arrays, clears the cards
+void ResetRace(); // the cards' timers, at every start of a race (also a restart or an action replay)
 
 int Cards(int p_card); // how many of this card the player holds
 void Offer();          // draws the next three cards

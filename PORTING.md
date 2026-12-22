@@ -54,6 +54,13 @@ comes later. In the "Play it" commands above: `-ArgumentList "/windowed /playas 
 Controls: Up runs, Left / Right turn, Space brakes; there is no reverse (turn on the spot). The fire button (keyboard `1`)
 fires a picked-up weapon; Berg with none drops an ice spike at its feet, at most one a second.
 
+## Plus: the tour
+
+Start with `/tour` (`-ArgumentList "/windowed /tour"`), then 1 Player > TOUR: name, driver, car, and five races follow, one
+on a random track of each world and Rocket Racer one against one last. After each race choose "next race", then one of
+three upgrade cards. Rules and card effects: [PLUS.md](PLUS.md). `/tourseed N` repeats a draw of tracks and cards. The
+adventure save is not touched.
+
 ## Screen size and shape
 
 How a player picks the resolution:

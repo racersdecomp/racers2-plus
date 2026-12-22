@@ -2184,13 +2184,16 @@ void cMenuManager::LayoutTourCards()
 		pos.m_Y += 0.05f;
 		cTextString* text = pStrings[9 + i];
 		text->SetText((unsigned char*) Tour::CardText(Tour::OfferedCard(i)), 0, 0);
-		text->SetScale(0.4f);
+		text->SetScale(0.55f);
 		text->SetPosition(pos, 1);
 	}
 	cTextString* held = pStrings[12];
 	held->SetText((unsigned char*) s_Held, 0, 0);
-	held->SetScale(0.35f);
+	held->SetScale(0.45f);
 	held->SetPosition(sPoint(0.5f, 0.69f), 1);
+	for (i = 9; i <= 12; i++) {
+		pStrings[i]->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f)); // a tab screen may have left them clipped
+	}
 	FindMenuBounds();
 	for (i = 9; i <= 12; i++) {
 		sPoint low;

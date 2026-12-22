@@ -2,6 +2,7 @@
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Control.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Overlay/Font.h"
 #include "Engine/Core/Math Macros.h"
 
@@ -957,6 +958,7 @@ void cRaceManager::EndRace(int p_flag)
 void cRaceManager::RestartRace(int p_a)
 {
 	m_IsReplay = p_a;
+	Tour::ResetRace(); // PLUS
 	EndRace(0);
 	cSoundInterface::GetSoundSystem(1)->FlushCache(2);
 	m_State = gTheGameManager.pStoryManager->DoINeedToPlayTheCredits() != 0 ? tRaceManagerStateCredits : tRaceManagerStateStart;

@@ -681,7 +681,7 @@ int cMenuBox::GetNextMenuType(int& p_style, int& p_extra)
 		p_extra = menu->MenuHasTab;
 		return page;
 	}
-	if ((page >= FirstPauseMenu && page <= LastPauseMenu) || page == tMenuPostRace) {
+	if ((page >= FirstPauseMenu && page <= LastPauseMenu) || page == tMenuPostRace || page == tMenuTourCard) { // PLUS
 		p_style = tMenuBoxStylePause;
 		p_extra = menu->MenuHasTab;
 		return page;

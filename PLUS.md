@@ -44,3 +44,20 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - Speed, turning and jumping are the boss walkers' own, not tuned: turning is slow for the narrow tracks. Start grid place
   is the player's usual one (the mech drops in from 10 units up, as the boss does).
 - No rage boost and no start boost (the walker classes have neither); the rage ring stays on the HUD.
+
+## Tour (v1 item 3): decided, review
+
+- `/tour` on the command line; One Player then shows TOUR in Arcade's place (the menu has no free row, and without the
+  switch the screen must stay as it was). Name, driver and car as usual, then the races start.
+- Five races, run as a one-player league: a random track 1-4 of Sandy Bay, Arctic, Dino and Mars in that order, then
+  Xalax track 5 one against one with Rocket Racer (the adventure's boss car and driver). Default laps.
+- Points, not win-to-continue: every race leads to a card and the next one; the post-race screen counts wins as a league
+  does. Beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
+- After each of the first four races, one of three random cards (maximum held): ENGINE (engine upgrade +0.2, 5), GRIP
+  TYRES (tyre upgrade +0.3, 4), ARMOUR (shield upgrade +0.4: crash damage x (1 - 0.9 v), 3), TURBO (boost meter fills in
+  25 / 12 / 8 s, 3), OIL SLICK and ICE SPIKES (fire with no weapon held, once in 8 / 4 / 2.7 s; with both they take turns,
+  3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). No separate "top speed" card: the
+  only speed factors in the game are the engine's and the boost's.
+- The cards last for the tour only and are not saved; a tour in progress is not saved either. The adventure save is not
+  read or written by any of it.
+- The other drivers get no cards. Catch-up is off in a tour (it would hide what the cards do).

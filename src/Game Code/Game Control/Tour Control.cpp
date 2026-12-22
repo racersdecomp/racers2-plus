@@ -43,6 +43,8 @@ int s_LastRaceWon;
 float s_DropWait;  // until the next oil or ice drop
 float s_BlockLeft; // the shield is up
 float s_BlockWait; // until it is charged again
+int s_IceNext;     // with both oil and ice, which is next
+int s_OfferRace;   // the race the offered cards were drawn before (0: none)
 
 int Draw(int p_count)
 {
@@ -55,13 +57,15 @@ float Capped(float p_value)
 	return p_value > 1.0f ? 1.0f : p_value;
 }
 
-void ResetRace()
+} // namespace
+
+void Tour::ResetRace()
 {
 	s_DropWait = 0.0f;
 	s_BlockLeft = 0.0f;
 	s_BlockWait = 0.0f;
+	s_IceNext = 0;
 }
-} // namespace
 
 int Tour::Offered()
 {
@@ -85,6 +89,7 @@ void Tour::Start()
 												 : (unsigned int) time(0);
 	memset(s_Cards_, 0, sizeof(s_Cards_));
 	s_LastRaceWon = 0;
+	s_OfferRace = 0;
 	ResetRace();
 
 	static const int Worlds[RaceCount] = {tWorldSandyBay, tWorldArctic, tWorldDino, tWorldMars, tWorldXalax};
@@ -110,6 +115,10 @@ int Tour::Cards(int p_card)
 
 void Tour::Offer()
 {
+	if (s_OfferRace == gpRaceData->CurrLeagueRace) {
+		return; // the same cards after an action replay
+	}
+	s_OfferRace = gpRaceData->CurrLeagueRace;
 	int pool[tTourCardCount];
 	int count = 0;
 	for (int i = 0; i < tTourCardCount; i++) {
@@ -231,7 +240,6 @@ void Tour::Fire(cLegoRacer* p_racer)
 		return;
 	}
 	// With both, they take turns.
-	static int s_IceNext;
 	int drop = oil && ice ? (s_IceNext++ & 1 ? tWeaponIceCrystal : tWeaponOilSlick) : oil ? tWeaponOilSlick
 																						  : tWeaponIceCrystal;
 	sAIEventData data;
