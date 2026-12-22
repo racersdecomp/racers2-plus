@@ -4,7 +4,8 @@
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
   python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each,
                                                and on x87 `check menu builder options highsound resolution
-                                               --draws --sound`. Exit 0 pass, 1 fail, 2 could not run
+                                               --draws --sound`, on SSE2 `check resolution` on the SDL GPU backend.
+                                               Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
                                                compared with the original's and a run ends at its first different frame
@@ -531,6 +532,8 @@ def check(scenario, ref_run, run, a):
                     if x != y and not skip[i] and cols[i][0] not in diffs:
                         t = cols[i][1]
                         diffs[cols[i][0]] = (int(row[0]), show(x, t, run.rs), show(y, t, run.rs), i)
+                if len(row) != len(ref[n]):
+                    diffs.setdefault("(number of values)", (int(row[0]), len(ref[n]), len(row), 0))
                 if diffs and not a.full:
                     short = True
                     break
@@ -1163,6 +1166,38 @@ def cmd_frames(a):
     return worst
 
 
+def check_sdl(a):
+    """The SDL GPU backend, which nothing else in the gate runs: `resolution` (a device reset on the way) on it, on the
+    hidden desktop with the real GPU. The game's state must stay the original's, the backend must log no error, and a frame
+    before and after the reset must hold a picture. Objects are not compared (dirty_heap): two of them hold the display
+    modes, which are this computer's here and the capture's with the original. Whether it is the right picture is `port.py frames`' work."""
+    import rtvisual
+    out, at = BUILD / "frames" / "gate-sdl", (300, 1150)
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    log = out / "gfx.log"
+    env = {"LR2_GFX": "sdl", "LR2_GFX_LOG": str(log), "LR2_FRAMEDUMP": ",".join(map(str, at)), "LR2_FRAMEDUMP_DIR": str(out)}
+    saved = dict(os.environ)
+    os.environ.update(env)
+    try:
+        worst = cmd_check(argparse.Namespace(**{**vars(a), "scenario": ["resolution"], "dirty_heap": True}))
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
+    lines = log.read_text(errors="replace").splitlines() if log.exists() else []
+    bad = [l for l in lines if not l.startswith(("driver ", "released after "))]
+    seen = []
+    for f in at:
+        bmp = out / f"frame-{f:06d}.bmp"
+        img = rtvisual.read_bmp(bmp) if bmp.exists() else None
+        seen.append(len({r[i:i + 3] for r in img.rows for i in range(0, len(r), 3)}) if img else 0)
+    ok = bool(lines) and not bad and min(seen) >= 1000
+    print(f"  SDL GPU backend: {'ok' if ok else 'FAIL'}, {lines[0] if lines else 'never opened'}, "
+          f"colours in frames {' and '.join(map(str, at))}: {' and '.join(map(str, seen))}"
+          + "".join(f"\n    {l}" for l in bad[:8]), flush=True)
+    return max(worst, 0 if ok else 1)
+
+
 def cmd_gate(a):
     """Both builds must equal the original bit for bit."""
     worst = 0
@@ -1181,6 +1216,8 @@ def cmd_gate(a):
         if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
                                                                "sound": True, "dirty_heap": True})))
+        else:
+            worst = max(worst, check_sdl(a))
     return worst
 
 

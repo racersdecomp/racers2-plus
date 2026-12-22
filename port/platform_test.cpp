@@ -82,6 +82,25 @@ static void TestKeyboard()
 	CHECK(keys[0x1e] == 0);
 }
 
+// Typed text comes one character a call, and the game may look at a key between two of them.
+static void TestText()
+{
+	SDL_Event e;
+	SDL_zero(e);
+	e.type = SDL_EVENT_TEXT_INPUT;
+	char* text = SDL_strdup("a\xc3\xa9z");
+	e.text.text = text;
+	SDL_PushEvent(&e);
+	Platform::sEvent event;
+	CHECK(Platform::PollEvent(&event) && event.m_Type == Platform::eEvent_Text && event.m_Char == 'a');
+	SDL_memset(text, '?', 3); // as SDL's own string, which goes at the next pump
+	Platform::KeyHit(Platform::eKey_F10);
+	CHECK(Platform::PollEvent(&event) && event.m_Char == 0xe9);
+	CHECK(Platform::PollEvent(&event) && event.m_Char == 'z');
+	CHECK(!Platform::PollEvent(&event));
+	SDL_free(text);
+}
+
 static void TestMouse()
 {
 	Platform::sMouse mouse;
@@ -110,6 +129,17 @@ static void TestMouse()
 	CHECK(mouse.m_Buttons[1] && !mouse.m_Buttons[0] && !mouse.m_Buttons[2]);
 	Platform::ReadMouse(&mouse);
 	CHECK(mouse.m_X == 0 && mouse.m_Wheel == 0 && mouse.m_Buttons[1]); // movement once, buttons while held
+
+	// Fractions of a step add up.
+	for (int i = 0; i < 10; i++) {
+		SDL_zero(e);
+		e.type = SDL_EVENT_MOUSE_MOTION;
+		e.motion.xrel = 0.25f;
+		SDL_PushEvent(&e);
+	}
+	Pump();
+	Platform::ReadMouse(&mouse);
+	CHECK(mouse.m_X == 2);
 }
 
 static void TestGamepad()
@@ -397,6 +427,17 @@ static void TestSound()
 		longer->GetFrequency(&frequency);
 		CHECK(frequency == c_rate); // the doppler shift does not show
 	}
+	// A speed or place that is no number: silent, and the sound goes on after it.
+	const float nan = (float) NAN;
+	place->SetVelocity(nan, 0, 0, DS3D_IMMEDIATE);
+	CHECK(Gains(longer, 0, 0));
+	place->SetVelocity(0, 0, 0, DS3D_IMMEDIATE);
+	place->SetPosition(0, nan, 5, DS3D_IMMEDIATE);
+	CHECK(Gains(longer, 0, 0));
+	place->SetPosition(0, 0, 5, DS3D_IMMEDIATE);
+	listener->SetVelocity(0, 0, 0, DS3D_IMMEDIATE);
+	place->SetMinDistance(5, DS3D_IMMEDIATE);
+	CHECK(Gains(longer, 0.4074f, 0.4074f));
 	place->Release();
 	longer->Release();
 
@@ -525,6 +566,7 @@ int GameMain(char* p_cmdLine)
 		return TestMovies(p_cmdLine + 8);
 	}
 	TestKeyboard();
+	TestText();
 	TestMouse();
 	TestGamepad();
 	TestFiles();
