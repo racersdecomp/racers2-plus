@@ -190,7 +190,7 @@ def compare_states(runs, gone=()):
         for line in lines[:-12] if r in gone else lines:
             f = line.split()
             if len(f) == 6 and len(f[5]) == 8:
-                key = (int(f[0]), int(f[1]))
+                key = (f[0], int(f[1]))  # the race's own number: who comes later has not seen all
                 count[key] = count.get(key, 0) + 1
                 if seen.setdefault(key, f[2:]) != f[2:] and (different is None or key < different[0]):
                     different = (key, seen[key], f[2:], r.d.name)
@@ -297,8 +297,9 @@ def main():
             time.sleep(0.1)
     finishes = [re.findall(r"finish: tick (\d+) hash (.*)", run.log()) for i, run in enumerate(runs) if i not in gone]
     if any(finishes):
-        same = all(f == finishes[0] for f in finishes)
-        print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes[0] if same else finishes}")
+        most = max(finishes, key=len)  # who came later has only the last ones
+        same = all(f and f == most[-len(f):] for f in finishes) if a.late else all(f == most for f in finishes)
+        print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {most if same else finishes}")
         ok = ok and same
     ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())],
                                                  [runs[i] for i in gone])

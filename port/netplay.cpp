@@ -1780,13 +1780,13 @@ void OnInput(int p_from, cIn& p_in)
 
 // --- are we still in step
 
-// /netstates file: a line per tick, its hashes, once the tick is final. tools/netplay_test.py compares the sides' files:
+// /netstates file: a line per tick, the race's own number and its hashes, once the tick is final. tools/netplay_test.py compares the sides' files:
 // every tick, not only those whose hash got through.
 void WriteStates(unsigned int p_until)
 {
 	for (; s_states && s_written < p_until; s_written++) {
 		unsigned int* hash = s_hash[(s_written + 1) % c_ring];
-		fprintf(s_states, "%d %u %08x %08x %08x %08x\n", s_racesDone + 1, s_written + 1 - s_first, hash[0], hash[1], hash[2], hash[3]);
+		fprintf(s_states, "%08x %u %08x %08x %08x %08x\n", s_start.race, s_written + 1 - s_first, hash[0], hash[1], hash[2], hash[3]);
 	}
 }
 
