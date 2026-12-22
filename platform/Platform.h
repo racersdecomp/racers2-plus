@@ -77,6 +77,8 @@ enum { eKey_Escape = 0x01, eKey_F10 = 0x44, eKey_Count = 0x100 };
 void ReadKeyboard(unsigned char* p_keys); // eKey_Count bytes, 0x80 if down
 // 1 if it went down since the last call. Takes the system's events itself, for loops that do not call PollEvent.
 int KeyHit(int p_key);
+// The same for A, B or Start of any recognised pad: skips a movie, as Escape does (a Steam Deck has no keyboard).
+int PadHit();
 
 struct sMouse {
 	int m_X, m_Y, m_Wheel;      // movement since the last read; the wheel counts 120 per notch

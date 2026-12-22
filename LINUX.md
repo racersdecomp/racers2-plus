@@ -30,8 +30,9 @@ driver, the exit code and the addresses of a crash.
 ## What differs from the Windows build
 
 - Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. The
-  first start takes the largest 4:3 size of the screen's height (1066x800 on 1280x800) instead of 640x480.
+  first start takes the largest 4:3 size that fits the screen (1066x800 on 1280x800, 1280x960 on 1280x1024) instead of 640x480.
 - With a gamepad there at the start, the races' default device is the gamepad (GAME OPTIONS > CONTROLS), not the keyboard.
+- A start that fails (no display, no Vulkan) ends with exit code 1 and its reason in `lr2.log`; Windows ends with 0.
 - No `/options` dialog, no disc check, no DirectPlay (network play is off everywhere), no Direct3D 8 backend.
 - `wchar_t` is 16 bits (`-fshort-wchar`): the game's text is UTF-16. Do not pass such text to the C library.
 - `long` is 64 bits: use `LONG` / `DWORD` / `gfx::Long` where Windows' 32 bits are meant.
