@@ -11,10 +11,11 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     cosine before scaling it.
 29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
 33. x87 draws differ, state and sound equal. son440 fixed the seven scenarios son434 left (race, race_dino, race_xalax,
-    weapons, twoplayer, bonus, bossmars are equal in every frame). Then every other scenario but `boot` was checked; left
+    weapons, twoplayer, bossmars are equal in every frame; bonus only in some runs, below). Then every other scenario but `boot` was checked; left
     (`port.py draws NAME --frame N --exact`, which now ignores the return addresses when comparing):
     | Scenario | First frame | Frames differing | Seen |
     | --- | --- | --- | --- |
+    | bonus | 1190-1260 or none | 0 or about 800 of 4500 | vertex data; varies from run to run although state is equal (one run of five was equal in all frames); which exe varies is not known |
     | demo, demoweapons | 4916 | 108 of 6000 | texture; not looked at |
     | fullfire | 4916 | 225 of 7800 | the same frame; not looked at |
     | bossarctic | 4182 | 5 of 5100 | vertex data; not looked at |

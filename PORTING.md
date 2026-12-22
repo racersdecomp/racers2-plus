@@ -80,7 +80,7 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 x87 build (`--x87`):
 
-- Draw and sound calls equal in every frame: every scenario but demo, demoweapons, fullfire, bossarctic, race_mars_t2,
+- Draw and sound calls equal in every frame: every scenario but bonus (varies by run), demo, demoweapons, fullfire, bossarctic, race_mars_t2,
   race_arctic_t2 and intro (queue 33); `boot` not run.
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
