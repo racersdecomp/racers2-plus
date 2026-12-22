@@ -6,6 +6,7 @@
 
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Renderer.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Engine/Render/Texture Blend.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -119,8 +120,8 @@ void Block(float p_x, float p_y, float p_width, float p_height, unsigned int p_c
 // A brick of two studs, its body's top left at p_x, p_y. Colours are 0xAARRGGBB.
 void Brick(float p_x, float p_y, unsigned int p_side, unsigned int p_top, unsigned int p_alpha, cTextureBlends& p_state)
 {
-	const float width = 0.052f, height = 0.030f, edge = 0.003f;
-	const float stud = 0.016f, studHeight = 0.011f;
+	const float width = 0.052f, height = 0.060f, edge = 0.003f;
+	const float stud = 0.016f, studHeight = 0.0055f;
 	unsigned int dark = (p_alpha << 24) | 0x101010;
 	unsigned int side = (p_alpha << 24) | p_side;
 	unsigned int top = (p_alpha << 24) | p_top;
@@ -179,7 +180,7 @@ void Update()
 	}
 }
 
-// Two bricks right of the bottom middle, clear of the car and the HUD: the red one drops onto the yellow one.
+// Two bricks at the right edge, above the map: the red one drops onto the yellow one.
 void Draw()
 {
 	if (!s_showing) {
@@ -212,8 +213,10 @@ void Draw()
 	cTextureBlends state;
 	state.FUN_inline_Reset(1);
 	state.FUN_inline_AddLayer(0, -1, 0, 0);
-	Brick(0.660f, 0.945f, 0xd8a000, 0xffd838, alpha, state);
-	Brick(0.660f, 0.945f - 0.030f - lift, 0xb81818, 0xf04838, alpha, state);
+	ScreenShape::Side() = 1; // out to a wide screen's edge, as the map is
+	Brick(0.915f, 0.740f, 0xd8a000, 0xffd838, alpha, state);
+	Brick(0.915f, 0.740f - 0.060f - lift, 0xb81818, 0xf04838, alpha, state);
+	ScreenShape::Side() = 0;
 }
 
 } // namespace AutoSave
