@@ -123,8 +123,10 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Review of the 12-21 code (op328; findings and reasons in REVIEW.md)
 
-50. The SDL GPU backend has no answer to a lost device (driver reset, GPU removed): `TestCooperativeLevel` always says fine,
-    and a failure is only seen with `LR2_GFX_LOG` set. Wanted: make the device again and upload the textures' CPU copies.
+50. Done (son469): a failed submit, swapchain or command buffer makes a new GPU device and uploads the textures again from
+    their copies (`Recover` in gfx/DeviceSDL.cpp); after ten failed seconds a message says so. Forced with
+    `LR2_GFX_LOSE=<present>[:<failures>]`: later frames of `race` and `resolution` are equal to an undisturbed run's. Not
+    tried: a real driver reset or removed device, Vulkan, Metal, WebGPU, a loss during a movie or a resolution change.
 51. No check sees a movie's picture: with `ShowPicture` drawing nothing the gate passed. `frames boot --at mN` compares the two
     backends by hand.
 52. Done (son469): saves and `LR2.cfg` are written as `<name>.new`, flushed and renamed over the old file

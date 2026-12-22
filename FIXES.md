@@ -91,6 +91,8 @@ Harness only (the game was right, the check was not)
   model shares bitmap 9 of 5; the menu ring took an angle from a pointer's bits; lap timers read a description that was gone.
 - A save or `LR2.cfg` is written beside the old file and renamed over it; the original writes over it, so a crash or a
   full disk loses the old one too. Same bytes.
+- A lost GPU device is made again by the SDL backend itself; the game is not told (the original has Direct3D 8's
+  `TestCooperativeLevel` path, which the D3D8 backend keeps).
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 
 ## Original-game quirks kept (candidates for Plus)

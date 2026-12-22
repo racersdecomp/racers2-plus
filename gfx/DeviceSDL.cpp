@@ -10,7 +10,7 @@
 //
 // The environment: LR2_GFX_DEBUG=1 (the GPU API's debug mode), LR2_GFX_LOG=<file>, LR2_FRAMEDUMP /
 // LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames), LR2_GFX_UNLIT=1 (both backends: no lighting, specular or
-// second stage, to compare geometry alone).
+// second stage, to compare geometry alone), LR2_GFX_LOSE=<present>[:<failures>] (test: a lost device, see Recover).
 
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
@@ -21,6 +21,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <map>
 #include <stdarg.h>
 #include <stdio.h>
@@ -167,6 +168,12 @@ struct gfx::Texture : CrtObject {
 	unsigned int m_faces; // 1, or 6 for a cube
 	List<gfx::Surface> m_surfaces; // face * m_levels + level
 	SDL_GPUTexture* m_gpu;                // 0 in system memory
+	// For a new GPU device (Recover): what a texture that is drawn was made with, and where its texels are.
+	unsigned int m_width, m_height;
+	int m_format;
+	gfx::Texture* m_source; // the last UpdateTexture's; 0: in its own locked surfaces
+	unsigned int m_users;   // textures that name this one as their source
+	int m_gone;             // released by the game, kept for them
 };
 
 namespace
@@ -329,8 +336,15 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0), m_pipelinesMade(0)
+		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0)
 	{
+		SDL_zero(m_params);
+		// Test: the device counts as lost at this present, and making it again fails this many times ("300" or "300:2").
+		if (const char* lose = getenv("LR2_GFX_LOSE")) {
+			m_loseAt = (unsigned int) strtoul(lose, 0, 10);
+			const char* colon = strchr(lose, ':');
+			m_loseFailures = colon ? atoi(colon + 1) : 0;
+		}
 		const char* unlit = getenv("LR2_GFX_UNLIT");
 		m_unlit = unlit && unlit[0] == '1';
 		ResetState();
@@ -447,6 +461,7 @@ public:
 	virtual Result CreateDevice(unsigned int, void*, unsigned long, PresentParams* p_params, void** p_native)
 	{
 		*p_native = 0;
+		m_params = *p_params;
 		m_window = (SDL_Window*) Platform::SdlWindow();
 		if (!m_claimed && m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
@@ -464,7 +479,19 @@ public:
 	}
 	virtual void ReleaseDevice()
 	{
-		Flush();
+		Flush(); // drops the frame if the device is lost
+		ReleaseGpuObjects();
+		m_lost = 0;
+		ResetState(); // the next device starts with Direct3D's defaults
+		Log("released after %u presents, %u pipelines made", m_presents, m_pipelinesMade);
+	}
+
+	// Everything on the GPU device but the game's textures, and the window.
+	void ReleaseGpuObjects()
+	{
+		if (!m_gpu) {
+			return;
+		}
 		SDL_WaitForGPUIdle(m_gpu);
 		for (PipelineMap::iterator it = m_pipelines.begin();
 			 it != m_pipelines.end(); ++it) {
@@ -494,12 +521,15 @@ public:
 			SDL_ReleaseWindowFromGPUDevice(m_gpu, m_window);
 			m_claimed = 0;
 		}
-		ResetState(); // the next device starts with Direct3D's defaults
-		Log("released after %u presents, %u pipelines made", m_presents, m_pipelinesMade);
 	}
 	virtual Result TestCooperativeLevel() { return 0; }
 	virtual Result Reset(PresentParams* p_params)
 	{
+		m_params = *p_params;
+		if (m_lost) { // Recover makes the targets
+			ResetState();
+			return 0;
+		}
 		Flush();
 		SDL_ReleaseGPUTexture(m_gpu, m_colour);
 		SDL_ReleaseGPUTexture(m_gpu, m_depth);
@@ -530,13 +560,26 @@ public:
 	virtual Result Present()
 	{
 		unsigned int frame = (unsigned int) gfx::FrameBoundary(++m_presents);
+		if (m_loseAt && m_presents == m_loseAt) {
+			Log("LR2_GFX_LOSE: the device counts as lost at present %u", m_presents);
+			m_lost = 1;
+		}
+		if (m_lost && !Recover()) {
+			Finish(); // nothing to draw with: the frame is dropped
+			return 0;
+		}
 		SDL_GPUCommandBuffer* commands = Replay();
 		if (!commands) {
+			m_lost = 1;
 			return 0;
 		}
 		SDL_GPUTexture* screen = 0;
 		Uint32 width = 0, height = 0;
-		if (m_claimed && SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_window, &screen, &width, &height) && screen) {
+		if (m_claimed && !SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_window, &screen, &width, &height)) {
+			Log("present %u: no swapchain: %s", m_presents, SDL_GetError());
+			m_lost = 1;
+		}
+		if (screen) {
 			Viewport shown = Placement(width, height);
 			SDL_GPUBlitInfo blit;
 			SDL_zero(blit);
@@ -554,7 +597,7 @@ public:
 			blit.filter = shown.Width == m_width && shown.Height == m_height ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
 			SDL_BlitGPUTexture(commands, &blit);
 		}
-		SDL_SubmitGPUCommandBuffer(commands);
+		Submit(commands);
 		Finish();
 		for (unsigned int i = 0; i < m_dumps.size(); i++) {
 			if (m_dumps[i] == frame) {
@@ -797,8 +840,12 @@ public:
 	}
 	virtual Result UpdateTexture(Texture* p_source, Texture* p_dest)
 	{
-		if (!p_dest->m_gpu || p_source->m_faces != p_dest->m_faces) {
+		if (p_dest->m_surfaces[0].m_pool == D3DPOOL_SYSTEMMEM || p_source->m_faces != p_dest->m_faces) {
 			return c_fail;
+		}
+		SetSource(p_dest, p_source);
+		if (!p_dest->m_gpu) { // no device just now: Recover uploads it
+			return 0;
 		}
 		for (unsigned int i = 0; i < p_dest->m_surfaces.size(); i++) {
 			Surface& to = p_dest->m_surfaces[i];
@@ -822,8 +869,17 @@ public:
 		}
 		if (p_texture->m_gpu) {
 			m_released.push_back(p_texture->m_gpu); // the recorded frame may still draw with it
+			p_texture->m_gpu = 0;
 		}
-		delete p_texture;
+		List<Texture*>::iterator drawn = std::find(m_drawn.begin(), m_drawn.end(), p_texture);
+		if (drawn != m_drawn.end()) {
+			m_drawn.erase(drawn);
+		}
+		SetSource(p_texture, 0);
+		p_texture->m_gone = 1;
+		if (!p_texture->m_users) {
+			delete p_texture;
+		}
 		return 0;
 	}
 	virtual Result AddDirtyRect(Texture*) { return 0; }
@@ -872,8 +928,11 @@ public:
 	virtual Result UnlockSurface(Surface* p_surface)
 	{
 		Texture* texture = p_surface->m_texture;
-		if (texture && texture->m_gpu && !p_surface->m_readOnly) {
-			Upload(texture, *p_surface, *p_surface);
+		if (texture && p_surface->m_pool != D3DPOOL_SYSTEMMEM && !p_surface->m_readOnly) {
+			SetSource(texture, 0);
+			if (texture->m_gpu) {
+				Upload(texture, *p_surface, *p_surface);
+			}
 		}
 		return 0;
 	}
@@ -1190,6 +1249,12 @@ private:
 		texture->m_levels = p_levels;
 		texture->m_faces = p_faces;
 		texture->m_gpu = 0;
+		texture->m_width = p_width;
+		texture->m_height = p_height;
+		texture->m_format = p_format;
+		texture->m_source = 0;
+		texture->m_users = 0;
+		texture->m_gone = 0;
 		texture->m_surfaces.resize(p_faces * p_levels);
 		for (unsigned int face = 0; face < p_faces; face++) {
 			for (unsigned int level = 0; level < p_levels; level++) {
@@ -1205,14 +1270,114 @@ private:
 		if (p_pool != D3DPOOL_SYSTEMMEM) {
 			texture->m_gpu =
 				GpuTexture(p_width, p_height, p_levels, GpuFormat(p_format), p_faces, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-			if (!texture->m_gpu) {
+			if (!texture->m_gpu && !m_lost) { // while lost, Recover makes it
 				Log("texture %ux%u format %d: %s", p_width, p_height, p_format, SDL_GetError());
 				delete texture;
 				return c_fail;
 			}
+			m_drawn.push_back(texture);
 		}
 		*p_texture = texture;
 		return 0;
+	}
+
+	void SetSource(Texture* p_texture, Texture* p_source)
+	{
+		Texture* old = p_texture->m_source;
+		if (old == p_source) {
+			return;
+		}
+		p_texture->m_source = p_source;
+		if (p_source) {
+			p_source->m_users++;
+		}
+		if (old && !--old->m_users && old->m_gone) {
+			delete old;
+		}
+	}
+
+	void Submit(SDL_GPUCommandBuffer* p_commands)
+	{
+		if (!SDL_SubmitGPUCommandBuffer(p_commands)) {
+			Log("present %u: submit: %s", m_presents, SDL_GetError());
+			m_lost = 1;
+		}
+	}
+
+	// The device is gone (a driver reset or update, the adapter removed): a new one, with the textures uploaded again from
+	// their copies in memory. The game is not told; its handles stay good. Tried once a second until it works.
+	// -> 0 if there is no device yet
+	int Recover()
+	{
+		Uint64 now = SDL_GetTicks();
+		if (m_retry && now < m_retry) {
+			return 0;
+		}
+		Finish(); // the recorded frame names the old objects
+		ReleaseGpuObjects();
+		for (unsigned int i = 0; i < m_drawn.size(); i++) {
+			SDL_ReleaseGPUTexture(m_gpu, m_drawn[i]->m_gpu);
+			m_drawn[i]->m_gpu = 0;
+		}
+		Close();
+		m_lost = 0;
+		if (!Rebuild()) {
+			m_lost = 1;
+			m_retry = now + 1000;
+			Log("the device cannot be made again: %s", SDL_GetError());
+			// Ten seconds of it: say so, once. The sound goes on, so the player would not know.
+			if (++m_failures == 10 && !m_told) {
+				m_told = 1;
+				Platform::ErrorBox("The graphics device was lost and cannot be made again.\n"
+								   "The game keeps trying. To stop it, close its window.");
+			}
+			return 0;
+		}
+		m_retry = 0;
+		m_failures = 0;
+		Log("the device is made again at present %u, %u textures", m_presents, (unsigned int) m_drawn.size());
+		return 1;
+	}
+
+	int Rebuild()
+	{
+		if (m_loseFailures > 0) {
+			m_loseFailures--;
+			return 0;
+		}
+		if (!Open()) {
+			return 0;
+		}
+		m_window = (SDL_Window*) Platform::SdlWindow();
+		if (m_window) {
+			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
+			if (!m_claimed) {
+				return 0;
+			}
+		}
+		Viewport viewport = m_viewport; // the game's, which CreateTargets sets to the whole target
+		if (!CreateShaders() || !CreateTargets(&m_params)) {
+			return 0;
+		}
+		m_viewport = viewport;
+		for (unsigned int i = 0; i < m_drawn.size(); i++) {
+			Texture* texture = m_drawn[i];
+			texture->m_gpu = GpuTexture(texture->m_width, texture->m_height, texture->m_levels,
+				GpuFormat(texture->m_format), texture->m_faces, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+			if (!texture->m_gpu) {
+				return 0;
+			}
+			if (texture->m_source) {
+				UpdateTexture(texture->m_source, texture);
+				continue;
+			}
+			for (unsigned int k = 0; k < texture->m_surfaces.size(); k++) {
+				if (!texture->m_surfaces[k].m_data.empty()) {
+					Upload(texture, texture->m_surfaces[k], texture->m_surfaces[k]);
+				}
+			}
+		}
+		return !m_lost;
 	}
 
 	// Room in the upload arena, at an offset every driver takes as it is.
@@ -1557,6 +1722,9 @@ private:
 
 	void Record(int p_primitive, unsigned int p_first, unsigned int p_count, int p_vertexOffset, int p_indexed)
 	{
+		if (m_lost) { // no device to make a pipeline or a sampler on
+			return;
+		}
 		sDraw draw;
 		memset(&draw, 0, sizeof(draw));
 		int transformed = !(m_fvf & D3DFVF_XYZRHW);
@@ -1697,6 +1865,9 @@ private:
 	void ClearRect(const Viewport& p_viewport, unsigned long p_flags, unsigned long p_colour, float p_z,
 				   unsigned long p_stencil)
 	{
+		if (m_lost) {
+			return;
+		}
 		sPipelineState state;
 		memset(&state, 0, sizeof(state));
 		state.m_primitive = D3DPT_TRIANGLESTRIP;
@@ -2026,10 +2197,17 @@ private:
 
 	void Flush()
 	{
+		if (m_lost) {
+			Finish();
+			return;
+		}
 		SDL_GPUCommandBuffer* commands = Replay();
 		if (commands) {
-			SDL_SubmitGPUCommandBuffer(commands);
+			Submit(commands);
 			Finish();
+		}
+		else {
+			m_lost = 1;
 		}
 	}
 
@@ -2180,6 +2358,16 @@ private:
 	Bytes m_uploadArena;
 	List<SDL_GPUTexture*> m_released;
 	List<unsigned int> m_dumps;
+
+	// A lost device.
+	PresentParams m_params;
+	List<Texture*> m_drawn; // all that have a GPU texture
+	int m_lost;
+	Uint64 m_retry; // not before this time
+	unsigned int m_failures;
+	int m_told;
+	unsigned int m_loseAt;
+	int m_loseFailures;
 };
 } // namespace
 
