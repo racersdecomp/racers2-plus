@@ -1,3 +1,4 @@
+#include <stdlib.h> // PORT
 #include "Engine/Sound/Wav Stream.h"
 
 #include <mmreg.h>
@@ -146,7 +147,7 @@ int cWavStream::Open(const char* p_name, int p_loop, IDirectSound* p_ds)
 				}
 
 				if (m_ExtraBytes > 0) {
-					m_pExtra = GlobalAlloc(0, m_ExtraBytes);
+					m_pExtra = malloc(m_ExtraBytes); // PORT: was GlobalAlloc
 					if (!m_pExtra) {
 						m_ExtraBytes = 0;
 						SkipBytes(0);
@@ -191,7 +192,7 @@ int cWavStream::Open(const char* p_name, int p_loop, IDirectSound* p_ds)
 	m_BlockSamples = twice;
 	m_BlockExtraBytes = m_BlockAlign - m_SamplesPerBlock;
 	int bytes = m_BlockAlign + 0x1c + twice * 2;
-	m_pDecoder = (sAdpcmState*) GlobalAlloc(0, bytes);
+	m_pDecoder = (sAdpcmState*) malloc(bytes); // PORT: was GlobalAlloc
 	if (!m_pDecoder) {
 		return 0;
 	}
@@ -223,12 +224,12 @@ int cWavStream::Close()
 	ReleaseBuffer();
 
 	if (m_pDecoder) {
-		GlobalFree(m_pDecoder);
+		free(m_pDecoder); // PORT: was GlobalFree
 		m_pDecoder = 0;
 	}
 
 	if (m_pExtra) {
-		GlobalFree(m_pExtra);
+		free(m_pExtra); // PORT: was GlobalFree
 		m_pExtra = 0;
 	}
 

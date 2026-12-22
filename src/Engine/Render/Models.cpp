@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Load World.h"
 #include "Engine/Render/Models.h"
@@ -242,13 +243,13 @@ void cModel::RenderDirectly(cRenderObject& p_obj) const
 int sModelCacheEntry::IsModelSame(const char* p_name)
 {
 	if (!cApplication::GetApp()->IsEditor()) {
-		return stricmp(p_name, m_Name) == 0;
+		return StrCompareNoCase(p_name, m_Name) == 0; // PORT: stricmp
 	}
 
 	int len = strlen(p_name);
 	int nameLen = strlen(m_Name);
 
-	if (strnicmp(p_name, m_Name, len) == 0) {
+	if (StrNCompareNoCase(p_name, m_Name, len) == 0) { // PORT: strnicmp
 		if (len == nameLen) {
 			return 1;
 		}

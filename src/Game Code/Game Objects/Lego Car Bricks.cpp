@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Lego Car Bricks.h"
 #include "Engine/Objects/Object Flags.h"
@@ -143,7 +144,7 @@ void cCarBrickManager::InitialiseObject()
 					if ((unsigned int) (length - index) < 0x20) {
 						char base[0x20];
 						strcpy(base, name->Name + index + 1);
-						strlwr(base);
+						StrToLower(base); // PORT: strlwr
 						// The chassis shells that get the fly shadow.
 						static const char* HoverChassis[] = {"lom_hover chassis.md2", "lom_hover2 chassis.md2",
 															 "lom_hover3 chassis.md2", "arctic surfer.md2"};

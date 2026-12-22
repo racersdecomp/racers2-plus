@@ -1,6 +1,7 @@
 // One compilation unit: the .data layout (0x549b58 flag, then the "GameData.gtc", "GameData.dat",
 // "Compressed data buffer", "sCompressedChunkInfo array" literals) and the dynamic initialiser for
 // g_chunkCache at 0x4a47e0-0x4a4810 sit in source order between OpenFileForAppending and the cache constructor.
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/File Support.h"
 
 #include "Engine/Core/File Support Generic.h"
@@ -19,7 +20,7 @@ BOOL cFile::OpenFileForReading(const char* p_name)
 {
 	const char* name = p_name;
 
-	if (g_firstGameDataOpen && !cApplication::GetApp()->IsEditor() && !stricmp("GameData.dat", p_name)) {
+	if (g_firstGameDataOpen && !cApplication::GetApp()->IsEditor() && !StrCompareNoCase("GameData.dat", p_name)) { // PORT: stricmp
 		m_Compressed = TRUE;
 		name = "GameData.gtc";
 		g_firstGameDataOpen = 0;

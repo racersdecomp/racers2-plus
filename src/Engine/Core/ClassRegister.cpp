@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/ClassRegister.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Debug Handling.h"
@@ -22,7 +23,7 @@ void cObjectFactoryList::Register(cObjectFactory* p_factory)
 	unsigned int i;
 
 	for (i = 0; i < S_count; i++) {
-		if (stricmp(p_factory->GetName(), S_factories[i]->GetName()) < 0) {
+		if (StrCompareNoCase(p_factory->GetName(), S_factories[i]->GetName()) < 0) { // PORT: stricmp
 			break;
 		}
 	}
@@ -43,7 +44,7 @@ cObjectFactory* cObjectFactoryList::GetClassRegistration(const char* p_name)
 
 	do {
 		unsigned int mid = (lo + hi) >> 1;
-		int cmp = stricmp(p_name, S_factories[mid]->GetName());
+		int cmp = StrCompareNoCase(p_name, S_factories[mid]->GetName()); // PORT: stricmp
 		if (cmp < 0) {
 			hi = mid - 1;
 		}

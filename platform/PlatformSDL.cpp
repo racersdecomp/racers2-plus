@@ -917,6 +917,11 @@ int ClaimSingleInstance(const char* p_title)
 	return 0;
 }
 
+int ErrorBox(const char* p_message)
+{
+	return MessageBoxA(NULL, p_message, "Error", MB_OKCANCEL | MB_ICONINFORMATION | MB_SYSTEMMODAL | MB_SETFOREGROUND) == IDOK;
+}
+
 void* NativeWindow()
 {
 	return SDL_GetPointerProperty(SDL_GetWindowProperties(s_window), SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
@@ -986,6 +991,17 @@ int InstallSetting(const char* p_key, const char* p_name, char* p_out, int p_siz
 }
 
 #else
+
+int ErrorBox(const char* p_message)
+{
+	const SDL_MessageBoxButtonData buttons[] = {
+		{SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "OK"},
+		{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel"},
+	};
+	SDL_MessageBoxData box = {SDL_MESSAGEBOX_ERROR, NULL, "Error", p_message, 2, buttons, NULL};
+	int button = 0;
+	return SDL_ShowMessageBox(&box, &button) && button == 1;
+}
 
 int ClaimSingleInstance(const char*)
 {

@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 
@@ -122,7 +123,7 @@ int cLegoUniqueBlocks::ParseUniqueBricksLine(char** p_cursor, char* p_end, sUniq
 			DirName[n++] = *dirStart;
 		}
 		DirName[n] = 0;
-		strupr(DirName);
+		StrToUpper(DirName); // PORT: strupr
 
 		p_out->m_Category = -1;
 

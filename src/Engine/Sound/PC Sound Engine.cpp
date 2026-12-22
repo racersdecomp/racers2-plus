@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Sound/PC Sound Engine.h"
 
 #include "Engine/Sound/Commentary Player.h"
@@ -964,7 +965,7 @@ void cPS2SoundInterface::MakeSampleFileName(char* p_dest, const char* p_src)
 		strcpy(extension, "aif");
 	}
 
-	strlwr(p_dest);
+	StrToLower(p_dest); // PORT: strlwr
 }
 
 // FUNCTION: LEGORACERS2 0x4b0a20

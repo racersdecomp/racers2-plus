@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Sound/Sound Device.h"
@@ -105,7 +106,8 @@ void cPS2SoundInterface::PlayMusicFile(int p_track)
 	m_CdTrack = p_track;
 	strcpy(file, m_MusicPath);
 	strcat(file, ".");
-	strcat(file, itoa(p_track, number, 10));
+	sprintf(number, "%d", p_track); // PORT: was itoa
+	strcat(file, number);
 	MultiByteToWideChar(CP_ACP, 0, file, -1, m_MusicFile, 0xff);
 
 	if (!m_pMusicStream) {

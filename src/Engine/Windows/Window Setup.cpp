@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Windows/Window Setup.h"
 
 #include "Engine/Core/maths.h"
@@ -22,7 +23,7 @@ int SetWinMainArgs(char* p_cmdLine)
 {
 	g_appState.m_HInstance = (HINSTANCE) Platform::NativeInstance();
 	g_appState.m_pCmdLine = p_cmdLine;
-	strlwr(p_cmdLine);
+	StrToLower(p_cmdLine); // PORT: strlwr
 	return 1;
 }
 
@@ -63,8 +64,8 @@ char* FindSubstringNoCase(char* p_str, const char* p_sub)
 
 	strncpy(str, p_str, sizeof(str));
 	strncpy(sub, p_sub, sizeof(sub));
-	strlwr(str);
-	strlwr(sub);
+	StrToLower(str); // PORT: strlwr
+	StrToLower(sub); // PORT: strlwr
 
 	char* found = strstr(str, sub);
 	if (!found) {

@@ -46,6 +46,10 @@ void SetTextInput(int p_on);
 // system's events itself; the request stays for PollEvent.
 int CloseRequested();
 
+// --- Errors
+// A message with OK and Cancel, above everything. 1 if answered with OK.
+int ErrorBox(const char* p_message);
+
 // --- Time
 unsigned int Milliseconds();                // since some moment before the first call
 unsigned long long Counter();               // the most precise clock

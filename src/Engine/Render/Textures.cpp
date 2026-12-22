@@ -1,3 +1,4 @@
+#include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Textures.h"
 #include "Engine/Core/maths.h"
@@ -263,7 +264,7 @@ int cMultiFrameTexture::Load()
 			lineEnd = cursor;
 			if (cursor > line && *line != ';') {
 				*cursor = 0;
-				strupr(line);
+				StrToUpper(line); // PORT: strupr
 				ext = strstr(line, ".TGA");
 				if (ext != 0) {
 					ext[4] = 0;
@@ -609,7 +610,7 @@ int cRenderer::LoadTexture(const char* p_name, eMapType p_mapType, int p_b, int 
 	int len = strlen(p_name);
 	int load = DelayedTextureLoading != 1;
 	fmemcpy(name, p_name, len + 1);
-	strupr(name);
+	StrToUpper(name); // PORT: strupr
 	char* ext = name + len - 4;
 	if (ext < name) {
 		ext = name;
@@ -640,7 +641,7 @@ int cRenderer::LoadTexture(const char* p_name, eMapType p_mapType, int p_b, int 
 			else {
 				strcpy(name + i - 4, ".tga");
 			}
-			strupr(name);
+			StrToUpper(name); // PORT: strupr
 		}
 		return GetTextureIndex(CreateTGATexture(name, p_mapType, p_b, p_c, p_d, load), p_d);
 	}
