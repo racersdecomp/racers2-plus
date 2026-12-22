@@ -53,6 +53,7 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 		Vector* t = &trans[inf->m_Bone];
 		// skins one vertex: position = sum over its influences of (rot * local + trans) * weight / 256;
 		// a single influence is stored unweighted (original hand-written asm)
+#ifdef __i386__
 		__asm {
 			mov edx, inf
 			mov eax, vertex
@@ -180,6 +181,42 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 			jne influence
 		skinned:
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			const float* m = (const float*) r;
+			const float* at = (const float*) t;
+			float* out = (float*) &vertex->m_Out;
+			vertex->m_unk0x2e = 0;
+			float weight = (float) inf->m_Weight * scale;
+			float x = ((inf->m_X * m[0] + inf->m_Y * m[1]) + inf->m_Z * m[2]) + at[0];
+			float y = ((inf->m_X * m[3] + inf->m_Y * m[4]) + inf->m_Z * m[5]) + at[1];
+			float z = ((inf->m_X * m[6] + inf->m_Y * m[7]) + inf->m_Z * m[8]) + at[2];
+			if (vertex->m_Count <= 1) {
+				out[0] = x;
+				out[1] = y;
+				out[2] = z;
+			}
+			else {
+				out[0] = x * weight;
+				out[1] = y * weight;
+				out[2] = z * weight;
+				int left = vertex->m_Count - 1;
+				const sSkinInfluence* more = inf + 1;
+				do {
+					m = (const float*) &rotp[more->m_Bone];
+					at = (const float*) &transp[more->m_Bone];
+					weight = (float) more->m_Weight * scale;
+					x = ((more->m_X * m[0] + more->m_Y * m[1]) + more->m_Z * m[2]) + at[0];
+					y = ((more->m_X * m[3] + more->m_Y * m[4]) + more->m_Z * m[5]) + at[1];
+					z = ((more->m_X * m[6] + more->m_Y * m[7]) + more->m_Z * m[8]) + at[2];
+					out[0] = x * weight + out[0];
+					out[1] = y * weight + out[1];
+					out[2] = z * weight + out[2];
+					more++;
+				} while (--left);
+			}
+		}
+#endif
 	}
 
 	sBlendVertex* list = p_skin->m_pVertices;
@@ -195,6 +232,7 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 			int stride = buffer->GetVertexSize();
 			// copies the skinned position (3 floats at +0x20 of a 0x30-byte vertex) of every index
 			// into the vertex buffer (original hand-written asm)
+#ifdef __i386__
 			__asm {
 				mov edi, dst
 				mov esi, index
@@ -215,6 +253,17 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 				mov [edi + 8], ecx
 				jne copyPos
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				char* out = dst;
+				const short* in = index;
+				int n = count;
+				do {
+					memcpy(out, &vertices[*in++].m_Out, 3 * 4);
+					out += stride;
+				} while (--n);
+			}
+#endif
 			buffer->Close(1);
 		}
 		buffer->SetDirectAccess(0);

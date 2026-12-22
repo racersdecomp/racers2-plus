@@ -21,6 +21,7 @@
 #define FLOAT_BITS(p_f) (*(int*) &(p_f))
 
 // Hand-written fill (same macro as in D3D Renderer Setup.cpp): constant size, value replicated into bytes.
+#ifdef __i386__
 #define FILL_MEMORY(p_dst, p_value, p_size, p_label)                                              \
 	{                                                                                              \
 		void* fillDst = (p_dst);                                                                   \
@@ -30,8 +31,12 @@
 		__asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes: __asm mov ecx, edx      \
 		__asm and ecx, 3 __asm je p_label##_done __asm rep stosb __asm p_label##_done:             \
 	}
+#else // PORT: x86_64
+#define FILL_MEMORY(p_dst, p_value, p_size, p_label) { memset((p_dst), (p_value), (p_size)); }
+#endif
 
 // Same fill with a global destination named directly in the asm (`mov edi, offset g`), no local.
+#ifdef __i386__
 #define FILL_MEMORY_GLOBAL(p_dst, p_value, p_size, p_label)                                       \
 	{                                                                                              \
 		__asm mov edx, p_size __asm mov ecx, p_value __asm and ecx, 0xff __asm mov eax, ecx       \
@@ -40,9 +45,13 @@
 		__asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes: __asm mov ecx, edx      \
 		__asm and ecx, 3 __asm je p_label##_done __asm rep stosb __asm p_label##_done:             \
 	}
+#else // PORT: x86_64
+#define FILL_MEMORY_GLOBAL(p_dst, p_value, p_size, p_label) { memset(&(p_dst), (p_value), (p_size)); }
+#endif
 
 // Hand-written copy: the source pointer lives in a local (which the compiler puts in a dead
 // parameter slot), the size is an immediate, dwords first and then the remaining bytes.
+#ifdef __i386__
 #define COPY_MEMORY(p_dst, p_src, p_size, p_label)                                               \
 	{                                                                                              \
 		void* copySrc = (p_src);                                                                   \
@@ -51,8 +60,12 @@
 		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep movsb                \
 		__asm p_label##_done:                                                                      \
 	}
+#else // PORT: x86_64
+#define COPY_MEMORY(p_dst, p_src, p_size, p_label) { memcpy((p_dst), (p_src), (p_size)); }
+#endif
 
 // As COPY_MEMORY, but the destination is also kept in a local.
+#ifdef __i386__
 #define COPY_MEMORY2(p_dst, p_src, p_size, p_label)                                              \
 	{                                                                                              \
 		void* copySrc = (p_src);                                                                   \
@@ -62,8 +75,12 @@
 		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep movsb                \
 		__asm p_label##_done:                                                                      \
 	}
+#else // PORT: x86_64
+#define COPY_MEMORY2(p_dst, p_src, p_size, p_label) { memcpy((p_dst), (p_src), (p_size)); }
+#endif
 
 // As COPY_MEMORY2 with a global as the source.
+#ifdef __i386__
 #define COPY_GLOBAL(p_dst, p_src, p_size, p_label)                                                \
 	{                                                                                              \
 		void* copyDst = (p_dst);                                                                   \
@@ -72,6 +89,9 @@
 		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep movsb                \
 		__asm p_label##_done:                                                                      \
 	}
+#else // PORT: x86_64
+#define COPY_GLOBAL(p_dst, p_src, p_size, p_label) { memcpy((p_dst), &(p_src), (p_size)); }
+#endif
 
 // Stores one matrix element. The by-value parameter keeps the copy on the FPU. Name UNSURE.
 inline void SetMatrixElement(float* p_dst, float p_value)
@@ -718,6 +738,7 @@ float cDisplay::GetProjectedSize(float p_size, float p_depth)
 // FUNCTION: LEGORACERS2 0x4ddb70
 void cDisplay::TransformVector(const float* p_in, float* p_out)
 {
+#ifdef __i386__
 	__asm {
 		mov edx, p_in
 		mov eax, p_out
@@ -758,6 +779,13 @@ void cDisplay::TransformVector(const float* p_in, float* p_out)
 		fstp dword ptr [eax + 8]
 		fstp dword ptr [eax + 4]
 	}
+#else // PORT: x86_64, the same operations in the same order
+	const float* m = g_display.m_Transforms.m_Matrices[5].m_M;
+	float x = p_in[0], y = p_in[1], z = p_in[2];
+	p_out[0] = ((x * m[0] + y * m[4]) + z * m[8]) + m[12];
+	p_out[2] = ((x * m[2] + y * m[6]) + z * m[10]) + m[14];
+	p_out[1] = ((x * m[1] + y * m[5]) + z * m[9]) + m[13];
+#endif
 }
 
 
@@ -920,7 +948,11 @@ void cDisplay::SetNoWorldMatrix()
 {
 	float* src = m_Transforms.m_Identity;
 	float* dst = m_Transforms.m_Matrices[1].m_M;
+#ifdef __i386__
 	__asm mov ecx, 0x10 __asm mov edi, dst __asm mov esi, src __asm rep movsd
+#else // PORT: x86_64, the same operations in the same order
+	memcpy(dst, src, 0x10 * 4);
+#endif
 	gfx::GetDevice()->SetTransform(D3DTS_WORLD, (D3DMATRIX*) m_Transforms.m_Matrices[1].m_M);
 	m_Transforms.m_ProductsValid = 0;
 }
@@ -1544,6 +1576,7 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 	const Vector* pos = &p_particle.GetPosition();
 	Vector screen;
 	cParticle* particle = &p_particle; // PORT: clang reads the object, not its address, for a reference in __asm
+#ifdef __i386__
 	__asm {
 		mov edx, pos
 		mov ecx, particle
@@ -1562,10 +1595,18 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 		faddp st(1), st
 		fstp dword ptr [screen + 8]
 	}
+#else // PORT: x86_64, the same operations in the same order
+	{
+		const float* m = g_display.m_Transforms.m_Matrices[7].m_M;
+		const float* p = (const float*) pos;
+		screen.z = (p[2] * m[10] + particle->ZBias) + ((p[0] * m[2] + m[14]) + p[1] * m[6]);
+	}
+#endif
 	if (FLOAT_BITS(screen.z) < FLOAT_BITS(m_Transforms.m_Near)) {
 		return;
 	}
 	float w;
+#ifdef __i386__
 	__asm {
 		mov edx, pos
 		fld dword ptr [edx]
@@ -1605,6 +1646,15 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 		fstp w
 		fstp dword ptr [screen + 4]
 	}
+#else // PORT: x86_64, the same operations in the same order
+	{
+		const float* m = g_display.m_Transforms.m_Matrices[7].m_M;
+		const float* p = (const float*) pos;
+		screen.x = ((p[0] * m[0] + p[1] * m[4]) + p[2] * m[8]) + m[12];
+		w = ((p[0] * m[3] + p[1] * m[7]) + p[2] * m[11]) + m[15];
+		screen.y = ((p[0] * m[1] + p[1] * m[5]) + p[2] * m[9]) + m[13];
+	}
+#endif
 	float rw = 1.0f / w;
 	float sy = screen.y;
 	screen.x *= rw;

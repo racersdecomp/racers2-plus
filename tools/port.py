@@ -56,7 +56,11 @@ if "--x87" in sys.argv:  # the x87 build (bit-exact with the original) instead o
     os.environ["LR2_X87"] = "1"  # also for the tools that import this file again
 X87 = bool(os.environ.get("LR2_X87"))
 ROLLBACK = bool(os.environ.get("LR2_ROLLBACK_BUILD"))  # tools/rollback.py
-BUILD = ROOT / (("build-port-x87" if X87 else "build-port") + ("-rollback" if ROLLBACK else ""))
+if "--x64" in sys.argv:  # the x86_64 build (SDL GPU only; the harness cannot drive it: tools/port_replay.py)
+    sys.argv.remove("--x64")
+    os.environ["LR2_X64"] = "1"
+X64 = bool(os.environ.get("LR2_X64"))
+BUILD = ROOT / (("build-port-x64" if X64 else "build-port-x87" if X87 else "build-port") + ("-rollback" if ROLLBACK else ""))
 REF = tc.main_checkout() / "build-ref"
 CONFIG = TOOLS / "local.json"
 EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
@@ -135,13 +139,15 @@ def cmake(src, out, *defs):
     p = subprocess.run([str(TOOLS / "cmake/bin/cmake.exe"), "-S", str(src), "-B", str(out), "-G", "Ninja",
                         f"-DCMAKE_MAKE_PROGRAM={(TOOLS / 'ninja/ninja.exe').as_posix()}",
                         f"-DLLVM_MINGW={(TOOLS / 'llvm-mingw').as_posix()}",
-                        f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}", *defs],
+                        f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}",
+                        f"-DLR2_ARCH={'x86_64' if X64 else 'i686'}", *defs],
                        capture_output=True, text=True, errors="replace")
     return p if p.returncode else None
 
 
 def jobs(args=()):
-    return [] if any(x.startswith("-j") for x in args) else [f"-j{max(1, (os.cpu_count() or 4) * 3 // 4)}"]
+    n = os.environ.get("LR2_JOBS") or max(1, (os.cpu_count() or 4) * 3 // 4)
+    return [] if any(x.startswith("-j") for x in args) else [f"-j{n}"]
 
 
 # The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list;
@@ -155,7 +161,8 @@ def sdl():
     builds and all worktrees. -> its install directory, or None after printing why"""
     defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_INSTALL=ON",
             f"-DSDL_REVISION={tc.SDL_COMMIT}", *[f"-DSDL_{o}=OFF" for o in SDL_OFF]]
-    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.TOOLS["llvm-mingw"][1], *defs]).encode()).hexdigest()[:10]
+    arch = ["x86_64"] if X64 else []
+    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.TOOLS["llvm-mingw"][1], *defs, *arch]).encode()).hexdigest()[:10]
     out = TOOLS / f"sdl3-lib-{key}"
     if out.exists():
         return out

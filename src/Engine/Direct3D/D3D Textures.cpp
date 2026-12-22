@@ -41,7 +41,11 @@ int FUN_004da9f0(const char* p_name, sMipOptions* p_options);
 
 
 // Zero fill with the destination in a block local (the sequence D3D Renderer Setup.cpp uses as well).
+#ifdef __i386__
 #define ZERO_MEMORY(p_dst, p_size, p_label)                                                       	{                                                                                              		void* zeroDst = (p_dst);                                                                   		__asm mov edx, p_size __asm mov eax, 0 __asm mov ecx, edx __asm mov edi, zeroDst          		__asm shr ecx, 2 __asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes:        		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep stosb                		__asm p_label##_done:                                                                      	}
+#else // PORT: x86_64
+#define ZERO_MEMORY(p_dst, p_size, p_label) { memset((p_dst), 0, (p_size)); }
+#endif
 
 // Texture management of the display (0x4d87e0 - 0x4dc570): texture slots (cTexture), the table of
 // texture entries at cDisplay+0x23960, size and format choices. The class is declared in D3D Renderer Setup.h.
@@ -162,6 +166,16 @@ void cDisplay::ResizeBitmap(const cBitmap* p_src, cBitmap* p_dst)
 	}
 }
 
+#ifndef __i386__ // PORT: x86_64, the pixel loops of CopyMipToSurface
+// p_red / p_blue: where the source pixel holds them (RGBA or BGRA byte order).
+static unsigned int PackPixel(const unsigned char* p_src, int p_red, int p_blue, const unsigned int* p_shift,
+	const unsigned int* p_pos)
+{
+	return ((p_src[p_red] >> (p_shift[0] & 31)) << (p_pos[0] & 31)) | ((p_src[1] >> (p_shift[1] & 31)) << (p_pos[1] & 31)) |
+		   ((p_src[p_blue] >> (p_shift[2] & 31)) << (p_pos[2] & 31)) | ((p_src[3] >> (p_shift[3] & 31)) << (p_pos[3] & 31));
+}
+#endif
+
 // FUNCTION: LEGORACERS2 0x4d8c90
 void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p_entry, D3DLOCKED_RECT* p_rect)
 {
@@ -199,6 +213,7 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 		// the pixel loops below are hand-written assembly in the original
 		switch (bytes) {
 		case 2:
+#ifdef __i386__
 			__asm {
 				mov esi, src
 				mov edi, dst
@@ -240,8 +255,28 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne rgba2Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = PackPixel(in, 0, 2, shift, pos);
+						in += 4;
+						*(unsigned short*) out = (unsigned short) pixel;
+						out += 2;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		case 4:
+#ifdef __i386__
 			__asm {
 				mov esi, src
 				mov edi, dst
@@ -283,12 +318,32 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne rgba4Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = PackPixel(in, 0, 2, shift, pos);
+						in += 4;
+						*(unsigned int*) out = pixel;
+						out += 4;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		}
 		break;
 	case 1:
 		switch (bytes) {
 		case 2:
+#ifdef __i386__
 			__asm {
 				mov esi, src
 				mov edi, dst
@@ -330,8 +385,28 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne bgra2Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = PackPixel(in, 2, 0, shift, pos);
+						in += 4;
+						*(unsigned short*) out = (unsigned short) pixel;
+						out += 2;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		case 4:
+#ifdef __i386__
 			__asm {
 				mov esi, src
 				mov edi, dst
@@ -373,6 +448,25 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne bgra4Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = PackPixel(in, 2, 0, shift, pos);
+						in += 4;
+						*(unsigned int*) out = pixel;
+						out += 4;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		}
 		break;
@@ -380,6 +474,7 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 		unsigned int palette[256];
 		unsigned char* entry = (unsigned char*) p_source->GetPalette();
 		// original hand-written asm
+#ifdef __i386__
 		__asm {
 			mov esi, entry
 			lea edi, palette
@@ -414,8 +509,18 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 			dec edx
 			jne palLoop
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+			const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+			for (int c = 0; c < 0x100; c++) {
+				palette[c] = PackPixel(entry + c * 4, 2, 0, shift, pos);
+			}
+		}
+#endif
 		switch (bytes) {
 		case 2:
+#ifdef __i386__
 			__asm {
 				lea ebx, palette
 				mov esi, src
@@ -437,8 +542,27 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne pal2Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = palette[*in++];
+						*(unsigned short*) out = (unsigned short) pixel;
+						out += 2;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		case 4:
+#ifdef __i386__
 			__asm {
 				lea ebx, palette
 				mov esi, src
@@ -460,6 +584,24 @@ void cDisplay::CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p
 				dec edx
 				jne pal4Row
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const unsigned int shift[4] = {rShift, gShift, bShift, aShift};
+				const unsigned int pos[4] = {rPos, gPos, bPos, aPos};
+				const unsigned char* in = src;
+				unsigned char* out = dst;
+				unsigned int row = rows;
+				do {
+					unsigned int n = width;
+					do {
+						unsigned int pixel = palette[*in++];
+						*(unsigned int*) out = pixel;
+						out += 4;
+					} while (--n);
+					out += skip;
+				} while (--row);
+			}
+#endif
 			break;
 		}
 		break;
@@ -845,6 +987,7 @@ void cDisplay::ExpandBitmapTo32Bit(cBitmap* p_source)
 		src = (unsigned char*) p_source->GetMipMapData(0) + count * 3 - 3;
 		dst = (unsigned int*) p_source->GetMipMapData(0) + count - 1;
 		// original hand-written asm
+#ifdef __i386__
 		__asm {
 			mov esi, src
 			mov edi, dst
@@ -858,6 +1001,19 @@ void cDisplay::ExpandBitmapTo32Bit(cBitmap* p_source)
 			dec edx
 			jne expand24
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			const unsigned char* in = src;
+			unsigned int* out = dst;
+			int n = count;
+			do {
+				unsigned int pixel;
+				memcpy(&pixel, in, 4);
+				in -= 3;
+				*out-- = pixel | 0xff000000;
+			} while (--n);
+		}
+#endif
 		break;
 	}
 	case 16: {
@@ -867,6 +1023,7 @@ void cDisplay::ExpandBitmapTo32Bit(cBitmap* p_source)
 		src = (short*) p_source->GetMipMapData(0) + count - 1;
 		dst = (unsigned int*) p_source->GetMipMapData(0) + count - 1;
 		// original hand-written asm
+#ifdef __i386__
 		__asm {
 			mov esi, src
 			mov edi, dst
@@ -893,6 +1050,16 @@ void cDisplay::ExpandBitmapTo32Bit(cBitmap* p_source)
 			dec count
 			jne expand16
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			const short* in = src;
+			unsigned int* out = dst;
+			do {
+				unsigned int v = (unsigned int) (int) *in--;
+				*out-- = ((v << 9) & 0xf80000) | ((v << 6) & 0xf800) | ((v << 3) & 0xf8) | (~v & 0xff000000);
+			} while (--count);
+		}
+#endif
 		break;
 	}
 	}

@@ -12,7 +12,12 @@ gfx::Device* gfx::GetDevice()
 	static Device* s_device;
 	if (!s_device) {
 		const char* name = getenv("LR2_GFX");
+		#ifdef _WIN64
+		(void) name;
+		s_device = GetSDLDevice(); // there is no Direct3D 8
+#else
 		s_device = name && strcmp(name, "sdl") == 0 ? GetSDLDevice() : GetD3D8Device();
+#endif
 	}
 	return s_device;
 }

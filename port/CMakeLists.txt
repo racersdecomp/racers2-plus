@@ -19,7 +19,14 @@ endif()
 # -fms-extensions -fasm-blocks: __asm blocks, anonymous structs, __declspec.
 # -fno-strict-aliasing -fwrapv: Visual C++ 6.0 assumes neither rule. No exceptions / RTTI, as in the original (no /GX, /GR).
 option(LR2_X87 "x87 floating point, bit-exact with the original" OFF)
-if(LR2_X87)
+# x86_64 (tools/port.py --x64): SSE2 only, the SDL GPU backend only (64-bit Windows has no Direct3D 8), no harness.
+set(X64 OFF)
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+  set(X64 ON)
+endif()
+if(X64)
+  set(FP_FLAGS -march=x86-64 -msse2 -mfpmath=sse)
+elseif(LR2_X87)
   set(FP_FLAGS -march=pentium3 -mfpmath=387 -mno-sse)
 else()
   set(FP_FLAGS -march=pentium4 -msse2 -mfpmath=sse)
@@ -61,12 +68,19 @@ add_library(plmpeg STATIC "${ROOT}/third_party/pl_mpeg/pl_mpeg.c")
 target_include_directories(plmpeg PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+if(X64)
+  set(D3D8_SOURCES "")
+  set(D3D8_LIBS "")
+else()
+  set(D3D8_SOURCES "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp)
+  set(D3D8_LIBS d3d8)
+endif()
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
-target_link_libraries(lr2 PRIVATE SDL3::SDL3-static plmpeg xiph d3d8 dxguid winmm ole32 oleaut32 uuid
+target_link_libraries(lr2 PRIVATE SDL3::SDL3-static plmpeg xiph ${D3D8_LIBS} dxguid winmm ole32 oleaut32 uuid
   user32 gdi32 advapi32 shfolder)
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
@@ -74,9 +88,13 @@ endif()
 # Subsystem 4.0 like the original: with a later one Windows gives the window wider frames, and the client area (the back
 # buffer in a window) comes out 10 pixels smaller.
 # Fixed base 0x400000 like the original (state traces read absolute addresses); static C++ runtime; an MSVC-style map.
-target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
-  -Wl,--major-os-version,4 -Wl,--minor-os-version,0
-  "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
+if(X64)
+  target_link_options(lr2 PRIVATE -static "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
+else()
+  target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
+    -Wl,--major-os-version,4 -Wl,--minor-os-version,0
+    "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
+endif()
 
 # The rollback experiment (ROLLBACK.md, tools/rollback.py): off, nothing of it is compiled.
 option(LR2_ROLLBACK "snapshot / restore / re-run test of the simulation" OFF)
@@ -109,6 +127,10 @@ set_property(SOURCE sound_probe.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17
 target_include_directories(lr2soundprobe PRIVATE "${ROOT}")
 target_link_libraries(lr2soundprobe PRIVATE SDL3::SDL3-static dsound dxguid winmm ole32 uuid)
 target_link_options(lr2soundprobe PRIVATE -static)
+
+if(X64)
+  return() # the harness below is 32-bit
+endif()
 
 # Test harness (tools/port.py): lr2tap.dll (scripted input, fixed clock, null Direct3D, state trace; no game code) and the
 # launcher that loads it into the game process.

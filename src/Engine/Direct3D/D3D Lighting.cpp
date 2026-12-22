@@ -9,6 +9,7 @@
 // cDisplay (0xc6290) and the helpers that fill a D3DLIGHT8 from a light object.
 
 // Hand-written fill (see D3D Renderer Setup.cpp): size immediate, destination in a spilled local.
+#ifdef __i386__
 #define ZERO_MEMORY(p_dst, p_size, p_label)                                                       \
 	{                                                                                              \
 		void* zeroDst = (p_dst);                                                                   \
@@ -17,6 +18,9 @@
 		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep stosb                \
 		__asm p_label##_done:                                                                      \
 	}
+#else // PORT: x86_64
+#define ZERO_MEMORY(p_dst, p_size, p_label) { memset((p_dst), 0, (p_size)); }
+#endif
 
 
 inline void sLightSlot::SwitchOn()
@@ -94,10 +98,14 @@ void cPointLight::SetLightInfo()
 // FUNCTION: LEGORACERS2 0x4beef0
 void FillD3DLight(D3DLIGHT8* p_light, cLight* p_data)
 {
+#ifdef __i386__
 	__asm mov edx, 0x68 __asm mov eax, 0 __asm mov ecx, edx __asm mov edi, p_light
 	__asm shr ecx, 2 __asm jecxz fill_bytes __asm rep stosd __asm fill_bytes:
 	__asm mov ecx, edx __asm and ecx, 3 __asm je fill_done __asm rep stosb
 	__asm fill_done:
+#else // PORT: x86_64, the same operations in the same order
+	memset(p_light, 0, 0x68);
+#endif
 	p_light->Ambient.r = p_data->AmbientColour.Red;
 	p_light->Ambient.g = p_data->AmbientColour.Green;
 	p_light->Ambient.b = p_data->AmbientColour.Blue;

@@ -24,6 +24,7 @@
 // Hand-written fill macros. The original has the same sequences with immediate sizes and the
 // destination in a spilled local (which also forces an ebp frame); a macro is the only shape that
 // gives both. p_label makes the asm labels unique when a function uses a macro twice.
+#ifdef __i386__
 #define ZERO_MEMORY(p_dst, p_size, p_label)                                                       \
 	{                                                                                              \
 		void* zeroDst = (p_dst);                                                                   \
@@ -32,7 +33,11 @@
 		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep stosb                \
 		__asm p_label##_done:                                                                      \
 	}
+#else // PORT: x86_64
+#define ZERO_MEMORY(p_dst, p_size, p_label) { memset((p_dst), 0, (p_size)); }
+#endif
 
+#ifdef __i386__
 #define FILL_MEMORY(p_dst, p_value, p_size, p_label)                                              \
 	{                                                                                              \
 		void* fillDst = (p_dst);                                                                   \
@@ -42,6 +47,9 @@
 		__asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes: __asm mov ecx, edx      \
 		__asm and ecx, 3 __asm je p_label##_done __asm rep stosb __asm p_label##_done:             \
 	}
+#else // PORT: x86_64
+#define FILL_MEMORY(p_dst, p_value, p_size, p_label) { memset((p_dst), (p_value), (p_size)); }
+#endif
 
 // LIBRARY: LEGORACERS2 0x51a08f
 // __purecall
@@ -53,11 +61,13 @@ cDisplay g_display;
 // GLOBAL: LEGORACERS2 0x549dfc
 cRenderer* gpRenderer = &g_display;
 
+#ifndef _WIN64 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
 typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c ? 1 : -1];
 typedef char cDisplayMaterialListCheck[offsetof(cDisplay, m_MaterialList) == 0x25148 ? 1 : -1];
 typedef char cDisplayBindingCheck[offsetof(cDisplay, m_PrimitiveBlends) == 0xc7f04 ? 1 : -1];
+#endif
 // dst = a * b for 4x4 matrices, in the operation order of 0x4abf00.
 static inline void MultiplyMatrices(float* p_dst, const float* p_a, const float* p_b)
 {

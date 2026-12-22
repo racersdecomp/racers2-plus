@@ -111,7 +111,8 @@ const cBGRA MenuTitleColours[2] = {cBGRA(0xff, 0xff, 0xff, 0xff), cBGRA(0x14, 0x
 const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);
 
 // The page placeholders are allocated by the front-end with the sizes the original passes to operator new.
-#define FE_SIZE_CHECK(name, cls, size) typedef char name[(sizeof(cls) == (size)) ? 1 : -1]
+// PORT: the sizes are the 32-bit ones
+#define FE_SIZE_CHECK(name, cls, size) typedef char name[(sizeof(void*) != 4 || sizeof(cls) == (size)) ? 1 : -1]
 FE_SIZE_CHECK(chkVolume, cDial, 0x70);
 FE_SIZE_CHECK(chkChoice, cYesNo, 0x6c);
 FE_SIZE_CHECK(chkUnk60, cPostRaceInfo, 0x60);

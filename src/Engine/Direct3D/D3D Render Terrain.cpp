@@ -287,6 +287,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 		do {
 			float depth;
 			// original hand-written asm: view-space Z dot product + depthBias (same g_display matrix 5 idiom as cDisplay::TransformVector)
+#ifdef __i386__
 			__asm {
 				mov edx, cursor
 				fld dword ptr [edx]
@@ -301,6 +302,13 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 				fadd depthBias
 				fstp depth
 			}
+#else // PORT: x86_64, the same operations in the same order
+			{
+				const float* m = g_display.m_Transforms.m_Matrices[5].m_M;
+				const float* p = (const float*) cursor;
+				depth = ((p[0] * m[2] + p[1] * m[6]) + p[2] * m[10]) + depthBias;
+			}
+#endif
 
 			if ((*(unsigned int*) &depth & 0x80000000) == 0) {
 				if ((grid->GetTerrainGridVisibility(i >> grid->m_Log2Height, grid->m_unk0xec & i) & 7) == 0) {
@@ -438,6 +446,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 												while (write < end) {
 													char* vertex = write;
 													// original hand-written asm: diffuse = shade table[(nibbles >> shift) & 0xf]
+#ifdef __i386__
 													__asm {
 														mov edx, point
 														mov ecx, shift
@@ -448,6 +457,9 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 														mov eax, dword ptr g_unk0x54b07c[eax * 4]
 														mov dword ptr [edx + 0x18], eax
 													}
+#else // PORT: x86_64, the same operations in the same order
+													*(unsigned int*) (vertex + 0x18) = g_unk0x54b07c[(point->m_Nibbles >> shift) & 0xf];
+#endif
 													write += 0x24;
 													point++;
 												}
@@ -479,6 +491,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 
 												while (vertex < end) {
 													// original hand-written asm: specular alpha byte = (nibbles >> shift) << 4
+#ifdef __i386__
 													__asm {
 														mov edx, point
 														mov ecx, shift
@@ -488,6 +501,9 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 														shl eax, 4
 														mov byte ptr [edx + 0x13], al
 													}
+#else // PORT: x86_64, the same operations in the same order
+													*(vertex + 0x13) = (char) ((point->m_Nibbles >> shift) << 4);
+#endif
 													vertex += 0x1c;
 													point++;
 												}
@@ -558,6 +574,7 @@ inline void TerrainVertexTable(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 	int ny;
 	int nz;
 
+#ifdef __i386__
 	__asm {
 		mov ecx, p_point
 		fild word ptr [ecx]
@@ -595,6 +612,18 @@ inline void TerrainVertexTable(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 		fstp dword ptr [edx + 0xc]
 		mov dword ptr [edx + 0x18], eax
 	}
+#else // PORT: x86_64, the same operations in the same order
+	char* v = (char*) p_v;
+	float y = (short) p_point->m_Height * g_vertexScaleY;
+	float column = (float) p_col;
+	*(float*) (v + 0x1c) = column * g_texScaleU;
+	*(float*) (v + 0x00) = (column + g_tileOffsetX) * g_vertexScaleZ;
+	*(float*) (v + 0x04) = y;
+	*(float*) (v + 0x0c) = (signed char) p_point->m_NormalX * g_normalScaleX;
+	*(float*) (v + 0x10) = (signed char) p_point->m_NormalY * g_normalScaleY;
+	*(float*) (v + 0x14) = (signed char) p_point->m_NormalZ * g_normalScaleZ;
+	*(unsigned int*) (v + 0x18) = g_unk0x54b0bc[p_point->m_Nibbles & 0xf];
+#endif
 }
 
 // The same with the nibble as alpha over white (no hardware transform and lighting).
@@ -605,6 +634,7 @@ inline void TerrainVertexAlpha(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 	int ny;
 	int nz;
 
+#ifdef __i386__
 	__asm {
 		mov ecx, p_point
 		fild word ptr [ecx]
@@ -642,12 +672,25 @@ inline void TerrainVertexAlpha(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 		fstp dword ptr [edx + 0xc]
 		mov dword ptr [edx + 0x18], eax
 	}
+#else // PORT: x86_64, the same operations in the same order
+	char* v = (char*) p_v;
+	float y = (short) p_point->m_Height * g_vertexScaleY;
+	float column = (float) p_col;
+	*(float*) (v + 0x1c) = column * g_texScaleU;
+	*(float*) (v + 0x00) = (column + g_tileOffsetX) * g_vertexScaleZ;
+	*(float*) (v + 0x04) = y;
+	*(float*) (v + 0x0c) = (signed char) p_point->m_NormalX * g_normalScaleX;
+	*(float*) (v + 0x10) = (signed char) p_point->m_NormalY * g_normalScaleY;
+	*(float*) (v + 0x14) = (signed char) p_point->m_NormalZ * g_normalScaleZ;
+	*(unsigned int*) (v + 0x18) = ((unsigned int) p_point->m_Nibbles << 28) | 0xffffff;
+#endif
 }
 
 // The per-row values shared by a row of terrain vertices (depth and v coordinate).
 // original hand-written asm
 inline void TerrainRow(sTerrainVertex* p_v, int p_row)
 {
+#ifdef __i386__
 	__asm {
 		fild p_row
 		mov edx, p_v
@@ -661,6 +704,12 @@ inline void TerrainRow(sTerrainVertex* p_v, int p_row)
 		fstp dword ptr [edx + 0x20]
 		fstp dword ptr [edx + 8]
 	}
+#else // PORT: x86_64, the same operations in the same order
+	char* v = (char*) p_v;
+	float row = (float) p_row;
+	*(float*) (v + 0x20) = row * g_texScaleV;
+	*(float*) (v + 0x08) = (row + g_tileOffsetZ) * g_vertexScaleZ;
+#endif
 }
 
 // Writes the vertices and the triangle strip indices of one terrain tile (level p_level) at the write
@@ -808,6 +857,7 @@ void cDisplay::WriteTerrainTile(char** p_cursor, sMapGrid* p_mip, int p_level, i
 	else {
 		// Regular grid: one strip, a row pair at a time (forward, then back), written as dword pairs.
 		prefix += (width * 2 + 1) * lastRow;
+#ifdef __i386__
 		__asm {
 			movzx eax, base
 			movzx ebx, next
@@ -846,6 +896,42 @@ void cDisplay::WriteTerrainTile(char** p_cursor, sMapGrid* p_mip, int p_level, i
 			dec edx
 			jne forward
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			unsigned char* out = (unsigned char*) indices;
+			unsigned int a = (unsigned short) base;
+			unsigned int b = (unsigned short) next;
+			int rows = lastRow >> 1;
+			do {
+				int n = width;
+				do {
+					memcpy(out, &a, 4);
+					memcpy(out + 2, &b, 4);
+					out += 4;
+					a++;
+					b++;
+				} while (--n);
+				b--;
+				memcpy(out, &b, 4);
+				out += 2;
+				a = b;
+				b += width;
+				n = width;
+				do {
+					memcpy(out, &a, 4);
+					memcpy(out + 2, &b, 4);
+					out += 4;
+					a--;
+					b--;
+				} while (--n);
+				b++;
+				memcpy(out, &b, 4);
+				out += 2;
+				a = b;
+				b += width;
+			} while (--rows);
+		}
+#endif
 	}
 
 	*p_indexPos += prefix;
@@ -1079,6 +1165,7 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 						int t;
 
 						// original hand-written asm: one row of vertices (x, height + lift, z).
+#ifdef __i386__
 						__asm {
 							mov eax, z
 							mov ecx, level
@@ -1110,6 +1197,24 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 							jle nextVertex
 							mov vertex, edx
 						}
+#else // PORT: x86_64, the same operations in the same order
+						{
+							t = z << level;
+							vz = ((float) t + oy) * scale.z;
+							char* out = (char*) vertex;
+							const sHMapPoint* in = point;
+							t = xFirst;
+							do {
+								((float*) out)[1] = (short) in->m_Height * scale.y + lift;
+								((float*) out)[0] = ((float) t + ox) * scale.x;
+								((float*) out)[2] = vz;
+								t += step;
+								out += stride;
+								in++;
+							} while (t <= xLast);
+							vertex = (Vector*) out;
+						}
+#endif
 					}
 
 					if ((tile->m_Flags & 0xfe) != 0xe) {
@@ -1232,6 +1337,7 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 		point = tile->m_Mip[0].GetPoint(cx0, cz0);
 
 		// original hand-written asm: the same vertex code for the one centre point.
+#ifdef __i386__
 		__asm {
 			fild cz0
 			fadd oy
@@ -1250,6 +1356,14 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 			fstp dword ptr [edx]
 			mov dword ptr [edx + 8], eax
 		}
+#else // PORT: x86_64, the same operations in the same order
+		{
+			vz = ((float) cz0 + oy) * scale.z;
+			((float*) p_out)[1] = (short) point->m_Height * scale.y + lift;
+			((float*) p_out)[0] = ((float) cx0 + ox) * scale.x;
+			((float*) p_out)[2] = vz;
+		}
+#endif
 	}
 }
 
