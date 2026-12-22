@@ -1,6 +1,5 @@
 // Drives the browser build in an installed Chrome or Edge, on Linux in the pinned Chrome (DevTools protocol, Node only, no
-// packages): prints the page's
-// console, presses keys, takes screenshots. `python tools/web.py serve` must be running.
+// packages): prints the page's console, presses keys, takes screenshots. `python tools/web.py serve` must be running.
 //
 //   node tools/web_browser.mjs [--edge] [--headed] [--query "nomovies&asyncify"] [--port 8420] STEP ...
 //
