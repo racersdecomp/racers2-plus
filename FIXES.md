@@ -1,0 +1,85 @@
+# Fixes and differences
+
+One line each. Add a line when you fix a porting bug, choose to differ from the original, or find a bug of the original's.
+Details: [PORTING.md](PORTING.md), `// PORT:` comments, the git log. "Original" is the retail Visual C++ 6.0 exe.
+
+## Porting bugs fixed (ours differed from the original)
+
+Start-up and crashes
+
+- Start-up with a saved game recursed for ever: a function-local static's constructor asked for it again (`cApplication::GetApp`).
+- Files layer allocated with the game's own `new`, which crashed (`demo`); it uses SDL's allocator.
+- Static constructors ran in reverse link order (MinGW), so a level load updated some objects a different number of times.
+
+Pictures
+
+- All DXT-compressed textures were blank (our D3DX stand-in had no compressor).
+- The window's picture was 620 x 437 instead of 630 x 447 (PE subsystem version).
+- Water courses were garbage in the x87 build (a sign error in our `powf`, affecting Bezier curves).
+- Car builder frame edges rounded twice; the original computes them at 53 bits.
+- Pickup band vertices rounded a cosine before scaling it.
+- Cloud positions drew their random numbers in another order (cosmetic).
+
+Randomness and argument order (VC6 evaluates arguments right to left, with exceptions in inlined code)
+
+- Debris velocity and spin, smoke puffs, rain and snow drew x and z swapped.
+- Hot fragment velocity and snow gusts had been rewritten right to left where the original does not.
+
+Float grouping and rounding
+
+- Sums added in another order than VC6's: `Vector::Dot`, spline length, box overlap tests, contact force, tornado distance,
+  follow camera distance, bump map binormal length, spark and minifig spark strength, water cell heights, steering input.
+- Trig results rounded early or late: bloodhound missile turn limit, boss walker steering, rotation matrices, quaternions
+  from angles (golden brick, spinner), material animators, scrolling and circular menus, cinematic zooms, blast ring, builder
+  orbit, bonus map arrow, rotated overlays, projection and view matrices, map icons, fireworks, returning brick, Slizer.
+- The CRT's `acos` rounds differently from ours (bonus game AI steering).
+- Divisions by a literal stayed divisions; VC6 multiplies by the reciprocal (shadows of built cars and others).
+- The clock in seconds rounded twice (the loading screen presented one frame less).
+- HIGH sound quality: one volume in 1.5 million was 0.01 dB off (`log10f` against `log10`).
+
+Uninitialised memory (ours read other stack junk than the original)
+
+- Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic).
+- Terrain geometry left the height lift unset when no tile is processed.
+- The car hit's direction was passed unset: which crash animation the driver plays now matches the original's.
+
+Harness only (the game was right, the check was not)
+
+- Movies counted frames by real time; real DirectSound made draws vary from run to run; blank-texture and picture size
+  comparisons.
+
+## Deliberate differences from the original
+
+- Built by clang with strict SSE2 floats and CORE-MATH trig by default; some transforms differ in the last bits (`--x87` keeps the
+  original's arithmetic and is equal in every checked frame).
+- SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
+  for an Xbox controller), with our own motor mix.
+- Our own mixer instead of DirectSound, following rules measured from it.
+- Movies are decoded by pl_mpeg and drawn through Direct3D, not DirectShow; they take frames from the game's clock.
+- CD audio through MCI and the CD volume control are gone (unreachable: the game always plays its music files).
+- The game draws while the window is visible, not only while it has the focus.
+- No time-stamp counter calibration: the clock's frequency is asked for.
+- DXT compression is our own, so compressed textures differ slightly in their texels.
+- Static constructors are forced into the original's order; files are found whatever their case or slash.
+- Full screen starts when Windows lists no 16-bit modes (32-bit is tried next); the original quits at once.
+- `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
+
+## Original-game quirks kept (candidates for Plus)
+
+Player-visible
+
+- Screen resolution can only be changed in full screen; in a window the slider moves and nothing happens.
+- The chosen resolution is written to `LR2.cfg` only when a game is saved.
+- Sound quality HIGH makes much of the game quieter (steeper volume curve, every sound a 3D source).
+- The gamepad's d-pad does nothing.
+- There is no working network play: the receiving side and the start-up were never shipped ([NETWORKING.md](NETWORKING.md)).
+- Changing the language writes the registry.
+
+In the code (harmless or nearly so; fix with care, game state may depend on them)
+
+- The car hit passes an unset direction vector; the rider always plays the front crash animation.
+- The collision tree's ray test and the terrain's height lift read unset stack slots.
+- Bump map vertex colours get an alpha byte that is never set.
+- The nearest-listener position is unset when no listener qualifies.
+- Swapping two nodes in the collision lists writes the wrong neighbour (`scPartitionerList.h`).
+- Objects added or removed while a level loads inside the update loop leave some updated once more or less than others.

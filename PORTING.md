@@ -2,6 +2,7 @@
 
 The game builds with llvm-mingw (clang, i686, strict SSE2; x87 as an option); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
 supported here: the matching build lives in the preservation repository. Open issues: [PORT_QUEUE.md](PORT_QUEUE.md).
+Fixes, differences and kept quirks: [FIXES.md](FIXES.md) (add a line with every such change).
 
 ## Build and run
 
