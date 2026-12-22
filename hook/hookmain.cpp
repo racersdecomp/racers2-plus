@@ -1891,7 +1891,7 @@ int g_nAct = 0;
 char g_actAt[4][96] = {"0x554450", "0x55447c>0x58", "0x55447c>0x64", "0x53e3c0>0xc"};
 // (cov2) weapon actions: race state, player racer, weapons manager (cWeaponsManager, the global at 0x5544a4) and its
 // RacerDemandsAWeapon (thiscall: racer, type), original addresses; LR2HOOK_WEAPON_AT="state;racer;manager;fn" for --exe ours.
-char g_wpnAt[3][96] = {"0x554474>0x58", "0x554474>0x64>0x140", "0x5544a4"};
+char g_wpnAt[3][96] = {"0x554474>0x58", "0x53e3c0>0x28", "0x5544a4"};
 DWORD g_wpnFn = 0x490100;
 // SetPos' vtable offset. LR2HOOK_ACT_SLOT: the portable build's classes have a second destructor slot before it.
 DWORD g_actSlot = 0x5c;

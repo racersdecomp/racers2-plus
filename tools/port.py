@@ -395,7 +395,7 @@ class Run:
                 env[heads[0]] = translate(heads[1], syms)
         if self.ours and "LR2HOOK_ACTIONS" in env:
             env["LR2HOOK_ACT_SLOT"] = "0x60"
-            env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x554474>0x64>0x140;0x5544a4", syms)
+            env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x53e3c0>0x28;0x5544a4", syms)
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         extra = max(getattr(self.a, "extra_time", 0), MOVIE_STALL if self.scenario == "boot" else 0)
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra), "--result", str(self.dir / "result.txt"),
