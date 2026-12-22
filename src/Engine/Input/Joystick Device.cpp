@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "Engine/Input/Joystick Device.h"
 #include "Engine/Core/maths.h"
 #include <math.h>
@@ -144,7 +145,9 @@ void FillTremorDescription(Platform::sForce* p_force, int p_numAxes, float p_fre
 
 void cForceEffect::Start(const Platform::sForce* p_force)
 {
-	Platform::StartForce(m_Pad, m_Slot, p_force);
+	if (!NetResim()) { // PLUS: a tick run again does not shake the pad again
+		Platform::StartForce(m_Pad, m_Slot, p_force);
+	}
 	m_Playing = 1;
 }
 
@@ -221,7 +224,9 @@ int cForceEffect::Stop()
 		return 0;
 	}
 
-	Platform::StopForce(m_Pad, m_Slot);
+	if (!NetResim()) { // PLUS
+		Platform::StopForce(m_Pad, m_Slot);
+	}
 	m_Playing = 0;
 	return 1;
 }

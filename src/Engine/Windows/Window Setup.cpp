@@ -8,6 +8,7 @@
 #include "platform/Platform.h"
 #include "platform/PlatformWin32.h"
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -59,20 +60,18 @@ int CreateMainWindow()
 // FUNCTION: LEGORACERS2 0x4b49e0
 char* FindSubstringNoCase(char* p_str, const char* p_sub)
 {
-	char str[0x100];
-	char sub[0x100];
-
-	strncpy(str, p_str, sizeof(str));
-	strncpy(sub, p_sub, sizeof(sub));
-	StrToLower(str); // PORT: strlwr
-	StrToLower(sub); // PORT: strlwr
-
-	char* found = strstr(str, sub);
-	if (!found) {
-		return NULL;
+	// PORT: the original copies both into 256 bytes and ends neither when they are longer: switches past that were lost,
+	// and the search could run into the copy of p_sub and find a switch nobody gave.
+	for (char* at = p_str; *at; at++) {
+		size_t i = 0;
+		while (p_sub[i] && tolower((unsigned char) at[i]) == tolower((unsigned char) p_sub[i])) {
+			i++;
+		}
+		if (!p_sub[i]) {
+			return at;
+		}
 	}
-
-	return p_str + (found - str);
+	return NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x4b4a60

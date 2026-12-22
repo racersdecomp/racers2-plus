@@ -5,6 +5,7 @@
 #include "Engine/Core/Debug Handling.h"
 
 #include <stdlib.h>
+#include <string.h>
 
 // Free list, sorted by address.
 // GLOBAL: LEGORACERS2 0x578c58
@@ -33,6 +34,9 @@ int cMemorySystem::MemorySystemOK = 0;
 #else
 #define USE_CRT m_UseCrt
 #endif
+
+// PLUS: netplay: every block starts zeroed, so that a member read before it is written reads the same on both sides.
+int g_netZeroHeap = 0;
 
 // FUNCTION: LEGORACERS2 0x4a3ed0
 cMemorySystem* cMemorySystem::GetMemorySys()
@@ -146,6 +150,9 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 	if (!ptr) {
 		MyPrintf("Out of memory mallocing:%d bytes", size);
 	}
+	else if (g_netZeroHeap) {
+		memset(ptr, 0, size); // PLUS
+	}
 
 	ExitFunction();
 #ifdef LR2_ROLLBACK_TEST
@@ -176,6 +183,9 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 
 	if (!ptr) {
 		MyPrintf("Out of memory mallocing:%d bytes", size);
+	}
+	else if (g_netZeroHeap) {
+		memset(ptr, 0, size); // PLUS
 	}
 
 	ExitFunction();

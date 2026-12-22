@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -25,7 +26,7 @@
 // FUNCTION: LEGORACERS2 0x40b4e0
 int cPauseDetector::UpdateObject(float p_dt)
 {
-	if (gpRaceData->GameType == tGameTypeNetwork) {
+	if (gpRaceData->GameType == tGameTypeNetwork || (gpNetplay && gpNetplay->Active())) { // PLUS
 		return 0;
 	}
 

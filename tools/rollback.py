@@ -34,21 +34,6 @@ DRAWN = ["cWeaponBloodhound.m_ExhaustQuads", "cWeaponSlizer.m_Polys", "cWeaponNe
          "cWeaponNemesis.m_WhispQuads", "cBonusVortex.m_Funnel", "cBonusVortex.m_Cone", "cSunFlare.m_Fade"]
 
 
-def write_ranges():
-    """.data / .bss of the units under src/ (not the platform layer, gfx, SDL or the C runtime), from lld's map."""
-    root = (port.ROOT / "src").as_posix().split(":", 1)[1].lower()  # the object's path holds the source's
-    out = []
-    for line in (port.BUILD / "LEGORacers2.lldmap").read_text(errors="replace").splitlines():
-        m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{8}) +\d+         (\S.*):\((\.data|\.bss)([^)]*)\)$", line)
-        if not m or root not in m[3].lower():
-            continue
-        if int(m[2], 16):
-            out.append(f"{BASE + int(m[1], 16):x} {int(m[2], 16):x} {m[3][m[3].lower().find(root) + len(root) + 1:-4]}")
-    if not out:
-        port.die("no ranges found in the lld map")
-    (port.BUILD / "rollback_ranges.txt").write_text("\n".join(out) + "\n")
-
-
 class Names:
     def __init__(self):
         syms = []
@@ -244,7 +229,7 @@ def main():
         rest.append("--full")
     if port.build():
         return 1
-    write_ranges()
+    shutil.copy2(port.BUILD / "netplay_ranges.txt", port.BUILD / "rollback_ranges.txt")
     out = port.BUILD / "out" / f"{a.scenario}-n{a.n}-{a.set}-{a.cont}{'-dry' if a.dry else ''}{''.join('-no' + re.sub(r'[^A-Za-z]', '', s) for s in a.skip)}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)

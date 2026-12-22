@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "Engine/Sound/Sound 3D.h"
 #include "platform/Sound.h"
 
@@ -200,7 +201,9 @@ void cSound3D::DestroyBuffer(IDirectSoundBuffer** p_buf)
 {
 	if (*p_buf) {
 		StopBuffer(*p_buf);
-		(*p_buf)->Release();
+		if (!NetHold(*p_buf)) { // PLUS: netplay may still want it
+			(*p_buf)->Release();
+		}
 		*p_buf = 0;
 	}
 }
@@ -230,16 +233,22 @@ void cSound3D::ReleaseSound(cSoundInstance* p_sound)
 		StopBuffer(voice->m_Buffer);
 
 		if (voice->m_unk0xc8) {
-			((IUnknown*) voice->m_unk0xc8)->Release();
+			if (!NetHold((void*) voice->m_unk0xc8)) { // PLUS
+				((IUnknown*) voice->m_unk0xc8)->Release();
+			}
 			voice->m_unk0xc8 = 0;
 		}
 
 		if (voice->m_pBuffer3D) {
-			((IUnknown*) voice->m_pBuffer3D)->Release();
+			if (!NetHold((void*) voice->m_pBuffer3D)) { // PLUS
+				((IUnknown*) voice->m_pBuffer3D)->Release();
+			}
 			voice->m_pBuffer3D = 0;
 		}
 
-		voice->m_Buffer->Release();
+		if (!NetHold(voice->m_Buffer)) { // PLUS
+				voice->m_Buffer->Release();
+			}
 		voice->m_Buffer = 0;
 	}
 }

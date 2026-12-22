@@ -11,7 +11,8 @@ inline int NetSim()
 {
 	static int s_on = -1;
 	if (s_on < 0) {
-		s_on = HasCommandLineSwitch("/netsim") != 0;
+		s_on = HasCommandLineSwitch("/netsim") != 0 || HasCommandLineSwitch("/host") != 0 // netplay (Net Play.h)
+			|| HasCommandLineSwitch("/join") != 0;
 	}
 	return s_on;
 }

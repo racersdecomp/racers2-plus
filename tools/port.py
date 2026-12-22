@@ -213,7 +213,30 @@ def build(args=()):
     if p.returncode:
         lines = [l for l in p.stdout.splitlines() if not re.match(r"\[\d+/\d+\] Building", l)]
         print("\n".join(lines[:80]))
-    return 1 if p.returncode else 0
+    if p.returncode:
+        return 1
+    if (BUILD / "LEGORacers2.lldmap").exists():
+        write_ranges()
+    return 0
+
+
+def write_ranges():
+    """Where the .data / .bss of the units under src/ are (not the platform layer, netplay, SDL or the C runtime), from
+    lld's map: netplay_ranges.txt beside the exe, what netplay rolls back besides the heap."""
+    root = (ROOT / "src").as_posix().split(":", 1)[1].lower()  # the object's path holds the source's
+    out = []
+    for line in (BUILD / "LEGORacers2.lldmap").read_text(errors="replace").splitlines():
+        m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{8}) +\d+         (\S.*):\((\.data|\.bss)([^)]*)\)$", line)
+        if not m or root not in m[3].lower():
+            continue
+        if int(m[2], 16):
+            out.append(f"{0x400000 + int(m[1], 16):x} {int(m[2], 16):x} {m[3][m[3].lower().find(root) + len(root) + 1:-4]}")
+    if not out:
+        die("no ranges found in the lld map")
+    text = "\n".join(out) + "\n"
+    path = BUILD / "netplay_ranges.txt"
+    if not path.exists() or path.read_text() != text:
+        path.write_text(text)
 
 
 def our_symbols():

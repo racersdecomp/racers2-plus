@@ -47,7 +47,9 @@ void FollowWindowSize(); // PLUS: Secondaries.cpp
 // PORT: called by the platform layer's entry point.
 int GameMain(char* p_cmdLine)
 {
-	if (!Platform::ClaimSingleInstance(cApplication::GetApp()->GetAppName())) {
+	// PLUS: netplay may run two on one computer
+	if (!strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
+		&& !Platform::ClaimSingleInstance(cApplication::GetApp()->GetAppName())) {
 		return 0;
 	}
 

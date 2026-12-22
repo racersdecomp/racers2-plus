@@ -19,6 +19,7 @@
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Timer bars.h"
 #include "Engine/Core/Net Sim.h" // PLUS
+#include "Engine/Core/Net Play.h" // PLUS
 #include "Engine/Core/Random.h" // PLUS
 
 extern cRandom* g_pRandomMade; // Random.cpp
@@ -611,6 +612,8 @@ void cLayerMask::FlipLayer(unsigned char p_bit)
 	Bits[i] ^= 1 << (p_bit % 32);
 }
 
+cNetplayHooks* gpNetplay = 0; // PLUS: Net Play.h
+
 // PLUS: /netsim (Net Sim.h). Drawing writes a few things into the objects. None of them is read by the simulation, but a
 // tick that is run again is not drawn, so every tick and every frame leaves them as drawing would not matter:
 // - the interpolation flag: drawing clears it and stores the position to interpolate from (MoveRenderObjectsToSubFrame,
@@ -662,7 +665,17 @@ void AppMainLoop()
 
 	InitFpu();
 
-	while (frameTimer->UpdateNewFrame(dt)) {
+	// PLUS: netplay runs a race's ticks itself
+	int netTicks = 0;
+	if (gpNetplay) {
+		gpNetplay->Frame();
+		netTicks = gpNetplay->RunTicks(list, frameTimer, time, dt);
+	}
+
+	while (!netTicks && frameTimer->UpdateNewFrame(dt)) {
+		if (gpNetplay) {
+			gpNetplay->BeforeTick(frameTimer); // PLUS
+		}
 #ifdef LR2_ROLLBACK_TEST
 		RollbackBeforeTick(list, frameTimer, time); // PORT: rollback experiment (ROLLBACK.md)
 #endif
@@ -693,6 +706,10 @@ void AppMainLoop()
 #ifdef LR2_ROLLBACK_TEST
 		RollbackAfterTick();
 #endif
+		if (gpNetplay && gpNetplay->AfterTick(frameTimer)) {
+			dt = 0.0f; // PLUS: the two sides start together
+			break;
+		}
 	}
 
 	// PLUS: /netsim: drawing and the other per-frame code draw from the cosmetic random stream, which ticks use too; a

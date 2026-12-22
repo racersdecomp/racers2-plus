@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "platform/Platform.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/Description Init.h"
@@ -1379,7 +1380,7 @@ void cGameManager::CachePlayerExpressions(int p_player)
 // FUNCTION: LEGORACERS2 0x40a290
 void cGameManager::PlayMusic(eMusicType p_track, int p_fade)
 {
-	if (!HasCommandLineSwitch("/nomusic")) {
+	if (!HasCommandLineSwitch("/nomusic") && !NetResim()) { // PLUS: not again in a tick run again
 		cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 		sFileName path;
 		char* base = "";

@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "Engine/Sound/Sound Stereo.h"
 #include "platform/Sound.h"
 
@@ -185,7 +186,9 @@ void cSoundStereo::DestroyBuffer(IDirectSoundBuffer** p_buf)
 {
 	if (*p_buf) {
 		StopBuffer(*p_buf);
-		(*p_buf)->Release();
+		if (!NetHold(*p_buf)) { // PLUS: netplay may still want it
+			(*p_buf)->Release();
+		}
 		*p_buf = 0;
 	}
 }
@@ -211,7 +214,9 @@ void cSoundStereo::ReleaseSound(cSoundInstance* p_sound)
 {
 	if (p_sound->m_Buffer) {
 		cSoundStereo::StopBuffer(p_sound->m_Buffer);
-		p_sound->m_Buffer->Release();
+		if (!NetHold(p_sound->m_Buffer)) { // PLUS
+			p_sound->m_Buffer->Release();
+		}
 		p_sound->m_Buffer = 0;
 	}
 }

@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h"
 #include "Engine/Sound/Commentary Player.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Sound/Sound Device.h"
@@ -55,7 +56,7 @@ void cPS2SoundInterface::StreamingSFXVol(float p_volume)
 // FUNCTION: LEGORACERS2 0x4ee800
 void cPS2SoundInterface::StreamingSFXPlay(int p_clip, int p_param)
 {
-	if (m_CommentaryRunning) {
+	if (m_CommentaryRunning && !NetResim()) { // PLUS: queued when the tick ran the first time
 		QueueCommentary(p_clip, p_param);
 	}
 }
