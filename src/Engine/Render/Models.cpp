@@ -805,7 +805,7 @@ inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_
 			}
 
 			if (streamed == 1) {
-				int handle = gpRenderer->GetPlatformSpecificGeometry((int) pPlatformSpecificGeometry, group, meshIndex);
+				intptr_t handle = gpRenderer->GetPlatformSpecificGeometry((intptr_t) pPlatformSpecificGeometry, group, meshIndex); // PORT
 				file->SeekCurrent(numIndices * 2);
 				cPrimitiveBuffer* indexBuffer = gpRenderer->CreatePrimitiveBuffer(tPlatformSpecificPrimitive, 0);
 				mesh->pPrimitiveBuffer = indexBuffer;
@@ -1025,11 +1025,11 @@ void cModel::FinaliseRenderGroups()
 // FUNCTION: LEGORACERS2 0x4a9070
 cModel& cModel::operator=(const cModel& p_other)
 {
-	fmemcpy(this, &p_other, 0x48);
+	fmemcpy(this, &p_other, sizeof(cModel)); // PORT: 0x48 at 32 bits
 
 	if (pBoundingBox) {
 		pBoundingBox = new cBoundingBox;
-		fmemcpy(pBoundingBox, p_other.pBoundingBox, 0x74);
+		fmemcpy(pBoundingBox, p_other.pBoundingBox, sizeof(cBoundingBox));
 	}
 
 	Resources.Reset();
@@ -1094,7 +1094,7 @@ static inline int GetNumStoredIndices(const cPrimitiveBuffer* p_buffer)
 // FUNCTION: LEGORACERS2 0x4a9300
 cRenderGroup& cRenderGroup::CopyWithOffset(const cRenderGroup& p_other, const Vector& p_offset)
 {
-	fmemcpy(this, &p_other, 0x3c);
+	fmemcpy(this, &p_other, sizeof(cRenderGroup)); // PORT: 0x3c at 32 bits
 
 	if (pVertexBuffer) {
 		if (p_offset == Vector(0.0f, 0.0f, 0.0f)) {

@@ -1,6 +1,7 @@
 #ifndef WATERCOURSE_H
 #define WATERCOURSE_H
 
+#include "Engine/Render/Material Desc.h" // PORT
 #include "Engine/Render/Models.h"
 #include "Engine/Objects/Object Control.h"
 #include "Engine/Core/ClassRegister.h"
@@ -116,7 +117,17 @@ public:
 	cRegisterWaterCourse(const char* p_name) : cObjectFactory(p_name) {}
 
 	// FUNCTION: LEGORACERS2 0x501af0
+#ifdef _WIN64 // PORT: Material Desc.h
+	virtual cObject* MakeGameObj(int p_unused, void* p_desc)
+	{
+		union { double m_Align; char m_Bytes[sizeof(sInitWaterCourse)]; } native;
+		WidenMaterialDesc(native.m_Bytes, (const char*) p_desc, 0x140, offsetof(sInitWaterCourse, m_Material),
+			offsetof(sInitWaterCourse, m_ScrollSpeed0), 0x438);
+		return new cWaterCourse((sInitWaterCourse*) native.m_Bytes);
+	}
+#else
 	virtual cObject* MakeGameObj(int p_unused, void* p_desc) { return new cWaterCourse((sInitWaterCourse*) p_desc); }
+#endif
 };
 
 extern cObjectFactory* pRegisterWaterCourse;

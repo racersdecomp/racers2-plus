@@ -1,6 +1,7 @@
 #ifndef WATERSHEET_H
 #define WATERSHEET_H
 
+#include "Engine/Render/Material Desc.h" // PORT
 #include "Engine/Render/Models.h"
 #include "Engine/Core/Misc.h"
 #include "Engine/Objects/Object Control.h"
@@ -157,7 +158,17 @@ public:
 	cRegisterWaterSheet(const char* p_name) : cObjectFactory(p_name) {}
 
 	// FUNCTION: LEGORACERS2 0x4f8290
+#ifdef _WIN64 // PORT: Material Desc.h
+	virtual cObject* MakeGameObj(int p_unused, void* p_desc)
+	{
+		union { double m_Align; char m_Bytes[sizeof(sInitWaterSheet)]; } native;
+		WidenMaterialDesc(native.m_Bytes, (const char*) p_desc, 0x174, offsetof(sInitWaterSheet, m_Material),
+			offsetof(sInitWaterSheet, m_ReflectStrength), 0x1d4);
+		return new cWaterSheet((sInitWaterSheet*) native.m_Bytes);
+	}
+#else
 	virtual cObject* MakeGameObj(int p_unused, void* p_desc) { return new cWaterSheet((sInitWaterSheet*) p_desc); }
+#endif
 	// FUNCTION: LEGORACERS2 0x49a730 FOLDED
 	virtual int GetVersionNum() { return 2; }                            // 0x49a730
 	// FUNCTION: LEGORACERS2 0x4f82c0
@@ -170,6 +181,12 @@ public:
 
 		p_size = 0x1d4;
 		sWaterSheetFile rec = *(sWaterSheetFile*) p_desc;
+#ifdef _WIN64 // PORT: convert in the native layout, then put the file layout back
+		union { double m_Align; char m_Bytes[sizeof(sInitWaterSheet)]; } native;
+		WidenMaterialDesc(native.m_Bytes, (const char*) p_descV, 0x174, offsetof(sInitWaterSheet, m_Material),
+			offsetof(sInitWaterSheet, m_ReflectStrength), 0x1d4);
+		p_desc = (sInitWaterSheet*) native.m_Bytes;
+#endif
 		p_desc->m_DropInterval = rec.m_DropInterval;
 		p_desc->m_TextureName = rec.m_TextureName;
 		p_desc->m_UScale = rec.m_UvScale;
@@ -186,6 +203,10 @@ public:
 		p_desc->m_DropStrength = rec.m_DropStrength;
 		p_desc->m_SizeX = rec.m_SizeX;
 		p_desc->m_SizeZ = rec.m_SizeZ;
+#ifdef _WIN64
+		NarrowMaterialDesc((char*) p_descV, native.m_Bytes, 0x174, offsetof(sInitWaterSheet, m_Material),
+			offsetof(sInitWaterSheet, m_ReflectStrength), 0x1d4);
+#endif
 		return 1;
 	}
 };

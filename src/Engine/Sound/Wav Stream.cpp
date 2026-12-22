@@ -191,7 +191,7 @@ int cWavStream::Open(const char* p_name, int p_loop, IDirectSound* p_ds)
 	int twice = m_SamplesPerBlock * 2;
 	m_BlockSamples = twice;
 	m_BlockExtraBytes = m_BlockAlign - m_SamplesPerBlock;
-	int bytes = m_BlockAlign + 0x1c + twice * 2;
+	int bytes = m_BlockAlign + sizeof(sAdpcmState) + twice * 2; // PORT: was 0x1c
 	m_pDecoder = (sAdpcmState*) malloc(bytes); // PORT: was GlobalAlloc
 	if (!m_pDecoder) {
 		return 0;

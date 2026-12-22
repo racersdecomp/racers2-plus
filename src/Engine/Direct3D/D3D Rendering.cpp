@@ -578,7 +578,7 @@ inline void cDisplay::SetDrawFlags(sRenderEffects effects)
 // FUNCTION: LEGORACERS2 0x4dd8d0
 inline void cD3DVertexBuffer::GetStreamInfo(sSurfaceInfo* p_out)
 {
-	p_out->m_VertexBuffer = (int) m_pEntry->m_pBuffer;
+	p_out->m_VertexBuffer = (intptr_t) m_pEntry->m_pBuffer; // PORT
 	p_out->m_BaseVertexIndex = m_EntryFirst;
 	p_out->m_Stride = GetVertexSize();
 	p_out->m_Fvf = m_pEntry->m_Fvf;
@@ -2005,7 +2005,7 @@ void cDisplay::SetRenderPipeline(eRenderPipeline p_mode)
 		cD3DVertexBuffer* source = (cD3DVertexBuffer*) m_pShadowBuffer;
 		int fvf = source->m_pEntry->m_Fvf;
 		int stride = source->GetVertexSize();
-		int buffer = (int) source->GetHardwareBuffer();
+		intptr_t buffer = (intptr_t) source->GetHardwareBuffer(); // PORT
 		SetVertexStream(buffer, stride, fvf);
 		gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pShadowIndexBuffer->GetHardwareBuffer(), 0);
 		SetClampedTexture(-1);
@@ -2040,7 +2040,7 @@ void cDisplay::SetRenderPipeline(eRenderPipeline p_mode)
 		SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 		SetRenderState(D3DRS_SPECULARENABLE, 0);
 		SetRenderState(D3DRS_LIGHTING, 0);
-		SetVertexStream((int) m_pParticleVertexBuffer, 0x20, 0x1c4);
+		SetVertexStream((intptr_t) m_pParticleVertexBuffer, 0x20, 0x1c4);
 		m_Transforms.FUN_inline_UpdateProducts();
 		gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pParticleIndexBuffer->GetHardwareBuffer(), 0);
 		gfx::GetDevice()->LockVertexBuffer(m_pParticleVertexBuffer, 0, 0x10000, &m_pParticleVertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);

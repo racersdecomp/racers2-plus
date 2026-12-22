@@ -107,21 +107,21 @@ void cExplosionManager::Initialise()
 		pElements = new sFxActive[MaxElements];
 
 		pool = &ExplosionFireballs;
-		pool->Init(new cExplosionFireball[0x20], 0x30, 0x20);
+		pool->Init(new cExplosionFireball[0x20], sizeof(cExplosionFireball), 0x20);
 
-		ExplosionHotFragments.Init(new cExplosionHotFragments[8], 0xfcc, 8);
+		ExplosionHotFragments.Init(new cExplosionHotFragments[8], sizeof(cExplosionHotFragments), 8);
 
 		pool = &ExplosionBlastRings;
-		pool->Init(new cExplosionBlastRing[8], 0xac8, 8);
+		pool->Init(new cExplosionBlastRing[8], sizeof(cExplosionBlastRing), 8);
 
-		ExplosionCampFires.Init(new cExplosionCampFire[0x10], 8, 0x10);
+		ExplosionCampFires.Init(new cExplosionCampFire[0x10], sizeof(cExplosionCampFire), 0x10);
 
-		ExplosionSmokingDebris.Init(new cExplosionSmokingDebris[0x20], 0x1fc, 0x20);
+		ExplosionSmokingDebris.Init(new cExplosionSmokingDebris[0x20], sizeof(cExplosionSmokingDebris), 0x20);
 
 		// One flash, new[1] as on PS2 (with SD called, the flash ctor gets the original cut: inline, base called).
-		ExplosionScreenFlash.Init(new cExplosionScreenFlash[1], 0x28, 1);
+		ExplosionScreenFlash.Init(new cExplosionScreenFlash[1], sizeof(cExplosionScreenFlash), 1);
 
-		ExplosionSparks.Init(new cExplosionSparks[8], 8, 8);
+		ExplosionSparks.Init(new cExplosionSparks[8], sizeof(cExplosionSparks), 8);
 
 		// cRenderer::Instance()->LoadTexture (same accessor as Shutdown's UnloadTexture calls).
 		FireballTexture = cRenderer::Instance()->LoadTexture("game data\\common\\textures\\explosion2\\combined.tga", tMapTypeBase, -1, 1, 1);

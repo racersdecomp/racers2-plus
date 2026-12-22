@@ -294,13 +294,13 @@ int cD3DPrimitiveBuffer::Open(int p_first, int p_count, int p_mode)
 	m_LockStart = p_first;
 	m_LockCount = count;
 
-	// p_count receives the pointer to the locked memory
 	if ((m_FlagsRaw & 4) == 4) {
 		m_pSaved = m_pVertexIndices;
-		if (gfx::GetDevice()->LockIndexBuffer(m_pBuffer, p_first, count * 2, (BYTE**) &p_count, 0)) {
+		BYTE* locked; // PORT: was written into p_count, which holds no 64-bit pointer
+		if (gfx::GetDevice()->LockIndexBuffer(m_pBuffer, p_first, count * 2, &locked, 0)) {
 			return 0;
 		}
-		m_pVertexIndices = (unsigned short*) p_count - m_LockStart;
+		m_pVertexIndices = (unsigned short*) locked - m_LockStart;
 	}
 
 	return 1;
@@ -322,8 +322,9 @@ void cD3DPrimitiveBuffer::Close(int p_written, int p_unused)
 	}
 
 	if (p_written == 1 && m_pBuffer) {
-		if (!gfx::GetDevice()->LockIndexBuffer(m_pBuffer, m_LockStart, m_LockCount * 2, (BYTE**) &p_written, 0)) {
-			MemCopy((void*) p_written, m_pVertexIndices + m_LockStart, m_LockCount * 2);
+		BYTE* locked; // PORT: was written into p_written
+		if (!gfx::GetDevice()->LockIndexBuffer(m_pBuffer, m_LockStart, m_LockCount * 2, &locked, 0)) {
+			MemCopy((void*) locked, m_pVertexIndices + m_LockStart, m_LockCount * 2);
 			gfx::GetDevice()->UnlockIndexBuffer(m_pBuffer);
 		}
 	}
@@ -527,7 +528,7 @@ int cDisplay::InitialisePlatformSpecificGeometry(cFile*, cModel*, int, int, int,
 // (an inline body folds into a different shared group in our link).
 // Slot 0x164: 0x4abdd0 (cRenderer::SunIsVisibleAt above).
 // FUNCTION: LEGORACERS2 0x4abdd0 FOLDED
-int cDisplay::GetPlatformSpecificGeometry(int, int, int)
+intptr_t cDisplay::GetPlatformSpecificGeometry(intptr_t, int, int)
 {
 	return 0;
 }
@@ -581,9 +582,17 @@ int cDisplay::Init()
 	bpp = mode.m_Bpp;
 	hz = 0x3c;
 	m_Adapter = -1;
+#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+	memset(&status, 0, sizeof(status));
+#else
 	ZERO_MEMORY(&status, 0x20, zeroStatus);
+#endif
 	GlobalMemoryStatus(&status);
+	#ifdef _WIN64 // PORT: a 32-bit process is told at most 2 GB
+	m_TotalPhys = status.dwTotalPhys > 0x7fffffff ? 0x7fffffff : status.dwTotalPhys;
+#else
 	m_TotalPhys = status.dwTotalPhys;
+#endif
 
 	gpDisplayChars = new sDisplayOptions;
 
@@ -707,7 +716,11 @@ int cDisplay::Init()
 			m_BehaviorFlags |= D3DCREATE_MULTITHREADED;
 		}
 
+#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+		memset(&m_PresentParams, 0, sizeof(m_PresentParams));
+#else
 		ZERO_MEMORY(&m_PresentParams, 0x34, zeroPresent);
+#endif
 		m_PresentParams.Windowed = windowed;
 		m_PresentParams.EnableAutoDepthStencil = TRUE;
 		m_PresentParams.hDeviceWindow = g_appState.m_View;

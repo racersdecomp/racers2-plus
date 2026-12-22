@@ -1527,7 +1527,7 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 				gfx::GetDevice()->SetVertexShader(shader);
 			}
 		} else if ((gfx::VertexBuffer*) m_StreamSource != vertexBuffer) {
-			m_StreamSource = (int) vertexBuffer;
+			m_StreamSource = (intptr_t) vertexBuffer; // PORT
 			gfx::GetDevice()->SetStreamSource(0, vertexBuffer, stride);
 			if (m_VertexShader != shader) {
 				m_VertexShader = shader;

@@ -109,8 +109,8 @@ int cForceContact::UpdatePhysics()
 	Vector* impulse = &m_Force;
 	GetWorldForceToProduceAccelerationInDirection(*impulse, push, *dir);
 
-	float mass = ((float*) m_Ends[1].m_pBody)[0x14];
-	float mass0 = ((float*) m_Ends[0].m_pBody)[0x14];
+	float mass = m_Ends[1].m_pBody->CoF; // PORT: was the float at x86 offset 0x50
+	float mass0 = m_Ends[0].m_pBody->CoF; // PORT: was the float at x86 offset 0x50
 	if (mass < mass0) {
 		mass0 = mass;
 	}

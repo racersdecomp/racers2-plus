@@ -12,9 +12,15 @@
 // Bone of the owner.
 // SIZE 0x48
 struct sAnimBone {
+#ifdef _WIN64 // PORT: a view of cBone, whose two pointers are wider
+	char m_unk0x00[36];
+	Quaternion m_Rot;
+	char m_unk0x2c[28];
+#else
 	char m_unk0x00[0x1c]; // 0x00
 	Quaternion m_Rot;          // 0x1c
 	char m_unk0x2c[0x1c]; // 0x2c
+#endif
 };
 
 class cSkeleton;
@@ -29,11 +35,19 @@ struct sAnimListHead {
 };
 
 struct sAnimOwner {
+#ifdef _WIN64 // PORT: a view of cSkeleton; offsets checked in Anim Master.cpp
+	char m_unk0x00[448];
+#else
 	char m_unk0x00[0x18c];
+#endif
 	unsigned int m_Flags;        // 0x18c bit 0: pose changed, bit 14: snap the bones
 	int m_numBones;              // 0x190
 	sAnimBone* m_pBones;          // 0x194
+#ifdef _WIN64
+	char m_unk0x198[544 - 464];
+#else
 	char m_unk0x198[0x1e4 - 0x198];
+#endif
 	cAnimMaster* m_pAnimMaster;   // 0x1e4
 	int m_unk0x1e8;              // 0x1e8
 	Vector m_Pos;                 // 0x1ec

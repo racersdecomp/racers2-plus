@@ -428,7 +428,7 @@ public:
 	virtual cVertexBuffer* GetShadowBuffer() = 0; // 0x158 PS2 GetShadowBuffer
 	virtual int InitialisePlatformSpecificGeometry(cFile* p_file, cModel* p_model, int p_tag, int p_size, int p_unique, int p_unk) = 0; // 0x15c load a model chunk (P2G0) in the renderer's format
 	virtual void DeletePlatformSpecificGeometry(cModel* p_model) = 0; // 0x160 forget a model that is being destroyed
-	virtual int GetPlatformSpecificGeometry(int, int, int) = 0; // 0x164
+	virtual intptr_t GetPlatformSpecificGeometry(intptr_t, int, int) = 0; // PORT: pointer-sized; // 0x164
 	virtual void SetMapTypeTransform(int, const Matrix*, const Vector*) = 0; // 0x168
 	virtual unsigned int GetNumScreenResolutions() = 0; // 0x16c
 	virtual void GetScreenResolution(unsigned int p_mode, int* p_width, int* p_height, int* p_bpp, int* p_refresh) = 0; // 0x170

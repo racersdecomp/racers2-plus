@@ -191,7 +191,7 @@ cOcclusionDeterminer::cOcclusionDeterminer(char* p_file, cTerrain2& p_terrain, i
 	}
 	m_VisSize = m_VisSize * m_numRows;
 
-	{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_pRowsBase = (sOcclusionRow*) mm->GetMemory(m_numLevels * m_numRows * 8, "Occlusion quad trees"); }
+	{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_pRowsBase = (sOcclusionRow*) mm->GetMemory(m_numLevels * m_numRows * sizeof(sOcclusionRow), /* PORT: was 8 */ "Occlusion quad trees"); }
 	{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_pVisData = (unsigned char*) mm->GetMemory(m_VisSize, "Occlusion quad tree visibility data"); }
 	{
 		int visBytes = m_VisSize;

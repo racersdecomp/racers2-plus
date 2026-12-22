@@ -228,7 +228,7 @@ struct sDisplayTransforms {
 
 // What SetStreamSource / SetIndices / SetVertexShader take from a cD3DVertexBuffer.
 struct sSurfaceInfo {
-	int m_VertexBuffer;    // 0x00 gfx::VertexBuffer*
+	intptr_t m_VertexBuffer;    // 0x00 gfx::VertexBuffer* (PORT: pointer-sized)
 	int m_BaseVertexIndex; // 0x04
 	int m_Stride;          // 0x08
 	int m_Fvf;             // 0x0c
@@ -494,7 +494,7 @@ public:
 	virtual int InitialisePlatformSpecificGeometry(cFile*, cModel*, int, int, int, int);              // 0x15c: 0x4ac0e0
 	// FUNCTION: LEGORACERS2 0x403930 FOLDED
 	virtual void DeletePlatformSpecificGeometry(cModel*) {}                                  // 0x160: 0x403930 (folded `ret 4`)
-	virtual int GetPlatformSpecificGeometry(int, int, int);                             // 0x164: 0x4abdd0
+	virtual intptr_t GetPlatformSpecificGeometry(intptr_t, int, int); // PORT: pointer-sized                             // 0x164: 0x4abdd0
 	virtual void SetMapTypeTransform(int, const Matrix*, const Vector*);                                         // 0x168: 0x4e18a0
 	virtual UINT GetNumScreenResolutions();                                        // 0x16c: 0x4ad5a0
 	virtual void GetScreenResolution(UINT p_mode, int* p_width, int* p_height, int* p_bpp, int* p_refresh); // 0x170: 0x4ad5c0
@@ -563,7 +563,7 @@ public:
 	// Sets the vertex stream (0 = none) and the vertex shader, skipping what is already set. Must stay a
 	// header inline: it is both expanded and emitted out of line.
 	// FUNCTION: LEGORACERS2 0x4e0d40
-	void SetVertexStream(int p_buffer, int p_stride, int p_shader)
+	void SetVertexStream(intptr_t p_buffer, int p_stride, int p_shader) // PORT: pointer-sized
 	{
 		if (p_buffer == 0) {
 			m_StreamSource = 0;
@@ -668,7 +668,7 @@ public:
 	sMatrixSlot m_MapTransforms[10];              // 0xc70a4 (the constructor clears 10, SetGroupMaterial 9)
 	DWORD m_RenderStates[0xac];                   // 0xc734c cache, indexed by D3DRENDERSTATETYPE
 	int m_StageTextures[8];                      // 0xc75fc cache: the texture slot bound to each stage
-	int m_StreamSource;                           // 0xc761c
+	intptr_t m_StreamSource;                      // 0xc761c PORT: pointer-sized
 	int m_VertexShader;                           // 0xc7620
 	DWORD m_StageStates[8][32];                   // 0xc7624 cache, [stage][D3DTEXTURESTAGESTATETYPE]
 	int m_PrimVertexFormat;                       // 0xc7a24 vertex format of the last RenderPolygon primitive

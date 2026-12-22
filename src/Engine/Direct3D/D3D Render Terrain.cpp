@@ -212,7 +212,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 	SetRenderState((D3DRENDERSTATETYPE) 0x93, 1);
 	SetRenderState((D3DRENDERSTATETYPE) 0x91, 1);
 	SetRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
-	SetVertexStream((int) m_pTerrainVertexBuffer, 0x24, 0x152);
+	SetVertexStream((intptr_t) m_pTerrainVertexBuffer, 0x24, 0x152);
 
 	gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pTerrainIndexBuffer->GetHardwareBuffer(), 0);
 	SetClampedTexture(-1);
@@ -472,7 +472,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 								}
 								else {
 									gfx::GetDevice()->ProcessVertices(0, 0, vertexBase, (gfx::VertexBuffer*) m_pTerrainProcessedBuffer, 0);
-									SetVertexStream((int) m_pTerrainProcessedBuffer, 0x1c, 0x144);
+									SetVertexStream((intptr_t) m_pTerrainProcessedBuffer, 0x1c, 0x144);
 									SetRenderState((D3DRENDERSTATETYPE) 0x14, 1);
 									gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 									SetRenderState((D3DRENDERSTATETYPE) 0x14, 2);
@@ -514,7 +514,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 										}
 									}
 
-									SetVertexStream((int) m_pTerrainVertexBuffer, 0x24, 0x152);
+									SetVertexStream((intptr_t) m_pTerrainVertexBuffer, 0x24, 0x152);
 								}
 
 								if (cApplication::GetApp()->DrawLines() != 0) {

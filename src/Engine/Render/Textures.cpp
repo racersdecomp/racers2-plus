@@ -430,8 +430,9 @@ cMaterial* cRenderer::GetMaterial(unsigned char* p_name)
 {
 	int i = 0;
 	char* name = pMaterials->m_AnimName;
-	for (; i < 0x7d; i++, name += 0x5c) {
-		if (name[0xc] != 0) {
+	intptr_t inUse = &pMaterials->InUse - pMaterials->m_AnimName; // PORT: was 0xc, and the stride 0x5c
+	for (; i < 0x7d; i++, name += sizeof(cMaterial)) {
+		if (name[inUse] != 0) {
 			if (strcmp(name, (char*) p_name) == 0) {
 				goto found;
 			}

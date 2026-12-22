@@ -211,7 +211,7 @@ void operator delete(void* p_ptr)
 // FUNCTION: LEGORACERS2 0x4a41d0
 void* cMemorySystem::InternalMalloc(unsigned int p_size, unsigned int p_front)
 {
-	unsigned int units = ((p_size + 15) >> 4) + 1;
+	unsigned int units = (p_size + sizeof(sMemBlock) - 1) / sizeof(sMemBlock) + 1; // PORT: was >> 4
 	sMemBlock* block;
 
 	if (p_front) {
@@ -541,7 +541,7 @@ sMemBlock* cMemorySystem::FindBestBlockHigh(sMemBlock** p_start, unsigned int p_
 // FUNCTION: LEGORACERS2 0x4a4510
 void cMemorySystem::InitBlock(sMemBlock* p_block, void* p_end, unsigned int p_size)
 {
-	p_block->m_Size = p_size >> 4;
+	p_block->m_Size = p_size / sizeof(sMemBlock); // PORT: was >> 4
 	p_block->m_pNext = NULL;
 	p_block->m_pPrev = NULL;
 }

@@ -95,7 +95,11 @@ const char* cLegoRacer2Application::GetAppName() const
 // FUNCTION: LEGORACERS2 0x49a7e0
 int cLegoRacer2Application::memGetHeapSize() const
 {
+#ifdef _WIN64 // PORT: pointers and the structs that hold them are twice the size
+	return 0x3200000;
+#else
 	return 0x1900000;
+#endif
 }
 
 // Slot 0x7c: `return 1`, folded with Weapon Icespikes.cpp's identical 0x486a70.

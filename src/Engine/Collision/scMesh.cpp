@@ -143,7 +143,7 @@ int scMesh::Intersect(scSphere& p_sphere, scColl& p_coll)
 			}
 
 			tri++;
-			plane += 7;
+			plane = (float*) ((char*) plane + sizeof(scTriangle)); // PORT: was += 7
 		} while (tri != end);
 	}
 

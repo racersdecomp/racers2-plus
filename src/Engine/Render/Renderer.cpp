@@ -34,8 +34,8 @@ void cRenderCache::Initialise(int p_tableSize, int p_capacity, int p_shift, int 
 	mm = cMemorySystem::GetMemorySys();
 	m_ppLookup = (cRenderLink**) mm->GetMemory((m_TableSize + 1) * sizeof(cRenderLink*), "Render group cache lookup table") /* PORT */;
 
-	fmemclear(m_ppOrder, (m_TableSize + 1) * 4);
-	fmemclear(m_ppLookup, (m_TableSize + 1) * 4);
+	fmemclear(m_ppOrder, (m_TableSize + 1) * sizeof(cRenderLink*)); // PORT: was * 4
+	fmemclear(m_ppLookup, (m_TableSize + 1) * sizeof(cRenderLink*));
 
 	m_Count = 1;
 	Clear();
@@ -55,7 +55,7 @@ void cRenderCache::Shutdown()
 void cRenderCache::Clear()
 {
 	if (m_Count > 0) {
-		fmemclear(m_ppLookup, m_TableSize * 4);
+		fmemclear(m_ppLookup, m_TableSize * sizeof(cRenderLink*)); // PORT: was * 4
 		m_Count = 0;
 		m_OrderCount = 0;
 		m_ppOrder[0] = 0;

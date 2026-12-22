@@ -227,7 +227,7 @@ HRESULT cNetworkManager::ProcessMessage(sNetEvent* p_event)
 			if (name != NULL) {
 				WideCharToMultiByte(0, 0, name, -1, slot->m_Name, 0x7f, NULL, NULL);
 			}
-			memcpy(&slot->m_Desc, message->pApplicationDescription, 0x48);
+			memcpy(&slot->m_Desc, message->pApplicationDescription, sizeof(slot->m_Desc)); // PORT: was 0x48
 			slot->m_Desc.pwszSessionName = 0;
 			slot->m_Desc.pwszPassword = 0;
 		}

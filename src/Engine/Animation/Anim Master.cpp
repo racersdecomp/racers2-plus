@@ -6,6 +6,19 @@
 #include "Engine/Core/Memory.h"
 
 #include <string.h>
+#ifdef _WIN64 // PORT: the hand-written views in Anim Master.h against the real classes
+#include "Engine/Animation/skeleton.h"
+#include <stddef.h>
+#define SAME(a, am, b, bm) typedef char same_##a##_##am[offsetof(a, am) == offsetof(b, bm) ? 1 : -1]
+SAME(sAnimOwner, m_Flags, cSkeleton, m_SkeletonDisplayOff);
+SAME(sAnimOwner, m_pBones, cSkeleton, m_pBones);
+SAME(sAnimOwner, m_pAnimMaster, cSkeleton, m_pAnimMaster);
+SAME(sAnimOwner, m_Pos, cSkeleton, m_RootBoneOffset);
+SAME(sAnimOwner, m_AnimFile, cSkeleton, m_Bsb);
+SAME(sAnimBone, m_Rot, cBone, m_Rot);
+typedef char sameBoneSize[sizeof(sAnimBone) == sizeof(cBone) ? 1 : -1];
+#undef SAME
+#endif
 
 // 0x4c5190 / 0x4c51a0: maths.h initialiser thunk (not annotated).
 
