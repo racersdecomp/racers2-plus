@@ -60,7 +60,7 @@ class Names:
     def demangle(self, names):
         names = sorted(set(names) - set(self.cache))
         if names:
-            tool = port.BIN / "llvm-cxxfilt.exe"
+            tool = Path(port.native("llvm-mingw/bin/llvm-cxxfilt"))
             p = subprocess.run([str(tool), "--strip-underscore"], input="\n".join(names), capture_output=True, text=True)
             self.cache.update(zip(names, p.stdout.splitlines()))
 

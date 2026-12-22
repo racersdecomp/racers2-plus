@@ -181,6 +181,12 @@ and sound" below); what follows them is (`intro`). To decode every movie without
 
 Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
 `build-hook/rtsaves/continue1` of the shared checkout.
+It is a save (`GameSave`, `LR2.cfg`): local only, never committed. To make one without a player's save: under the
+harness with a documents directory of its own, start a new adventure, drive, and save from the pause menu. Then edit the
+file (both checksums are `cSecondaryManager::CalculateCheckSum`): in the settings block every arcade world unlocked in
+the order Sandy Bay, Dino, Mars, Arctic, Xalax; in the story block `m_StoryScript` 7, all race golden bricks, the three
+car upgrades (without them Xalax stays shut), all worlds, tracks and bonus games open in that order, every world visited
+with a car record (`m_Records[0..4]`). With other choices the boss scenarios' timed dialog keys miss.
 
 ### Results
 

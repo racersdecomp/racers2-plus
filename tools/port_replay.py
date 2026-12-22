@@ -123,7 +123,7 @@ def compare_shots(dirs):
 
 
 def symbolize(exe, addrs):
-    p = subprocess.run([str(port.BIN / "llvm-symbolizer.exe"), f"--obj={exe}", "--demangle", "--output-style=LLVM",
+    p = subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={exe}", "--demangle", "--output-style=LLVM",
                         "--basenames", "--inlines", *[f"0x{a}" for a in addrs]], capture_output=True, text=True)
     for a, block in zip(addrs, p.stdout.strip().split("\n\n")):
         l = block.splitlines()
