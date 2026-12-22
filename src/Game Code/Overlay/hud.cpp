@@ -498,7 +498,8 @@ int HudSide(const void* p_element, float p_x, float p_y, int& p_rise)
 	}
 	for (int i = 0; i < manager->NumHUDs; i++) {
 		cHUD* hud = manager->pHUDs[i];
-		if (!hud || hud->HudState == HUDStateInactive || hud->HudState == HUDStateFinished) { // the results stay together
+		if (!hud || hud->HudState == HUDStateInactive || hud->HudState == HUDStateFinished
+			|| hud->HudState == HUDStateWaitForPress) { // the results stay together, in the 4:3 part
 			continue;
 		}
 		int element = -1;

@@ -192,7 +192,7 @@ void Update()
 	}
 }
 
-// A brick hops at the right edge, above the map, and squashes as it lands.
+// A brick hops in the bottom right corner and squashes as it lands.
 void Draw()
 {
 	if (!s_showing) {
@@ -227,7 +227,7 @@ void Draw()
 	state.FUN_inline_AddLayer(0, -1, 0, 0);
 	ScreenShape::Side() = 1; // out to a wide screen's edge, and in by the UI offset, as the map is
 	ScreenShape::Rise() = 1;
-	Brick(0.940f, 0.800f - lift, squash, (alpha << 24) | BrickColour(), state);
+	Brick(0.962f, 0.975f - lift, squash, (alpha << 24) | BrickColour(), state);
 	ScreenShape::Side() = 0;
 	ScreenShape::Rise() = 0;
 }
