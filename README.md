@@ -1,5 +1,7 @@
 # LEGO Racers 2, portable
 
+**This is the plus version** (new features on the portable port): see `PLUS.md`.
+
 A fork of the byte-matching decompilation of **LEGO Racers 2** (PC, Attention To Detail, 2001),
 [racersdecomp/racers2](https://github.com/racersdecomp/racers2), that builds with modern compilers and is being moved to
 a portable platform layer. Plan: [PLAN.md](PLAN.md).
