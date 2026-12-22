@@ -113,7 +113,9 @@ public:
 	sFrontEndLevel& Level(int p_i) { return MenuStack[p_i - 1]; }
 
 	// The selected item of level p_i.
-	int& Selected(int p_i) { return Level(p_i).m_Selected; }
+	// PORT: with no menu open (level 0) the original reads and writes 8 bytes before the stack, which is Radius of the
+	// cObject below. Named, so that 64-bit builds touch the same member.
+	int& Selected(int p_i) { return p_i ? Level(p_i).m_Selected : *(int*) &Radius; }
 
 	void ModeInitialise(eMenuMode p_flag);
 	void ModeShutDown(eMenuMode p_flag);

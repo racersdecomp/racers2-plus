@@ -124,4 +124,7 @@ In the code (harmless or nearly so; fix with care, game state may depend on them
 - The listener position is unset when no listener qualifies (all three sound drivers).
 - A collision list insert from a cursor at the list's end rejects the id.
 - Swapping two nodes in the collision lists writes the wrong neighbour (`scPartitionerList.h`).
+- Leaving a world (every boss and the bonus game), the camera goes on following the deleted car until the next world is
+  loaded, and the foyer keeps its racer's address. Its movement depends on the freed block keeping its contents.
+- In a window or minimised nothing limits the frame rate: one core is always busy.
 - Objects added or removed while a level loads inside the update loop leave some updated once more or less than others.

@@ -27,7 +27,6 @@ KNOWN = {
     "D3D Renderer Setup.cpp: index 32 out of bounds for type 'DWORD[32]'": "[stage][state] indexed as one row",
     "D3D Renderer Setup.h: index N out of bounds for type 'DWORD[32]'": "[stage][state] indexed as one row",
     "Flame Trail.cpp: index -1 out of bounds for type 'sRageFlamePoint[16]'": "an address, used only with two points or more",
-    "Menu.h: index -1 out of bounds for type 'sFrontEndLevel[16]'": "PORT_QUEUE.md: menu level 0, reads a member before",
 }
 RUNTIME = "libclang_rt.asan_dynamic-x86_64.dll"
 

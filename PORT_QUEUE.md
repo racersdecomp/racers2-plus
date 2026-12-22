@@ -136,16 +136,16 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     long paths are switched on.
 54. Done (son469): a pad plugged in later is opened and the game gets a device for it; a replugged one takes its old
     number. Tested with SDL's virtual pads at the platform layer; not with hardware, nor choosing one in the game's menu.
-55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.
+55. Kept, as the original (son469): the simulation takes its step from the frame time, so a limit changes what it is
+    given.
 56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
     message queue was not.
 57. Level files are trusted: the readers in `Model File.h` and `Terrain File.h` ignore a short read, and `ReadTerrainOrder` /
     `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
-59. `cMenuManager::Selected(0)` (no menu open) reads a member before the stack; another one on x86_64. Same value so far.
+59. Done (son469): level 0 names the member the original reads (`cObject`'s radius) instead of indexing before the stack.
 60. `tools/port_asan.py` does not reach movies and saving. Its use-after-return check does not exist on Windows; objects keep a
     pointer to a description on the stack (`pDesc`) that may be gone.
-61. When a world is left (every boss and the bonus game), the camera goes on reading the deleted car until the next world is
-    loaded; the foyer keeps its racer's address too. The original does the same and its camera moves by it: clearing the
-    camera's target makes `o.cCamera` differ from the original (`bossmars` frame 2375). Right only while the freed block keeps
-    its contents, so another heap must not be put under the game before this is dealt with.
+61. Kept (son469; FIXES.md). The original reads the deleted car too and its camera moves by it: clearing the camera's
+    target makes `o.cCamera` differ (`bossmars` frame 2375). Right only while the freed block keeps its contents, so another
+    heap must not be put under the game before this is dealt with.
