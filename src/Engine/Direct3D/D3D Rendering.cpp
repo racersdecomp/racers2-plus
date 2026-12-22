@@ -1457,8 +1457,8 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	// that fades and backgrounds (which are 2 x 2 sprites) fill the screen.
 	sPoint viewPos = m_View.m_Pos;
 	sPoint viewSize = m_View.m_Size;
-	int mirrorLeft = 0;
-	int mirrorRight = 0;
+	int holdLeft = 0;
+	int holdRight = 0;
 	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView
 		&& !(p_sprite->OverlayFlags & tOverlayFlagWholeScreen)) {
 		float x = viewPos.m_X;
@@ -1477,9 +1477,9 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 			clipped = *sprite;
 			sprite = &clipped;
 		}
-		if (ScreenShape::Mirror() && ScreenShape::Get() > 0 && clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
-			mirrorLeft = clipped.Positions[0].m_X <= 0.001f;
-			mirrorRight = clipped.Positions[1].m_X >= 0.999f;
+		if (ScreenShape::HoldEdges() && ScreenShape::Get() > 0 && clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
+			holdLeft = clipped.Positions[0].m_X <= 0.001f;
+			holdRight = clipped.Positions[1].m_X >= 0.999f;
 		}
 		else if (clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
 			if (clipped.Positions[0].m_X <= 0.001f) {
@@ -1561,26 +1561,22 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	SetVertexStream(0, sizeof(sSpriteVertex), 0x1c4);
 	g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sSpriteVertex));
 
-	// PLUS: widescreen. Copies of an edge sprite outwards, every other one flipped so that the joins do not show.
-	float spriteWidth = vertices[1].m_X - vertices[0].m_X;
-	for (int side = -1; side <= 1; side += 2) {
-		if (!(side < 0 ? mirrorLeft : mirrorRight) || spriteWidth <= 0.0f) {
+	// PLUS: widescreen. The colours at an edge sprite's outer edge, drawn on to the side of the screen.
+	for (int side = 0; side < 2; side++) { // 0: left, 1: right
+		if (!(side ? holdRight : holdLeft)) {
 			continue;
 		}
-		float inner = side < 0 ? vertices[0].m_X : vertices[1].m_X;
-		for (int copy = 0;; copy++) {
-			float from = inner + (float) (side * copy) * spriteWidth; // the edge of this copy nearer the middle
-			if (side < 0 ? from <= m_View.m_Pos.m_X : from >= m_View.m_Pos.m_X + m_View.m_Size.m_X) {
-				break;
-			}
-			sSpriteVertex outer[4];
-			for (int i = 0; i < 4; i++) {
-				outer[i] = vertices[i];
-				outer[i].m_X = (side < 0 ? from - spriteWidth : from) + ((i & 1) ? spriteWidth : 0.0f);
-				outer[i].m_U = vertices[(copy & 1) ? i : i ^ 1].m_U;
-			}
-			g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, outer, sizeof(sSpriteVertex));
+		float inner = vertices[side].m_X;
+		float outerX = side ? m_View.m_Pos.m_X + m_View.m_Size.m_X : m_View.m_Pos.m_X;
+		// Just inside the edge: at the very edge, filtering would mix in the texture's other side.
+		float u = vertices[side].m_U + (vertices[side ^ 1].m_U - vertices[side].m_U) * 0.002f;
+		sSpriteVertex band[4];
+		for (int i = 0; i < 4; i++) {
+			band[i] = vertices[(i & 2) | side];
+			band[i].m_X = (i & 1) == side ? outerX : inner;
+			band[i].m_U = u;
 		}
+		g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, band, sizeof(sSpriteVertex));
 	}
 }
 

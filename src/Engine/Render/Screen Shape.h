@@ -104,12 +104,12 @@ void Window(cCamera* p_camera, const cRect& p_rect);
 void Refit();
 void Forget(cCamera* p_camera);
 
-// Set while a screen is drawn that stays 4:3 as a whole (loading): its background is not widened, but mirrored outwards
-// into the sides.
-inline int& Mirror()
+// Set while a screen is drawn that stays 4:3 as a whole (loading): its background is not widened; the colours at its edges are
+// carried on into the sides.
+inline int& HoldEdges()
 {
-	static int s_mirror;
-	return s_mirror;
+	static int s_holdEdges;
+	return s_holdEdges;
 }
 
 // How often the back buffer has taken another size: what was measured from a viewport before is stale after that.

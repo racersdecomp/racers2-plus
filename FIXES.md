@@ -98,7 +98,7 @@ Harness only (the game was right, the check was not)
   gets a back buffer of its size; other shapes than 4:3 see more (Hor+) instead of being stretched, with 2D and movies in a
   4:3 part and the race HUD at the edges. `/stretch` gives the original's picture ([PORTING.md](PORTING.md), "Screen size").
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
-- Plus, wide screens: loading screens stay 4:3 with the background mirrored into the sides; the bonus games' score and
+- Plus, wide screens: loading screens stay 4:3 with the colours at the background's edges carried into the sides; the bonus games' score and
   carried items go out to the edge (they followed the map).
 - Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 

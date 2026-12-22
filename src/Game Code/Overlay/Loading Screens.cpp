@@ -136,9 +136,9 @@ void cLoadingScreensManager::Update(int Begin)
 		SetOverlayPositions();
 		if (gpRenderer->BeginRendering() == 1) {
 			gTheGameManager.pSecondaryManager->pCamera->Use();
-			ScreenShape::Mirror() = 1; // PLUS: widescreen
+			ScreenShape::HoldEdges() = 1; // PLUS: widescreen
 			gOverlayManager.RenderOverlay(0);
-			ScreenShape::Mirror() = 0;
+			ScreenShape::HoldEdges() = 0;
 			gpRenderer->FinishRendering();
 			gpRenderer->DisplayBackSurface();
 			gpRenderer->EraseBackSurface(7);
