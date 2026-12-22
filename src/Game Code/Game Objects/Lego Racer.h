@@ -30,48 +30,13 @@ struct cCheckPointObjectInfo;
 // 0x5318b0, shared slot 15 = 0x44a280). Together with the replay recorder cRacerGhostCar. All names
 // are guesses.
 
-// The object at 0x5544b4 (virtual 0x68 takes the data of a message, 0x6c nothing).
-class cAIOverlay {
-public:
-	virtual void VTable0x00();
-	virtual void VTable0x04();
-	virtual void VTable0x08();
-	virtual void VTable0x0c();
-	virtual void VTable0x10();
-	virtual void VTable0x14();
-	virtual void VTable0x18();
-	virtual void VTable0x1c();
-	virtual void VTable0x20();
-	virtual void VTable0x24();
-	virtual void VTable0x28();
-	virtual void VTable0x2c();
-	virtual void VTable0x30();
-	virtual void VTable0x34();
-	virtual void VTable0x38();
-	virtual void VTable0x3c();
-	virtual void VTable0x40();
-	virtual void VTable0x44();
-	virtual void VTable0x48();
-	virtual void VTable0x4c();
-	virtual void VTable0x50();
-	virtual void VTable0x54();
-	virtual void VTable0x58();
-	virtual void VTable0x5c();
-	virtual void VTable0x60();
-	virtual void VTable0x64();
-	virtual void VTable0x68(void* p_data);
-	virtual void VTable0x6c();
-};
-
 // Data of the "PLAYER WANTS WEAPON" message.
 struct sAIMessage {
 	void* m_pRacer;  // 0x00 the sender; UNSURE-NAME
 	void* m_pPickup; // 0x04 the pickup that was hit, or 0; UNSURE-NAME
 };
 
-// 0x554484 is the cStoryManager (Story Control.h, used directly); 0x5544b4 Bonus Games Common.h's cBonusGameManager, viewed here.
 class cBonusGameManager;
-inline cAIOverlay* FUN_inline_AIOverlay() { return (cAIOverlay*) gTheGameManager.pBonusGameManager; }
 // 0x56ec44 / 0x56ec48 / 0x56ec4c: the strongest sound being played, its volume and the object
 
 
