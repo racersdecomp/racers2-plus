@@ -143,7 +143,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 57. Partly (son469): the model and terrain tile readers give zeros after a short read, and a texture order entry outside the
     tile table is refused (forced: crashed before). Level files are otherwise still trusted: counts, sizes, the tiles' mip
     offsets and every other reader; the same for pl_mpeg. Only matters for files that are not the game's own.
-58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
+58. Measured, left (son469): in `race` the 21 pipelines took 2.8 ms in all, the largest 0.8 ms (D3D12 on this computer, its
+    driver's shader cache probably warm). The texture copies are what a lost device is made again from (50).
 59. Done (son469): with no menu open, `Selected` names the member the original reads (`cObject`'s radius) and the three
     switches on the open screen (`Screen`) take no case, as before.
 60. Partly (son469): `port_asan.py platform` (also in its default run) puts the files test, saving and every movie's decoding

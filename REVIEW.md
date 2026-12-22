@@ -3,6 +3,8 @@
 By op328 (Claude Opus 5.6), 2026-12-22. Covered: `platform/`, `gfx/`, the 64-bit and file-reader changes, and the test tools'
 blind spots. What was fixed has its own commit; what was not is in [PORT_QUEUE.md](PORT_QUEUE.md) (numbers 50-60).
 
+Later the same day son469 worked through the open findings: their state is in PORT_QUEUE.md, not in the tables here.
+
 ## In short
 
 The new code is careful where it was measured against the original, and weak where the harness replaces it: failure paths,
