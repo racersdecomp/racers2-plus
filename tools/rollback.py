@@ -3,10 +3,15 @@
 tools/rt.py with port/rollback_test.cpp on, and say which memory differed after running the same ticks again.
 
   python tools/rollback.py [SCENARIO] [--n 30] [--every 300] [--cont a|c] [--set all|heap] [--skip TEXT]... [check args]
+  python tools/rollback.py SCENARIO --netsim [--n 30] [--every 30]     what netplay needs, see below
 
 The usual check against the original runs at the same time: with --cont a it shows that the test left no trace, with
 --cont c that the game goes on from re-simulated state as the original does (in what the state trace, and with --draws /
---sound the logs, cover). Other arguments are those of `port.py check` (--draws --sound --frames N)."""
+--sound the logs, cover). Other arguments are those of `port.py check` (--draws --sound --frames N).
+
+--netsim: our exe with "/netsim" (a simulation that does not look at what was drawn) against itself. First a run with the
+test off, then one that goes on from re-simulated state (--cont c, --every = --n: every tick of the race is run again). The
+state traces of the two must be equal bit for bit, every field of every frame; the first that differ are named."""
 import argparse
 import bisect
 import collections
@@ -22,6 +27,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import port  # noqa: E402
 
 BASE = 0x400000
+
+# What still differs under --netsim (ROLLBACK.md): members written from what was drawn that only drawing and the object's
+# own sun flare read. --drawn leaves them out, to see what else differs; without it they are compared and the run fails.
+DRAWN = ["cWeaponBloodhound.m_ExhaustQuads", "cWeaponSlizer.m_Polys", "cWeaponNemesis.m_WhorlQuads",
+         "cWeaponNemesis.m_WhispQuads", "cBonusVortex.m_Funnel", "cBonusVortex.m_Cone", "cSunFlare.m_Fade"]
 
 
 def write_ranges():
@@ -169,6 +179,43 @@ def summarise(path, names):
             print(f"  {k[1]:6} w{len(d['windows'])} n{len(d['blocks'])} b{d['bytes']}  {k[2]}  offs {offs}  e.g. {', '.join(d['ex'][:2])}")
 
 
+def trace_names(scenario):
+    """The names of a trace line's values, after the frame number and the second column."""
+    import rt
+    import rtstate
+    rt.scenario_env(scenario)  # some scenarios trace more fields (LR2_TRACE_EXTRA), as port.Run does
+    return [n for n, _ in rtstate.columns(rtstate.race_fields() + rtstate.object_fields())], rtstate
+
+
+def compare_traces(scenario, ref, got):
+    """Our trace with the test off against ours with it on. -> True if equal in every value of every line"""
+    names, rs = trace_names(scenario)
+    x, y = ([l.split() for l in p.read_text().splitlines()] for p in (ref, got))
+    if x and len(x[0]) - 2 != len(names):
+        print(f"netsim: the trace has {len(x[0]) - 2} values, {len(names)} names: cannot name them")
+        return False
+    seen, ignored = {}, {}
+    n = 0
+    for p, q in zip(x, y):
+        if p[0] != q[0] or len(p) != len(q):
+            seen.setdefault("(line)", (p[0], len(p), len(q)))
+            break
+        same = True
+        for i, (u, v) in enumerate(zip(p[2:], q[2:])):
+            if u != v:
+                (ignored if rs._ignore(names[i]) else seen).setdefault(names[i], (p[0], u, v))
+                same &= rs._ignore(names[i])
+        n += same
+    if len(x) != len(y):
+        seen.setdefault("(number of lines)", (min(len(x), len(y)), len(x), len(y)))
+    print(f"netsim: test off against re-run: {len(x)} / {len(y)} lines, {n} equal, {len(seen)} fields ever differ")
+    for name, (f, u, v) in sorted(seen.items(), key=lambda kv: int(kv[1][0]))[:30]:
+        print(f"  first frame {f}: {name}: off {u}, re-run {v}")
+    if ignored:
+        print("  not compared (as in `check`), but different: " + ", ".join(f"{k} from frame {v[0]}" for k, v in ignored.items()))
+    return not seen and len(x) > 0
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("scenario", nargs="?", default="race")
@@ -178,7 +225,23 @@ def main():
     p.add_argument("--set", default="all", choices=["all", "heap"])
     p.add_argument("--skip", action="append", default=[])
     p.add_argument("--dry", action="store_true", help="snapshot and restore only")
+    p.add_argument("--netsim", action="store_true", help="/netsim, re-run against our own run with the test off")
+    p.add_argument("--frame", type=int, help="with --netsim: name the members that differ in this frame")
+    p.add_argument("--max", type=int, default=40)
+    p.add_argument("--without", action="append", default=[], metavar="Class.member",
+                   help="with --netsim, for looking behind a known difference: leave this member out of both traces")
+    p.add_argument("--drawn", action="store_true", help="with --netsim: --without every member in DRAWN")
     a, rest = p.parse_known_args()
+    if a.drawn:
+        a.without += DRAWN
+    if a.netsim:
+        a.cont = "c"
+        a.every = a.n if "--every" not in sys.argv else a.every
+        os.environ["LR2_OUR_ARGS"] = "/netsim"
+        if a.without:
+            os.environ["LR2_WITHOUT"] = ",".join(a.without)
+            print("NOT the whole comparison, left out: " + ", ".join(a.without))
+        rest.append("--full")
     if port.build():
         return 1
     write_ranges()
@@ -187,13 +250,37 @@ def main():
     out.mkdir(parents=True)
     os.environ["LR2_ROLLBACK"] = ",".join([f"n={a.n}", f"every={a.every}", f"cont={a.cont}", f"set={a.set}", f"dry={int(a.dry)}",
                                            *(f"skip={s}" for s in a.skip), f"dir={out}"])
-    rc = subprocess.run([sys.executable, str(port.ROOT / "tools/port.py"), "check", a.scenario, *rest]).returncode
+    check = [sys.executable, str(port.ROOT / "tools/port.py"), "check", a.scenario, *rest]
+    trace = port.BUILD / "runs" / f"{a.scenario}-ours" / "trace.txt"
+    if a.netsim:
+        env = {k: v for k, v in os.environ.items() if k != "LR2_ROLLBACK"}
+        if a.frame:
+            env["LR2HOOK_OBJDUMP"], env["LR2HOOK_OBJDUMPOUT"] = str(a.frame), str(out / "objects-off.txt")
+            os.environ["LR2HOOK_OBJDUMP"], os.environ["LR2HOOK_OBJDUMPOUT"] = str(a.frame), str(out / "objects-rerun.txt")
+        ref = subprocess.run(check, env=env, capture_output=True, text=True)
+        print("test off, against the original (what /netsim changes):\n" + ref.stdout.rstrip())
+        if ref.returncode == 2 or not trace.exists():
+            return 2
+        shutil.copy2(trace, out / "trace-off.txt")
+    rc = subprocess.run(check, capture_output=a.netsim).returncode
     log = out / "rollback.log"
     if not log.exists():
         print("no rollback.log")
         return 2
     summarise(log, Names())
     print(f"log: {log}")
+    if a.netsim:
+        if not trace.exists():
+            return 2
+        shutil.copy2(trace, out / "trace-rerun.txt")
+        same = compare_traces(a.scenario, out / "trace-off.txt", out / "trace-rerun.txt")
+        if a.frame:
+            dumps = [out / "objects-off.txt", out / "objects-rerun.txt"]
+            if not all(d.exists() for d in dumps):
+                print(f"no object dump of frame {a.frame}")
+                return 2
+            port.object_diff(a.frame, *(port.object_words(d) for d in dumps), a.max, ("off", "re-run"))
+        return 0 if same else 1
     return rc
 
 

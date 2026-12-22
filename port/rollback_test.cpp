@@ -11,6 +11,7 @@
 // The ranges of the game units' .data/.bss are read from rollback_ranges.txt beside the exe (tools/rollback.py).
 #include "rollback_test.h"
 
+#include "Engine/Core/Net Sim.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/Object Control.h"
@@ -363,6 +364,10 @@ void Tick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	p_list->StoreOldPQ();
 	p_list->MoveAllObjects(p_dt);
 	p_list->UpdateAllObjects(p_dt);
+	if (NetSim()) {
+		NetSimSettle();
+	}
+
 	p_timer->m_Ticks++;
 }
 

@@ -6,6 +6,7 @@
 
 #include "Engine/Render/Camera.h"
 #include "Engine/Core/Memory Operations.h"
+#include "Engine/Core/Net Sim.h"
 #include "Engine/Core/Random.h"
 #include "Engine/Terrain/Water Courses.h"
 #include <math.h>
@@ -211,7 +212,7 @@ void cWaterSheet::Drop()
 // FUNCTION: LEGORACERS2 0x4f78b0
 int cWaterSheet::UpdateObject(float p_time)
 {
-	if (m_NeedsUpdate != 0) {
+	if (m_NeedsUpdate != 0 || NetSim()) { // PLUS: m_NeedsUpdate is set by drawing
 		m_NeedsUpdate = 0;
 		if (gpRenderer->GetDetailLevel() > 2) {
 			int w = m_Desc.m_GridW;

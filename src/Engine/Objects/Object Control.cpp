@@ -18,6 +18,10 @@
 #include "Engine/Core/Debug Handling.h"
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Timer bars.h"
+#include "Engine/Core/Net Sim.h" // PLUS
+#include "Engine/Core/Random.h" // PLUS
+
+extern cRandom* g_pRandomMade; // Random.cpp
 #ifdef LR2_ROLLBACK_TEST
 #include "rollback_test.h"
 #endif
@@ -607,6 +611,32 @@ void cLayerMask::FlipLayer(unsigned char p_bit)
 	Bits[i] ^= 1 << (p_bit % 32);
 }
 
+// PLUS: /netsim (Net Sim.h). Drawing writes a few things into the objects. None of them is read by the simulation, but a
+// tick that is run again is not drawn, so every tick and every frame leaves them as drawing would not matter:
+// - the interpolation flag: drawing clears it and stores the position to interpolate from (MoveRenderObjectsToSubFrame,
+//   for every object it does this to, whatever the camera sees; so the picture is the same);
+// - a moving object's place in the occlusion map: a cache that IsVisible writes before every read.
+void NetSimSettle()
+{
+	for (int i = 0; i < cObjectList::NumOfWorldObjects; i++) {
+		cObject* object = cObjectList::ppMainpObjectList[i];
+		cAtomPhysics* physics = object->pPhysicsObject;
+		if (!physics) {
+			continue;
+		}
+
+		if (object->GetControl().GetNoRenderInterp() &&
+			!(object->GetControl().EditorSleepAll | object->GetControl().GetRenderSleep())) {
+			object->GetControl().SetNoRenderInterp(0);
+			physics->StoreOldPQ();
+		}
+
+		if (object->pRenderObject && physics->IsMobile(0)) {
+			object->Occlusion = cOcclusionLink();
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4a3aa0
 void AppMainLoop()
 {
@@ -654,11 +684,25 @@ void AppMainLoop()
 			list->InitialiseAllObjects();
 		}
 
+		if (NetSim()) {
+			NetSimSettle(); // PLUS
+		}
+
 		frameTimer->m_Ticks++;
 		TimeBar_Stop(handle);
 #ifdef LR2_ROLLBACK_TEST
 		RollbackAfterTick();
 #endif
+	}
+
+	// PLUS: /netsim: drawing and the other per-frame code draw from the cosmetic random stream, which ticks use too; a
+	// re-run tick has no frames, so the frames' draws do not move the stream.
+	cRandom* random = NetSim() ? g_pRandomMade : 0; // not GetRandomWrapper: making it seeds it
+	cRandqfloat cosmeticFloat;
+	cRandomInt cosmeticInt;
+	if (random) {
+		cosmeticFloat = random->m_Float1;
+		cosmeticInt = random->m_Int1;
 	}
 
 	sTimeBarHandle* handle = TimeBar_Start(String24("Update Sound Time"));
@@ -671,6 +715,12 @@ void AppMainLoop()
 	}
 
 	list->RenderAllObjects(dt);
+	if (random) { // PLUS
+		random->m_Float1 = cosmeticFloat;
+		random->m_Int1 = cosmeticInt;
+		NetSimSettle();
+	}
+
 	cApplication::GetApp()->EndAppMainLoop();
 	FirstTime = 0;
 	TimeBar_Stop(total);

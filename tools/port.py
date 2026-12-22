@@ -264,7 +264,38 @@ def object_spec(syms):
                 vt = v + 8 if v else 0
             l = f"class {p[1]} {vt:x}"
         lines.append(l)
+    if syms is not None and os.environ.get("LR2_WITHOUT"):
+        lines = without(lines, os.environ["LR2_WITHOUT"].split(","))
     return "\n".join(lines) + "\n"
+
+
+def without(lines, members):
+    """The object table's lines less the dwords of these members ("Class.member"): ours only, for rollback.py --without."""
+    import rtobjects
+    want = collections.defaultdict(list)
+    for m in members:
+        cls, name = m.split(".", 1)
+        want[cls].append(name)
+    drop = {}
+    for cls, offsets in rtobjects.names(sorted(want)).items():
+        drop[cls] = {o for o, found in offsets.items()
+                     if any(p == n or p.startswith((n + "[", n + ".")) for *_, p in found for n in want[cls])}
+    if set(want) - {c for c, d in drop.items() if d}:
+        die(f"--without: no such member in {sorted(want)}")
+    out, cls = [], None
+    for l in lines:
+        p = l.split()
+        if p and p[0] == "class":
+            cls = p[1]
+        elif p and p[0] == "d" and cls in drop:
+            kept = []
+            for t in p[1:]:
+                m = re.fullmatch(r"(\*?)([0-9a-f]+)(?:-([0-9a-f]+))?(:[0-9a-f]+)?", t)
+                first, last = int(m[2], 16), int(m[3] or m[2], 16)
+                kept += [f"{m[1]}{o:x}{m[4] or ''}" for o in range(first, last + 1, 4) if o not in drop[cls]]
+            l = "d " + " ".join(kept)
+        out.append(l)
+    return out
 
 
 class Run:
@@ -369,7 +400,8 @@ class Run:
         extra = max(getattr(self.a, "extra_time", 0), MOVIE_STALL if self.scenario == "boot" else 0)
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *((our_args(self.saves) if "/windowed" in self.args else FULL_ARGS) if self.ours else [])]
+               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *((our_args(self.saves) if "/windowed" in self.args else FULL_ARGS) if self.ours else []),
+               *(os.environ.get("LR2_OUR_ARGS", "").split() if self.ours else [])]  # ours only (tools/rollback.py)
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 
@@ -1039,15 +1071,25 @@ def cmd_state(a):
         f = r.dir / "objects.txt"
         if not f.exists():
             die(f"no objects from the {'portable' if r.ours else 'original'} run: see {r.dir}")
-        words = {}
-        for l in f.read_text().splitlines():
-            _, c, k, off, v = l.split()
-            words[int(c), int(k), int(off, 16)] = int(v, 16)
-        got.append(words)
-    x, y = got
+        got.append(object_words(f))
+    return object_diff(a.frame, *got, a.max, ("original", "ours"))
+
+
+def object_words(path):
+    """A dump of the hook's object words (LR2HOOK_OBJDUMP) -> {(class, instance, offset): value}"""
+    words = {}
+    for l in path.read_text().splitlines():
+        _, c, k, off, v = l.split()
+        words[int(c), int(k), int(off, 16)] = int(v, 16)
+    return words
+
+
+def object_diff(frame, x, y, limit, sides):
+    """Print the members in which two dumps differ. -> 0 none, 1 some"""
+    import rtobjects
     bad = sorted(k for k in x.keys() | y.keys() if x.get(k) != y.get(k))
     classes = [c["name"] for c in rtobjects.load()]
-    print(f"frame {a.frame}: {len(x)} dwords in the original, {len(y)} in ours, {len(bad)} differ")
+    print(f"frame {frame}: {len(x)} dwords in {sides[0]}, {len(y)} in {sides[1]}, {len(bad)} differ")
     if not bad:
         return 0
     cache = BUILD / "rtnames.json"  # the layouts take 40 s: kept until a header or the table changes
@@ -1062,16 +1104,16 @@ def cmd_state(a):
         members = names[classes[c]].get(str(off), [])
         what = " ".join(m[2] for m in members)
         groups.setdefault((classes[c], re.sub(r"\[\d+\]", "[]", what)), []).append((c, k, off, what, members))
-    for (name, _), found in list(groups.items())[:a.max]:
+    for (name, _), found in list(groups.items())[:limit]:
         c, k, off, what, members = found[0]
         text = []
         for v in (x.get((c, k, off)), y.get((c, k, off))):
             text.append("-" if v is None else f"{v:08x}"
                         + (f" ({struct.unpack('<f', struct.pack('<I', v))[0]:.9g})" if any(m[0] == "f" for m in members)
                            else ""))
-        print(f"  {len(found):5d} x {name}#{k} +{off:#x} {what}: original {text[0]}, ours {text[1]}")
-    if len(groups) > a.max:
-        print(f"  {len(groups) - a.max} more members")
+        print(f"  {len(found):5d} x {name}#{k} +{off:#x} {what}: {sides[0]} {text[0]}, {sides[1]} {text[1]}")
+    if len(groups) > limit:
+        print(f"  {len(groups) - limit} more members")
     return 1
 
 

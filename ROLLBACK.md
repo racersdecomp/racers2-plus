@@ -1,133 +1,122 @@
-# Rollback: the snapshot and re-run experiment
+# Rollback: the snapshot and re-run test
 
-Sizing for rollback netplay (PLAN.md "Portable and Plus", NETWORKING.md option c). An experiment, not a feature (son461,
-2026-12-21). Sizes of work are relative (S, M, L), not time estimates.
+Groundwork for rollback netplay ([PLUS.md](PLUS.md), [NETWORKING.md](NETWORKING.md) option c). Started as a sizing
+experiment (son461, 2026-12-21); since son476 (2026-12-22) the simulation of a race is run again bit for bit with `/netsim`,
+apart from drawn data listed below. No netplay exists yet. Sizes of work are relative (S, M, L), not time estimates.
 
 ## Answer
 
-**Snapshotting memory works for the simulation, and no per-class save code is needed to start.** With the game heap, the
-game units' `.data` / `.bss` and the C runtime's random seed restored, running 30 ticks twice gives bit-equal memory
-(one 2-byte exception below). The work is not in saving the state: it is in keeping **presentation** (animation, camera,
-sound, particles) from being rewound, replayed or skipped. A race continued from re-run state is **not** equal to the
-original: objects posed by per-frame animation lag behind (son466, with every game object compared).
+**Snapshot, restore and re-run works by copying memory; no per-class save code is needed.** Two things were wrong, and both
+were the simulation looking at the picture, not state missing from the snapshot. `/netsim` switches them off:
+
+| Cause | What diverged | With `/netsim` |
+| --- | --- | --- |
+| A skeleton's bones are posed only if it was drawn since the last tick (`cSkeleton::PreRenderFunc` sets 0x4000, `cAnimMaster::UpdateObject` reads it) | `cLegoSkeleton`, the `cGeneralMobileFadable` objects on its bones | posed in every tick |
+| A water sheet steps only if it was drawn since the last tick (`cWaterSheet::Render` sets `m_NeedsUpdate`) | `cWaterSheet` | steps in every tick |
+| Drawing draws from the cosmetic random stream, which ticks use too (water drops, effects) | heights, effects | the stream is put back after each frame's drawing (`AppMainLoop`) |
+| Drawing clears the "do not interpolate" flag and stores the position to interpolate from | `OldPosition`, a flag bit of hidden or new objects | the tick does the same, so drawing finds it done; the picture is unchanged |
+| `IsVisible` caches a moving object's place in the occlusion map | `Occlusion` of wheels, bricks, cars | emptied after each tick and frame (it is written before every read) |
+
+Without `/netsim` nothing changes: the game equals the original as before. With it the game **differs from the original**
+from about the start of the race (bones and water that the original would not have moved, and what draws random numbers
+after them), so `/netsim` is for netplay only and every player needs it.
 
 ## The test
 
-`python tools/rollback.py [SCENARIO] [--n 30] [--every 300] [--cont a|c] [--set heap] [--skip UNIT] [--dry]` (headless,
-SSE2). It builds `-DLR2_ROLLBACK=ON` into `build-port-rollback/`; without that option nothing of the test is compiled
-(`port/rollback_test.cpp`, two hooks in `AppMainLoop`, a caller tag in the heap's unused header word).
+`python tools/rollback.py [SCENARIO] [--n 30] [--every 300] [--cont a|c]` (headless, SSE2). It builds `-DLR2_ROLLBACK=ON` into
+`build-port-rollback/`; without that option nothing of the test is compiled (`port/rollback_test.cpp`, two hooks in
+`AppMainLoop`, a caller tag in the heap's unused header word). The tool needs the normal build too (`port.py build`) to name
+members.
 
-In a race (also the demo race), every `--every` ticks: snapshot S; let the game play N ticks with rendering and sound;
-snapshot A; restore S but keep the recorded input; run the N ticks alone (no render, no sound) to B; again to C.
-Compare A with B and B with C byte for byte over allocated heap blocks and the data ranges, and name each difference by
-the block's vtable or allocating function, or by symbol. `--cont a` restores A and goes on; `--cont c` goes on from C.
-The usual comparison with the original runs at the same time.
+In a race, every `--every` ticks: snapshot S; let the game play N ticks with drawing and sound; snapshot A; restore S but
+keep the recorded input; run the N ticks alone (no drawing, no sound) to B; again to C. Compare A with B and B with C byte
+for byte over allocated heap blocks and the data ranges. `--cont a` restores A and goes on; `--cont c` goes on from C.
 
-## Results
+**`--netsim`** is what netplay needs: our exe with `/netsim` against itself, once with the test off and once with `--cont c`
+and `--every` = `--n`, so every tick of the race is run again. The two state traces (every field the harness compares,
+[PORTING.md](PORTING.md) "The checks") must be equal bit for bit. `--frame F` names the differing members of one frame.
+`--drawn` (or `--without Class.member`) leaves the drawn data below out of both traces, to see what else differs; the
+plain `--netsim` run compares it and fails.
 
-son466 (2026-12-22), state trace with every game object (son462). `cont a`: go on from the normal play's state, so the
-test should leave no trace. `cont c`: go on from the re-run state.
+## Results (son476)
 
-| Run (30-tick windows) | State trace against the original | B = C |
+`--netsim`, 30-tick windows covering the race. "Behind" is the same with `--drawn`.
+
+| Scenario | First differing field (strict) | Behind |
 | --- | --- | --- |
-| `race`, `weapons`, `fullfire`, A, with `--draws --sound` | equal, draws and sound too | 26 of 26 |
-| `race_dino`, `race_arctic`, `race_mars`, A | equal | 7 of 7 each |
-| `bossdino`, A | equal | 6 of 7 |
-| `race`, `weapons`, `fullfire`, `race_dino`, `race_arctic`, `race_mars`, `bossdino`, C | **differs** after the first window | 1 of 1 each |
-| `race --set heap` (no `.data` / `.bss`) | **differs** at the first window (random stream) | 0 of 1 |
-| `race --skip Render --skip Direct3D` (their statics left out), C | **differs**, as with C above | 0 of 1 |
+| `twoplayer` (split screen) | none | equal |
+| `race` | frame 1861 `cWeaponBloodhound::m_ExhaustQuads` | equal |
+| `weapons`, `fullfire`, `demo`, `demoweapons` | 2633 bloodhound quads (then `cWeaponSlizer::m_Polys`) | equal |
+| `fullrace` | 1501 `cSunFlare::m_Fade` | equal |
+| `race_dino` | 1471 `cSunFlare::m_Fade` | equal |
+| `race_arctic` | 1621 bloodhound quads | equal |
+| `race_mars` | 2401 bloodhound quads | equal |
+| `race_xalax` | 2341 slizer polygons | equal |
+| `bossmars`, `bossarctic` | 3551 / 3011 `cBonusVortex` funnel and cone, sun flare | equal |
+| `bossdino`, `bosscc` | 3671 bloodhound quads / 4331 slizer polygons | equal |
+| `giveweapons` | 1501 sun flare; see below | fails |
+| `adventure`, `bonus` | no window was taken (not a race): **not tested** | |
 
-- **C differs in what the per-frame code advances**: `cLegoSkeleton` poses, the `cGeneralMobileFadable` objects that move
-  with them (position and rotation) and, in some tracks, `cWaterSheet` counters. Racers and the critical random stream
-  are equal in that frame. Whether anything collides with those mobiles was not checked: if so, their animation is
-  simulation and belongs in the tick. The run stops at the first differing frame, so later windows are not measured.
-- A against B always differs, in 45 to 100 kinds of memory: render objects and their vertex buffers, skeletons and
-  animation players, the camera, occlusion, terrain detail, clouds, lightning, water sheets, material animators, the sound
-  interface, a visibility bit in object flags, the loop timer, and the **cosmetic** random stream.
-- **The C runtime's `rand()` is state** (son466). `cWeaponCorkScrew::UpdateEngineEffect` sizes the trail quads with it,
-  inside a tick. Its seed is outside the game's memory, so two re-runs drew different trails, and a restore left the seed
-  advanced: the two differences son461 found (trail quads B against C; 41 frames of quads under `--draws`). The rollback
-  build now wraps `rand()` with the same generator and saves its seed with the snapshot, and logs each caller: the
-  corkscrew was the only one in these runs (the sound engine also calls it, not reached with the stand-in sound).
-  A netplay build needs the same: a generator of the game's own, or one for effects apart from anything that must match.
-- `bossdino` A, second window: 2 bytes differ between B and C in a block of `InitCollisionSystem`; not traced.
-- With the test off, the rollback build equals the original.
+Longer re-runs, behind: `race` and `fullfire` with 150 ticks, `fullrace` 90, `demo` 300 — equal. Two runs of the same ticks
+(B against C) were equal in all windows but one or two in `weapons`, `fullfire`, `race_dino`, `demo` and `bossdino`: 2 to 4
+bytes in one 19568-byte block of `InitCollisionSystem`, the upper halves of 16-bit values, which look like stale stack
+contents. Not traced further; it shows in no compared field.
+
+**What still differs, all of it data for drawing:**
+- Polygon arrays that a weapon's or the boss vortex's `Render` fills and the objects keep: `cWeaponBloodhound::m_ExhaustQuads`,
+  `cWeaponSlizer::m_Polys`, `cWeaponNemesis::m_WhorlQuads` / `m_WhispQuads`, `cBonusVortex::m_Funnel` / `m_Cone`. A tick
+  that is not drawn leaves them as they were; the next drawn frame fills them. Making them equal means a change in render
+  code (not done).
+- `cSunFlare::m_Fade` steps in the tick from `m_Visible`, which `Render` sets by looking from the camera. Only the flare
+  reads it.
+- `giveweapons` hands out weapons from the harness, outside any tick, so a re-run does not get them (the first member that
+  differs is a nemesis that was never activated). The re-run run then crashes at frame 2222 in
+  `cWeaponBloodhound::CheckForTargettingChange` at the next such grant. It is deterministic (30- and 60-tick windows) and
+  `--cont a` passes; why the diverged state crashes there was **not traced**.
 
 ## Costs (desktop PC, null Direct3D, stand-in sound)
 
 | | |
 | --- | --- |
-| Heap arena / allocated in a race | 25 MB / 18 to 19 MB in 4700 to 5300 blocks |
-| Game units' `.data` / `.bss` | 1.77 MB (1.45 MB of it in Render and Direct3D units: `g_display` 0.8 MB, `g_dynamicData` 0.4 MB) |
-| Snapshot, whole arena / restore | 3 to 5 ms / 3 to 5 ms (allocated blocks only: 2 to 3 ms) |
-| Changed by one tick | 16 to 70 kB, in 160 to 240 pages of 4 kB; `.data` / `.bss` under 1 kB |
-| Changed by 30 ticks | 30 to 95 kB, in 170 to 250 pages |
-| One tick, re-run | median 0.05 to 0.17 ms, p99 0.2 to 0.6 ms |
-| One tick in play | median 0.1 to 0.45 ms, p99 0.3 to 0.7 ms |
+| Heap arena / allocated in a race | 25 MB / 13 to 19 MB in 2700 to 5300 blocks |
+| Game units' `.data` / `.bss` | 1.77 MB (most of it renderer statics) |
+| Snapshot, whole arena / restore | 3.0 to 4.6 ms / 3.1 to 4.2 ms |
+| Copy of the allocated blocks only | 1.7 to 2.9 ms |
+| Changed by one tick, `/netsim` | 19 to 109 kB, in 95 to 250 pages of 4 kB (16 to 70 kB before: water now steps every tick) |
+| One tick, re-run | median 0.05 to 0.23 ms, p99 0.24 to 0.57 ms |
+| One tick in play | median 0.1 to 0.4 ms, p99 0.3 to 0.7 ms |
 
-At 30 ticks a second, the crudest form (restore the arena, re-run 8 ticks, save once) is about 9 to 10 ms of a 33 ms tick on
-this PC: affordable there, without any clever tracking. Slower targets (browser, Steam Deck) were not measured. Copying only
-changed pages would be under 1 MB a tick (estimate from the page counts; not built).
+Restore, re-run 8 ticks and save once is about 8 to 12 ms of a 33 ms tick on this PC. Slower targets were not measured.
 
-## The two questions
+## What netplay still needs
 
-**Can the clock-seeded random stream reach the simulation? Yes, through the seed.** All four generators are seeded from the
-input frame when first constructed (`Random.cpp:15`, `:24`; 1 in the harness runs). The critical pair drives the computer
-drivers and weapons; `cGameManager::LoadTrack` takes the race's critical seed from wherever the stream stands, and
-`ReinitialiseObjectsAndManagers` puts it back at each restart. So it depends on the machine's history. On one machine a
-snapshot covers it (`.bss`). Between machines the host must send it: `cNetworkControl::LoadingComplete` already writes the
-two seeds, from `m_RandomSeed`, which only the missing receive handler would set (NETWORKING.md). The cosmetic pair
-(`m_Float1`, `m_Int1`) is drawn by rendering and by effects in ticks; the draws looked at set particles, textures, faces
-and force feedback. That none reaches physics is **not proven** (not traced: the sea and water users, scripted actors).
-The CRT's `rand()` (seed 1, never set) is used by the sound engine and the corkscrew trail (above).
-
-**Does the state comparison cover all simulation state? No.**
-- The harness's state trace has the mode, race state, the two critical generators, each racer's progress and motion, and
-  (since son462) a count and hash of every game object's members by class (PORTING.md "The checks"). Not in it: file
-  statics, the C runtime (the `rand()` seed), sound and renderer internals.
-- The experiment's memory comparison is wider, but leaves out: the platform layer's, `gfx/`'s, SDL's, the C runtime's and
-  the third-party libraries' memory; memory owned by Direct3D or the mixer; free heap blocks; stacks; the floating-point
-  control word.
-
-## What breaks, or would
-
-1. **Presentation is rewound.** Restoring memory rewinds animation, camera and sound bookkeeping that only per-frame code
-   advances. The mixer is not rewound, so the game's sound objects and what is playing disagree.
-2. **Events repeat.** A re-run tick starts sounds, force feedback and effects again (here they went to stand-ins).
-3. **Statics are state.** Heap alone desyncs at once.
-4. **Outside handles.** A sound buffer, texture or file made or freed inside a window leaves a dangling pointer or a leak
-   after a restore. No crash in these runs; not instrumented, so not known to be rare.
-5. **Threads.** The sound stream thread and the mixer's thread may touch restored memory. Headless runs have neither.
-6. **Live reads.** Controller records with `DoesNotReplay` poll the device inside a tick.
-7. **Race end, pause and loading** change far more than a tick does; a window must not cross them (the test drops those).
-
-## Recommended design
-
-Keep the memory snapshot; do not write per-class serialisation (about 90 classes, and every omission a silent desync).
-
-1. **One arena for what a tick can change** (S-M): allocate it so the pages written can be tracked (`MEM_WRITE_WATCH`,
-   `mprotect`; WebAssembly has neither, so compare pages or copy all). Keep a ring of per-tick page copies.
-2. **Collect the simulation's statics** (M): a linker section, or a generated list of symbols. Exclude by symbol, not by
-   unit: leaving out whole renderer units broke re-run determinism for particles.
-3. **Separate presentation** (L, the main work): a tick must not start sounds or effects directly but queue events with
-   their tick number, played once when that tick is first run; animation, camera and sound bookkeeping live outside the
-   snapshot (a second arena), or are recomputed from simulation state. The loop refactor planned for the web build is the
-   place.
-4. **Defer outside resources** (S-M): nothing is created or destroyed in the OS or on the device during a tick that may be
-   rolled back.
-5. **Input** (S-M): predicted remote input in the existing per-controller history, rolled back on mismatch; no live reads
-   in a tick.
-6. **Desync detection** (M): a per-tick hash over an explicit list (racers, both critical generators, weapons, bricks,
-   hazards), not over memory, which holds pointers and drawn data. The harness trace now compares these objects (son462), which is
-   useful without any networking.
-7. **Keep this test** and run it on every step: with presentation separated, A and B should agree in every byte of the
-   snapshot, and `--cont c` should pass `--draws --sound`.
-
-Then the network half itself, which the original never shipped (NETWORKING.md, M-L), including the host-sent seed and
-settings.
+1. **Input** (M): the other players' controls, predicted, put in the existing per-controller history, and a rollback when
+   the real ones differ. No live device reads in a tick (controller records with `DoesNotReplay`). Only re-runs with the
+   *same* input are tested here.
+2. **A snapshot module** (M): what `rollback_test.cpp` does, as game code: a ring of snapshots, the heap (page tracking or
+   the whole arena), a list of the statics (by symbol or a linker section, not by unit), recorded input kept apart, and the
+   C runtime's random seed. Today only the test build wraps `rand()`; the corkscrew trail draws from it in a tick, so
+   netplay needs a generator of the game's own.
+3. **Seeds and settings from the host** (S-M): all four generators are seeded from the input frame when first made
+   (`Random.cpp`). The cosmetic pair now matters too: it places water drops. `cNetworkControl::LoadingComplete` writes the
+   two critical seeds from `m_RandomSeed`, which only the missing receive handler would set (NETWORKING.md). The graphics
+   detail level changes the water grids and whether they step (`cWaterSheet`): send it, or force one for netplay.
+4. **Effects and sound** (L, the largest): a re-run tick starts sounds, force feedback and particles again, and a restore
+   rewinds the sound objects but not the mixer. A tick should queue events with their tick number, played once.
+5. **Outside handles** (S-M): nothing is created or destroyed in the OS or on the device during a tick that may be rolled
+   back. Not instrumented; no crash seen in these runs.
+6. **Threads** (S): the sound stream and mixer threads must not read restored memory. Headless runs have neither.
+7. **Windows that must not be rolled back** (S): race start and end, pause, loading (the test drops those).
+8. **Desync detection** (M): a per-tick hash over an explicit list (racers, both critical generators, weapons, bricks,
+   hazards), not over memory, which holds pointers and drawn data (the six members above).
+9. **Camera-dependent code in ticks** (S): `cScriptTrigger::UpdateObject` asks `IsVisible` of the last camera (adventure
+   prompts, not a race). The sun flare (above). Others were not searched for beyond what the tests show.
+10. **The network half** (M-L), which the original never shipped (NETWORKING.md), and the lobby switching `/netsim` on.
+11. **Keep `tools/rollback.py --netsim`** passing, behind the drawn data, on every change to the simulation.
 
 ## Not checked
 
-Real Direct3D or SDL GPU and a real sound device; the music and mixer threads; the x87 build; other platforms; the
-adventure world, bonus games, battle mode and split screen; windows longer than 30 ticks, or restores other than to the
-window's start; any network code.
+Two machines, or two different cameras or graphics settings, against each other (the test only shows that a tick does not
+need the frame before it); real Direct3D or SDL GPU and a real sound device; the music and mixer threads; the x87, x86_64
+and web builds; the adventure world, bonus games, battle mode, time attack and `/playas`; restores other than to the
+window's start; `/netsim` played by a person.

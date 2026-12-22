@@ -26,7 +26,8 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   small rendezvous step (public STUN, or codes pasted between players), and some router pairs need a relay. The browser
   build needs WebRTC and a signalling step. Decide then; prefer zero server, say plainly who that leaves out.
 - Cost grows with players (each extra player is another source of mispredictions): test at 2, then up to 8.
-- Needs save / restore / re-run of the whole simulation first (portable task after the platform layer).
+- Needs save / restore / re-run of the whole simulation first: the simulation re-runs identically with `/netsim`; what
+  netplay still needs is in [ROLLBACK.md](ROLLBACK.md).
 
 ## Open questions
 - Which house is the postman's house?

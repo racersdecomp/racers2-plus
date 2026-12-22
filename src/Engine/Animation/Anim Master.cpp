@@ -2,6 +2,7 @@
 #include "Engine/Animation/Anim Master.h"
 
 #include "Engine/Core/File Support.h"
+#include "Engine/Core/Net Sim.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Memory.h"
 
@@ -99,6 +100,9 @@ int cAnimMaster::UpdateObject(float p_dt)
 	snap = 0;
 	if (m_pOwner->m_Flags & 0x4000) {
 		ClearFlagBits(&m_pOwner->m_Flags, 0x4000);
+		snap = 1;
+	}
+	if (NetSim()) { // PLUS: the flag says "was drawn since the last tick" (PreRenderFunc): pose the bones in every tick
 		snap = 1;
 	}
 
