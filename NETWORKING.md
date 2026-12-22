@@ -375,7 +375,20 @@ if it cannot, the pair needs STUN or a third player.
 
 Measured by code, everything on one computer, lag is each way; every tick compared was equal:
 
-@@TABLE@@
+| Sides | Ticks | Link | Rollbacks on the first side, mean cost |
+| --- | --- | --- | --- |
+| Linux, x86 (Wine), Chrome | 2399 | 15 ms, 5 ms jitter, 2 % loss, 3 times the speed | 320, 2.7 ms |
+| Chrome opens the room, Linux joins | 1198 | the same | 53, 3.8 ms (browser) |
+| Chrome with Linux or x86, a track in each world | 1486 to 2398 | the same | 33 to 156, 1.5 to 2.4 ms |
+| Chrome, Chrome | 1486 | the same | 21, 3.0 ms |
+| three; two of them only through the third | 900 | the same | 14, 3.2 ms |
+| four; two pairs only through others | 900 | the same | 59, 4.2 ms |
+| eight, Linux and x86 | 900 | 40 ms, 8 ms, 2 %, normal speed | 10, 4.3 ms; 22 kB/s up each |
+| league of four races, three players | 5004 | 12 ms, 4 ms, 2 %, 4 times the speed | 35, 1.7 ms |
+| leader dies; one leaves; service gone for 5 s or for good | 900 to 2400 | none to 12 ms | the others stay equal |
+| a newcomer after the first race, all five worlds | 1401 | 12 ms, 4 ms, 2 % | equal |
+
+Two who cannot connect and have no third: the message after 26 s.
 
 ### Eight players and the lobby: what is left
 
