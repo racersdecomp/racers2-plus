@@ -81,6 +81,8 @@ Player-visible
 - Screen resolution can only be changed in full screen; in a window the slider moves and nothing happens.
 - The chosen resolution is written to `LR2.cfg` only when a game is saved.
 - Sound quality HIGH makes much of the game quieter (steeper volume curve, every sound a 3D source).
+- At a HIGH race's start the engine loops are under 1 ms apart, so DirectSound's own loudness there differs by up to 4 dB
+  from run to run (ours is the same every run, about its typical level).
 - The gamepad's d-pad does nothing.
 - There is no working network play: the receiving side and the start-up were never shipped ([NETWORKING.md](NETWORKING.md)).
 - Changing the language writes the registry.

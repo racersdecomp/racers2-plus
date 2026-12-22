@@ -172,8 +172,12 @@ what 1999 sound hardware did with the same calls is not known.
 
 Both games captured end to end the same day (the same fixed-step race, paced to real time): menu sounds and the race
 within 0.3 dB in most 10 s blocks on both settings. MEDIUM to HIGH, a menu sound drops 13.7 dB in the original and 13.6 in
-ours. One difference left, not explained: about 4 s at the start of a HIGH race, ours 3 dB louder (-30 against -33 dB),
-while 12 engine loops (two samples, six cars) sound together; each voice alone measures the same.
+ours. In one capture ours was 3 dB louder (-30 against -33 dB) for about 4 s at the start of a HIGH race, while 12 engine
+loops (two samples, six cars) sound together. That is not a difference of ours: the six copies of a sample start in the same
+frame, and the doppler shift while the cars drop in leaves them 10-20 samples (under 1 ms) apart until revving separates
+them, so the loudness hangs on their phases. `lr2soundprobe --together` shows both mixers adding copies in phase when they
+start together and apart when some ms part them. The same logged calls replayed with noise for samples, 9 runs:
+DirectSound -57.6 to -53.2 dB (typically -55.2), ours -54.8 every run.
 
 ## Floating point
 

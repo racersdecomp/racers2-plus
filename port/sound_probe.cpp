@@ -6,6 +6,7 @@
 //   lr2soundprobe --cases FILE   both, on the cases of FILE: settings read off a `check --sound` log. A line: name (no
 //       spaces), 3d, duplicate, 3d interface asked for, volume, pan, min, max, doppler, then source position and
 //       velocity, listener position, velocity, front and top (3 numbers each). Differences are printed in dB.
+//   lr2soundprobe --together     identical loops started a little apart: do they add in phase, on both?
 //   lr2soundprobe --listen PID SECONDS [MS]   how loud another program is (the game), left and right RMS per second,
 //       or per MS milliseconds
 #include <windows.h>
@@ -562,6 +563,90 @@ static sResult ListenMixer(IDirectSoundBuffer* p_buffer)
 }
 #endif
 
+// Several copies of one noise loop, started p_gap ms apart, as the game starts one car's engine after another's: RMS against
+// one copy. In phase the amplitudes add (6 copies: 15.6 dB up), apart the powers do (7.8 dB).
+static double Together(IDirectSound8* p_ds, int p_copies, double p_gap, int p_real)
+{
+	p_ds->SetCooperativeLevel(GetDesktopWindow(), DSSCL_PRIORITY);
+	static short noise[c_toneRate];
+	unsigned state = 1;
+	for (int i = 0; i < c_toneRate; i++) {
+		state = state * 1103515245 + 12345;
+		noise[i] = (short) ((int) (state >> 16) % (2 * c_toneAmp) - c_toneAmp);
+	}
+	WAVEFORMATEX format = {WAVE_FORMAT_PCM, 1, c_toneRate, c_toneRate * 2, 2, 16, 0};
+	DSBUFFERDESC desc;
+	memset(&desc, 0, sizeof(desc));
+	desc.dwSize = sizeof(desc);
+	desc.dwFlags = DSBCAPS_GLOBALFOCUS | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRLFREQUENCY;
+	desc.dwBufferBytes = sizeof(noise);
+	desc.lpwfxFormat = &format;
+	std::vector<IDirectSoundBuffer*> buffers(p_copies);
+	for (int i = 0; i < p_copies; i++) {
+		if (i == 0) {
+			void* data;
+			DWORD bytes;
+			if (FAILED(p_ds->CreateSoundBuffer(&desc, &buffers[0], 0)) ||
+				FAILED(buffers[0]->Lock(0, sizeof(noise), &data, &bytes, 0, 0, 0))) {
+				Fail("buffer", E_FAIL);
+			}
+			memcpy(data, noise, bytes);
+			buffers[0]->Unlock(data, bytes, 0, 0);
+		}
+		else if (FAILED(p_ds->DuplicateSoundBuffer(buffers[0], &buffers[i]))) {
+			Fail("duplicate", E_FAIL);
+		}
+	}
+
+	std::vector<float> samples;
+	LARGE_INTEGER rate, start, now;
+	QueryPerformanceFrequency(&rate);
+	size_t from = s_samples.size();
+	for (int i = 0; i < p_copies; i++) {
+		buffers[i]->Play(0, 0, DSBPLAY_LOOPING);
+		if (p_real) {
+			QueryPerformanceCounter(&start);
+			do {
+				QueryPerformanceCounter(&now);
+			} while ((now.QuadPart - start.QuadPart) * 1000.0 / rate.QuadPart < p_gap);
+		}
+#ifndef PROBE_NO_MIXER
+		else if (p_gap > 0) {
+			std::vector<float> skipped((size_t) (p_gap * c_captureRate / 1000) * 2 + 2);
+			Platform::SoundRender(&skipped[0], (int) (p_gap * c_captureRate / 1000), c_captureRate);
+		}
+#endif
+	}
+	if (p_real) {
+		Capture(500);
+		samples.assign(s_samples.begin() + from, s_samples.end());
+	}
+#ifndef PROBE_NO_MIXER
+	else {
+		samples.resize(c_captureRate / 2 * 2);
+		Platform::SoundRender(&samples[0], c_captureRate / 2, c_captureRate);
+	}
+#endif
+	for (int i = 0; i < p_copies; i++) {
+		buffers[i]->Stop();
+		buffers[i]->Release();
+	}
+	if (p_real) {
+		Capture(100);
+	}
+	// The last 200 ms of the loud part.
+	size_t last = samples.size();
+	while (last >= 2 && samples[last - 2] == 0) {
+		last -= 2;
+	}
+	size_t count = c_captureRate / 5 * 2;
+	double sum = 0;
+	for (size_t i = last > count ? last - count : 0; i < last; i += 2) {
+		sum += (double) samples[i] * samples[i];
+	}
+	return sqrt(sum / (count / 2));
+}
+
 int main(int p_argc, char** p_argv)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
@@ -581,6 +666,35 @@ int main(int p_argc, char** p_argv)
 			printf("%7.2f s: %.6f %.6f (%u frames)\n", n * window / 1000.0, sqrt(sum[0] / frames), sqrt(sum[1] / frames),
 				(unsigned) (s_samples.size() / 2));
 			fflush(stdout);
+		}
+		return 0;
+	}
+	if (p_argc == 2 && !strcmp(p_argv[1], "--together")) {
+		IDirectSound8* ds[2] = {0, 0};
+		if (FAILED(DirectSoundCreate8(0, &ds[0], 0)) || !StartCapture(GetCurrentProcessId())) {
+			return 2;
+		}
+		int sides = 1;
+#ifndef PROBE_NO_MIXER
+		Platform::SoundUseDevice(0);
+		Platform::SoundCreate(&ds[1]);
+		sides = 2;
+#endif
+		const double gaps[] = {0, 0.05, 0.5, 2, 5, 12, 20, 33};
+		double one[2] = {0, 0};
+		for (int side = 0; side < sides; side++) {
+			one[side] = Together(ds[side], 1, 0, side == 0);
+		}
+		printf("6 copies against 1, dB: gap ms | DirectSound | mixer\n");
+		for (int g = 0; g < 8; g++) {
+			for (int take = 0; take < 3; take++) {
+				printf("%8.2f |", gaps[g]);
+				for (int side = 0; side < sides; side++) {
+					printf(" %6.1f", 20 * log10(Together(ds[side], 6, gaps[g], side == 0) / one[side]));
+				}
+				printf("\n");
+				fflush(stdout);
+			}
 		}
 		return 0;
 	}
