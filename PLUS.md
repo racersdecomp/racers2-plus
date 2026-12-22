@@ -100,14 +100,16 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 
 ## Netplay, first version (v1 item 2): decided, review
 
-- Command line only (`/host`, `/join address`); no menu yet. How and what was measured: [NETWORKING.md](NETWORKING.md).
-- Two players, an arcade race, four computer drivers. No battle, league, tour, adventure or `/playas`.
+- Started from the command line (`/host`, `/join address`); both games then show the lobby (below). How and what was measured:
+  [NETWORKING.md](NETWORKING.md).
+- Two players. The two of them race alone: a split-screen race has no computer drivers. No battle, adventure or `/playas`.
 - **Both screens show the split screen**, the own player in their half of it (host top racer 1, joiner racer 2). One
   full-screen view each needs the camera and HUD split apart from the simulation: not done.
 - Both players use player one's keys and devices.
-- Input delay 2 ticks (67 ms), rollback window 8 ticks. The host's track, laps, delay and graphics detail level apply.
+- Input delay 2 ticks (67 ms), rollback window 8 ticks. The host's delay and graphics detail level apply.
 - Cheats and catch-up are off. Force feedback only for the own car.
-- No pause while both are racing. After the finish, or once the other is gone, each game goes on alone.
+- No pause while both are racing. After the finish each goes back to the lobby by itself; once the other is gone, the game
+  goes on alone (its pause menu has quit).
 - The other player leaving or lost (5 s without a datagram): a message, and the computer drives that car. A desync ends the
   link the same way; there is no resynchronisation.
 - Both need the same build (the exe and `netplay_ranges.txt` are hashed). Windows x86 build only.
@@ -115,3 +117,19 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   commentary or force feedback, and afterwards the playing voices are matched to what the corrected ticks made.
 - While netplay is on, the game's heap hands out zeroed memory.
 
+## The multiplayer lobby: decided, review
+
+- A page of the game's own menu, shown instead of the main menu under `/host` or `/join`. No menu entry leads to it: the
+  address still has to be given on the command line.
+- The host picks the mode (single race, league, tour) and the track or world; the joiner sees them greyed. League here is
+  the four tracks of one world in order (no track list editor). **Battle is not offered**: its end and its scoring are a
+  different game manager that netplay does not run yet.
+- Laps are the track's own (`/netlaps n` changes them).
+- BUILD DRIVER is the game's driver builder. CHOOSE OR BUILD CAR asks for a world, then is that world's car builder: its
+  prebuilt cars, the saved cars, or a new one. A driver is not picked from the racer page (the builder makes any of them).
+- A choice that changes (mode, track) takes the other player's READY back. The race starts when both are ready.
+- Points per race: how many finished behind (1 for the winner of two). Standings stay on the lobby until the next series.
+- LEAVE ends the connection and gives the main menu. A player who leaves or is lost ends the series; the host then waits
+  for a new one.
+- What the lobby writes: the game's own in-memory copies of the builders' results (saved cars, drivers), as in a
+  one-player visit to them. Nothing goes to disk unless the player saves from the main menu.

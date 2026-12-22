@@ -68,8 +68,8 @@ adventure save is not touched.
 
 ## Plus: two players over a network
 
-One game starts with `/host`, the other with `/join <the host's address>`. Both go to the main menu, wait for each other
-and start the race. Player one's keys on both. Switches, limits and internet play: [NETWORKING.md](NETWORKING.md)
+One game starts with `/host`, the other with `/join <the host's address>`. Both show the lobby: the host picks the mode and
+track, each builds a driver and a car, and READY on both starts. Player one's keys on both. Switches, limits and internet play: [NETWORKING.md](NETWORKING.md)
 "Plus: rollback netplay".
 
 ## Screen size and shape

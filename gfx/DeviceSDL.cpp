@@ -33,6 +33,8 @@
 
 // The game replaces the global operator new with its own heap, of a fixed size: everything here takes its memory from the
 // C runtime.
+int g_gfxShot; // -1: dump the next presented frame; then its number
+
 namespace
 {
 template <class T>
@@ -603,6 +605,10 @@ public:
 			if (m_dumps[i] == frame) {
 				Dump(frame);
 			}
+		}
+		if (g_gfxShot < 0) { // netplay's test scripts (port/netplay.cpp)
+			Dump(frame);
+			g_gfxShot = (int) frame;
 		}
 		return 0;
 	}

@@ -34,6 +34,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 
 // ci-ui merge: views forward inline to the real classes (Network Control.h cNetworkControl, Controller Config.h cControllerConfig).
 #include "Game Code/Network/Network Control.h"
+#include "Engine/Core/Net Play.h" // PLUS
 #include "Game Code/Front End/Controller Config.h"
 #include "Game Code/Overlay/Overlay Textures.h"
 #include "Game Code/Front End/Select Car.h"
@@ -2065,6 +2066,13 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			id = 0x33b;
 		}
 		pStrings[5]->SetText(id, 0, 0);
+		if (gpNetplay && gpNetplay->InLobbyRace()) {
+			// PLUS: both go back to the lobby
+			for (i = 0; i < 5; i++) {
+				pStrings[i]->SetText(-1, 0, 0);
+			}
+			pStrings[5]->SetText((unsigned char*) "BACK TO THE LOBBY", 0, 0);
+		}
 		break;
 	}
 	case tMenuSparkyFoyer:
@@ -2107,6 +2115,18 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		}
 		break;
 	}
+	case tMenuPlusLobby: // PLUS
+		MenuPos = sPoint(0.5f, 0.5f);
+		MenuTransparent = 1;
+		style = 0;
+		MenuCancellable = 0;
+		gpRaceData->AdventureMode = 0;
+		gpRaceData->GameType = tGameTypeOnePlayer; // the builders are one player's
+		SetActivePlayers(1);
+		if (gpNetplay) {
+			gpNetplay->MenuText(this);
+		}
+		break;
 	case tMenuBonusAward:
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 1;
@@ -2168,6 +2188,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		LayoutTourCards(); // PLUS
 		return;
 	}
+	if (p_screen == tMenuPlusLobby) {
+		if (gpNetplay) {
+			gpNetplay->MenuLayout(this); // PLUS
+		}
+		return;
+	}
 	FindMenuBounds();
 	UpdateMenuTab(1);
 }
@@ -2222,6 +2248,9 @@ void cMenuManager::RemoveMenu(int p_flag)
 	}
 
 	int i;
+	if (gpNetplay) {
+		gpNetplay->MenuRemove(this); // PLUS
+	}
 	for (i = 0; i < 14; i++) {
 		HighlightItem(i, 0);
 	}
@@ -2945,7 +2974,10 @@ int cMenuManager::SelectMenuItem()
 				}
 			} else if (gpRaceData->RaceType == tRaceTypeBonusGame) {
 				PushMenu(tMenuChooseBonusGame, tMenuControlSameAsParent, 0);
-			} else if (GetParentMenuType() == tMenuBuilder) {
+			} else if (GetParentMenuType() == tMenuBuilder || GetParentMenuType() == tMenuPlusLobby) {
+				if (GetParentMenuType() == tMenuPlusLobby) {
+					MenuDepth--; // PLUS: the builder goes back to the lobby, not to the worlds
+				}
 				FinishMenu(0);
 				MenuReturnVal = tMenuReturnCarBuilder;
 			} else {
@@ -3376,6 +3408,9 @@ int cMenuManager::SelectMenuItem()
 		} else {
 			result = 0;
 		}
+		break;
+	case tMenuPlusLobby: // PLUS
+		result = gpNetplay ? gpNetplay->MenuSelect(this, item) : 0;
 		break;
 	case tMenuTourCard: // PLUS
 		if (item >= 0 && item < Tour::CardsOffered) {

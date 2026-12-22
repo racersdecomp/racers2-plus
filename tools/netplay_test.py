@@ -2,7 +2,13 @@
 """Two instances of our exe play one netplay race against each other on this computer (port/netplay.cpp).
 
   python tools/netplay_test.py [--ticks 1800] [--lag MS] [--jitter MS] [--loss PCT] [--delay N] [--map W T] [--laps N]
-                               [--vanish TICKS] [--unlike [WHAT]] [--speed N] [--seed N] [--show] [-- extra game switches]
+                               [--mode 0|1|2] [--vanish TICKS] [--races N] [--keys HOSTFILE JOINFILE]
+                               [--unlike [WHAT]] [--speed N] [--seed N] [--show] [-- extra game switches]
+
+
+Both go through the lobby; without --keys they are ready by themselves (/netauto). With --keys each plays its script of
+menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written beside its log (the SDL GPU
+backend, on the hidden desktop). A script ends with QUIT.
 
 Both run headless (null Direct3D, silent sound, a desktop of their own) on the real clock, listen on 127.0.0.1 only,
 have their own empty "My Documents", and drive by themselves (/netbot). The logs stay in build-port/runs/net-host and
@@ -36,16 +42,23 @@ def start(role, a, rt, game_args):
     if not a.show:
         env.update(LR2HOOK_HEADLESS="1", LR2HOOK_D3DDATA=str(rt.D3D_CAPTURE), LR2HOOK_HIDDEN_DESKTOP="1")
     env["PATH"] = str(port.BIN) + os.pathsep + env["PATH"]
-    net = ["/host", str(PORT)] if role == "host" else ["/join", f"127.0.0.1:{PORT}"]
+    net = ["/host", str(a.port)] if role == "host" else ["/join", f"127.0.0.1:{a.port}"]
     net += ["/netbind", "127.0.0.1", "/netlog", str(d / "netplay.log"), "/netend", str(a.ticks),
             "/netbot", str(port.ROOT / "tools/steer/sandybay.txt")]
     if a.speed > 1:
         net += ["/netspeed", str(a.speed)]
+    if a.races:
+        net += ["/netraces", str(a.races)]
+    if a.keys:
+        net += ["/netkeys", str(Path(a.keys[role == "join"]).resolve())]
+        env.update(LR2_GFX="sdl", LR2_FRAMEDUMP_DIR=str(d))
+    else:
+        net += ["/netauto"]
     for switch, value in (("/netlag", a.lag), ("/netjitter", a.jitter), ("/netloss", a.loss)):
         if value:
             net += [switch, str(value)]
     if role == "host":
-        net += ["/netdelay", str(a.delay), "/netmap", str(a.map[0]), str(a.map[1])]
+        net += ["/netdelay", str(a.delay), "/netmap", str(a.map[0]), str(a.map[1]), "/netmode", str(a.mode)]
         if a.seed:
             net += ["/netseed", str(a.seed)]
         if a.laps:
@@ -57,7 +70,7 @@ def start(role, a, rt, game_args):
         net += ["/netunlike", str(a.unlike)]
         if a.unlike & 32:
             size = ["/width", "1000", "/height", "430"]
-    cmd = [str(port.BUILD / "lr2launch.exe"), "--timeout", str(150 + a.ticks // 20), "--result", str(d / "result.txt"),
+    cmd = [str(port.BUILD / "lr2launch.exe"), "--timeout", str(a.timeout or 150 + a.ticks // 20), "--result", str(d / "result.txt"),
            "--slots", "8", "--lockwait", "60", "--cwd", str(Path(port.config()["game"]).parent),
            "--dll", str(port.BUILD / "lr2tap.dll"), str(port.EXE), "/windowed", *size,
            *net, *game_args]
@@ -74,6 +87,11 @@ def main():
     p.add_argument("--delay", type=int, default=2)
     p.add_argument("--map", type=int, nargs=2, default=[0, 1])
     p.add_argument("--laps", type=int, default=0)
+    p.add_argument("--mode", type=int, default=0, help="0 a race, 1 a league, 2 the tour")
+    p.add_argument("--races", type=int, default=0, help="leave after this many races, not at the series' end")
+    p.add_argument("--port", type=int, default=PORT)
+    p.add_argument("--keys", nargs=2, metavar=("HOST", "JOIN"), help="menu key scripts")
+    p.add_argument("--timeout", type=int, default=0, help="seconds")
     p.add_argument("--vanish", type=int, default=0, help="the joiner dies after this many ticks")
     p.add_argument("--unlike", type=int, nargs="?", const=63, default=0,
                    help="the joiner has other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")

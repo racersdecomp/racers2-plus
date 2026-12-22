@@ -679,6 +679,11 @@ void ReadKeyboard(unsigned char* p_keys)
 	memcpy(p_keys, s_keys, sizeof(s_keys));
 }
 
+void SetKey(int p_key, int p_down)
+{
+	s_keys[p_key & (eKey_Count - 1)] = p_down ? 0x80 : 0;
+}
+
 int KeyHit(int p_key)
 {
 	if (Replay::Active()) {

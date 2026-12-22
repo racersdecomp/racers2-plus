@@ -6,6 +6,7 @@
 
 class cObjectList;
 class cGameLoopTimeController;
+class cMenuManager;
 
 class cNetplayHooks {
 public:
@@ -17,6 +18,12 @@ public:
 	virtual int Resimulating() = 0; // a tick is run again: what leaves the game's memory is not done a second time
 	virtual int Hold(void* p_unknown) = 0; // 1: netplay keeps this sound buffer, a rolled back tick may want it again
 	virtual int Active() = 0;       // no pause
+	// The lobby: a page of the game's menu (port/lobby.cpp).
+	virtual int InLobbyRace() = 0;  // the race was started from the lobby: it goes back there
+	virtual void MenuText(cMenuManager* p_menu) = 0;
+	virtual void MenuLayout(cMenuManager* p_menu) = 0;
+	virtual int MenuSelect(cMenuManager* p_menu, int p_item) = 0;
+	virtual void MenuRemove(cMenuManager* p_menu) = 0;
 };
 
 extern cNetplayHooks* gpNetplay;

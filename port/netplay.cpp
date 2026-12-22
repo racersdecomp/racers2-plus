@@ -12,7 +12,10 @@
 //   /netdelay n           host: ticks (1/30 s) between a key and its effect, default 2
 //   /netmap w t           host: world 0-4 and track 1-4, default 0 1
 //   /netlaps n            host: laps, default the track's
-//   /netcar n             own car (index of the game's saved cars); default the computer driver's of that place
+//   /netcar n             own car at the start (index of the game's saved cars); default the computer driver's of that place
+//   /netmode n            host: 0 a race, 1 a league, 2 the tour
+//   /netauto              ready without a key press, and back to the lobby by itself after a race
+//   /netraces n           testing: leave a little after the nth race (with /netend), not at the series' end
 //   /netlag ms /netjitter ms /netloss percent     a simulated link, on what this side sends
 //   /netlog file          default netplay-host.log / netplay-join.log in LR2_USER_DIR or the temp directory
 //   testing: /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
@@ -26,6 +29,7 @@
 #include "Engine/Core/Net Sim.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Core/Random.h"
+#include "platform/Platform.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/Object Control.h"
@@ -49,6 +53,7 @@
 #undef private
 #undef protected
 
+#include "lobby.h"
 #include "netplay_socket.h"
 
 #include <new>
@@ -62,12 +67,13 @@ extern sMemBlock* gpHeapStart;
 extern unsigned int gHeapSize;
 extern cRandom* g_pRandomMade;
 extern int g_netZeroHeap; // Memory.cpp
+extern int g_gfxShot;     // DeviceSDL.cpp
 
 namespace
 {
 enum {
 	c_magic = 0x324e524c, // "LRN2"
-	c_protocol = 1,
+	c_protocol = 2,
 	c_port = 47624,
 	c_window = 8,       // ticks run ahead of the last remote controls
 	c_ring = 512,       // ticks of controls and hashes kept
@@ -77,7 +83,7 @@ enum {
 	c_ranges = 4096
 };
 
-enum eMessage { eHello, eWelcome, eReject, eReady, eStart, eLoaded, eGo, eInput, eBye };
+enum eMessage { eHello, eWelcome, eReject, eState, eStart, eLoaded, eGo, eInput, eBye };
 
 enum ePhase {
 	eUnread,
@@ -95,15 +101,18 @@ struct sPacket {
 	union {
 		struct {
 			unsigned int version;
-			int car;
 		} hello;
-		struct {
-			unsigned int seed;
-			int world, track, laps, delay, detail, hostCar, joinCar;
-		} welcome;
 		struct {
 			char reason[64];
 		} reject;
+		// The lobby (port/lobby.h). Bytes: the types have constructors.
+		unsigned char state[sizeof(Lobby::sPlayer) + sizeof(Lobby::sSeries)];
+		struct {
+			unsigned int seed;
+			int delay, detail;
+			unsigned int loadout[2]; // hashes of the host's and the joiner's, as the host has them
+			unsigned char series[sizeof(Lobby::sSeries)];
+		} start;
 		struct {
 			unsigned int tick;  // the sender's next tick
 			unsigned int first; // tick of inputs[0]
@@ -116,6 +125,7 @@ struct sPacket {
 		} input;
 	};
 };
+static_assert(sizeof(sPacket) <= 1200, "a datagram (netplay_socket.cpp c_maxSize)");
 
 struct sVoice {
 	IDirectSoundBuffer* buffer;
@@ -144,15 +154,22 @@ int s_isHost;
 int s_port = c_port;
 char s_joinName[128];
 int s_delay = 2, s_world = 0, s_track = 1, s_laps = 0, s_car = -1, s_detail;
-int s_hostCar = -1, s_joinCar = -1;
+int s_netLaps; // /netlaps, 0 without
 unsigned int s_seed, s_version, s_end, s_vanish;
-int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps, s_ownRumble, s_ownLaps;
+int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps, s_ownRumble;
 int s_lag, s_jitter, s_loss, s_speed = 1;
 FILE* s_log;
 
 // --- connection
-int s_welcomed, s_peerReady, s_peerLoaded, s_go, s_peerGone;
+int s_welcomed, s_peerLoaded, s_go, s_peerGone, s_rejected;
 unsigned int s_progress; // when the other side last moved on, not only sent something
+unsigned int s_peerRacingAt, s_releaseEnter;
+int s_defaulted, s_inRace, s_linkDelay = 2; // the /netdelay
+unsigned int s_noteUntil, s_continueAt;
+char s_note[64];
+sPacket s_startPacket; // the host's, sent again while the joiner has not seen it
+int s_started;
+int s_racesWanted, s_racesDone, s_left;
 unsigned int s_lastHeard, s_lastSent, s_peerSendMs, s_peerSendAt, s_menuSince;
 int s_rtt;
 unsigned int s_remoteTick, s_remoteTickAt;
@@ -344,6 +361,9 @@ void Configure()
 	s_version = FileHash(FileHash(Fnv(2166136261u, &protocol, sizeof(protocol)), exe), path);
 
 	s_car = Switch("/netcar", -1);
+	Lobby::sState& lobby = Lobby::State();
+	lobby.host = s_isHost;
+	lobby.autoReady = HasCommandLineSwitch("/netauto") != 0;
 	s_lag = Switch("/netlag", 0);
 	s_jitter = Switch("/netjitter", 0);
 	s_loss = Switch("/netloss", 0);
@@ -353,12 +373,14 @@ void Configure()
 	if (s_speed < 1 || s_speed > 16) {
 		s_speed = 1;
 	}
+	s_racesWanted = Switch("/netraces", 0);
 	s_delay = Switch("/netdelay", 2);
 	if (s_delay < 0 || s_delay > 16) {
 		s_delay = 2;
 	}
+	s_linkDelay = s_delay;
 	s_laps = Switch("/netlaps", 0);
-	s_ownLaps = s_laps <= 0 || s_laps >= 100;
+	s_netLaps = s_laps > 0 && s_laps < 100 ? s_laps : 0;
 	char value[128];
 	if (GetCommandLineSwitchString("/netmap", value, sizeof(value))) {
 		// "/netmap w t": the track is the next word
@@ -372,6 +394,10 @@ void Configure()
 		s_world = 0;
 		s_track = 1;
 	}
+	lobby.series.world = s_world;
+	lobby.series.track = s_track;
+	int mode = Switch("/netmode", 0);
+	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
 
 	char bind[64] = "";
 	GetCommandLineSwitchString("/netbind", bind, sizeof(bind));
@@ -427,18 +453,14 @@ void SendSimple(int p_type)
 	Send(packet, p_type, 0);
 }
 
-void SendWelcome()
+// The lobby's state: this player, and the series (the host's counts).
+void SendState()
 {
 	sPacket packet;
-	packet.welcome.seed = s_seed;
-	packet.welcome.world = s_world;
-	packet.welcome.track = s_track;
-	packet.welcome.laps = s_laps;
-	packet.welcome.delay = s_delay;
-	packet.welcome.detail = s_detail;
-	packet.welcome.hostCar = s_car;
-	packet.welcome.joinCar = s_joinCar;
-	Send(packet, eWelcome, sizeof(packet.welcome));
+	const Lobby::sState& lobby = Lobby::State();
+	memcpy(packet.state, &lobby.me, sizeof(lobby.me));
+	memcpy(packet.state + sizeof(lobby.me), &lobby.series, sizeof(lobby.series));
+	Send(packet, eState, sizeof(packet.state));
 }
 
 void SendInput()
@@ -526,9 +548,24 @@ cControlData Unpack(unsigned int p_word)
 	return data;
 }
 
-void StartRace()
+// Both sides run this with the same series and the same two cars.
+void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 {
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
+	Lobby::sState& lobby = Lobby::State();
+	Lobby::sRace race = lobby.series.races[lobby.series.round];
+	static Lobby::sLoadout loadouts[2];
+	loadouts[s_isHost ? 0 : 1] = lobby.me.loadout;
+	loadouts[s_isHost ? 1 : 0] = lobby.peer.loadout;
+	lobby.me.ready = lobby.peer.ready = 0;
+	s_seed = p_seed;
+	s_delay = p_delay;
+	s_detail = p_detail;
+	s_world = race.world;
+	s_track = race.track;
+	s_laps = race.laps;
+
+	Lobby::Close();
 	ClearMessage();
 	menu->m_pCheatDetector->m_CheatsActivated = 0; // they change the simulation
 	s_ownDetail = gpGameData->m_DetailLevel;
@@ -545,35 +582,152 @@ void StartRace()
 	gpRenderer->SetOptions(s_detail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 	gpRaceData->GameType = tGameTypeSplitScreen;
 	gpRaceData->RaceType = tRaceTypeArcade;
-	gpRaceData->WorldID = s_world;
-	gpRaceData->TrackID = s_track;
+	gpRaceData->WorldID = race.world;
+	gpRaceData->TrackID = race.track;
 	gpRaceData->AdventureMode = 0;
+	gTheGameManager.pMenuManager->SetActivePlayers(3);
 	gTheGameManager.pDemoManager->Sleep();
 	menu->StartTheRace(1);
 	gTheGameManager.pMenuManager->FinishMenu(1);
 
-	sCharacterInfo characters[8];
-	int models[8];
-	gpRaceData->RacerData[0].ControlType = tRacerControlComputer;
-	gpRaceData->RacerData[1].ControlType = tRacerControlComputer;
-	menu->ChooseAIPlayers(characters, models);
 	for (int i = 0; i < 2; i++) {
 		sInitRacerData& racer = gpRaceData->RacerData[i];
 		racer.ControlType = tRacerControlHuman;
 		racer.RacerType = tRacerTypeNormal;
-		int car = i ? s_joinCar : s_hostCar;
-		if (car < 0 || car >= 0x2e || !menu->pCarCreationData[car]) {
-			car = models[i];
-		}
-		racer.Bricks = *menu->pCarCreationData[car];
-		racer.Character = characters[i];
+		racer.Bricks = loadouts[i].bricks;
+		racer.Character = loadouts[i].character;
+		racer.bMale = loadouts[i].male;
 		int chassis = racer.Bricks.VersionNumber < 3 ? 0 : racer.Bricks.ChassisIndex;
 		racer.pWheelData = &WheelData[chassis];
+		Log("racer %d: %s, %d bricks, chassis %d, head %d face %d torso %d legs %d", i + 1, loadouts[i].name,
+			racer.Bricks.ActiveBricks, chassis, racer.Character.HeadID, racer.Character.FaceID, racer.Character.TorsoID,
+			racer.Character.LegsID);
 	}
 	SetSeeds();
 	s_phase = eLoading;
+	s_inRace = 1;
 	s_lastHeard = (unsigned int) Ms();
-	Log("race: world %d track %d laps %d delay %d seed %08x", s_world, s_track, gpRaceData->NumberOfLaps, s_delay, s_seed);
+	Log("race %d of %d: world %d track %d laps %d delay %d seed %08x", lobby.series.round + 1, lobby.series.count,
+		race.world, race.track, race.laps, s_delay, s_seed);
+}
+
+unsigned int LoadoutHash(const Lobby::sLoadout& p_loadout)
+{
+	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout));
+}
+
+// The points of a race, at its last tick in lockstep: the same on both sides.
+void RecordResult()
+{
+	Lobby::sSeries& series = Lobby::State().series;
+	if (series.round >= series.count) {
+		return;
+	}
+	int count = gpRaceData->NumberOfRacers;
+	for (int i = 0; i < count && i <= Lobby::c_players; i++) {
+		int place = Racer(i)->m_pRaceProgress->GetRacePosition();
+		if (place >= 1 && place <= count) {
+			series.points[i] += count - place;
+		}
+		Log("result: racer %d place %d, points %d", i + 1, place, series.points[i]);
+	}
+	series.round++;
+	s_racesDone++;
+}
+
+// The other side is gone: a host takes a new player, a joiner calls again.
+void Unpair()
+{
+	Lobby::sState& lobby = Lobby::State();
+	lobby.connected = lobby.peerLoadout = 0;
+	lobby.peer.ready = lobby.me.ready = 0;
+	lobby.series.count = lobby.series.round = 0;
+	memset(lobby.series.points, 0, sizeof(lobby.series.points));
+	s_welcomed = s_peerGone = s_started = 0;
+	if (s_isHost) {
+		NetSocket::Drop();
+	}
+}
+
+void Note(const char* p_text, unsigned int p_ms)
+{
+	Log("note: %s", p_text);
+	snprintf(s_note, sizeof(s_note), "%s", p_text);
+	Lobby::State().note = s_note;
+	s_noteUntil = p_ms ? (unsigned int) Ms() + p_ms : 0;
+}
+
+// /netkeys file: "seconds KEY" (UP DOWN LEFT RIGHT ENTER ESC SPACE), "seconds QUIT" or "seconds SHOT name", the seconds counted from the
+// lobby's first showing; the screenshot is a frame dump (LR2_GFX=sdl, LR2_FRAMEDUMP_DIR).
+void RunScript(unsigned int p_now)
+{
+	struct sStep {
+		unsigned int at;
+		char what[16], name[32];
+	};
+	static sStep steps[256];
+	static int count = -1, next;
+	static unsigned int start, release;
+	static int down;
+	static char shot[32];
+	if (count < 0) {
+		count = 0;
+		char path[MAX_PATH];
+		if (GetCommandLineSwitchString("/netkeys", path, sizeof(path))) {
+			FILE* file = fopen(path, "r");
+			char line[128];
+			while (file && count < 256 && fgets(line, sizeof(line), file)) {
+				float seconds;
+				sStep& step = steps[count];
+				step.name[0] = 0;
+				if (sscanf(line, "%f %15s %31s", &seconds, step.what, step.name) >= 2) {
+					step.at = (unsigned int) (seconds * 1000.0f);
+					count++;
+				}
+			}
+			if (file) {
+				fclose(file);
+			}
+		}
+	}
+	if (g_gfxShot > 0 && shot[0]) {
+		Log("shot %s frame-%06d", shot, g_gfxShot);
+		shot[0] = 0;
+		g_gfxShot = 0;
+	}
+	if (down && p_now >= release) {
+		Platform::SetKey(down, 0);
+		down = 0;
+	}
+	if (!start && gTheGameManager.pMenuManager && gTheGameManager.pMenuManager->CurrMenuType == tMenuPlusLobby) {
+		start = p_now;
+	}
+	if (!start || next >= count || down || shot[0] || p_now - start < steps[next].at) {
+		return;
+	}
+	const sStep& step = steps[next++];
+	static const struct {
+		const char* name;
+		int key;
+	} keys[] = {{"UP", 0xc8}, {"DOWN", 0xd0}, {"LEFT", 0xcb}, {"RIGHT", 0xcd}, {"ENTER", 0x1c}, {"ESC", 0x01},
+		{"SPACE", 0x39}};
+	if (!strcmp(step.what, "QUIT")) {
+		Log("quit");
+		cSecondaryManager::RequestExitGame();
+		return;
+	}
+	if (!strcmp(step.what, "SHOT")) {
+		snprintf(shot, sizeof(shot), "%s", step.name);
+		g_gfxShot = -1;
+		return;
+	}
+	for (int i = 0; i < 7; i++) {
+		if (!strcmp(step.what, keys[i].name)) {
+			down = keys[i].key;
+			release = p_now + 120;
+			Platform::SetKey(down, 1);
+		}
+	}
 }
 
 // The local player's record, with player one's keys whichever racer it drives.
@@ -1080,19 +1234,13 @@ const char* const c_notSame = "THE TWO GAMES ARE NOT THE SAME BUILD";
 void Alone(const char* p_why, int p_tell)
 {
 	Log("%s (tick %u)", p_why, s_next);
-	if (s_isHost && s_phase == eLobby) { // wait for somebody else
-		NetSocket::Drop();
-		s_welcomed = s_peerReady = 0;
-		ClearMessage();
-		return;
-	}
-	s_peerGone = 1;
 	if (p_tell) {
 		for (int i = 0; i < 3; i++) {
 			SendSimple(eBye);
 		}
 	}
 	if (s_phase == eRace || s_phase == eSync) {
+		s_peerGone = 1;
 		if (s_phase == eSync) {
 			s_clockStart = Ms();
 		}
@@ -1106,14 +1254,16 @@ void Alone(const char* p_why, int p_tell)
 		Message(p_why, 6000);
 	}
 	else if (s_phase == eFree) {
+		s_peerGone = 1; // Detach unpairs
 		Message(p_why, 6000); // this race is ours alone already; Detach ends it
 	}
 	else if (s_phase == eLoading) {
+		s_peerGone = 1;
 		Message(p_why, 6000); // and goes alone once loaded (EnterSync)
 	}
 	else {
-		Message(p_why, 10000);
-		s_phase = eOff;
+		Note(p_why, 8000);
+		Unpair();
 	}
 }
 
@@ -1192,16 +1342,76 @@ int Complete(const sPacket& p_packet, int p_size)
 	switch (p_packet.type) {
 	case eHello:
 		return size == sizeof(p_packet.hello);
-	case eWelcome:
-		return size == sizeof(p_packet.welcome);
 	case eReject:
 		return size == sizeof(p_packet.reject);
+	case eState:
+		return size == sizeof(p_packet.state);
+	case eStart:
+		return size == sizeof(p_packet.start);
 	case eInput: {
 		int fixed = (int) ((const char*) p_packet.input.inputs - (const char*) &p_packet.input);
 		return size >= fixed && p_packet.input.count <= c_inputs && size == fixed + (int) p_packet.input.count * 4;
 	}
 	}
 	return size == 0;
+}
+
+// A lobby state from the other side. Nothing in it is taken without a check.
+void ReceiveState(const sPacket& p_packet)
+{
+	Lobby::sState& lobby = Lobby::State();
+	static Lobby::sPlayer player;
+	Lobby::sSeries series;
+	memcpy(&player, p_packet.state, sizeof(player));
+	memcpy(&series, p_packet.state + sizeof(player), sizeof(series));
+	if (player.ready < 0 || player.ready > 1 || player.round < 0 || player.round > Lobby::c_maxRaces) {
+		return;
+	}
+	if (s_phase != eLobby) {
+		// The joiner is ready and has not seen our start.
+		if (s_isHost && s_started && player.ready && (s_phase == eLoading || s_phase == eSync)) {
+			NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
+		}
+		return;
+	}
+	if (!Lobby::FrontEnd()) {
+		return;
+	}
+	if (!Lobby::Valid(player.loadout)) {
+		static int told;
+		if (!told++) {
+			Note("THE OTHER PLAYER'S CAR CANNOT BE READ", 8000);
+		}
+		return;
+	}
+	lobby.peer = player;
+	lobby.peerLoadout = 1;
+	if (!s_isHost && Lobby::ValidSeries(series)) {
+		// Ready was for what was shown: a change takes it back.
+		if (series.mode != lobby.series.mode || series.world != lobby.series.world ||
+			series.track != lobby.series.track || series.round != lobby.series.round) {
+			lobby.me.ready = 0;
+		}
+		lobby.series = series;
+	}
+}
+
+// The host's start, to the joiner.
+void ReceiveStart(const sPacket& p_packet)
+{
+	Lobby::sState& lobby = Lobby::State();
+	Lobby::sSeries series;
+	memcpy(&series, p_packet.start.series, sizeof(series));
+	if (s_isHost || s_phase != eLobby || !lobby.me.ready || !lobby.peerLoadout || !Lobby::FrontEnd() ||
+		gTheGameManager.pMenuManager->CurrMenuType != tMenuPlusLobby || !Lobby::ValidSeries(series) ||
+		series.round >= series.count || p_packet.start.delay < 0 || p_packet.start.delay > 16 ||
+		p_packet.start.detail < 1 || p_packet.start.detail > 10 ||
+		p_packet.start.loadout[0] != LoadoutHash(lobby.peer.loadout) ||
+		p_packet.start.loadout[1] != LoadoutHash(lobby.me.loadout)) {
+		return;
+	}
+	lobby.series = series;
+	StartRace(p_packet.start.seed, p_packet.start.delay, p_packet.start.detail);
 }
 
 void Receive()
@@ -1236,52 +1446,35 @@ void Receive()
 			if (!s_isHost || s_phase != eLobby || !s_menuSince || packet.hello.version != s_version) {
 				break;
 			}
-			s_joinCar = packet.hello.car;
-			s_hostCar = s_car;
-			if (!s_welcomed) { // from here on the settings stay: the host may still be in the options
-				s_detail = gpGameData->m_DetailLevel;
-				if (s_ownLaps) { // the save's laps, which the other player's may not have
-					s_laps = gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1];
-				}
+			if (!s_welcomed) {
 				s_welcomed = 1;
 				s_progress = s_lastHeard;
 			}
-			SendWelcome();
+			Lobby::State().note = 0;
+			SendSimple(eWelcome);
 			break;
 		case eWelcome:
-			if (!s_isHost && s_phase == eLobby && !s_welcomed && packet.welcome.world >= 0 && packet.welcome.world <= 4 &&
-				packet.welcome.track >= 1 && packet.welcome.track <= 4 && packet.welcome.delay >= 0 &&
-				packet.welcome.delay <= 16 && packet.welcome.laps > 0 && packet.welcome.laps < 100 &&
-				packet.welcome.detail >= 1 && packet.welcome.detail <= 10) {
-				s_seed = packet.welcome.seed;
-				s_world = packet.welcome.world;
-				s_track = packet.welcome.track;
-				s_laps = packet.welcome.laps;
-				s_delay = packet.welcome.delay;
-				s_detail = packet.welcome.detail;
-				s_hostCar = packet.welcome.hostCar;
-				s_joinCar = packet.welcome.joinCar;
+			if (!s_isHost && s_phase == eLobby && !s_welcomed) {
 				s_welcomed = 1;
+				Lobby::State().note = 0;
 				Log("connected to the host");
 			}
 			break;
 		case eReject:
-			if (!s_isHost && s_phase == eLobby) {
+			if (!s_isHost && s_phase == eLobby && !s_rejected) {
 				// Not the text that came: the game's text code replaces codes in it, into arrays of a fixed size.
-				Alone(c_notSame, 0);
+				s_rejected = 1;
+				Note(c_notSame, 0);
 			}
 			break;
-		case eReady:
-			if (s_isHost && s_welcomed) {
-				s_peerReady = 1;
-				if (s_phase != eLobby) {
-					SendSimple(eStart); // ours got lost
-				}
+		case eState:
+			if (s_welcomed) {
+				ReceiveState(packet);
 			}
 			break;
 		case eStart:
-			if (!s_isHost) {
-				s_peerReady = 1;
+			if (s_welcomed) {
+				ReceiveStart(packet);
 			}
 			break;
 		case eLoaded:
@@ -1304,8 +1497,14 @@ void Receive()
 			else if (s_phase == eSync && !s_isHost) {
 				s_go = 1; // the host is racing: the go got lost
 			}
+			else if (s_phase == eLobby) {
+				s_peerRacingAt = s_lastHeard;
+			}
 			break;
 		case eBye:
+			if (!s_welcomed) {
+				break; // said three times
+			}
 			Alone("THE OTHER PLAYER HAS LEFT", 0);
 			break;
 		}
@@ -1355,6 +1554,10 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_checked = s_first - 1;
 	s_rollback = (unsigned int) -1;
 	s_finish = s_over = 0;
+	// Nothing of the race before.
+	s_remoteTick = s_remoteTickAt = 0;
+	s_at = -1;
+	s_slow = s_back = 0;
 	MakeRecord();
 	// Touch every snapshot buffer now: its first use costs tens of milliseconds, which would be a hitch in the race.
 	for (int k = 0; k <= c_window; k++) {
@@ -1368,6 +1571,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_lastSent = 0;
 	Log("loaded: first tick %u, laps %d", s_first, gpRaceData->NumberOfLaps);
 	if (s_peerGone) {
+		s_peerGone = 0;
 		Alone("THE OTHER PLAYER HAS LEFT", 0);
 	}
 }
@@ -1398,7 +1602,17 @@ void Detach(cGameLoopTimeController* p_timer)
 		gpRenderer->SetOptions(s_ownDetail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 		s_ownDetail = -1;
 	}
-	s_phase = eOff;
+	// Back to the lobby, with the same player or waiting for one.
+	s_phase = eLobby;
+	s_inRace = s_started = s_peerLoaded = s_go = 0;
+	s_over = s_continueAt = 0;
+	s_menuSince = 0;
+	s_lastHeard = (unsigned int) Ms();
+	Lobby::State().me.ready = Lobby::State().peer.ready = 0;
+	if (s_peerGone) {
+		Note("THE OTHER PLAYER HAS LEFT", 8000);
+		Unpair();
+	}
 	p_timer->ResetTimer(0);
 }
 
@@ -1430,6 +1644,9 @@ public:
 			}
 		}
 		if (s_phase == eOff) {
+			if (s_left) {
+				RunScript((unsigned int) Ms());
+			}
 			if (s_text && s_textUntil && (unsigned int) Ms() > s_textUntil) {
 				ClearMessage();
 			}
@@ -1440,6 +1657,7 @@ public:
 		if (s_text && s_textUntil && now > s_textUntil) {
 			ClearMessage();
 		}
+		RunScript(now);
 		if (s_phase == eLobby) {
 			Lobby(now);
 		}
@@ -1458,15 +1676,17 @@ public:
 				s_lastSent = now;
 			}
 		}
-		if (!s_peerGone && NetSocket::HasPeer()) {
+		else if (s_phase == eFree && s_inRace && Lobby::State().autoReady) {
+			AutoContinue(now);
+		}
+		if (s_phase > eOff && !s_peerGone && NetSocket::HasPeer()) {
 			// Loading stops the main loop, and the first sight of the menu may be far off.
 			unsigned int limit = s_phase == eRace ? 5000 : s_phase == eLoading || s_phase == eSync ? 90000 : 0;
 			if (s_phase == eLobby && s_welcomed) {
 				limit = 60000;
 			}
 			// Somebody who sends datagrams but no controls would hold this side for ever, without a pause menu to leave by.
-			unsigned int stuck = s_phase == eRace || (s_isHost && s_phase == eLobby && s_welcomed) ? 10000
-				: s_phase == eSync ? 90000 : 0;
+			unsigned int stuck = s_phase == eRace ? 10000 : s_phase == eSync ? 90000 : 0;
 			if ((limit && (int) (now - s_lastHeard) > (int) limit) || // StartRace stamps it later than `now`
 				(stuck && (int) (now - s_progress) > (int) stuck)) {
 				Alone("LOST THE CONNECTION", 1);
@@ -1474,48 +1694,140 @@ public:
 		}
 	}
 
+	// /netauto: presses "back to the lobby" after a race.
+	void AutoContinue(unsigned int p_now)
+	{
+		cMenuManager* menu = gTheGameManager.pMenuManager;
+		if (!menu || menu->CurrMenuType != tMenuPostRace || menu->FadeMode != tMenuFadeModeNormal) {
+			s_continueAt = 0;
+			return;
+		}
+		if (!s_continueAt) {
+			s_continueAt = p_now + 1500;
+		}
+		else if (p_now > s_continueAt) {
+			s_continueAt = p_now + 1500;
+			Log("back to the lobby");
+			Platform::SetKey(0x1c, 1); // ENTER: its only row
+			s_releaseEnter = p_now + 120;
+		}
+	}
+
 	void Lobby(unsigned int p_now)
 	{
 		cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
-		int atMenu = gTheGameManager.GameState == tGSSecondaries && menu && menu->SecState == tSSMenu;
-		if (!atMenu) {
-			s_menuSince = 0;
+		cMenuManager* pages = gTheGameManager.pMenuManager;
+		::Lobby::sState& lobby = ::Lobby::State();
+		if (s_releaseEnter && p_now > s_releaseEnter) {
+			Platform::SetKey(0x1c, 0);
+			s_releaseEnter = 0;
+		}
+		if (!::Lobby::FrontEnd()) {
 			return;
 		}
-		if (!s_menuSince) {
-			s_menuSince = p_now;
-			if (HasCommandLineSwitch("/netunlike")) {
-				Unlike();
-			}
-		}
-		if (p_now - s_menuSince < 500) {
-			return;
+		static int s_unliked;
+		if (!s_unliked++ && HasCommandLineSwitch("/netunlike")) {
+			Unlike();
 		}
 		gTheGameManager.pDemoManager->ResetTimer(); // no attract mode while waiting
-		if (!s_text) {
-			Message(s_isHost ? "WAITING FOR PLAYER 2" : "CONNECTING", 0);
+		if (!s_defaulted) {
+			::Lobby::Default(lobby.me.loadout, s_isHost ? 0 : 1, s_car);
+			s_defaulted = 1;
+			if (!::Lobby::Valid(lobby.me.loadout)) {
+				const sCharacterInfo& who = lobby.me.loadout.character;
+				Log("ERROR the default car or driver does not pass the check: head %d face %d torso %d legs %d, %d bricks, "
+					"chassis %d", who.HeadID, who.FaceID, who.TorsoID, who.LegsID, lobby.me.loadout.bricks.ActiveBricks,
+					lobby.me.loadout.bricks.ChassisIndex);
+			}
 		}
-		if (p_now - s_lastSent > 250) {
+		int atMenu = menu->SecState == tSSMenu;
+		int onPage = atMenu && pages->CurrMenuType == tMenuPlusLobby && pages->FadeMode == tMenuFadeModeNormal;
+		if (!s_menuSince) {
+			s_menuSince = p_now;
+		}
+		if (atMenu && p_now - s_menuSince > 500 && pages->CurrMenuType == tMenuMainMenu &&
+			pages->FadeMode == tMenuFadeModeNormal) {
+			pages->StartNewRootMenu(tMenuPlusLobby);
+			Log("lobby");
+		}
+		if (lobby.leave) {
+			lobby.leave = 0;
+			Leaving();
+			return;
+		}
+		if (s_noteUntil && p_now > s_noteUntil) {
+			s_noteUntil = 0;
+			lobby.note = 0;
+		}
+		lobby.connected = s_welcomed;
+		if (s_peerRacingAt && p_now - s_peerRacingAt < 500 && !s_noteUntil) {
+			Note("THE OTHER PLAYER IS STILL IN THE RACE", 600);
+		}
+		if (onPage) {
+			::Lobby::Refresh(pages);
+		}
+		if (p_now - s_lastSent > 200) {
 			s_lastSent = p_now;
-			if (!s_isHost && !s_welcomed) {
-				sPacket packet;
-				packet.hello.version = s_version;
-				packet.hello.car = s_car;
-				Send(packet, eHello, sizeof(packet.hello));
-			}
-			else if (!s_isHost) {
-				SendSimple(eReady);
-			}
-		}
-		if (s_welcomed && s_peerReady) {
-			if (s_isHost) {
-				for (int i = 0; i < 3; i++) {
-					SendSimple(eStart);
+			if (!s_welcomed) {
+				if (!s_isHost && !s_rejected) {
+					sPacket packet;
+					packet.hello.version = s_version;
+					Send(packet, eHello, sizeof(packet.hello));
 				}
 			}
-			StartRace();
+			else {
+				SendState();
+			}
+		}
+		if (!onPage || !s_welcomed || !lobby.peerLoadout) {
+			return;
+		}
+		if (lobby.autoReady && !lobby.me.ready && p_now - s_menuSince > 1500) {
+			lobby.me.ready = 1;
+			lobby.me.round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
+		}
+		int round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
+		if (s_isHost && lobby.me.ready && lobby.peer.ready && lobby.peer.round == round) {
+			::Lobby::StartSeries(lobby.series, s_seed, s_netLaps);
+			unsigned int seed = (unsigned int) GetTickCount() * 2654435761u + s_seed;
+			s_startPacket.magic = c_magic;
+			s_startPacket.type = eStart;
+			s_startPacket.start.seed = seed;
+			s_startPacket.start.delay = s_linkDelay;
+			s_startPacket.start.detail = (int) gpGameData->m_DetailLevel;
+			s_startPacket.start.loadout[0] = LoadoutHash(lobby.me.loadout);
+			s_startPacket.start.loadout[1] = LoadoutHash(lobby.peer.loadout);
+			memcpy(s_startPacket.start.series, &lobby.series, sizeof(lobby.series));
+			for (int i = 0; i < 3; i++) {
+				NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
+			}
+			s_started = 1;
+			StartRace(seed, s_linkDelay, s_startPacket.start.detail);
 		}
 	}
+
+	void Leaving()
+	{
+		Log("left the lobby");
+		for (int i = 0; NetSocket::HasPeer() && i < 3; i++) {
+			SendSimple(eBye);
+		}
+		NetSocket::Pump();
+		NetSocket::Close();
+		s_phase = eOff;
+		s_left = 1;
+		g_netZeroHeap = 0;
+		gTheGameManager.pMenuManager->StartNewRootMenu(tMenuMainMenu);
+	}
+
+	int InLobbyRace() { return s_inRace; }
+	void MenuText(cMenuManager* p_menu) { ::Lobby::MenuText(p_menu); }
+	void MenuLayout(cMenuManager* p_menu) { ::Lobby::MenuLayout(p_menu); }
+	int MenuSelect(cMenuManager* p_menu, int p_item)
+	{
+		return s_phase == eLobby ? ::Lobby::MenuSelect(p_menu, p_item) : 0;
+	}
+	void MenuRemove(cMenuManager* p_menu) { ::Lobby::Remove(p_menu); }
 
 	int RunTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_tickTime, float& p_dt)
 	{
@@ -1551,6 +1863,7 @@ public:
 				}
 				s_phase = eFree;
 				s_over = s_next - 1;
+				RecordResult();
 				Log("finish: tick %u hash %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0],
 					s_hash[s_finish % c_ring][1], s_hash[s_finish % c_ring][2]);
 				Stats("race over");
@@ -1583,7 +1896,9 @@ public:
 				Log("vanishing at tick %u", s_next);
 				TerminateProcess(GetCurrentProcess(), 0);
 			}
-			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 240 : 90)))) {
+			const ::Lobby::sSeries& series = ::Lobby::State().series;
+			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 240 : 90) &&
+							 (s_racesWanted ? s_racesDone >= s_racesWanted : series.round >= series.count)))) {
 				Leave();
 			}
 		}

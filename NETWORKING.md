@@ -224,10 +224,27 @@ LEGORacers2.exe /windowed /join 192.168.1.20         # player 2; /join host:port
 python tools/netplay_test.py --lag 80 --jitter 20 --loss 3     # two instances on this computer, loopback only
 python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiner's settings and window differ
 python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host
+python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots
 ```
 
-Host's choices: `/netmap world track`, `/netlaps n`, `/netdelay n` (ticks of input delay, default 2). Either side:
-`/netcar n`, `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`.
+Both games show the lobby. Command line defaults for the host's choices: `/netmode n` (0 race, 1 league, 2 tour),
+`/netmap world track`, `/netlaps n`, and `/netdelay n` (ticks of input delay, default 2). Either side: `/netcar n`,
+`/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`. `/netauto` readies and continues without a key.
+
+### The lobby
+
+`port/lobby.cpp` (the page and the checks), `port/netplay.cpp` (the messages). After the hello, each side sends its state
+five times a second while it is at the lobby or a builder: its car (the 756 bytes of the game's car record), driver, name,
+ready and the series round; the host also its series (mode, tracks, points). When both are ready the host sends the start:
+seed, delay, detail level, the series and a hash of both cars as it has them; the joiner starts only if they match its
+own. Both then set up the race from the same two records, and the lockstep runs as before. After the race both games
+return to the lobby; each counts the points from its own simulation.
+
+**What arrives is not trusted.** Datagrams are only taken from the peer's address, by size; every number is range checked
+before use: brick ids against the brick list and each rotation's model, the chassis brick last and nowhere else, chassis
+number, positions and bounds finite, driver part indices against the part lists, the name printable ASCII, mode, world,
+track, laps and points. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
+authentication: whoever knows the address and port of a waiting host can become player 2.
 
 ### What was measured (two instances on one PC, simulated link, lag = each way)
 

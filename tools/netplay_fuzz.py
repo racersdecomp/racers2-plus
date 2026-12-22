@@ -7,7 +7,7 @@
                                          flood from strangers
   python tools/netplay_fuzz.py silent    the peer goes on sending, but no controls: the host must give up on it
   python tools/netplay_fuzz.py host      our joiner meets a host whose welcome and refusal are absurd
-      --seconds N (race: 25)   --seed N
+      --seconds N (race: 25)   --seed N   --port N
 
 Exit code 0 when the game did not crash and did what is said above. The game runs headless (tools/netplay_test.py)."""
 import argparse
@@ -24,7 +24,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import netplay_test as nt  # noqa: E402
 
 MAGIC = 0x324E524C
-HELLO, WELCOME, REJECT, READY, START, LOADED, GO, INPUT, BYE = range(9)
+HELLO, WELCOME, REJECT, STATE, START, LOADED, GO, INPUT, BYE = range(9)
+SERIES = 96  # sizeof(Lobby::sSeries); a state is sizeof(Lobby::sPlayer) and it
+
+
+def ready_state(peer, seconds):
+    """The host's own car and driver sent back as ours, with ready set: a state that passes the checks."""
+    body = peer.ask(packet(HELLO, peer.hello), STATE, seconds)
+    if body is None:
+        return None
+    body = bytearray(body)
+    struct.pack_into("<ii", body, len(body) - SERIES - 8, 1, 0)
+    return packet(STATE, bytes(body))
 
 
 def packet(kind, body=b""):
@@ -138,13 +149,15 @@ def main():
     p.add_argument("test", choices=["lobby", "race", "silent", "host"])
     p.add_argument("--seconds", type=int, default=25)
     p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--port", type=int, default=nt.PORT)
     a = p.parse_args()
+    nt.PORT = a.port
     rng = random.Random(a.seed)
     import os
     os.environ["LR2_SHARED"] = nt.port.config()["shared"]
     import rt
     game = argparse.Namespace(ticks=1 << 20, lag=0, jitter=0, loss=0, delay=2, map=[0, 1], laps=0, vanish=0, show=False,
-                              unlike=0, speed=1, seed=0)
+                              unlike=0, speed=1, seed=0, mode=0, races=0, keys=None, timeout=0, port=a.port)
     role = "join" if a.test == "host" else "host"
     peer = Peer(nt.PORT if role == "join" else 0)
     game.timeout = 60 + a.seconds
@@ -154,8 +167,9 @@ def main():
         m = wait_log(log, r"version ([0-9a-f]{8})", 20)
         if not m:
             raise SystemExit("the game did not start")
-        hello = packet(HELLO, struct.pack("<Ii", int(m[1], 16), -1))
-        wait_log(log, r"message: ", 20)
+        peer.hello = struct.pack("<I", int(m[1], 16))
+        hello = packet(HELLO, peer.hello)
+        wait_log(log, r"lobby", 20)
         time.sleep(0.7)
         if a.test == "host":
             address = None
@@ -165,13 +179,27 @@ def main():
                 address = getattr(peer, "last", None)
                 time.sleep(0.05)
             peer.to = address
-            for _ in range(2000):
-                bad_detail = rng.choice([0, -1, 11, 1 << 30])
-                peer.send(packet(WELCOME, struct.pack("<I7i", 1, 0, 1, 2, 2, bad_detail, 0, 0)))
-                peer.send(damaged(rng, packet(WELCOME, bytes(32)))[:7 + rng.randrange(30)])
+            for _ in range(200):
+                peer.send(packet(WELCOME, bytes(32)))
             time.sleep(1)
-            if "race:" in log.read_text() or "connected" in log.read_text():
-                bad.append("an absurd welcome was taken")
+            if "connected" in log.read_text():
+                bad.append("a welcome of the wrong size was taken")
+            body = peer.ask(packet(WELCOME), STATE, 5)
+            if body is None:
+                bad.append("the joiner sent no state")
+            else:
+                for i in range(2000):
+                    state = bytearray(body)
+                    for _ in range(rng.randrange(1, 40)):
+                        state[rng.randrange(len(state))] = rng.getrandbits(8)
+                    peer.send(packet(STATE, bytes(state) if i % 4 else rng.randbytes(len(body))))
+                    peer.send(packet(START, rng.randbytes(20 + SERIES)))
+                    if i % 50 == 0:
+                        time.sleep(0.05)
+                        peer.read()
+            time.sleep(1)
+            if re.search(r"^.* race \d", log.read_text(), re.M):
+                bad.append("an absurd start was taken")
             text = "".join(rng.choice("^$#%&*@<>{}[]") + rng.choice("ABXYLRUD0123") for _ in range(32))
             peer.send(packet(REJECT, text.encode()))
             if not wait_log(log, r"NOT THE SAME BUILD", 3):
@@ -183,7 +211,7 @@ def main():
                 stranger.send(rng.randbytes(rng.randrange(1400)))
                 stranger.send(b"")
                 stranger.send(packet(rng.randrange(1, 9), rng.randbytes(rng.randrange(64))))
-            if stranger.ask(packet(HELLO, struct.pack("<Ii", 1, -1)), REJECT, 3) is None:
+            if stranger.ask(packet(HELLO, struct.pack("<I", 1)), REJECT, 3) is None:
                 bad.append("a wrong build got no refusal")
             if a.test == "lobby":
                 first = Peer()
@@ -193,7 +221,7 @@ def main():
                 time.sleep(0.5)
             if peer.ask(hello, WELCOME, 3) is None:
                 bad.append("the player got no welcome")
-            elif peer.ask(packet(READY), START, 5) is None:
+            elif (state := ready_state(peer, 3)) is None or peer.ask(state, START, 8) is None:
                 bad.append("the race did not start")
             elif a.test == "silent":
                 if not wait_log(log, r"loaded: ", 30):

@@ -66,7 +66,8 @@ enum eMenuType {
 	tMenuJumpPoint = 47,
 	tMenuBonusAward = 48,
 	tMenuTourCard = 49, // PLUS: the tour's choice of an upgrade card
-	MaxMenus = 49
+	tMenuPlusLobby = 50, // PLUS: the multiplayer lobby
+	MaxMenus = 50
 };
 
 // PS2 enums of cMenuManager.
