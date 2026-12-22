@@ -737,9 +737,18 @@ long long FileSeek(sFile* p_file, long long p_offset, eSeek p_from)
 					  p_from == eSeek_Set ? SDL_IO_SEEK_SET : p_from == eSeek_End ? SDL_IO_SEEK_END : SDL_IO_SEEK_CUR);
 }
 
+// Not SDL_GetIOSize: SDL buffers writes and that asks the system, which has not seen them yet. A seek writes them out.
 long long FileSize(sFile* p_file)
 {
-	return p_file ? SDL_GetIOSize(p_file->m_pStream) : -1;
+	if (!p_file) {
+		return -1;
+	}
+	Sint64 at = SDL_TellIO(p_file->m_pStream);
+	Sint64 size = SDL_SeekIO(p_file->m_pStream, 0, SDL_IO_SEEK_END);
+	if (at < 0 || SDL_SeekIO(p_file->m_pStream, at, SDL_IO_SEEK_SET) < 0) {
+		return -1;
+	}
+	return size;
 }
 
 int PathExists(const char* p_path)

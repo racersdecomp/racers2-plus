@@ -38,7 +38,8 @@
   DirectSound's do. Another system needs declarations of those types.
 - Rules: plain functions, one window, polled; add a function only when game code needs it. Everything that reads the clock goes
   through the layer, because the harness replaces those functions in our exe (PORTING.md).
-- SDL3 comes as pinned source (3.4.22, SHA-256 in `tools/fetch_portable_toolchain.py`, unpacked in `toolchain/sdl3`).
+- SDL3 comes as pinned source (development commit `5bd067c`, reports 3.5.3; SHA-256 in `tools/fetch_portable_toolchain.py`,
+  unpacked in `toolchain/sdl3-5bd067c`).
   `tools/port.py` builds it once as a static library with only the parts in use (`SDL_OFF` there lists the rest). Source rather
   than the prebuilt DLL: the browser needs a source build anyway, one exe, and WebGPU can be switched on later.
 

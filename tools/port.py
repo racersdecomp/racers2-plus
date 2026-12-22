@@ -147,14 +147,15 @@ SDL_OFF = ("GPU RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OF
 def sdl():
     """The static SDL3 for these options, built from the pinned source the first time (1-2 minutes). One copy serves both
     builds and all worktrees. -> its install directory, or None after printing why"""
-    defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_INSTALL=ON", *[f"-DSDL_{o}=OFF" for o in SDL_OFF]]
-    key = hashlib.sha1(" ".join([tc.TOOLS["sdl3"][1], tc.TOOLS["llvm-mingw"][1], *defs]).encode()).hexdigest()[:10]
+    defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_INSTALL=ON",
+            f"-DSDL_REVISION={tc.SDL_COMMIT}", *[f"-DSDL_{o}=OFF" for o in SDL_OFF]]
+    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.TOOLS["llvm-mingw"][1], *defs]).encode()).hexdigest()[:10]
     out = TOOLS / f"sdl3-lib-{key}"
     if out.exists():
         return out
     print("building SDL3 (once) ...", flush=True)
     tmp = TOOLS / f".sdl3-{key}-{os.getpid()}"
-    p = cmake(TOOLS / "sdl3", tmp / "build", *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
+    p = cmake(TOOLS / tc.SDL, tmp / "build", *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
     if not p:
         p = subprocess.run([str(TOOLS / "ninja/ninja.exe"), "-C", str(tmp / "build"), *jobs(), "install"],
                            capture_output=True, text=True, errors="replace")

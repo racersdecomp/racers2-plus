@@ -31,6 +31,10 @@ def main_checkout():
 
 DEST = main_checkout() / "toolchain"
 GH = "https://github.com/"
+# SDL3 is pinned to a development commit (PLAN.md "Graphics decisions": until a release has the web GPU backend). Each pin
+# has its own directory, so worktrees that are still on an older one keep theirs.
+SDL_COMMIT = "5bd067cf1f16f27db721d142d2fbb6fbcde85c78"
+SDL = "sdl3-" + SDL_COMMIT[:7]
 # name: (url, sha256, directory to add to PATH, below toolchain/<name>/, or None)
 TOOLS = {
     "llvm-mingw": (
@@ -43,9 +47,9 @@ TOOLS = {
         GH + "ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip",
         "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65", ""),
     # Source, not the prebuilt libraries: tools/port.py builds the few parts the game uses, linked statically.
-    "sdl3": (
-        GH + "libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.zip",
-        "a1835e60125cce9a84ebc6f8cc45895b548d6d4303ff6a35567440b21d3d0fe8", None),
+    SDL: (
+        GH + f"libsdl-org/SDL/archive/{SDL_COMMIT}.zip",
+        "770b7eba58973291e7c790a0a20acc87612d85641289e5f25aa9ceddb242113b", None),
 }
 
 
