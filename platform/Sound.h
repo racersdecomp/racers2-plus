@@ -1,0 +1,28 @@
+#ifndef PLATFORM_SOUND_H
+#define PLATFORM_SOUND_H
+
+// Sound, the platform layer's way: a software mixer on an SDL3 audio stream behind the DirectSound 8 interfaces that the
+// game's sound code already speaks, so that code is unchanged and the harness compares the same calls. Only what the
+// game uses is there; the rest answers E_NOTIMPL. The rules for volume, pan, distance, direction and doppler are
+// measured from DirectSound (port/sound_probe.cpp, which also compares the two; port/platform_test.cpp holds them).
+//
+// Not in Platform.h: these are Windows types (dsound.h). Another system needs its own declarations of them.
+#include <windows.h>
+#include <mmsystem.h>
+#include <dsound.h>
+
+namespace Platform
+{
+
+// In place of DirectSoundCreate8. DSERR_NODRIVER without an audio device. The harness replaces it at its entry point.
+HRESULT SoundCreate(IDirectSound8** p_out);
+
+// For tests: before SoundCreate, p_use 0 opens no device, and SoundRender() is the only thing that plays.
+void SoundUseDevice(int p_use);
+
+// Mixes the next p_frames stereo frames (floats, left then right) at p_rate, and moves the play positions on.
+void SoundRender(float* p_out, int p_frames, int p_rate);
+
+} // namespace Platform
+
+#endif // PLATFORM_SOUND_H

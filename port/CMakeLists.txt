@@ -81,12 +81,12 @@ target_compile_options(strmbase PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/in
 target_compile_definitions(strmbase PUBLIC AM_NOVTABLE= _WIN32_DCOM)
 target_compile_options(strmbase PRIVATE ${PORT_FLAGS})
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
-target_link_libraries(lr2 PRIVATE SDL3::SDL3-static strmbase xiph d3d8 dsound dxguid strmiids winmm ole32 oleaut32 uuid
+target_link_libraries(lr2 PRIVATE SDL3::SDL3-static strmbase xiph d3d8 dxguid strmiids winmm ole32 oleaut32 uuid
   user32 gdi32 advapi32 shfolder)
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
@@ -99,15 +99,24 @@ target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
-# (C++17 for SDL's headers.)
+# (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
+set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
-# The platform layer's input against injected events and a virtual gamepad (tools/port.py gate).
-add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.cpp")
+# The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
+# measured from DirectSound (tools/port.py gate).
+add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp")
 set_property(SOURCE platform_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 target_include_directories(lr2platformtest PRIVATE "${ROOT}")
-target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static)
+target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static dxguid)
 target_link_options(lr2platformtest PRIVATE -static)
+
+# By hand, not in the gate: the same calls to DirectSound (captured from Windows) and to the mixer, side by side.
+add_executable(lr2soundprobe EXCLUDE_FROM_ALL sound_probe.cpp "${ROOT}/platform/SoundSDL.cpp")
+set_property(SOURCE sound_probe.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+target_include_directories(lr2soundprobe PRIVATE "${ROOT}")
+target_link_libraries(lr2soundprobe PRIVATE SDL3::SDL3-static dsound dxguid winmm ole32 uuid)
+target_link_options(lr2soundprobe PRIVATE -static)
 
 # Test harness (tools/port.py): lr2tap.dll (scripted input, fixed clock, null Direct3D, state trace; no game code) and the
 # launcher that loads it into the game process.

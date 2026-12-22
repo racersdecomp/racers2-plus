@@ -1,5 +1,6 @@
 // The platform layer's input and files, without hardware: SDL events put into the queue and a virtual gamepad, read back through
 // Platform.h. The harness replaces these functions in the game, so nothing else runs them. tools/port.py gate.
+#include "platform/Sound.h"
 #include "platform/Platform.h"
 
 #include <SDL3/SDL.h>
@@ -240,6 +241,177 @@ static void TestFiles()
 	SDL_RemovePath(root);
 }
 
+// --- Sound: the mixer, rendered without a device, against what DirectSound did (port/sound_probe.cpp).
+
+enum { c_rate = 22050 };
+
+// A looping buffer of a constant value, so that what comes out is the gain.
+static IDirectSoundBuffer* Constant(IDirectSound8* p_ds, DWORD p_flags, int p_frames)
+{
+	WAVEFORMATEX format = {WAVE_FORMAT_PCM, 1, c_rate, c_rate * 2, 2, 16, 0};
+	DSBUFFERDESC desc = {sizeof(desc), p_flags | DSBCAPS_CTRLVOLUME, (DWORD) p_frames * 2, 0, &format};
+	IDirectSoundBuffer* buffer = 0;
+	CHECK(p_ds->CreateSoundBuffer(&desc, &buffer, 0) == DS_OK);
+	void* data;
+	DWORD bytes;
+	CHECK(buffer->Lock(0, 0, &data, &bytes, 0, 0, DSBLOCK_ENTIREBUFFER) == DS_OK && bytes == (DWORD) p_frames * 2);
+	for (int i = 0; i < p_frames; i++) {
+		((short*) data)[i] = 16384;
+	}
+	buffer->Unlock(data, bytes, 0, 0);
+	return buffer;
+}
+
+// The gains now: a fresh start of the buffer, one frame.
+static int Gains(IDirectSoundBuffer* p_buffer, float p_left, float p_right)
+{
+	float out[2];
+	p_buffer->Stop();
+	p_buffer->SetCurrentPosition(0);
+	p_buffer->Play(0, 0, DSBPLAY_LOOPING);
+	Platform::SoundRender(out, 1, c_rate);
+	int ok = SDL_fabsf(out[0] * 2 - p_left) < 0.007f && SDL_fabsf(out[1] * 2 - p_right) < 0.007f;
+	if (!ok) {
+		printf("  gains %.4f %.4f, expected %.4f %.4f\n", out[0] * 2, out[1] * 2, p_left, p_right);
+	}
+	return ok;
+}
+
+static void TestSound()
+{
+	Platform::SoundUseDevice(0);
+	IDirectSound8* ds = 0;
+	CHECK(Platform::SoundCreate(&ds) == DS_OK);
+	DSBUFFERDESC desc = {sizeof(desc), DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRL3D};
+	IDirectSoundBuffer* primary = 0;
+	IDirectSound3DListener* listener = 0;
+	CHECK(ds->CreateSoundBuffer(&desc, &primary, 0) == DS_OK);
+	CHECK(primary->QueryInterface(IID_IDirectSound3DListener, (void**) &listener) == S_OK);
+
+	IDirectSoundBuffer* flat = Constant(ds, DSBCAPS_CTRLPAN, 1000);
+	CHECK(Gains(flat, 1, 1));
+	flat->SetVolume(-600);
+	CHECK(Gains(flat, 0.501f, 0.501f));
+	flat->SetPan(2000); // turns the left down
+	CHECK(Gains(flat, 0.050f, 0.501f));
+	flat->SetPan(-10000);
+	CHECK(Gains(flat, 0.501f, 0));
+	CHECK(flat->SetVolume(1) == DSERR_INVALIDPARAM);
+	flat->Stop();
+
+	IDirectSoundBuffer* solid = Constant(ds, DSBCAPS_CTRL3D, 1000);
+	IDirectSound3DBuffer* place = 0;
+	CHECK(solid->QueryInterface(IID_IDirectSound3DBuffer, (void**) &place) == S_OK);
+	listener->SetDopplerFactor(0.75f, DS3D_DEFERRED);
+	place->SetMinDistance(5, DS3D_DEFERRED);
+	place->SetMaxDistance(1000, DS3D_DEFERRED);
+	static const float c_places[][5] = {// position, then the measured gains
+		{0, 0, 5, 0.4074f, 0.4074f}, {0, 0, 1, 0.4074f, 0.4074f}, {0, 0, 10, 0.2042f, 0.2042f},
+		{5, 0, 0, 0, 0.5689f}, {-5, 0, 0, 0.5689f, 0}, {3.5355f, 0, 3.5355f, 0.3126f, 0.4842f},
+		{3.5355f, 0, -3.5355f, 0.3126f, 0.4842f}, {0, 5, 0, 0.4074f, 0.4074f}, {3, 4, 0, 0, 0.5689f}};
+	for (int i = 0; i < (int) SDL_arraysize(c_places); i++) {
+		place->SetPosition(c_places[i][0], c_places[i][1], c_places[i][2], DS3D_DEFERRED);
+		listener->CommitDeferredSettings();
+		CHECK(Gains(solid, c_places[i][3], c_places[i][4]));
+	}
+	// Closer than 2.5 m horizontally: less to one side (measured at min 1000, so no attenuation).
+	place->SetMinDistance(1000, DS3D_IMMEDIATE);
+	place->SetMaxDistance(2000, DS3D_IMMEDIATE);
+	place->SetPosition(1, 0, 0, DS3D_IMMEDIATE);
+	CHECK(Gains(solid, 0.3162f, 0.4843f));
+	place->SetPosition(0.7071f, 0, 0.7071f, DS3D_IMMEDIATE);
+	CHECK(Gains(solid, 0.3716f, 0.4416f));
+	place->SetMinDistance(5, DS3D_IMMEDIATE);
+	place->SetMaxDistance(20, DS3D_IMMEDIATE);
+	place->SetPosition(0, 0, 80, DS3D_IMMEDIATE); // beyond the maximum distance: as at it
+	CHECK(Gains(solid, 0.1019f, 0.1019f));
+	// A deferred setting waits for the commit.
+	place->SetPosition(0, 0, 5, DS3D_DEFERRED);
+	CHECK(Gains(solid, 0.1019f, 0.1019f));
+	listener->CommitDeferredSettings();
+	CHECK(Gains(solid, 0.4074f, 0.4074f));
+	// Turned to the right, a source ahead of the world is on the left.
+	listener->SetOrientation(1, 0, 0, 0, 1, 0, DS3D_IMMEDIATE);
+	CHECK(Gains(solid, 0.5689f, 0));
+	listener->SetOrientation(0, 0, 1, 0, 1, 0, DS3D_IMMEDIATE);
+
+	// Doppler: how far one second of output moves the position. Measured: source and listener speeds along z, factor,
+	// the frequency a 700 Hz tone came out at.
+	static const float c_doppler[][4] = {{30, 0, 0.75f, 658.8f}, {-100, 0, 0.75f, 884.4f}, {0, 30, 0.75f, 746.7f},
+		{50, 50, 0.75f, 700}, {400, 0, 0.75f, 466.7f}, {-400, 0, 0.75f, 1400}, {100, 0, 1, 547.7f}};
+	solid->Release(); // one of two references: the 3D interface keeps the buffer
+	place->Release();
+	static float second[c_rate * 2];
+	flat->Release();
+	IDirectSoundBuffer* longer = Constant(ds, DSBCAPS_CTRL3D, c_rate * 4);
+	CHECK(longer->QueryInterface(IID_IDirectSound3DBuffer, (void**) &place) == S_OK);
+	for (int i = 0; i < (int) SDL_arraysize(c_doppler); i++) {
+		listener->SetDopplerFactor(c_doppler[i][2], DS3D_IMMEDIATE);
+		listener->SetVelocity(0, 0, c_doppler[i][1], DS3D_IMMEDIATE);
+		place->SetPosition(0, 0, 5, DS3D_IMMEDIATE);
+		place->SetVelocity(0, 0, c_doppler[i][0], DS3D_IMMEDIATE);
+		longer->SetCurrentPosition(0);
+		longer->Play(0, 0, DSBPLAY_LOOPING);
+		Platform::SoundRender(second, c_rate, c_rate);
+		longer->Stop();
+		DWORD at = 0;
+		longer->GetCurrentPosition(&at, 0);
+		CHECK(SDL_fabsf(at / 2.0f / c_rate - c_doppler[i][3] / 700) < 0.002f);
+		DWORD frequency = 0;
+		longer->GetFrequency(&frequency);
+		CHECK(frequency == c_rate); // the doppler shift does not show
+	}
+	place->Release();
+	longer->Release();
+
+	// Play positions, the end of a sound, and the notifications the music stream waits for.
+	listener->SetDopplerFactor(1, DS3D_IMMEDIATE);
+	IDirectSoundBuffer* once = Constant(ds, DSBCAPS_CTRLPOSITIONNOTIFY, 1000);
+	IDirectSoundNotify* notify = 0;
+	CHECK(once->QueryInterface(IID_IDirectSoundNotify, (void**) &notify) == S_OK);
+	HANDLE middle = CreateEventA(0, FALSE, FALSE, 0), end = CreateEventA(0, FALSE, FALSE, 0);
+	DSBPOSITIONNOTIFY positions[2] = {{999, middle}, {1999, end}};
+	CHECK(notify->SetNotificationPositions(2, positions) == DS_OK);
+	notify->Release();
+	once->Play(0, 0, 0);
+	DWORD status = 0, at = 0;
+	Platform::SoundRender(second, 400, c_rate);
+	once->GetCurrentPosition(&at, 0);
+	CHECK(at == 800 && WaitForSingleObject(middle, 0) == WAIT_TIMEOUT);
+	Platform::SoundRender(second, 400, c_rate);
+	CHECK(WaitForSingleObject(middle, 0) == WAIT_OBJECT_0 && WaitForSingleObject(end, 0) == WAIT_TIMEOUT);
+	once->GetStatus(&status);
+	CHECK(status == DSBSTATUS_PLAYING);
+	Platform::SoundRender(second, 400, c_rate);
+	once->GetStatus(&status);
+	once->GetCurrentPosition(&at, 0);
+	CHECK(status == 0 && at == 0 && WaitForSingleObject(end, 0) == WAIT_OBJECT_0);
+	once->Play(0, 0, DSBPLAY_LOOPING);
+	Platform::SoundRender(second, 1500, c_rate);
+	once->GetCurrentPosition(&at, 0);
+	CHECK(at == 1000 && WaitForSingleObject(end, 0) == WAIT_OBJECT_0);
+
+	// A duplicate shares the samples and keeps them when the first goes.
+	IDirectSoundBuffer* copy = 0;
+	CHECK(ds->DuplicateSoundBuffer(once, &copy) == DS_OK);
+	once->Release();
+	CHECK(Gains(copy, 1, 1));
+	copy->Release();
+	CloseHandle(middle);
+	CloseHandle(end);
+	listener->Release();
+	primary->Release();
+	ds->Release();
+
+	// A real device, if the machine has one.
+	Platform::SoundUseDevice(1);
+	HRESULT result = Platform::SoundCreate(&ds);
+	CHECK(result == DS_OK || result == DSERR_NODRIVER);
+	if (result == DS_OK) {
+		ds->Release();
+	}
+}
+
 int GameMain(char*)
 {
 	if (!Platform::Init()) {
@@ -250,6 +422,7 @@ int GameMain(char*)
 	TestMouse();
 	TestGamepad();
 	TestFiles();
+	TestSound();
 	Platform::Quit();
 	printf("platform test: %d of %d checks passed\n", s_checks - s_failed, s_checks);
 	return s_failed ? 1 : 0;

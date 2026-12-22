@@ -8,10 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#pragma comment(lib, "winmm.lib")
-
-// Sound manager: CD audio through MCI, CD volume through the mixer, and music streamed from files
-// in place of the CD (0x4eec10 - 0x4ef910). The unit starts with the maths.h initialiser
+// Sound manager: the CD music calls, and music streamed from files in place of the CD (0x4eec10 - 0x4ef910). The unit
+// starts with the maths.h initialiser
+// PORT: CD audio through MCI and the CD volume through the Windows mixer are gone: the game always sets a music
+// directory before it plays (CdSetStreamingMusic).
 // (0x4eec10 thunk, 0x4eec20).
 
 // FUNCTION: LEGORACERS2 0x4eec30
@@ -30,39 +30,6 @@ void cPS2SoundInterface::CdPlayTrack(int p_track)
 
 	if (m_UseMusicFiles) {
 		PlayMusicFile(p_track);
-		return;
-	}
-
-	m_MciOpen.lpstrDeviceType = "cdaudio";
-	if (!m_CdOpen) {
-		if (mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE, (DWORD) &m_MciOpen)) {
-			return;
-		}
-
-		MCI_SET_PARMS set;
-		set.dwTimeFormat = MCI_FORMAT_TMSF;
-		if (mciSendCommand(m_MciOpen.wDeviceID, MCI_SET, MCI_SET_TIME_FORMAT, (DWORD) &set)) {
-			mciSendCommand(m_MciOpen.wDeviceID, MCI_CLOSE, 0, 0);
-			return;
-		}
-	}
-
-	MCI_PLAY_PARMS play;
-	play.dwCallback = (DWORD) g_soundHwnd & 0xffff;
-	if (p_track == -1) {
-		play.dwFrom = MCI_MAKE_TMSF(m_CdTrack, 0, 0, 0);
-		play.dwTo = MCI_MAKE_TMSF(m_CdTrack + 1, 0, 0, 0);
-	}
-	else {
-		play.dwFrom = MCI_MAKE_TMSF(p_track, 0, 0, 0);
-		play.dwTo = MCI_MAKE_TMSF(p_track + 1, 0, 0, 0);
-	}
-
-	if (!mciSendCommand(m_MciOpen.wDeviceID, MCI_PLAY, MCI_NOTIFY | MCI_FROM | MCI_TO, (DWORD) &play)) {
-		m_CdOpen = 1;
-		if (p_track != -1) {
-			m_CdTrack = p_track;
-		}
 	}
 }
 
@@ -75,12 +42,7 @@ void cPS2SoundInterface::CdStopTrack()
 
 	if (m_UseMusicFiles) {
 		StopMusicFile();
-		return;
 	}
-
-	mciSendCommand(m_MciOpen.wDeviceID, MCI_STOP, 0, 0);
-	mciSendCommand(m_MciOpen.wDeviceID, MCI_CLOSE, 0, 0);
-	m_CdOpen = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4eedf0
@@ -96,68 +58,6 @@ void cPS2SoundInterface::CdSetVol(float p_left, float p_right)
 
 	if (m_UseMusicFiles) {
 		SetMusicVolume(p_left, p_right);
-		return;
-	}
-
-	HMIXER mixer = NULL;
-	UINT numDevs = mixerGetNumDevs();
-	if (!numDevs || numDevs > 1) {
-		return;
-	}
-
-	MIXERCAPS caps;
-	for (UINT i = 0; i < numDevs; i++) {
-		if (mixerGetDevCaps(i, &caps, sizeof(caps))) {
-			Fatal("Unable to open mixer device (CAPS)");
-			return;
-		}
-	}
-
-	if (mixerOpen(&mixer, 0, 0, 0, 0x10000)) {
-		Fatal("Unable to open mixer device (OPEN)");
-	}
-
-	MIXERLINE line;
-	line.dwComponentType = MIXERLINE_COMPONENTTYPE_SRC_COMPACTDISC;
-	line.cbStruct = sizeof(line);
-	if (mixerGetLineInfo((HMIXEROBJ) mixer, &line, MIXER_GETLINEINFOF_COMPONENTTYPE)) {
-		Fatal("Unable to get line info - CDSETVOL");
-	}
-
-	MIXERCONTROL control;
-	MIXERLINECONTROLS controls;
-	controls.dwLineID = line.dwLineID;
-	controls.cbStruct = sizeof(controls);
-	controls.dwControlType = MIXERCONTROL_CONTROLTYPE_VOLUME;
-	controls.cbmxctrl = sizeof(control);
-	controls.pamxctrl = &control;
-	if (mixerGetLineControls((HMIXEROBJ) mixer, &controls, MIXER_GETLINECONTROLSF_ONEBYTYPE)) {
-		Fatal("Unable to open mixer device (OPEN)");
-	}
-
-	MIXERCONTROLDETAILS_UNSIGNED value;
-	MIXERCONTROLDETAILS details;
-	details.dwControlID = control.dwControlID;
-	details.cbStruct = sizeof(details);
-	details.cChannels = 1;
-	details.hwndOwner = 0;
-	details.cbDetails = sizeof(value);
-	details.paDetails = &value;
-	if (mixerGetControlDetails((HMIXEROBJ) mixer, &details, MIXER_GETCONTROLDETAILSF_VALUE)) {
-		Fatal("Unable to get volume from mixer device");
-	}
-
-	value.dwValue = (DWORD) (p_left * 65535.0f);
-	if (value.dwValue > 0xffff) {
-		Fatal("Range check failed %u", value.dwValue);
-	}
-
-	if (mixerSetControlDetails((HMIXEROBJ) mixer, &details, MIXER_SETCONTROLDETAILSF_VALUE)) {
-		Fatal("Unable to set volume from mixer device");
-	}
-
-	if (mixerClose(mixer)) {
-		Fatal("Unable to close mixer device");
 	}
 }
 
@@ -170,64 +70,6 @@ void cPS2SoundInterface::CdGetVol(float* p_left, float* p_right)
 
 	if (m_UseMusicFiles) {
 		GetMusicVolume(p_left, p_right);
-		return;
-	}
-
-	HMIXER mixer = NULL;
-	UINT numDevs = mixerGetNumDevs();
-	if (!numDevs || numDevs > 1) {
-		return;
-	}
-
-	MIXERCAPS caps;
-	for (UINT i = 0; i < numDevs; i++) {
-		if (mixerGetDevCaps(i, &caps, sizeof(caps))) {
-			Fatal("Unable to open mixer device (CAPS)");
-			return;
-		}
-	}
-
-	if (mixerOpen(&mixer, 0, 0, 0, 0x10000)) {
-		Fatal("Unable to open mixer device (OPEN)");
-	}
-
-	MIXERLINE line;
-	line.dwComponentType = MIXERLINE_COMPONENTTYPE_SRC_COMPACTDISC;
-	line.cbStruct = sizeof(line);
-	if (mixerGetLineInfo((HMIXEROBJ) mixer, &line, MIXER_GETLINEINFOF_COMPONENTTYPE)) {
-		Fatal("Unable to get line info - CDSETVOL");
-	}
-
-	MIXERCONTROL control;
-	MIXERLINECONTROLS controls;
-	controls.dwLineID = line.dwLineID;
-	controls.cbStruct = sizeof(controls);
-	controls.dwControlType = MIXERCONTROL_CONTROLTYPE_VOLUME;
-	controls.cbmxctrl = sizeof(control);
-	controls.pamxctrl = &control;
-	if (mixerGetLineControls((HMIXEROBJ) mixer, &controls, MIXER_GETLINECONTROLSF_ONEBYTYPE)) {
-		Fatal("Unable to open mixer device (OPEN)");
-	}
-
-	MIXERCONTROLDETAILS_UNSIGNED value;
-	MIXERCONTROLDETAILS details;
-	details.dwControlID = control.dwControlID;
-	details.cChannels = line.cChannels;
-	details.cMultipleItems = control.cMultipleItems;
-	details.cbStruct = sizeof(details);
-	details.cbDetails = sizeof(value);
-	details.paDetails = &value;
-	if (mixerGetControlDetails((HMIXEROBJ) mixer, &details, MIXER_GETCONTROLDETAILSF_VALUE)) {
-		Fatal("Unable to get volume from mixer device");
-	}
-
-	*p_right = *p_left = value.dwValue * (1.0f / 65535.0f);
-	if (*p_left > 1.0f || *p_left < 0.0f) {
-		Fatal("FPU precision prob %f", *p_left);
-	}
-
-	if (mixerClose(mixer)) {
-		Fatal("Unable to close mixer device");
 	}
 }
 
@@ -240,23 +82,7 @@ void cPS2SoundInterface::CdPauseTrack(int p_pause)
 
 	if (m_UseMusicFiles) {
 		PauseMusicFile(p_pause);
-		return;
 	}
-
-	m_MciOpen.lpstrDeviceType = (LPCSTR) MCI_DEVTYPE_CD_AUDIO;
-	if (mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID, (DWORD) &m_MciOpen)) {
-		MessageBox(NULL, "Couldn't open CD player", "Error", MB_ICONHAND);
-		return;
-	}
-
-	if (p_pause) {
-		mciSendCommand(m_MciOpen.wDeviceID, MCI_PAUSE, 0, 0);
-	}
-	else {
-		mciSendCommand(m_MciOpen.wDeviceID, MCI_RESUME, 0, 0);
-	}
-
-	mciSendCommand(m_MciOpen.wDeviceID, MCI_CLOSE, 0, 0);
 }
 
 // FUNCTION: LEGORACERS2 0x4ef360

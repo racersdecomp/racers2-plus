@@ -1,4 +1,5 @@
 #include "Engine/Sound/Sound Mono.h"
+#include "platform/Sound.h"
 
 #include <math.h>
 
@@ -32,7 +33,7 @@ void cSoundMono::Init(HWND p_hwnd)
 {
 	IDirectSound8** ds = &m_pDs;
 
-	if (!DirectSoundCreate8(0, ds, 0)) {
+	if (!Platform::SoundCreate(ds)) {
 		if ((*ds)->SetCooperativeLevel(p_hwnd, DSSCL_PRIORITY)) {
 			(*ds)->Release();
 			return;

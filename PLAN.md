@@ -20,7 +20,7 @@
 
 ### The interface (`platform/`)
 - `Platform.h` is all the game may use: no SDL and no Windows types. `PlatformSDL.cpp` implements it. `PlatformWin32.h` is the
-  Windows-only rest (window handle, message hook) for code that has not moved yet; it shrinks to nothing.
+  Windows-only rest (window handle) for code that has not moved yet; it shrinks to nothing.
 - Now: `GameMain` (the layer owns the system's entry point), `Init` / `Quit` / `ClaimSingleInstance`; one window (`OpenWindow`,
   `CloseWindow`, `GetWindowSize`, `WindowVisible`, `RaiseWindow`, `ShowCursor`); `PollEvent` with two events, close and typed
   text (`SetTextInput`); `Milliseconds`, `Counter`, `CounterFrequency`, `Delay`, `AddTimer`, `RemoveTimer`.
@@ -32,6 +32,10 @@
   `ResolvePath` (either slash, any case: parts are matched against the directory when the system minds case), `UserPath`
   (where saves go), and the two registry keys (`UserSetting`, `InstallSetting`). The layer allocates with SDL, never `new`:
   in the game `new` is the game's own heap, which is not thread-safe.
+- Sound (`Sound.h`, separate because its types are DirectSound's): `SoundCreate` gives the `IDirectSound8` interfaces the
+  game already speaks, on our own mixer (`SoundSDL.cpp`) and an SDL3 audio stream. Volume, pan, distance, direction and
+  doppler follow what DirectSound did when measured (`port/sound_probe.cpp`); buffers go silent without the focus, as
+  DirectSound's do. Another system needs declarations of those types.
 - Rules: plain functions, one window, polled; add a function only when game code needs it. Everything that reads the clock goes
   through the layer, because the harness replaces those functions in our exe (PORTING.md).
 - SDL3 comes as pinned source (3.4.22, SHA-256 in `tools/fetch_portable_toolchain.py`, unpacked in `toolchain/sdl3`).
@@ -39,16 +43,17 @@
   than the prebuilt DLL: the browser needs a source build anyway, one exe, and WebGPU can be switched on later.
 
 ### Steps, one at a time
-1. Done 12-21: window, events, timing. Direct3D 8, DirectInput, DirectSound and MCI run on SDL's window handle.
+1. Done 12-21: window, events, timing. Direct3D 8 and the rest of Windows run on SDL's window handle.
 2. Done 12-21: input. DirectInput is gone; the harness feeds its script at the layer's functions in our exe and at
    DirectInput in the original, and neither sees a game controller. New against the original: rumble on pads (DirectInput
    shows no force feedback for an Xbox controller).
 3. Done 12-21: files. The game's archive code (`cFileCat`) stays above the layer. Saves and settings stay in My Documents on
    Windows, where the original's are (elsewhere `SDL_GetPrefPath`). Still on Windows calls: the `/options` dialog's registry
-   values, DirectShow (opens movies itself), MCI. Outside Windows the two registry keys read as absent.
-4. Audio. SDL audio stream and our own mixer behind the `cSound*` drivers; the harness logs the calls at that class boundary in our
-   exe and DirectSound's in the original. CD music (MCI) becomes a stream; then `SetNativeMessageHook` goes. Also the stream
-   thread's message loop in `Wav Stream.cpp`.
+   values, DirectShow (opens movies itself). Outside Windows the two registry keys read as absent.
+4. Done 12-21: audio. Our mixer behind the DirectSound interfaces, not behind the `cSound*` drivers: the game's sound code
+   is unchanged but for the call that creates the device, and the harness logs the same calls in both exes. CD music (MCI,
+   unreachable: the game always plays its music files) and `SetNativeMessageHook` are gone. Left: the music stream's
+   thread and its message loop (`Wav Stream.cpp`), and the Windows types in the sound code.
 5. Renderer (Graphics, below). With Direct3D 8 go `NativeWindow`, the screen shot's GDI code and the DPI setting ("unaware",
    as the original).
 - Left on Windows calls until someone needs them: the error box, the `/options` dialog, movies (DirectShow), the crash filter.

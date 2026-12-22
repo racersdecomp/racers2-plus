@@ -19,7 +19,7 @@ Run the exe with the installed game's directory as the current directory (`/wind
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's input test and the draw and sound calls of menu, builder, options | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
@@ -67,9 +67,17 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
   textures and the exact bytes of the vertices read. Redundant or reordered state calls do not count, only what is in effect.
   Compressed textures count only as size, format and blank or not: our DXT compressor (`port/d3dx_port.cpp`) is not D3DX's.
   Not covered: render targets, `CopyRects` to the back buffer, anything a real driver does with the calls.
-- `--sound`: both exes run on a stand-in DirectSound (`hook/nulldsound.cpp`) whose play positions follow the fixed clock. The
+- `--sound`: both exes run on a stand-in DirectSound (`hook/nulldsound.cpp`: the original's at its import, ours in place of
+  `Platform::SoundCreate`) whose play positions follow the fixed clock. The
   log has every create / play (with a hash of the samples) / stop / volume / pan / frequency / 3D position call. Not covered:
-  CD music (MCI), movie sound (DirectShow), the music stream's refills (its notifications never fire), what is heard.
+  movie sound (DirectShow), the music stream's refills (its notifications never fire), what is heard.
+- What is heard is our mixer's job, checked apart from the game: `lr2platformtest` (in the gate) renders it without a device
+  and holds it to the gains, frequencies, positions and notifications measured from DirectSound. The comparison with
+  DirectSound itself is by hand: `cmake --build build-port --target lr2soundprobe`, then `build-port/lr2soundprobe.exe`
+  (plays quiet tones for two minutes on the default device, captures only its own output). 2026-12-21, stereo speakers: at
+  most 0.014 of full scale (0.1 dB) and 0.03% in frequency apart over 137 cases. `lr2soundprobe --listen PID SECONDS`
+  shows how loud the running game is. Not compared: the resampling and mixing quality, the 3D rules on a device that is not
+  stereo, rolloff and distance factors (the game sets neither; they answer `E_NOTIMPL`).
 - For the platform layer: these compare the calls into Direct3D 8 and DirectSound. A layer that replaces those interfaces
   needs the same logs taken at its own boundary; the original's logs stay the reference.
 

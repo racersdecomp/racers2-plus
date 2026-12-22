@@ -61,7 +61,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 27. `intro` is flaky in both builds (frame 141): waits on another thread advance the fake clock by a wall-clock amount
     (`sleeps` in tap.log differ from run to run). Make the harness count such waits the same way.
 19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
-20. Music (MCI, the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared (24).
+20. Music (the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared
+    (24). Measured only (son439): the real game puts out a steady signal in the menu through our mixer.
 21. Function-local statics whose constructor reaches the same function again (as `cApplication::GetApp` did): read the other singletons (`grep "static c.*;"`).
 
 ## Tools

@@ -10,9 +10,6 @@ namespace Platform
 void* NativeWindow();   // HWND
 void* NativeInstance(); // HINSTANCE
 
-// Sees the window's posted messages before SDL does (MM_MCINOTIFY); returns 0 to swallow one.
-void SetNativeMessageHook(int (*p_hook)(unsigned int p_msg, unsigned int p_wParam, long p_lParam));
-
 } // namespace Platform
 
 #endif // PLATFORM_WIN32_H

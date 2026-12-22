@@ -9,6 +9,5 @@
 // Main window state sAppState (0x67a4a0): Window Setup.h. Defined in WinMain.cpp.
 
 int ShutDownApp(); // UNSURE-NAME
-void OnMCINotify(WPARAM p_wParam, LPARAM p_lParam); // MM_MCINOTIFY. UNSURE-NAME
 
 #endif // WINMAIN_H

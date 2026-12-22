@@ -1,4 +1,5 @@
 #include "Engine/Sound/Sound 3D.h"
+#include "platform/Sound.h"
 
 #include "Engine/Core/maths.h"
 #include "Engine/Sound/PC Sound Engine.h"
@@ -52,7 +53,7 @@ void cSound3D::Init(HWND p_hwnd)
 {
 	IDirectSound8** ds = &m_pDs;
 
-	if (DirectSoundCreate8(0, ds, 0) >= 0) {
+	if (Platform::SoundCreate(ds) >= 0) {
 		if ((*ds)->SetCooperativeLevel(p_hwnd, DSSCL_PRIORITY)) {
 			(*ds)->Release();
 			return;
@@ -525,21 +526,4 @@ void cSound3D::VTable0x1c()
 			}
 		}
 	}
-}
-
-// STAND-IN: the Rich header counts one more DirectX import than our callers
-// explain, and only dsound.lib has unused functions (dinput8.lib and d3d8.lib export just the ones we call). The linker
-// discards this (/OPT:REF). Name, body, unit and the function (DirectSoundEnumerateA, one of 8 that fit) are invented.
-static BOOL CALLBACK CountDevice(GUID* p_guid, LPCSTR p_desc, LPCSTR p_module, void* p_count)
-{
-	(*(int*) p_count)++;
-	return TRUE;
-}
-
-// STAND-IN: see CountDevice.
-int cSound3D::CountDevices()
-{
-	int count = 0;
-	DirectSoundEnumerateA(CountDevice, &count);
-	return count;
 }

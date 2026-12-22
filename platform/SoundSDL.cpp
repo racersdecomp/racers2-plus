@@ -1,0 +1,835 @@
+// The mixer behind platform/Sound.h.
+//
+// Measured from DirectSound (Windows 11, stereo speakers, 3D algorithm DS3DALG_NO_VIRTUALIZATION), port/sound_probe.cpp:
+// - volume and pan are hundredths of a decibel; pan turns only the other side down. DirectSound itself is within 0.1 dB
+//   of that. -10000 is silence.
+// - 3D: a source ahead is 7.8 dB down on both sides. Distance: min/distance, the distance kept between the minimum and
+//   the maximum distance.
+// - direction: only the horizontal angle in the listener's frame counts (left-handed: right = top x front), front and
+//   back alike; the gains by angle are the table below. Sources closer than 2.5 m horizontally are panned less.
+// - doppler: the frequency times c / (c + v), c = 360, v = the speed at which source and listener part (along the line
+//   between them) times the doppler factor, kept within c / 2.
+// Buffers without DSBCAPS_GLOBALFOCUS are silent while the program's window does not have the focus (documented).
+//
+// Not the game's heap: SDL_malloc only, the calls come from several threads.
+#include "platform/Sound.h"
+
+#include <SDL3/SDL.h>
+#include <math.h>
+#include <new>
+#include <string.h>
+
+namespace
+{
+
+const float c_pi = 3.14159265f;
+const float c_soundSpeed = 360.0f;
+const float c_centre = -7.8f;    // dB, a 3D source ahead
+const float c_nearRadius = 2.5f; // m
+enum { c_deviceRate = 48000, c_block = 480, c_notifies = 16 };
+
+SDL_Mutex* s_lock;
+SDL_AudioStream* s_stream;
+int s_useDevice = 1;
+int s_focus = 1;
+
+struct sLocked {
+	sLocked() { SDL_LockMutex(s_lock); }
+	~sLocked() { SDL_UnlockMutex(s_lock); }
+};
+
+struct sData {
+	int m_Refs;
+	DWORD m_Bytes;
+	BYTE* m_Bits;
+};
+
+struct sParams3D {
+	D3DVECTOR m_Pos, m_Vel;
+	float m_Min, m_Max;
+};
+
+struct sListenerParams {
+	D3DVECTOR m_Pos, m_Vel, m_Front, m_Top;
+	float m_Doppler;
+};
+
+sListenerParams s_listener, s_listenerNext;
+
+void ResetListener()
+{
+	memset(&s_listener, 0, sizeof(s_listener));
+	s_listener.m_Front.z = 1;
+	s_listener.m_Top.y = 1;
+	s_listener.m_Doppler = 1;
+	s_listenerNext = s_listener;
+}
+
+float Dot(const D3DVECTOR& a, const D3DVECTOR& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+D3DVECTOR Minus(const D3DVECTOR& a, const D3DVECTOR& b)
+{
+	D3DVECTOR r;
+	r.x = a.x - b.x;
+	r.y = a.y - b.y;
+	r.z = a.z - b.z;
+	return r;
+}
+
+D3DVECTOR Unit(D3DVECTOR v)
+{
+	float length = sqrtf(Dot(v, v));
+	if (length > 0) {
+		v.x /= length;
+		v.y /= length;
+		v.z /= length;
+	}
+	return v;
+}
+
+D3DVECTOR Vec(float x, float y, float z)
+{
+	D3DVECTOR v;
+	v.x = x;
+	v.y = y;
+	v.z = z;
+	return v;
+}
+
+// Millibels to amplitude.
+float Amplitude(long p_mb) { return p_mb <= -10000 ? 0.0f : powf(10.0f, p_mb / 2000.0f); }
+
+// The far ear against a source ahead, by the angle from ahead (0) to the side (90 degrees).
+float FarGain(float p_angle)
+{
+	static const float c_table[][2] = {{0, 1}, {5, .9771f}, {10, .9549f}, {15, .9332f}, {20, .9014f}, {25, .8810f},
+		{30, .8509f}, {35, .8222f}, {40, .7941f}, {45, .7673f}, {50, .7326f}, {55, .6916f}, {60, .6455f},
+		{65, .6026f}, {70, .5494f}, {75, .4840f}, {80, .4025f}, {82, .3630f}, {85, .2884f}, {87, .2264f},
+		{88, .1839f}, {89, .1317f}, {90, 0}};
+	int i = 1;
+	while (c_table[i][0] < p_angle) {
+		i++;
+	}
+	float t = (p_angle - c_table[i - 1][0]) / (c_table[i][0] - c_table[i - 1][0]);
+	return c_table[i - 1][1] + t * (c_table[i][1] - c_table[i - 1][1]);
+}
+
+struct Buffer;
+Buffer* s_buffers;
+
+struct Buffer3D : public IDirectSound3DBuffer {
+	Buffer* m_Owner;
+	sParams3D m_Now, m_Next;
+
+	STDMETHOD(QueryInterface)(REFIID, void** p_out)
+	{
+		*p_out = 0;
+		return E_NOINTERFACE;
+	}
+	STDMETHOD_(ULONG, AddRef)();
+	STDMETHOD_(ULONG, Release)();
+	STDMETHOD(GetAllParameters)(LPDS3DBUFFER) { return E_NOTIMPL; }
+	STDMETHOD(GetConeAngles)(LPDWORD, LPDWORD) { return E_NOTIMPL; }
+	STDMETHOD(GetConeOrientation)(D3DVECTOR*) { return E_NOTIMPL; }
+	STDMETHOD(GetConeOutsideVolume)(LPLONG) { return E_NOTIMPL; }
+	STDMETHOD(GetMaxDistance)(D3DVALUE* p_out)
+	{
+		*p_out = m_Next.m_Max;
+		return DS_OK;
+	}
+	STDMETHOD(GetMinDistance)(D3DVALUE* p_out)
+	{
+		*p_out = m_Next.m_Min;
+		return DS_OK;
+	}
+	STDMETHOD(GetMode)(LPDWORD) { return E_NOTIMPL; }
+	STDMETHOD(GetPosition)(D3DVECTOR* p_out)
+	{
+		*p_out = m_Next.m_Pos;
+		return DS_OK;
+	}
+	STDMETHOD(GetVelocity)(D3DVECTOR* p_out)
+	{
+		*p_out = m_Next.m_Vel;
+		return DS_OK;
+	}
+	STDMETHOD(SetAllParameters)(LPCDS3DBUFFER, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetConeAngles)(DWORD, DWORD, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetConeOrientation)(D3DVALUE, D3DVALUE, D3DVALUE, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetConeOutsideVolume)(LONG, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetMaxDistance)(D3DVALUE p_value, DWORD p_apply)
+	{
+		sLocked locked;
+		m_Next.m_Max = p_value;
+		if (p_apply != DS3D_DEFERRED) {
+			m_Now.m_Max = p_value;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetMinDistance)(D3DVALUE p_value, DWORD p_apply)
+	{
+		sLocked locked;
+		m_Next.m_Min = p_value;
+		if (p_apply != DS3D_DEFERRED) {
+			m_Now.m_Min = p_value;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetMode)(DWORD, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetPosition)(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD p_apply)
+	{
+		sLocked locked;
+		m_Next.m_Pos = Vec(x, y, z);
+		if (p_apply != DS3D_DEFERRED) {
+			m_Now.m_Pos = m_Next.m_Pos;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetVelocity)(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD p_apply)
+	{
+		sLocked locked;
+		m_Next.m_Vel = Vec(x, y, z);
+		if (p_apply != DS3D_DEFERRED) {
+			m_Now.m_Vel = m_Next.m_Vel;
+		}
+		return DS_OK;
+	}
+};
+
+void CommitAll();
+
+struct Listener : public IDirectSound3DListener {
+	STDMETHOD(QueryInterface)(REFIID, void** p_out)
+	{
+		*p_out = 0;
+		return E_NOINTERFACE;
+	}
+	STDMETHOD_(ULONG, AddRef)() { return 1; } // there is one, for ever
+	STDMETHOD_(ULONG, Release)() { return 1; }
+	STDMETHOD(GetAllParameters)(LPDS3DLISTENER) { return E_NOTIMPL; }
+	STDMETHOD(GetDistanceFactor)(D3DVALUE*) { return E_NOTIMPL; }
+	STDMETHOD(GetDopplerFactor)(D3DVALUE* p_out)
+	{
+		*p_out = s_listenerNext.m_Doppler;
+		return DS_OK;
+	}
+	STDMETHOD(GetOrientation)(D3DVECTOR* p_front, D3DVECTOR* p_top)
+	{
+		*p_front = s_listenerNext.m_Front;
+		*p_top = s_listenerNext.m_Top;
+		return DS_OK;
+	}
+	STDMETHOD(GetPosition)(D3DVECTOR* p_out)
+	{
+		*p_out = s_listenerNext.m_Pos;
+		return DS_OK;
+	}
+	STDMETHOD(GetRolloffFactor)(D3DVALUE*) { return E_NOTIMPL; }
+	STDMETHOD(GetVelocity)(D3DVECTOR* p_out)
+	{
+		*p_out = s_listenerNext.m_Vel;
+		return DS_OK;
+	}
+	STDMETHOD(SetAllParameters)(LPCDS3DLISTENER, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetDistanceFactor)(D3DVALUE, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetDopplerFactor)(D3DVALUE p_value, DWORD p_apply)
+	{
+		sLocked locked;
+		s_listenerNext.m_Doppler = p_value;
+		if (p_apply != DS3D_DEFERRED) {
+			s_listener.m_Doppler = p_value;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetRolloffFactor)(D3DVALUE, DWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetOrientation)
+	(D3DVALUE x, D3DVALUE y, D3DVALUE z, D3DVALUE a, D3DVALUE b, D3DVALUE c, DWORD p_apply)
+	{
+		sLocked locked;
+		s_listenerNext.m_Front = Vec(x, y, z);
+		s_listenerNext.m_Top = Vec(a, b, c);
+		if (p_apply != DS3D_DEFERRED) {
+			s_listener.m_Front = s_listenerNext.m_Front;
+			s_listener.m_Top = s_listenerNext.m_Top;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetPosition)(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD p_apply)
+	{
+		sLocked locked;
+		s_listenerNext.m_Pos = Vec(x, y, z);
+		if (p_apply != DS3D_DEFERRED) {
+			s_listener.m_Pos = s_listenerNext.m_Pos;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetVelocity)(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD p_apply)
+	{
+		sLocked locked;
+		s_listenerNext.m_Vel = Vec(x, y, z);
+		if (p_apply != DS3D_DEFERRED) {
+			s_listener.m_Vel = s_listenerNext.m_Vel;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(CommitDeferredSettings)()
+	{
+		sLocked locked;
+		CommitAll();
+		return DS_OK;
+	}
+};
+
+struct Notify : public IDirectSoundNotify {
+	Buffer* m_Owner;
+	STDMETHOD(QueryInterface)(REFIID, void** p_out)
+	{
+		*p_out = 0;
+		return E_NOINTERFACE;
+	}
+	STDMETHOD_(ULONG, AddRef)();
+	STDMETHOD_(ULONG, Release)();
+	STDMETHOD(SetNotificationPositions)(DWORD p_count, LPCDSBPOSITIONNOTIFY p_positions);
+};
+
+Listener* s_listenerObject;
+
+struct Buffer : public IDirectSoundBuffer {
+	int m_Refs;
+	Buffer* m_Link;
+	DWORD m_Flags;
+	sData* m_Data; // 0: the primary buffer
+	int m_Rate, m_Channels, m_Bits;
+	LONG m_Volume, m_Pan;
+	DWORD m_Frequency;
+	double m_At; // the play position in frames
+	int m_Playing, m_Loop, m_Fresh;
+	float m_Left, m_Right; // the gains the last block ended with
+	DSBPOSITIONNOTIFY m_Notifies[c_notifies];
+	int m_NotifyCount;
+	Buffer3D m_3D;
+	Notify m_Notify;
+
+	int Frame() const { return m_Channels * m_Bits / 8; }
+	DWORD Frames() const { return m_Data ? m_Data->m_Bytes / Frame() : 0; }
+
+	STDMETHOD(QueryInterface)(REFIID p_iid, void** p_out)
+	{
+		sLocked locked;
+		*p_out = 0;
+		if (m_Data && (m_Flags & DSBCAPS_CTRL3D) && IsEqualGUID(p_iid, IID_IDirectSound3DBuffer)) {
+			*p_out = &m_3D;
+		}
+		else if (!m_Data && (m_Flags & DSBCAPS_CTRL3D) && IsEqualGUID(p_iid, IID_IDirectSound3DListener)) {
+			*p_out = s_listenerObject;
+			return S_OK;
+		}
+		else if (m_Data && (m_Flags & DSBCAPS_CTRLPOSITIONNOTIFY) && IsEqualGUID(p_iid, IID_IDirectSoundNotify)) {
+			*p_out = &m_Notify;
+		}
+		else {
+			return E_NOINTERFACE;
+		}
+		m_Refs++;
+		return S_OK;
+	}
+	STDMETHOD_(ULONG, AddRef)()
+	{
+		sLocked locked;
+		return ++m_Refs;
+	}
+	STDMETHOD_(ULONG, Release)()
+	{
+		sLocked locked;
+		int refs = --m_Refs;
+		if (!refs) {
+			Buffer** link = &s_buffers;
+			while (*link && *link != this) {
+				link = &(*link)->m_Link;
+			}
+			if (*link) {
+				*link = m_Link;
+			}
+			if (m_Data && !--m_Data->m_Refs) {
+				SDL_free(m_Data->m_Bits);
+				SDL_free(m_Data);
+			}
+			SDL_free(this);
+		}
+		return refs;
+	}
+	STDMETHOD(GetCaps)(LPDSBCAPS) { return E_NOTIMPL; }
+	// Where the mixer is: the device is behind by what is queued, and the write position is 15 ms on, as DirectSound's.
+	STDMETHOD(GetCurrentPosition)(LPDWORD p_play, LPDWORD p_write)
+	{
+		sLocked locked;
+		if (!m_Data) {
+			return DSERR_INVALIDCALL;
+		}
+		DWORD play = (DWORD) m_At * Frame();
+		if (p_play) {
+			*p_play = play;
+		}
+		if (p_write) {
+			*p_write = m_Playing && m_Data->m_Bytes ? (play + m_Rate * 15 / 1000 * Frame()) % m_Data->m_Bytes : play;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(GetFormat)(LPWAVEFORMATEX p_out, DWORD p_size, LPDWORD p_written)
+	{
+		WAVEFORMATEX format;
+		memset(&format, 0, sizeof(format));
+		format.wFormatTag = WAVE_FORMAT_PCM;
+		format.nChannels = (WORD) m_Channels;
+		format.nSamplesPerSec = m_Rate;
+		format.wBitsPerSample = (WORD) m_Bits;
+		format.nBlockAlign = (WORD) Frame();
+		format.nAvgBytesPerSec = m_Rate * Frame();
+		if (p_out) {
+			memcpy(p_out, &format, p_size < sizeof(format) ? p_size : sizeof(format));
+		}
+		if (p_written) {
+			*p_written = sizeof(format);
+		}
+		return DS_OK;
+	}
+	STDMETHOD(GetVolume)(LPLONG p_out)
+	{
+		*p_out = m_Volume;
+		return DS_OK;
+	}
+	STDMETHOD(GetPan)(LPLONG p_out)
+	{
+		*p_out = m_Pan;
+		return DS_OK;
+	}
+	STDMETHOD(GetFrequency)(LPDWORD p_out)
+	{
+		*p_out = m_Frequency;
+		return DS_OK;
+	}
+	STDMETHOD(GetStatus)(LPDWORD p_out)
+	{
+		sLocked locked;
+		*p_out = m_Playing ? DSBSTATUS_PLAYING | (m_Loop ? DSBSTATUS_LOOPING : 0) : 0;
+		return DS_OK;
+	}
+	STDMETHOD(Initialize)(LPDIRECTSOUND, LPCDSBUFFERDESC) { return DSERR_ALREADYINITIALIZED; }
+	STDMETHOD(Lock)
+	(DWORD p_at, DWORD p_bytes, LPVOID* p_1, LPDWORD p_n1, LPVOID* p_2, LPDWORD p_n2, DWORD p_flags)
+	{
+		DWORD size = m_Data ? m_Data->m_Bytes : 0;
+		if (p_flags & DSBLOCK_ENTIREBUFFER) {
+			p_bytes = size;
+		}
+		if (!size || p_at >= size || p_bytes > size) {
+			return DSERR_INVALIDPARAM;
+		}
+		DWORD first = p_bytes < size - p_at ? p_bytes : size - p_at;
+		*p_1 = m_Data->m_Bits + p_at;
+		*p_n1 = first;
+		if (p_2) {
+			*p_2 = p_bytes > first ? m_Data->m_Bits : 0;
+		}
+		if (p_n2) {
+			*p_n2 = p_bytes - first;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(Play)(DWORD, DWORD, DWORD p_flags)
+	{
+		sLocked locked;
+		m_Loop = (p_flags & DSBPLAY_LOOPING) != 0;
+		if (!m_Playing) {
+			m_Playing = m_Data != 0;
+			m_Fresh = 1;
+		}
+		return DS_OK;
+	}
+	STDMETHOD(SetCurrentPosition)(DWORD p_at)
+	{
+		sLocked locked;
+		if (!m_Data || p_at >= m_Data->m_Bytes) {
+			return DSERR_INVALIDPARAM;
+		}
+		m_At = p_at / Frame();
+		return DS_OK;
+	}
+	STDMETHOD(SetFormat)(LPCWAVEFORMATEX) { return DS_OK; } // the primary buffer's: the device has its own
+	STDMETHOD(SetVolume)(LONG p_value)
+	{
+		sLocked locked;
+		if (p_value > DSBVOLUME_MAX || p_value < DSBVOLUME_MIN) {
+			return DSERR_INVALIDPARAM;
+		}
+		m_Volume = p_value;
+		return DS_OK;
+	}
+	STDMETHOD(SetPan)(LONG p_value)
+	{
+		sLocked locked;
+		if (p_value > DSBPAN_RIGHT || p_value < DSBPAN_LEFT) {
+			return DSERR_INVALIDPARAM;
+		}
+		m_Pan = p_value;
+		return DS_OK;
+	}
+	STDMETHOD(SetFrequency)(DWORD p_value)
+	{
+		sLocked locked;
+		if (p_value && (p_value < DSBFREQUENCY_MIN || p_value > 200000)) {
+			return DSERR_INVALIDPARAM;
+		}
+		m_Frequency = p_value ? p_value : m_Rate;
+		return DS_OK;
+	}
+	STDMETHOD(Stop)()
+	{
+		sLocked locked;
+		m_Playing = 0;
+		return DS_OK;
+	}
+	STDMETHOD(Unlock)(LPVOID, DWORD, LPVOID, DWORD) { return DS_OK; }
+	STDMETHOD(Restore)() { return DS_OK; }
+
+	// The gains of each side and the factor on the frequency, from the settings as they are.
+	void Target(float* p_left, float* p_right, float* p_ratio)
+	{
+		float gain = Amplitude(m_Volume);
+		*p_ratio = 1;
+		if (!s_focus && !(m_Flags & DSBCAPS_GLOBALFOCUS)) {
+			gain = 0;
+		}
+		if (!(m_Flags & DSBCAPS_CTRL3D)) {
+			*p_left = gain * (m_Pan > 0 ? Amplitude(-m_Pan) : 1);
+			*p_right = gain * (m_Pan < 0 ? Amplitude(m_Pan) : 1);
+			return;
+		}
+
+		const sParams3D& p = m_3D.m_Now;
+		D3DVECTOR to = Minus(p.m_Pos, s_listener.m_Pos);
+		float distance = sqrtf(Dot(to, to));
+		float kept = distance < p.m_Min ? p.m_Min : distance > p.m_Max ? p.m_Max : distance;
+		if (kept > 0) {
+			gain *= p.m_Min / kept;
+		}
+		gain *= powf(10.0f, c_centre / 20);
+
+		const D3DVECTOR& top = s_listener.m_Top;
+		const D3DVECTOR& front = s_listener.m_Front;
+		D3DVECTOR right = Unit(Vec(top.y * front.z - top.z * front.y, top.z * front.x - top.x * front.z,
+			top.x * front.y - top.y * front.x));
+		float x = Dot(to, right);
+		float z = Dot(to, Unit(front));
+		float angle = atan2f(fabsf(x), fabsf(z)) * 180 / c_pi;
+		float w = sqrtf(x * x + z * z) / c_nearRadius;
+		if (w < 1) {
+			angle = angle * w + (angle > 45 ? 8.3f * sinf(c_pi * w) * (angle - 45) / 45 : 0);
+		}
+		angle = angle > 90 ? 90 : angle;
+		float nearer = gain * powf(10.0f, angle * (2.9f / 90) / 20);
+		float farther = gain * FarGain(angle);
+		*p_left = x > 0 ? farther : nearer;
+		*p_right = x > 0 ? nearer : farther;
+
+		if (distance > 0) {
+			float apart = Dot(Minus(p.m_Vel, s_listener.m_Vel), to) / distance * s_listener.m_Doppler;
+			float most = c_soundSpeed / 2;
+			apart = apart > most ? most : apart < -most ? -most : apart;
+			*p_ratio = c_soundSpeed / (c_soundSpeed + apart);
+		}
+	}
+
+	float Sample(DWORD p_frame, int p_channel) const
+	{
+		const BYTE* at = m_Data->m_Bits + p_frame * Frame();
+		return m_Bits == 16 ? ((const short*) at)[p_channel] / 32768.0f : (at[p_channel] - 128) / 128.0f;
+	}
+
+	// Signals the positions in [p_from, p_to) of bytes.
+	void Passed(double p_from, double p_to)
+	{
+		for (int i = 0; i < m_NotifyCount; i++) {
+			double at = m_Notifies[i].dwOffset / Frame();
+			if (at >= p_from && at < p_to) {
+				SetEvent(m_Notifies[i].hEventNotify);
+			}
+		}
+	}
+
+	void Mix(float* p_out, int p_frames, int p_rate)
+	{
+		DWORD frames = Frames();
+		if (!frames) {
+			return;
+		}
+
+		float left, right, ratio;
+		Target(&left, &right, &ratio);
+		if (m_Fresh) {
+			m_Left = left;
+			m_Right = right;
+			m_Fresh = 0;
+		}
+		// Reach the new gains over the block: a step would click.
+		float stepLeft = (left - m_Left) / p_frames;
+		float stepRight = (right - m_Right) / p_frames;
+		double step = (double) m_Frequency * ratio / p_rate;
+		double from = m_At;
+
+		for (int i = 0; i < p_frames; i++) {
+			DWORD a = (DWORD) m_At;
+			DWORD b = a + 1 < frames ? a + 1 : m_Loop ? 0 : a;
+			float t = (float) (m_At - a);
+			float l = Sample(a, 0) + t * (Sample(b, 0) - Sample(a, 0));
+			float r = m_Channels > 1 ? Sample(a, 1) + t * (Sample(b, 1) - Sample(a, 1)) : l;
+			m_Left += stepLeft;
+			m_Right += stepRight;
+			p_out[i * 2] += l * m_Left;
+			p_out[i * 2 + 1] += r * m_Right;
+
+			m_At += step;
+			if (m_At >= frames) {
+				Passed(from, frames);
+				if (!m_Loop) {
+					m_Playing = 0;
+					m_At = 0;
+					return;
+				}
+				m_At = fmod(m_At, frames);
+				from = 0;
+			}
+		}
+
+		Passed(from, m_At);
+		m_Left = left;
+		m_Right = right;
+	}
+};
+
+ULONG Buffer3D::AddRef() { return m_Owner->AddRef(); }
+ULONG Buffer3D::Release() { return m_Owner->Release(); }
+ULONG Notify::AddRef() { return m_Owner->AddRef(); }
+ULONG Notify::Release() { return m_Owner->Release(); }
+
+HRESULT Notify::SetNotificationPositions(DWORD p_count, LPCDSBPOSITIONNOTIFY p_positions)
+{
+	sLocked locked;
+	if (p_count > c_notifies) {
+		return DSERR_INVALIDPARAM;
+	}
+	memcpy(m_Owner->m_Notifies, p_positions, p_count * sizeof(*p_positions));
+	m_Owner->m_NotifyCount = p_count;
+	return DS_OK;
+}
+
+void CommitAll()
+{
+	s_listener = s_listenerNext;
+	for (Buffer* b = s_buffers; b; b = b->m_Link) {
+		b->m_3D.m_Now = b->m_3D.m_Next;
+	}
+}
+
+Buffer* NewBuffer(DWORD p_flags, sData* p_data)
+{
+	Buffer* b = new (SDL_malloc(sizeof(Buffer))) Buffer;
+	b->m_Refs = 1;
+	b->m_Flags = p_flags;
+	b->m_Data = p_data;
+	b->m_Rate = 22050;
+	b->m_Channels = 1;
+	b->m_Bits = 16;
+	b->m_Volume = b->m_Pan = 0;
+	b->m_Frequency = b->m_Rate;
+	b->m_At = 0;
+	b->m_Playing = b->m_Loop = b->m_Fresh = 0;
+	b->m_Left = b->m_Right = 0;
+	b->m_NotifyCount = 0;
+	b->m_3D.m_Owner = b;
+	memset(&b->m_3D.m_Now, 0, sizeof(sParams3D));
+	b->m_3D.m_Now.m_Min = DS3D_DEFAULTMINDISTANCE;
+	b->m_3D.m_Now.m_Max = DS3D_DEFAULTMAXDISTANCE;
+	b->m_3D.m_Next = b->m_3D.m_Now;
+	b->m_Notify.m_Owner = b;
+	b->m_Link = s_buffers;
+	s_buffers = b;
+	return b;
+}
+
+struct Device : public IDirectSound8 {
+	int m_Refs;
+
+	STDMETHOD(QueryInterface)(REFIID, void** p_out)
+	{
+		*p_out = 0;
+		return E_NOINTERFACE;
+	}
+	STDMETHOD_(ULONG, AddRef)() { return ++m_Refs; }
+	STDMETHOD_(ULONG, Release)();
+	STDMETHOD(CreateSoundBuffer)(LPCDSBUFFERDESC p_desc, LPDIRECTSOUNDBUFFER* p_out, LPUNKNOWN)
+	{
+		sLocked locked;
+		*p_out = 0;
+		if (p_desc->dwFlags & DSBCAPS_PRIMARYBUFFER) {
+			*p_out = NewBuffer(p_desc->dwFlags, 0);
+			return DS_OK;
+		}
+
+		const WAVEFORMATEX* format = p_desc->lpwfxFormat;
+		if (!format || format->wFormatTag != WAVE_FORMAT_PCM || format->nChannels < 1 || format->nChannels > 2 ||
+			(format->wBitsPerSample != 8 && format->wBitsPerSample != 16) || !p_desc->dwBufferBytes ||
+			((p_desc->dwFlags & DSBCAPS_CTRL3D) && format->nChannels != 1)) {
+			return DSERR_INVALIDPARAM;
+		}
+
+		sData* data = (sData*) SDL_malloc(sizeof(sData));
+		data->m_Refs = 1;
+		data->m_Bytes = p_desc->dwBufferBytes;
+		data->m_Bits = (BYTE*) SDL_malloc(data->m_Bytes);
+		memset(data->m_Bits, format->wBitsPerSample == 8 ? 128 : 0, data->m_Bytes);
+		Buffer* b = NewBuffer(p_desc->dwFlags, data);
+		b->m_Rate = format->nSamplesPerSec;
+		b->m_Channels = format->nChannels;
+		b->m_Bits = format->wBitsPerSample;
+		b->m_Frequency = b->m_Rate;
+		*p_out = b;
+		return DS_OK;
+	}
+	STDMETHOD(GetCaps)(LPDSCAPS) { return E_NOTIMPL; }
+	STDMETHOD(DuplicateSoundBuffer)(LPDIRECTSOUNDBUFFER p_of, LPDIRECTSOUNDBUFFER* p_out)
+	{
+		sLocked locked;
+		Buffer* of = (Buffer*) p_of;
+		*p_out = 0;
+		if (!of->m_Data) {
+			return DSERR_INVALIDCALL;
+		}
+		of->m_Data->m_Refs++;
+		Buffer* b = NewBuffer(of->m_Flags, of->m_Data);
+		b->m_Rate = of->m_Rate;
+		b->m_Channels = of->m_Channels;
+		b->m_Bits = of->m_Bits;
+		b->m_Volume = of->m_Volume;
+		b->m_Pan = of->m_Pan;
+		b->m_Frequency = of->m_Frequency;
+		*p_out = b;
+		return DS_OK;
+	}
+	STDMETHOD(SetCooperativeLevel)(HWND, DWORD) { return DS_OK; }
+	STDMETHOD(Compact)() { return DS_OK; }
+	STDMETHOD(GetSpeakerConfig)(LPDWORD) { return E_NOTIMPL; }
+	STDMETHOD(SetSpeakerConfig)(DWORD) { return E_NOTIMPL; }
+	STDMETHOD(Initialize)(LPCGUID) { return DSERR_ALREADYINITIALIZED; }
+	STDMETHOD(VerifyCertification)(LPDWORD) { return E_NOTIMPL; }
+};
+
+Device* s_device;
+
+// The last release takes the buffers with it, as DirectSound's does, and closes the audio device.
+ULONG Device::Release()
+{
+	int refs = --m_Refs;
+	if (!refs) {
+		if (s_stream) {
+			SDL_DestroyAudioStream(s_stream); // waits for the callback
+			s_stream = NULL;
+		}
+		while (s_buffers) {
+			s_buffers->m_Refs = 1;
+			s_buffers->Release();
+		}
+		SDL_free(this);
+		s_device = 0;
+	}
+	return refs;
+}
+
+bool SDLCALL FocusWatch(void*, SDL_Event* p_event)
+{
+	if (p_event->type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+		s_focus = 1;
+	}
+	else if (p_event->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+		s_focus = 0;
+	}
+	return true;
+}
+
+void SDLCALL Feed(void*, SDL_AudioStream* p_stream, int p_more, int)
+{
+	float block[c_block * 2];
+	while (p_more > 0) {
+		int frames = p_more / (int) (2 * sizeof(float));
+		frames = frames < 1 ? 1 : frames > c_block ? c_block : frames;
+		Platform::SoundRender(block, frames, c_deviceRate);
+		SDL_PutAudioStreamData(p_stream, block, frames * 2 * sizeof(float));
+		p_more -= frames * 2 * (int) sizeof(float);
+	}
+}
+
+} // namespace
+
+namespace Platform
+{
+
+void SoundUseDevice(int p_use)
+{
+	s_useDevice = p_use;
+}
+
+HRESULT SoundCreate(IDirectSound8** p_out)
+{
+	*p_out = 0;
+	if (s_device) {
+		s_device->m_Refs++;
+		*p_out = s_device;
+		return DS_OK;
+	}
+
+	if (!s_lock) {
+		s_lock = SDL_CreateMutex();
+		s_listenerObject = new (SDL_malloc(sizeof(Listener))) Listener;
+		SDL_AddEventWatch(FocusWatch, NULL);
+	}
+	ResetListener();
+
+	if (s_useDevice) {
+		SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, c_deviceRate};
+		if (!SDL_InitSubSystem(SDL_INIT_AUDIO) ||
+			!(s_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Feed, NULL))) {
+			return DSERR_NODRIVER;
+		}
+	}
+
+	s_device = new (SDL_malloc(sizeof(Device))) Device;
+	s_device->m_Refs = 1;
+	*p_out = s_device;
+	if (s_stream) {
+		SDL_ResumeAudioStreamDevice(s_stream);
+	}
+	return DS_OK;
+}
+
+void SoundRender(float* p_out, int p_frames, int p_rate)
+{
+	memset(p_out, 0, p_frames * 2 * sizeof(float));
+	if (!s_lock) {
+		return;
+	}
+
+	sLocked locked;
+	for (int done = 0; done < p_frames; done += c_block) {
+		int frames = p_frames - done < c_block ? p_frames - done : c_block;
+		for (Buffer* b = s_buffers; b; b = b->m_Link) {
+			if (b->m_Playing) {
+				b->Mix(p_out + done * 2, frames, p_rate);
+			}
+		}
+	}
+	for (int i = 0; i < p_frames * 2; i++) {
+		p_out[i] = p_out[i] > 1 ? 1 : p_out[i] < -1 ? -1 : p_out[i];
+	}
+}
+
+} // namespace Platform

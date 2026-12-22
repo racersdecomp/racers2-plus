@@ -24,7 +24,6 @@ public:
 	virtual void Update(cSoundInstance* p_sound);                       // vtable+0x38 per-voice 3D update
 
 	void Create3DBuffer(cSoundInstance* p_sound); // a voice's 3D buffer with its min/max distance. UNSURE-NAME
-	static int CountDevices(); // STAND-IN: DirectSoundEnumerateA; discarded by the linker
 
 	IUnknown* m_unk0x10;                   // 0x10 (never set)
 	IDirectSound3DListener* m_pListener;    // 0x14

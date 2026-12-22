@@ -905,19 +905,6 @@ void* NativeInstance()
 	return GetModuleHandleA(NULL);
 }
 
-static int (*s_hook)(unsigned int, unsigned int, long);
-
-static bool SDLCALL MessageHook(void*, MSG* p_msg)
-{
-	return s_hook(p_msg->message, p_msg->wParam, p_msg->lParam) != 0;
-}
-
-void SetNativeMessageHook(int (*p_hook)(unsigned int p_msg, unsigned int p_wParam, long p_lParam))
-{
-	s_hook = p_hook;
-	SDL_SetWindowsMessageHook(p_hook ? MessageHook : NULL, NULL);
-}
-
 int DriveType(const char* p_root)
 {
 	switch (GetDriveTypeA(p_root)) {

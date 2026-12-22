@@ -67,7 +67,8 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
         "p_visible": (None, "__ZN8Platform13WindowVisibleEv"),
         "p_keys": (None, "__ZN8Platform12ReadKeyboardEPh"), "p_mouse": (None, "__ZN8Platform9ReadMouseEPNS_6sMouseE"),
         "p_keyhit": (None, "__ZN8Platform6KeyHitEi"), "p_padcount": (None, "__ZN8Platform12GamepadCountEv"),
-        "p_userpath": (None, "__ZN8Platform8UserPathEPci")}
+        "p_userpath": (None, "__ZN8Platform8UserPathEPci"),
+        "p_sound": (None, "__ZN8Platform11SoundCreateEPP13IDirectSound8")}
 # The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
 # ours makes the picture the size asked for, so ask for the same one.
 OUR_ARGS = ["/width", "630", "/height", "447"]
@@ -139,7 +140,7 @@ def jobs(args=()):
 
 # The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list
 # (AUDIO, GPU); that builds another library next to the old one.
-SDL_OFF = ("AUDIO GPU RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
+SDL_OFF = ("GPU RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
            "DUMMYVIDEO SHARED TEST_LIBRARY TESTS EXAMPLES").split()
 
 

@@ -3374,18 +3374,21 @@ int PlatformGamepadCount()
 
 // My Documents: LR2HOOK_DOCS, as TapSHGetFolderPathA gives the original (InstallDocsTap).
 HRESULT WINAPI TapSHGetFolderPathA(HWND p_wnd, int p_csidl, HANDLE p_token, DWORD p_flags, LPSTR p_path);
+// Ours asks the platform layer for the sound device: give it the null one, like the original's DirectSoundCreate8.
+HRESULT PlatformSoundCreate(IDirectSound8** p_out) { return NdDirectSoundCreate8(0, p_out, 0); }
+
 void PlatformUserPath(char* p_out, int p_size)
 {
 	TapSHGetFolderPathA(0, 5 /* CSIDL_PERSONAL */, 0, 0, p_out);
 }
 
 const int c_clockTaps = 7, c_inputTaps = 4;
-sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps + 1] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
+sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps + 2] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
 	{"p_frequency", 0, (void*) PlatformFrequency}, {"p_delay", 0, (void*) PlatformDelay},
 	{"p_addtimer", 0, (void*) PlatformAddTimer}, {"p_removetimer", 0, (void*) PlatformRemoveTimer},
 	{"p_visible", 0, (void*) PlatformWindowVisible}, {"p_keys", 0, (void*) PlatformReadKeyboard},
 	{"p_mouse", 0, (void*) PlatformReadMouse}, {"p_keyhit", 0, (void*) PlatformKeyHit},
-	{"p_padcount", 0, (void*) PlatformGamepadCount}, {"p_userpath", 0, (void*) PlatformUserPath}};
+	{"p_padcount", 0, (void*) PlatformGamepadCount}, {"p_userpath", 0, (void*) PlatformUserPath}, {"p_sound", 0, (void*) PlatformSoundCreate}};
 bool g_platformClock = false;
 
 int InstallPlatformClock()
@@ -3511,6 +3514,11 @@ void InstallTaps()
 		g_soundStepUs = g_fixedStep;
 		int s = PatchIat(game, "dsound.dll", "DirectSoundCreate8", (void*) NdDirectSoundCreate8, 11);
 		Log("SOUND null DirectSound, log %s (%d import slots)", soundPath, s);
+		sPlatformTap* sound = &g_platformTaps[c_clockTaps + c_inputTaps + 1];
+		if (sound->at && WriteJmp(sound->at, (DWORD) sound->to)) {
+			Log("SOUND platform layer: SoundCreate replaced");
+			n++;
+		}
 		g_d3dTaps = true; // the Present tap flushes the log
 		n += s;
 	}
@@ -3926,7 +3934,7 @@ void ApplyTap()
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
 		else if (StrEqI(key, "tscread")) c_fixedAt[2] = v;
-		for (int t = 0; t < c_clockTaps + c_inputTaps + 1; t++)
+		for (int t = 0; t < c_clockTaps + c_inputTaps + 2; t++)
 			if (StrEqI(key, g_platformTaps[t].name)) g_platformTaps[t].at = v;
 	}
 	Log("lr2tap: syms %s%s: debugwrite %08x amsgexit %08x movieplay %08x tsc %08x %08x %08x", path,

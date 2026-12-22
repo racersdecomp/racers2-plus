@@ -1,4 +1,5 @@
 #include "Engine/Sound/Sound Stereo.h"
+#include "platform/Sound.h"
 
 #include <math.h>
 
@@ -61,7 +62,7 @@ void cSoundStereo::Init(HWND p_hwnd)
 {
 	IDirectSound8** ds = &m_pDs;
 
-	if (DirectSoundCreate8(0, ds, 0)) {
+	if (Platform::SoundCreate(ds)) {
 		*ds = 0;
 		return;
 	}
