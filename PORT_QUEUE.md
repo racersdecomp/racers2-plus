@@ -83,3 +83,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 - Done (son445): pl_mpeg behind `platform/Movie.h` (PORTING.md "Movies"). Not checked by ear: sound against picture.
 - The original's movie sound may keep playing without the focus (DirectShow); ours does too, not compared.
+
+## Test windows (owner 12-21)
+
+- Harness runs open visible game windows over the owner's screen. Keep them hidden or off screen (both exes) unless a run needs the real display (shots, full screen), without weakening the checks.
