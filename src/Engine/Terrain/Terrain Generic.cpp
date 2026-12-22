@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Terrain/Terrain Generic.h"
+#include "Engine/Terrain/Terrain File.h" // PORT
 
 #include "Engine/Core/File Support.h"
 #include "Engine/Core/maths.h"
@@ -1783,7 +1784,7 @@ void cTerrain2::WriteTerrainData()
 // FUNCTION: LEGORACERS2 0x4cc300
 void cTerrain2::ReadTerrainData()
 {
-	int levelData[4];
+	char* levelData[4]; // PORT: pointers, not int
 	int k;
 	for (k = 0; k < 4; k++) {
 		levelData[k] = 0;
@@ -1810,13 +1811,12 @@ void cTerrain2::ReadTerrainData()
 	file.Read(&m_numLodLevels, 4, 1);
 	file.Read(&m_numEdgeMips, 4, 1);
 
-	int tilesSize = m_TileCount * 0x120;
 	m_pTiles = new sTerrainTile[m_TileCount];
 
 	int mip0Size = ((m_Height / m_TilesY) + 1) * ((m_Width / m_TilesX) + 1) * m_TileCount * 8;
 	m_pMip0Data = cMemorySystem::GetMemorySys()->GetMemory(mip0Size, "Mip0 sHMapPoint Data - loaded");
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
-	m_ppTextureOrder = (sTerrainTile**) mm->GetMemory(m_TileCount * 4, "Texture ordering for terrain - loaded");
+	m_ppTextureOrder = (sTerrainTile**) mm->GetMemory(m_TileCount * sizeof(sTerrainTile*), "Texture ordering for terrain - loaded");
 
 	int w = m_Width / m_TilesX + 1;
 	int h = m_Height / m_TilesY + 1;
@@ -1824,10 +1824,10 @@ void cTerrain2::ReadTerrainData()
 		w = (w - 1) / 2 + 1;
 		h = (h - 1) / 2 + 1;
 		int size = m_TileCount * h * w * 8;
-		levelData[k] = (int) cMemorySystem::GetMemorySys()->GetMemory(size, "MipX sHMapPoint Data - loaded");
+		levelData[k] = (char*) cMemorySystem::GetMemorySys()->GetMemory(size, "MipX sHMapPoint Data - loaded");
 	}
 
-	levelData[0] = (int) m_pMip0Data;
+	levelData[0] = (char*) m_pMip0Data;
 	file.Read(m_pMip0Data, mip0Size, 1);
 
 	w = m_Width / m_TilesX + 1;
@@ -1835,10 +1835,10 @@ void cTerrain2::ReadTerrainData()
 	for (k = 1; k < m_numMips; k++) {
 		w = (w - 1) / 2 + 1;
 		h = (h - 1) / 2 + 1;
-		file.Read((void*) levelData[k], m_TileCount * h * w * 8, 1);
+		file.Read(levelData[k], m_TileCount * h * w * 8, 1);
 	}
 
-	int edgeData[4];
+	char* edgeData[4];
 	for (k = 0; k < 4; k++) {
 		edgeData[k] = 0;
 	}
@@ -1851,32 +1851,16 @@ void cTerrain2::ReadTerrainData()
 			break;
 		}
 		int size = (w + h) * m_TileCount * 4;
-		void* edges = cMemorySystem::GetMemorySys()->GetMemory(size, "Terrain Edge Mip Data - loaded");
-		edgeData[k] = (int) edges;
+		char* edges = (char*) cMemorySystem::GetMemorySys()->GetMemory(size, "Terrain Edge Mip Data - loaded");
+		edgeData[k] = edges;
 		file.Read(edges, size, 1);
 		w = (w - 1) / 2 + 1;
 		h = (h - 1) / 2 + 1;
 	}
 
-	file.Read(m_pTiles, tilesSize, 1);
-
-	int j;
-	for (j = 0; j < m_numLodLevels; j++) {
-		int edges = edgeData[j];
-		int data = levelData[j];
-		sTerrainTile* tile = m_pTiles;
-		for (int t = 0; t < m_TileCount; t++) {
-			sMapGrid* mip = &tile[t].m_Mip[j];
-			*(int*) &mip->m_pData += data;
-			*(int*) &mip->m_pEdges += edges;
-		}
-	}
-
-	file.Read(m_ppTextureOrder, m_TileCount * 4, 1);
-	int base = (int) m_pTiles;
-	for (j = 0; j < m_TileCount; j++) {
-		((int*) m_ppTextureOrder)[j] += base;
-	}
+	// PORT: field by field, the offsets turned into pointers (Terrain File.h)
+	ReadTerrainTiles(&file, m_pTiles, m_TileCount, levelData, edgeData, m_numLodLevels);
+	ReadTerrainOrder(&file, m_ppTextureOrder, m_pTiles, m_TileCount);
 
 	CreateMip4Accels(&file);
 }
