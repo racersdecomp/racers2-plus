@@ -17,6 +17,10 @@
   python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
       --exact           transforms and vertices as hex (last-bit differences)
   python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
+  python tools/port.py frames [SCENARIO] --at N,N,mN [--gfx sdl] [--base d3d8]
+                                               our exe twice on the real display with two graphics backends: the back
+                                               buffer at those frames (mN: the Nth movie picture) is dumped and compared
+                                               (pixels differing, largest difference), into build-port*/frames/
   python tools/port.py calls [SCENARIO] --frame N --io   function tests: which functions give other outputs for equal inputs
   python tools/port.py calls [SCENARIO] --frame N    where does the drift that shows in frame N come from? Records the calls
                                                of all annotated functions (this + arguments) in both exes, finds the
@@ -68,6 +72,7 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
         "p_keys": (None, "__ZN8Platform12ReadKeyboardEPh"), "p_mouse": (None, "__ZN8Platform9ReadMouseEPNS_6sMouseE"),
         "p_keyhit": (None, "__ZN8Platform6KeyHitEi"), "p_padcount": (None, "__ZN8Platform12GamepadCountEv"),
         "p_userpath": (None, "__ZN8Platform8UserPathEPci"),
+        "p_frame": (None, "__ZN3gfx13FrameBoundaryEm"),
         "p_sound": (None, "__ZN8Platform11SoundCreateEPP13IDirectSound8")}
 # The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
 # ours makes the picture the size asked for, so ask for the same one.
@@ -992,6 +997,72 @@ def cmd_shots(a):
     return 0 if shots[0] and shots[1] else 2
 
 
+def compare_bmps(a, b, out):
+    """Two dumps of one frame. -> (report, pixels that differ); the differences go to the picture `out`."""
+    import rtvisual
+    x, y = rtvisual.read_bmp(a), rtvisual.read_bmp(b)
+    if (x.w, x.h) != (y.w, y.h):
+        return f"sizes differ: {x.w}x{x.h} / {y.w}x{y.h}", x.w * x.h
+    n = big = largest = total = 0
+    rows = []
+    for r, s in zip(x.rows, y.rows):
+        row = bytearray(x.w * 3)
+        for i in range(0, x.w * 3, 3):
+            d = max(abs(r[i] - s[i]), abs(r[i + 1] - s[i + 1]), abs(r[i + 2] - s[i + 2]))
+            if d:
+                n += 1
+                total += d
+                big += d > 8
+                largest = max(largest, d)
+                row[i] = 255 if d > 8 else 0
+                row[i + 1] = 255 if d <= 8 else 0
+            else:
+                row[i] = row[i + 1] = row[i + 2] = r[i + 1] // 4
+        rows.append(bytes(row))
+    if n:
+        rtvisual.write_png(rtvisual.Img(x.w, x.h, rows), out)
+    return (f"{n} of {x.w * x.h} pixels differ, {big} by more than 8, largest difference {largest}"
+            + (f", mean of the differing {total / n:.1f}" if n else "")), n
+
+
+def cmd_frames(a):
+    """Frame dumps of our exe by frame number with two graphics backends (the real display), and how they differ."""
+    a.real_display = True
+    rt = harness(a)
+    at = a.at.split(",")
+    numbered = [int(x) for x in at if not x.startswith("m")]
+    a.frames = max(numbered) + 2 if numbered else None
+    dirs = []
+    for backend in (a.base, a.gfx):  # one after the other: two windows would fight for the foreground
+        r = Run(rt, a.scenario, True, a)
+        r.key += f"-frames"
+        out = BUILD / "frames" / f"{a.scenario}-{backend}"
+        shutil.rmtree(out, ignore_errors=True)
+        out.mkdir(parents=True)
+        # Silent: the stand-in for DirectSound, and no device for the movies' sound.
+        r.env.update(LR2_GFX=backend, LR2_FRAMEDUMP=a.at, LR2_FRAMEDUMP_DIR=str(out),
+                     LR2HOOK_SOUNDLOG=str(out / "sound.txt"), SDL_AUDIO_DRIVER="dummy")
+        r.start()
+        shutil.rmtree(BUILD / "runs" / f"{a.scenario}-frames-{backend}", ignore_errors=True)
+        rows = list(r.rows())
+        res = r.finish(stop=r.hung)
+        print(f"{backend}: {res['outcome']}, last frame {rows[-1][0] if rows else 'none'}; {out}")
+        r.dir.rename(BUILD / "runs" / f"{a.scenario}-frames-{backend}")
+        dirs.append(out)
+    worst = 0
+    for f in at:
+        name = f"movie-{int(f[1:]):06d}" if f.startswith("m") else f"frame-{int(f):06d}"
+        files = [d / f"{name}.bmp" for d in dirs]
+        if not all(x.exists() for x in files):
+            print(f"  {name}: missing from {', '.join(d.name for d, x in zip(dirs, files) if not x.exists())}")
+            worst = 2
+            continue
+        text, n = compare_bmps(*files, dirs[1] / f"{name}-diff.png")
+        print(f"  {name}: {text}")
+        worst = max(worst, 1 if n else 0)
+    return worst
+
+
 def cmd_gate(a):
     """Both builds must equal the original bit for bit."""
     worst = 0
@@ -1083,6 +1154,12 @@ def main():
     c.add_argument("scenario", nargs="?", default="menu")
     c.add_argument("--at", required=True, help="game times in seconds, comma separated")
     c.set_defaults(every=1, real_display=True, frames=None)
+    fr = sp.add_parser("frames")
+    fr.add_argument("scenario", nargs="?", default="menu")
+    fr.add_argument("--at", required=True, help="frame numbers, comma separated; mN: the Nth movie picture")
+    fr.add_argument("--gfx", default="sdl")
+    fr.add_argument("--base", default="d3d8")
+    fr.set_defaults(every=1, real_display=True, frames=None, fresh=False, draws=False, sound=False)
     s = sp.add_parser("setup")
     s.add_argument("--shared")
     s.add_argument("--game")
@@ -1091,7 +1168,7 @@ def main():
     a = p.parse_args()
     if a.cmd == "build":
         return build(a.args)
-    return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
+    return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "frames": cmd_frames, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -290,7 +290,7 @@ private:
 cD3D8Device g_device;
 } // namespace
 
-gfx::Device* gfx::GetDevice()
+gfx::Device* gfx::GetD3D8Device()
 {
 	return &g_device;
 }

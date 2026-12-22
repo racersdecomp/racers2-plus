@@ -61,7 +61,7 @@ add_library(plmpeg STATIC "${ROOT}/third_party/pl_mpeg/pl_mpeg.c")
 target_include_directories(plmpeg PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" "${ROOT}/gfx/Select.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")

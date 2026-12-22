@@ -109,8 +109,11 @@ public:
 	virtual Result GetFrontBuffer(Surface* p_surface) = 0;
 };
 
-// The one device.
+// The one device: the backend that the environment's LR2_GFX names (gfx/Select.cpp).
 Device* GetDevice();
+
+// The backends.
+Device* GetD3D8Device();
 } // namespace gfx
 
 #endif // GFX_DEVICE_H

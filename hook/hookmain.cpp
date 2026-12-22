@@ -2136,11 +2136,56 @@ void TraceFrameBoundary();
 void ClockFrame();
 void DrawHashFrame(DWORD p_frame);
 
-HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_src, CONST RECT* p_dst, HWND p_wnd,
-	CONST RGNDATA* p_dirty)
+// --- frame dumps by frame number (GRAPHICS.md step 4), to compare the port's backends. LR2_FRAMEDUMP="100,200,m50"
+// (presented frames as LR2HOOK_STOPFRAME counts them; m<N>: the Nth picture of the movies), LR2_FRAMEDUMP_DIR=<dir>.
+// This writes the Direct3D 8 back buffer; the port's other backends read the same variables and write their own.
+const DWORD c_movieFrame = 0x80000000;
+DWORD g_fdAt[64];
+int g_nFd = 0;
+DWORD g_movieFrames = 0;
+char g_fdDir[MAX_PATH];
+
+bool SaveSurface(IDirect3DSurface8* p_surf, const char* p_path);
+
+bool ParseFrameDump()
 {
-	if (g_inMovie) // TapMovieThrough
-		return g_realPresent8(p_this, p_src, p_dst, p_wnd, p_dirty);
+	char buf[1024];
+	if (!GetEnvironmentVariableA("LR2_FRAMEDUMP", buf, sizeof(buf))
+		|| !GetEnvironmentVariableA("LR2_FRAMEDUMP_DIR", g_fdDir, sizeof(g_fdDir)))
+		return false;
+	for (char* p = buf; *p && g_nFd < 64;) {
+		DWORD kind = 0, n = 0;
+		if (*p == 'm') {
+			kind = c_movieFrame;
+			p++;
+		}
+		for (; *p >= '0' && *p <= '9'; p++)
+			n = n * 10 + (*p - '0');
+		g_fdAt[g_nFd++] = kind | n;
+		while (*p && *p++ != ',')
+			;
+	}
+	return g_nFd != 0;
+}
+
+void DumpFrame(IDirect3DDevice8* p_dev, DWORD p_frame)
+{
+	for (int i = 0; i < g_nFd; i++) {
+		if (g_fdAt[i] != p_frame)
+			continue;
+		char path[MAX_PATH + 32];
+		wsprintfA(path, "%s\\%s-%06lu.bmp", g_fdDir, p_frame & c_movieFrame ? "movie" : "frame", p_frame & ~c_movieFrame);
+		IDirect3DSurface8* surface = 0;
+		bool ok = SUCCEEDED(p_dev->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &surface)) && SaveSurface(surface, path);
+		if (surface)
+			surface->Release();
+		Log("DUMP  %s: %s", path, ok ? "ok" : "FAILED");
+	}
+}
+
+// The end of a game frame, before it is shown.
+void FrameWork()
+{
 	if (g_rt) { // (perfA) frame count + the fixed-step frame-count stop (the launcher ends the run on `stopped`)
 		g_rt->frames++;
 		if (g_rt->stopFrame && g_rt->frames >= g_rt->stopFrame) {
@@ -2157,16 +2202,46 @@ HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_sr
 	NdSoundFrame(g_rt ? g_rt->frames : 0);
 	ActiveFrame();
 	SceneFrameEnd();
+}
+
+// (nd1) past the stop frame the launcher closes the game on its own schedule; without a pause a fast frame loop
+// (headless: ~2 ms a frame) ran 400+ frames further into the menus before the close (wall-time dependent end
+// state). After this frame's samples are written (a pause before them lost the stop frame's state sample when the
+// launcher ended the run meanwhile). SleepEx: Sleep itself is tapped by the fixed-step clock.
+void FramePause()
+{
+	if (g_rt && g_rt->stopped)
+		SleepEx(30, FALSE);
+}
+
+// gfx::FrameBoundary of the port, which its backends without Direct3D call at each present: the harness's frame work, and
+// the frame's number (the frame dumps count by it). p_frame: the backend's own count, unused here.
+unsigned long PlatformFrameBoundary(unsigned long p_frame)
+{
+	if (g_inMovie)
+		return c_movieFrame | ++g_movieFrames;
+	FrameWork();
+	DWORD frame = g_rt ? g_rt->frames : p_frame;
+	FramePause();
+	return frame;
+}
+
+HRESULT STDMETHODCALLTYPE TapPresent8(IDirect3DDevice8* p_this, CONST RECT* p_src, CONST RECT* p_dst, HWND p_wnd,
+	CONST RGNDATA* p_dirty)
+{
+	if (g_inMovie) { // TapMovieThrough
+		if (g_nFd)
+			DumpFrame(p_this, c_movieFrame | ++g_movieFrames);
+		return g_realPresent8(p_this, p_src, p_dst, p_wnd, p_dirty);
+	}
+	FrameWork();
 	DrawHashFrame(g_rt ? g_rt->frames : 0);
 	if (g_nShots)
 		MaybeShoot(p_this);
+	if (g_nFd)
+		DumpFrame(p_this, g_rt ? g_rt->frames : 0);
 	TraceFrameBoundary();
-	// (nd1) past the stop frame the launcher closes the game on its own schedule; without a pause a fast frame loop
-	// (headless: ~2 ms a frame) ran 400+ frames further into the menus before the close (wall-time dependent end
-	// state). After this frame's samples are written (a pause before them lost the stop frame's state sample when the
-	// launcher ended the run meanwhile). SleepEx: Sleep itself is tapped by the fixed-step clock.
-	if (g_rt && g_rt->stopped)
-		SleepEx(30, FALSE);
+	FramePause();
 	return g_realPresent8(p_this, p_src, p_dst, p_wnd, p_dirty);
 }
 
@@ -3042,6 +3117,8 @@ int InstallShotTaps()
 	}
 	bool shots = ParseShots();
 	bool trace = ParseTrace();
+	if (ParseFrameDump())
+		g_d3dTaps = true;
 	if (shots || trace) {
 		g_d3dTaps = true;
 		char buf[16];
@@ -3406,12 +3483,13 @@ void PlatformUserPath(char* p_out, int p_size)
 }
 
 const int c_clockTaps = 7, c_inputTaps = 4;
-sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps + 2] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
+sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps + 3] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
 	{"p_frequency", 0, (void*) PlatformFrequency}, {"p_delay", 0, (void*) PlatformDelay},
 	{"p_addtimer", 0, (void*) PlatformAddTimer}, {"p_removetimer", 0, (void*) PlatformRemoveTimer},
 	{"p_visible", 0, (void*) PlatformWindowVisible}, {"p_keys", 0, (void*) PlatformReadKeyboard},
 	{"p_mouse", 0, (void*) PlatformReadMouse}, {"p_keyhit", 0, (void*) PlatformKeyHit},
-	{"p_padcount", 0, (void*) PlatformGamepadCount}, {"p_userpath", 0, (void*) PlatformUserPath}, {"p_sound", 0, (void*) PlatformSoundCreate}};
+	{"p_padcount", 0, (void*) PlatformGamepadCount}, {"p_userpath", 0, (void*) PlatformUserPath}, {"p_sound", 0, (void*) PlatformSoundCreate},
+	{"p_frame", 0, (void*) PlatformFrameBoundary}};
 bool g_platformClock = false;
 
 int InstallPlatformClock()
@@ -3422,6 +3500,9 @@ int InstallPlatformClock()
 	for (int i = 0; i < c_clockTaps; i++)
 		if (g_platformTaps[i].at && WriteJmp(g_platformTaps[i].at, (DWORD) g_platformTaps[i].to))
 			n++;
+	sPlatformTap* frame = &g_platformTaps[c_clockTaps + c_inputTaps + 2];
+	if (frame->at && !WriteJmp(frame->at, (DWORD) frame->to))
+		Log("CLOCK platform layer: the frame boundary was not replaced");
 	g_platformClock = n == 7;
 	if (n)
 		Log("CLOCK platform layer: %d of 7 functions replaced%s", n, n == 7 ? "" : ": WARNING, the clock is mixed");
@@ -4006,7 +4087,7 @@ void ApplyTap()
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
 		else if (StrEqI(key, "tscread")) c_fixedAt[2] = v;
-		for (int t = 0; t < c_clockTaps + c_inputTaps + 2; t++)
+		for (int t = 0; t < c_clockTaps + c_inputTaps + 3; t++)
 			if (StrEqI(key, g_platformTaps[t].name)) g_platformTaps[t].at = v;
 	}
 	Log("lr2tap: syms %s%s: debugwrite %08x amsgexit %08x movieplay %08x tsc %08x %08x %08x", path,
