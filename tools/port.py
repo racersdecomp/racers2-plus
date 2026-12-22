@@ -216,6 +216,9 @@ def sdl():
     return out
 
 
+DEFS = []  # more -D switches for build(), NAME=ON or OFF: tools/port_asan.py
+
+
 def build(args=()):
     args = list(args)
     sources = [a for a in args if port_resources.is_source(a)]  # PORT: your copy of the game
@@ -234,10 +237,12 @@ def build(args=()):
     cache = BUILD / "CMakeCache.txt"
     if port_resources.write(config()["game"], BUILD):
         cache.unlink(missing_ok=True)
-    if not (BUILD / "build.ninja").exists() or not cache.exists() or lib.as_posix() not in cache.read_text(errors="replace"):
+    text = cache.read_text(errors="replace") if cache.exists() else ""
+    wanted = [lib.as_posix(), *(d[2:].replace("=", ":BOOL=") for d in DEFS)]
+    if not (BUILD / "build.ninja").exists() or any(w not in text for w in wanted):
         cache.unlink(missing_ok=True)
         p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
-                  f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}")
+                  f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}", *DEFS)
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1

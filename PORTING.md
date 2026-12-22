@@ -41,6 +41,8 @@ Once per prefix and checkout, besides:
 - The null Direct3D's capture, `build-hook/d3d8_capture.txt` in the shared directory: set `LR2HOOK_D3DCAPTURE` to a
   `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
 
+`port_replay.py` runs here too (`--only x86`: the 64-bit exe needs a 64-bit Wine, as does running `port_asan.py`).
+
 What differs from Windows: one game at a time (side by side on one X display both exes ended early); the harness sets the
 prefix's caption height so that the window frame is Windows' 10 x 33 pixels; full screen does not work (the original
 leaves at once, scenario `resolution`). Wine's C runtime math rounds to the x87's precision, which the game sets to 24
@@ -62,8 +64,9 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen; only there does GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION do anything (the
-original's rule), and the choice is written to `LR2.cfg` when a game is saved (also the original's). Menus: arrows, Enter, Escape. Look and listen for:
+Without `/windowed` it runs full screen. GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION changes the display mode there and
+the window's size in a window (the original: full screen only); the choice is written to `LR2.cfg` when a game is saved
+(the original's rule). Menus: arrows, Enter, Escape. Look and listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
    LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
@@ -96,7 +99,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
-| `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
+| `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
 | `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)) | 10-20 s each |
 | `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 

@@ -13,6 +13,7 @@
 #include "platform/Platform.h"
 #include "platform/Replay.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 // One corner of the picture's screen-space quad (FVF 0x1c4: XYZRHW | DIFFUSE | SPECULAR | TEX1).
@@ -136,7 +137,8 @@ static void ShowPicture(sMovieScreen* p_screen, const Platform::sMovie* p_movie)
 
 int PlayMovieFile(const char* p_file, int p_skippable)
 {
-	if (Replay::Active()) { // PORT: a replay run skips movies, as the harness's fast start
+	// PORT: a replay run skips movies, as the harness's fast start, unless LR2_REPLAY_MOVIES is set (port_asan.py)
+	if (Replay::Active() && !getenv("LR2_REPLAY_MOVIES")) {
 		return 1;
 	}
 
