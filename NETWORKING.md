@@ -376,7 +376,7 @@ LR2_RELAY="URL USER PASSWORD"   one more STUN or TURN server for this player; th
 python3 tools/netplay_test.py --code --sides linux,x86,web --lag 15 --loss 2          # a race through a local service
 python3 tools/netplay_test.py --code --sides linux,linux,linux --each 2 "/netblock 1"   # passed on by the third
 python3 tools/netplay_test.py --code --sides linux,linux,linux --outage 4 9             # the service is away meanwhile
-python3 tools/netplay_test.py --code --sides linux,linux,linux --late 6 --mode 1 --races 2 --cut 900   # a newcomer: watches, then drives
+python3 tools/netplay_test.py --code --sides linux,linux,linux --late 6 --mode 1 --races 2 --cut 900 --ticks 9000 -- /netfinish 0   # a newcomer: watches, then drives
 ```
 
 **The libraries** are libdatachannel v0.25.0 with libjuice, usrsctp and plog, and Mbed TLS 3.6.8, all pinned in
