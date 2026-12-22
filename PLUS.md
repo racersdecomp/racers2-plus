@@ -128,6 +128,11 @@ Connection design (agreed 2026-12-22):
 - Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
   state of every tick.
 
+## Multiplayer decisions (owner, 2026-12-22), to build after the WebRTC step
+- A player who drops mid-race: their car is removed (no computer takes it over).
+- Joining a room with a race running is allowed: the newcomer spectates it, then joins the lobby.
+- Finish limit stays 30 s after the winner.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
