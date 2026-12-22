@@ -16,6 +16,18 @@
 
 #include <math.h>
 
+// log10 as the original computes it (fyl2x). The CRT's is another library's under Wine and gave another sound volume.
+#include <math.h>
+#if defined(__i386__)
+static __inline__ __attribute__((always_inline)) double port_log10(double x)
+{
+	double r;
+	__asm__("fldlg2; fxch; fyl2x" : "=t"(r) : "0"(x));
+	return r;
+}
+#define log10(x) port_log10(x)
+#endif
+
 #ifdef LR2_X87
 // The x87 build (CMake -DLR2_X87=ON), for the bit-exact comparison with the original.
 // The x87 instructions Visual C++ 6.0 inlines for these (/Oi). The CRT's versions differ in the last digit, and an fsin
@@ -80,6 +92,7 @@ static __inline__ double port_pow(double x, double y)
 #ifdef __cplusplus
 extern "C" {
 #endif
+#include "port_crt53.h"
 double cr_sin(double);
 double cr_cos(double);
 double cr_tan(double);
@@ -141,7 +154,7 @@ static inline float port_powf(float x, float y)
 	if (!(x > 0.0f)) {
 		return (float) cr_pow(x, y);
 	}
-	double v = y * __builtin_log2((double) x);
+	double v = y * port_log2((double) x);
 	double n = __builtin_rint(v);
 	float fraction = (float) (v - n);
 	return (float) __builtin_ldexp((float) cr_pow(2.0, fraction), (int) n);

@@ -10,6 +10,8 @@ Start-up and crashes
 - Start-up with a saved game recursed for ever: a function-local static's constructor asked for it again (`cApplication::GetApp`).
 - Files layer allocated with the game's own `new`, which crashed (`demo`); it uses SDL's allocator.
 - Static constructors ran in reverse link order (MinGW), so a level load updated some objects a different number of times.
+- Under Wine only: the CRT's `fma`, `log2` and `log10` follow the x87's 24 bits or are another library's, so trig,
+  `powf` and sound volumes differed in the last bit (`port/include/port_crt53.h`, `port_log10`).
 
 - x86_64: water courses stepped through their pieces by the 32-bit size (the Mars demo race crashed), and the lists of
   animated textures and materials had room for 16 instead of 32 (the demo wrote past the end).
@@ -91,6 +93,7 @@ Harness only (the game was right, the check was not)
 - Plus: without a chosen size, the desktop's resolution (640 x 480 x 16 in `LR2.cfg` counts as none); a resized window
   gets a back buffer of its size; other shapes than 4:3 see more (Hor+) instead of being stretched, with 2D and movies in a
   4:3 part and the race HUD at the edges. `/stretch` gives the original's picture ([PORTING.md](PORTING.md), "Screen size").
+- `/skipintro` starts without the three boot videos (new; the story's movies still play).
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one

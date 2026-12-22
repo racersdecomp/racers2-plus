@@ -49,7 +49,8 @@ else()
   set(M "${ROOT}/third_party/core-math")
   add_library(coremath STATIC "${M}/sin.c" "${M}/cos.c" "${M}/tan.c" "${M}/acos.c" "${M}/atan.c" "${M}/atan2.c" "${M}/pow.c" roundeven.c)
   set_target_properties(coremath PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
-  target_compile_options(coremath PRIVATE ${FP_FLAGS} -ffp-contract=off -fno-math-errno -w)
+  target_compile_options(coremath PRIVATE ${FP_FLAGS} -ffp-contract=off -fno-math-errno -w
+    -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_crt53.h")
 endif()
 
 add_library(xiph STATIC)
