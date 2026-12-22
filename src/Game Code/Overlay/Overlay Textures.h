@@ -56,7 +56,8 @@ public:
 		TextureInfo[p_idx].Uv[1].V = p_v1;
 	}
 
-	cTextureRect* FUN_inline_Entry(int p_index) { return &TextureInfo[p_index]; }
+	// UNSURE-NAME: invented helper name.
+	cTextureRect* GetTextureRect(int p_index) { return &TextureInfo[p_index]; }
 
 	unsigned int State; // 0x00
 	cTextureRect TextureInfo[280];  // 0x04

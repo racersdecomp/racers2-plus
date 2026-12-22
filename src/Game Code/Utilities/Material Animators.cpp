@@ -47,7 +47,8 @@ struct sFxFade {
 	cRenderObject* m_key; // 0x00
 	float m_value;   // 0x04
 
-	float FUN_inline_Value() const { return m_value; }
+	// UNSURE-NAME: invented helper name.
+	float GetValue() const { return m_value; }
 };
 
 // A scrolling texture: the model instance, the body whose speed drives it, the position and the texture.
@@ -229,7 +230,7 @@ int MechShieldMaterialAnimator(cMaterial* p_material, int p_mode)
 		sFxFade* fade = ShieldLinks;
 		for (int i = 0; i < NumShieldLinks; i++, fade++) {
 			if (fade->m_key == instance) {
-				p_material->m_Transparency = fade->FUN_inline_Value();
+				p_material->m_Transparency = fade->GetValue();
 				return 1;
 			}
 		}
@@ -303,7 +304,7 @@ int ShaftsMaterialAnimator(cMaterial* p_material, int p_mode)
 		if (Angle > g_pi + g_pi) {
 			Angle = Angle - (g_pi + g_pi);
 			cRandom* rnd = cRandom::GetRandomWrapper();
-			if (rnd->m_Float1.FUN_inline_Next01() > 0.8f) {
+			if (rnd->m_Float1.Next01() > 0.8f) {
 				Scale = 0.4f;
 			}
 			else {

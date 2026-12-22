@@ -103,13 +103,15 @@ enum eScrollingMenuState {
 // The menu's camera comes from the Game Manager's cSecondaryManager (gTheGameManager.m_pSecondaryManager).
 
 // Hide / show an object the way the menu does.
-inline void FUN_inline_HideObject(cObject* p_object)
+// UNSURE-NAME: invented helper name.
+inline void HideObject(cObject* p_object)
 {
 	p_object->GetControl().SetRenderSleep(1);
 }
 
 // Show an object again the way the menu does.
-inline void FUN_inline_ShowObject(cObject* p_object)
+// UNSURE-NAME: invented helper name.
+inline void ShowObject(cObject* p_object)
 {
 	p_object->GetControl().SetRenderSleep(0);
 }
@@ -255,7 +257,8 @@ public:
 	void SetItemEnabled(int p_row, int p_id, int p_set, int p_dir);
 	int CheckMouseActivation(class cMouseControl* p_in);
 	int Update(float p_dt);
-	inline void FUN_inline_HideUnused()  // hide everything not drawn this frame
+	// UNSURE-NAME: invented helper name.
+	inline void HideUnused()  // hide everything not drawn this frame
 	{
 		int i;
 		for (i = m_numSprites; i < 0x20; i++) {
@@ -266,7 +269,7 @@ public:
 		for (i = m_numObjects; i < 0x32; i++) {
 			cGeneralStatic* o = m_Objects[i];
 			if (o) {
-				FUN_inline_HideObject(o);
+				HideObject(o);
 			}
 		}
 

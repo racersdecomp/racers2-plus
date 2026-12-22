@@ -31,8 +31,8 @@
 // A cosmetic-stream value in [0, x) through the out-of-line rand(): the wrapper is fetched first, then the scale.
 // One result layer: UNSURE-FORM, the one definition that reproduces cGoldenBrick::UpdateObject and
 // cClouds::InitialiseObject (no layer, two layers or a layer on the argument each miss at clouds).
-#define RAND_SCALED(x) (gRandom()->FUN_inline_Scaled(x))
-#define RAND_RANGE(lo, hi) ((cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(lo, hi)))
+#define RAND_SCALED(x) (gRandom()->Scaled(x))
+#define RAND_RANGE(lo, hi) ((cRandom::GetRandomWrapper()->m_Float1.Range(lo, hi)))
 
 #define SQR(a) ((a) * (a))
 #define LEN2(x, y, z) (SQR(x) + SQR(y) + SQR(z))

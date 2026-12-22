@@ -388,7 +388,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		active = 0;
 	}
 	sEdgeControlData rect;
-	FUN_inline_ClearInput(&rect);
+	ClearEdgeControlData(&rect);
 	if (p_input != 0) {
 		for (int i = 0; i <= 2; i++) {
 			if (p_input->IsControllerActive(i)) {
@@ -721,7 +721,7 @@ void cMenuManager::SetUpMenuTab(int p_a, eMenuType p_b, int p_c, const sPoint& p
 		if (state->RaceType == tRaceTypeLeague) {
 			index = state->LeagueWorldIDs[state->CurrLeagueRace];
 		}
-		tex = *table->FUN_inline_Entry(0x106 + index);
+		tex = *table->GetTextureRect(0x106 + index);
 		ext = sPoint(0.125f, 0.16666667f);
 		yoff = 0.02f;
 		if ((state->RaceType == tRaceTypeTimeAttack || state->RaceType == tRaceTypeInvalid) && p_c >= 0 && p_c <= 4) {
@@ -757,7 +757,7 @@ void cMenuManager::SetUpMenuTab(int p_a, eMenuType p_b, int p_c, const sPoint& p
 	}
 	case tMenuChooseBonusGame: {
 		sRaceData* state = gpRaceData;
-		tex = *table->FUN_inline_Entry(0x106 + state->WorldID);
+		tex = *table->GetTextureRect(0x106 + state->WorldID);
 		ext = sPoint(0.125f, 0.16666667f);
 		yoff = 0.0f;
 		if (p_c >= 0 && p_c <= 4) {
@@ -827,7 +827,7 @@ void cMenuManager::SetUpMenuTab(int p_a, eMenuType p_b, int p_c, const sPoint& p
 		}
 		title->SetScale(g_menuTabTextScale);
 		title->SetPosition(at, -1);
-		tex = *table->FUN_inline_Entry(0x106 + gpRaceData->WorldID);
+		tex = *table->GetTextureRect(0x106 + gpRaceData->WorldID);
 		ext = sPoint(0.125f, 0.16666667f);
 		yoff = 0.02f;
 		at = p_pos;
@@ -877,7 +877,7 @@ void cMenuManager::SetUpMenuTab(int p_a, eMenuType p_b, int p_c, const sPoint& p
 	}
 	case tMenuSFXAdjust:
 	case tMenuMusicAdjust:
-		tex = *table->FUN_inline_Entry(0xaa);
+		tex = *table->GetTextureRect(0xaa);
 		ext = sPoint(0.125f, 0.16666667f);
 		yoff = 0.0f;
 		break;
@@ -3611,7 +3611,7 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData& p_rect, int& 
 	int count = 18;
 	int selected = Selected(MenuDepth);
 	sEdgeControlData rect;
-	FUN_inline_ClearInput(&rect);
+	ClearEdgeControlData(&rect);
 	p_hit = 0;
 	p_item = -1;
 	do {
@@ -3697,22 +3697,26 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData& p_input)
 // A name of up to 23 wide characters, as 0x422d60 uses it (the same inline members as Game Data.h sPlayerName: the
 // stores go through `this`, so the byte source is read again after each store).
 struct sFeWideName {
-	void FUN_inline_Clear() { m_chars[0] = 0; }
-	void FUN_inline_Set(const wchar_t* p_text)
+	// UNSURE-NAME: invented helper name.
+	void Clear() { m_chars[0] = 0; }
+	// UNSURE-NAME: invented helper name.
+	void Set(const wchar_t* p_text)
 	{
 		wchar_t* dst = m_chars;
 		do {
 			*dst++ = *p_text;
 		} while (*p_text++ != 0);
 	}
-	void FUN_inline_Set(const char* p_text)
+	// UNSURE-NAME: invented helper name.
+	void Set(const char* p_text)
 	{
 		wchar_t* dst = m_chars;
 		do {
 			*dst++ = (unsigned char) *p_text;
 		} while (*p_text++ != 0);
 	}
-	int FUN_inline_Equal(const sFeWideName& p_other) const
+	// UNSURE-NAME: invented helper name.
+	int Equals(const sFeWideName& p_other) const
 	{
 		const wchar_t* a = p_other.m_chars;
 		const wchar_t* b = m_chars;
@@ -3740,10 +3744,10 @@ void cMenuManager::SetUpNetworkSessionsMenu()
 	sFeWideName current;
 	sFeWideName wide;
 	if (sel < 0 || sel > 4) {
-		current.FUN_inline_Clear();
+		current.Clear();
 		found = sel;
 	} else {
-		current.FUN_inline_Set(pStrings[sel]->Text);
+		current.Set(pStrings[sel]->Text);
 	}
 	int matched = 0;
 	cNetworkControl* state = FE_NET;
@@ -3752,10 +3756,10 @@ void cMenuManager::SetUpNetworkSessionsMenu()
 		if (name == 0) {
 			name = g_emptySessionName;
 		}
-		wide.FUN_inline_Set(name);
+		wide.Set(name);
 		int keep = 1;
 		if (!matched && name != g_emptySessionName) {
-			if (!wide.FUN_inline_Equal(current)) {
+			if (!wide.Equals(current)) {
 				keep = 0;
 			} else {
 				found = i;

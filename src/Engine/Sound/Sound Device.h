@@ -22,8 +22,8 @@ public:
 	virtual void DestroyBuffer(IDirectSoundBuffer** p_buf) = 0; // vtable+0x10
 	virtual IDirectSoundBuffer* DuplicateBuffer(IDirectSoundBuffer* p_buf) = 0; // vtable+0x14
 	virtual void ReleaseSound(cSoundInstance* p_sound) = 0;   // vtable+0x18
-	virtual void VTable0x1c() = 0;                            // vtable+0x1c
-	virtual int VTable0x20(void* p_wav, int p_unused) = 0;                            // vtable+0x20
+	virtual void UpdateListener() = 0;                        // vtable+0x1c UNSURE-NAME
+	virtual int GetSampleRate(void* p_wav, int p_unused) = 0; // vtable+0x20 UNSURE-NAME
 	virtual int Play(IDirectSoundBuffer* p_buf, int p_loop) = 0; // vtable+0x24
 	virtual int StopBuffer(IDirectSoundBuffer* p_buf) = 0;    // vtable+0x28
 	virtual int IsPlaying(IDirectSoundBuffer* p_buf) = 0;     // vtable+0x2c

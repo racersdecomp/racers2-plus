@@ -28,7 +28,8 @@ public:
 
 class cWeaponsManager;
 // The weapons manager (Game Manager +0xac): the AI asks it which weapon a racer holds and sends it messages.
-inline cWeaponsManager* FUN_inline_AIEvents() { return gTheGameManager.pWeaponsManager; }
+// UNSURE-NAME: invented helper name.
+inline cWeaponsManager* GetWeaponsManager() { return gTheGameManager.pWeaponsManager; }
 #include "Game Code/Weapons/Weapons Manager.h"
 
 

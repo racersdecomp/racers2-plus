@@ -433,7 +433,7 @@ void cSandyBonusGame::MakeThePassengerStandUpAgain()
 {
 	cBonusPerson* person = (cBonusPerson*) m_Pickups[m_Passenger];
 
-	cMobilePhysics* body = person->FUN_inline_MobileBody();
+	cMobilePhysics* body = person->GetMobilePhysics();
 	int on;
 
 	person->m_AlignRotation = 1;
@@ -502,7 +502,7 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 
 	person->GetControl().SetPhysicsSleep(0);
 
-	cMobilePhysics* body = person->FUN_inline_MobileBody();
+	cMobilePhysics* body = person->GetMobilePhysics();
 
 	person->m_AlignRotation = 1;
 	body->SetPathedMobile(0);
@@ -554,11 +554,11 @@ void cSandyBonusGame::Render()
 
 		pos.y = k_targetMarkerHeight + pos.y;
 
-		sBonusListener* listener = (sBonusListener*) cTriggerManager::Instance()->m_pNode;
+		cParticle* particle = cTriggerManager::Instance()->m_pNode;
 
-		listener->m_Position = pos;
+		particle->Position = pos;
 		int h = gpRenderer->GetZOrder(&pos);
 
-		gpRenderer->Caches[1]->Add(tParticle, 0, listener, h);
+		gpRenderer->Caches[1]->Add(tParticle, 0, particle, h);
 	}
 }

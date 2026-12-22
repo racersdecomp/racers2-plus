@@ -113,7 +113,7 @@ void cRenderObject::Render()
 {
 	if (HasModel(this)) {
 		float distance = Dist;
-		ProjectedRadius = gpRenderer->FUN_inline_Size(distance, pModel->Radius);
+		ProjectedRadius = gpRenderer->ProjectedSize(distance, pModel->Radius);
 		cModel* model = pModel;
 		Lights.LightMask = -1;
 
@@ -139,7 +139,7 @@ void cRenderObject::RenderShadow()
 {
 	if (HasModel(this)) {
 		float dist = Dist;
-		ProjectedRadius = gpRenderer->FUN_inline_Size(dist, pModel->Radius);
+		ProjectedRadius = gpRenderer->ProjectedSize(dist, pModel->Radius);
 		if (Bit1 == 1 && ProjectedRadius > 0.026666667f) {
 			pModel->RenderShadowVolume(*this);
 		}

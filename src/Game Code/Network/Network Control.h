@@ -177,7 +177,8 @@ public:
 	void LetsGoNextRaceDriverTypePeople();
 	void IQuiteEnjoyedThatSoLetsDoItAgain();
 
-	int FUN_inline_FindPlayer(int p_id)
+	// UNSURE-NAME: invented helper name.
+	int FindPlayerIndex(int p_id)
 	{
 		for (int i = 0; i < 8; i++) {
 			if (m_Players[i].m_Id == p_id) {
@@ -190,7 +191,8 @@ public:
 
 	// Inline in the chat box and the network results (no out-of-line copy; 0x494cd0 GetPlayerName also tests the
 	// ready flag and the player count).
-	sPlayerName* FUN_inline_GetPlayerName(int p_index)
+	// UNSURE-NAME: invented helper name.
+	sPlayerName* GetPlayerNameUnchecked(int p_index)
 	{
 		if (p_index == -1) {
 			return 0;
@@ -233,6 +235,7 @@ public:
 };
 
 // The Game Manager member at 0x5544b0 (pNetControl) is this session.
-inline cNetworkControl* FUN_inline_Session() { return gTheGameManager.pNetControl; }
+// UNSURE-NAME: invented helper name.
+inline cNetworkControl* GetNetworkControl() { return gTheGameManager.pNetControl; }
 
 #endif // GAMENET_H

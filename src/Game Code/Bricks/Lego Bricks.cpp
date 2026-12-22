@@ -110,7 +110,7 @@ int cLegoBrickObject::UpdateObject(float p_time)
 			if (m_Phase) {
 				float y = step * m_Speed + m_CurY;
 				m_CurY = y;
-				float goal = FUN_inline_GoalY();
+				float goal = GetGoalY();
 				if ((goal - y) * m_Speed < 0.0f) {
 					m_CurY = goal;
 				}
@@ -124,7 +124,7 @@ int cLegoBrickObject::UpdateObject(float p_time)
 
 				m_Timer = g_brickMoveTime;
 				if (m_Phase && !m_NewWireframeEffectPos) {
-					m_Speed = (FUN_inline_GoalY() - m_CurY) * (1.0f / g_brickMoveTime);
+					m_Speed = (GetGoalY() - m_CurY) * (1.0f / g_brickMoveTime);
 				}
 			}
 		}
@@ -256,7 +256,7 @@ void cLegoBrickObject::SetNewWireframeEffectPos(const Vector& p_target, const Ve
 		}
 	}
 
-	m_Speed = (FUN_inline_GoalY() - m_CurY) * scale;
+	m_Speed = (GetGoalY() - m_CurY) * scale;
 }
 
 // FUNCTION: LEGORACERS2 0x403f90

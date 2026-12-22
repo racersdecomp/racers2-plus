@@ -159,7 +159,7 @@ int cWeaponStealth::UpdateObject(float p_time)
 			if (m_PhaseTime > cWeaponStealth::m_StealthTime) {
 				m_SubState = tStealthFadeUp;
 				m_PhaseTime = 0;
-				m_FadeFrom = m_pOwnerRacer->FUN_inline_GetFadeValue();
+				m_FadeFrom = m_pOwnerRacer->GetFadeValue();
 				m_FadeTo = 0;
 				m_pOwnerRacer->m_RenderInAllCameras = one;
 				break;
@@ -232,7 +232,7 @@ void cWeaponStealth::ProcessMessage(String24& p_event, void* p_data)
 					m_pStolenWeapon = victim;
 					m_SubState = tStealthFadeUp;
 					m_PhaseTime = 0;
-					m_FadeFrom = m_pOwnerRacer->FUN_inline_GetFadeValue();
+					m_FadeFrom = m_pOwnerRacer->GetFadeValue();
 					m_FadeTo = 0;
 					m_pOwnerRacer->m_RenderInAllCameras = 1;
 					m_pLoopSound->StopSound();

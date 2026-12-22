@@ -87,7 +87,7 @@ void cLoadingScreensManager::Begin(int LoadingSecondaries)
 	float* p = &m_BrickCurrSize[0];
 	do {
 		cRandqfloat* r = &cRandom::GetRandomWrapper()->m_Float1;
-		float f = r->FUN_inline_Next01();
+		float f = r->Next01();
 		p[-5] = f;
 		p[0] = f;
 		p++;
@@ -151,7 +151,7 @@ void cLoadingScreensManager::UpdateBricks(float DeltaTime)
 {
 	for (int i = 0; i < 5; i++) {
 		if (m_BrickCurrSize[i] == m_BrickTargetSize[i]) {
-			float TargetDelta = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(0.05f, 0.2f);
+			float TargetDelta = cRandom::GetRandomWrapper()->m_Float1.Range(0.05f, 0.2f);
 			float Dir;
 			if (m_BrickTargetSize[i] > 0.99f) {
 				Dir = -1.0f;
@@ -161,7 +161,7 @@ void cLoadingScreensManager::UpdateBricks(float DeltaTime)
 			}
 			else {
 				cRandomInt* r = &cRandom::GetRandomWrapper()->m_Int1;
-				if (r->FUN_inline_Next() & 0x1000000) {
+				if (r->Next() & 0x1000000) {
 					Dir = -1.0f;
 				}
 				else {
@@ -180,7 +180,7 @@ void cLoadingScreensManager::UpdateBricks(float DeltaTime)
 				m_BrickTargetSize[i] = 0;
 			}
 			cRandqfloat* r = &cRandom::GetRandomWrapper()->m_Float1;
-			m_BrickVel[i] = TargetDelta / r->FUN_inline_Range(0.05f, 0.2f);
+			m_BrickVel[i] = TargetDelta / r->Range(0.05f, 0.2f);
 		}
 		float DeltaSize = DeltaTime * m_BrickVel[i];
 		float diff = m_BrickTargetSize[i] - m_BrickCurrSize[i];
@@ -217,7 +217,7 @@ void cLoadingScreensManager::InitialiseOverlays()
 	for (i = 0; i < 4; i++, ppOverlay++) {
 		*ppOverlay = gOverlayManager.GetOverlay(OverlayProps);
 		cOverlay* pOverlay = *ppOverlay;
-		pOverlay->SetTextureRect(*table->FUN_inline_Entry(0x10e + i));
+		pOverlay->SetTextureRect(*table->GetTextureRect(0x10e + i));
 		Pos.m_X = (float) (i & 1) * Size.m_X;
 		Pos.m_Y = (float) ((i >> 1) & 1) * Size.m_Y;
 		pOverlay->SetPosition(Pos);
@@ -231,7 +231,7 @@ void cLoadingScreensManager::InitialiseOverlays()
 	for (i = 0; i < 3; i++, ppOverlay++) {
 		*ppOverlay = gOverlayManager.GetOverlay(OverlayProps);
 		cOverlay* pOverlay = *ppOverlay;
-		pOverlay->SetTextureRect(*table->FUN_inline_Entry(0x10e + 4 + i));
+		pOverlay->SetTextureRect(*table->GetTextureRect(0x10e + 4 + i));
 		pOverlay->SetPosition(sPoint(0.0f, 0.0f));
 		pOverlay->SetSize(LoadingBarSizeSides);
 		pOverlay->SetVisibility(1);
@@ -240,7 +240,7 @@ void cLoadingScreensManager::InitialiseOverlays()
 	OverlayProps.Layer = 8;
 	m_pOverlays[7] = gOverlayManager.GetOverlay(OverlayProps);
 	cOverlay* pOverlay = m_pOverlays[7];
-	pOverlay->SetTextureRect(*table->FUN_inline_Entry(0x10e + 7));
+	pOverlay->SetTextureRect(*table->GetTextureRect(0x10e + 7));
 	Pos = LoadingBarPosLeft;
 	// A named half bar length (one more x87 value entry on the product) lets the Pos copy stores issue first.
 	float HalfBarLen = g_loadingBarLength * 0.5f;
@@ -258,13 +258,13 @@ void cLoadingScreensManager::InitialiseOverlays()
 	for (i = 0; i < 5; i++) {
 		*ppOverlay = gOverlayManager.GetOverlay(OverlayProps);
 		cOverlay* pOverlay = *ppOverlay;
-		pOverlay->SetTextureRect(*table->FUN_inline_Entry(0x10e + 8));
+		pOverlay->SetTextureRect(*table->GetTextureRect(0x10e + 8));
 		pOverlay->SetVisibility(1);
 		ppOverlay++;
 
 		*ppOverlay = gOverlayManager.GetOverlay(OverlayProps);
 		pOverlay = *ppOverlay;
-		pOverlay->SetTextureRect(*table->FUN_inline_Entry(0x10e + 9));
+		pOverlay->SetTextureRect(*table->GetTextureRect(0x10e + 9));
 		pOverlay->SetVisibility(1);
 		ppOverlay++;
 

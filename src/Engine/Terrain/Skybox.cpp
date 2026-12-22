@@ -44,10 +44,10 @@ void cSkyBox::InitialiseObject()
 	cObject::InitialiseObject();
 
 	cModel* model = pRenderObject->pModel;
-	sModelGroup* group = model->FUN_inline_FindGroup(1);
+	sModelGroup* group = model->FindGroup(1);
 	cRenderGroup* meshes = group ? group->pRenderGroups : 0;
 	cVertexBuffer* buffer = meshes->pVertexBuffer;
-	group = model->FUN_inline_FindGroup(1);
+	group = model->FindGroup(1);
 	int numMeshes = group ? group->NumRenderGroups : 0;
 
 	if (buffer->Open(0, 0, 0, 0) == 1) {
@@ -73,7 +73,7 @@ void cSkyBox::InitialiseObject()
 	float scale = 3932.16f / largest;
 
 	for (int m = 0; m < numMeshes; m++) {
-		group = model->FUN_inline_FindGroup(1);
+		group = model->FindGroup(1);
 		meshes = group ? group->pRenderGroups : 0;
 		buffer = meshes[m].pVertexBuffer;
 		if (buffer->Open(0, 0, 0, 0) == 1) {

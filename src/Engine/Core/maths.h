@@ -14,10 +14,6 @@
 const float g_pi = 3.1415927f;
 const float TWOPI = g_pi * 2.0f;
 
-// A float's absolute value: the sign bit masked off an unsigned copy of the bits (fabs compiles to the fabs
-// instruction, the original masks a stored copy). The one shared copy for every unit (hst2 retired 16 file-local
-// twins). No PS2 name (MW emits fabs.s).
-// UNSURE-NAME (was FUN_inline_AbsBits)
 // PORT: a * b as the original's x87 has it before it is stored: 24 bits, but the wide exponent, so a product below the
 // smallest normal float (a value that keeps decaying) is rounded twice, here and by the store. For |a * b| < 1e19.
 inline double MulX87(double p_a, float p_b)
@@ -25,6 +21,10 @@ inline double MulX87(double p_a, float p_b)
 	return (double) (float) (p_a * p_b * 0x1p64) * 0x1p-64;
 }
 
+// A float's absolute value: the sign bit masked off an unsigned copy of the bits (fabs compiles to the fabs
+// instruction, the original masks a stored copy). The one shared copy for every unit (hst2 retired 16 file-local
+// twins). No PS2 name (MW emits fabs.s).
+// UNSURE-NAME (was AbsBits)
 inline float AbsBits(float p_x)
 {
 	unsigned int bits = *(unsigned int*) &p_x & 0x7fffffff;
@@ -292,7 +292,7 @@ public:
 	void CreateReorientationMatrix(const Vector& p_a, const Vector& p_b);                  // rotation from a to b
 	Matrix& TransposedDiagMatMul(const MatDiag& p_d, const Matrix& p_m);    // diag(d) * transpose(m) (PS2 signature)
 
-	// UNSURE-NAME (Get / SetColumn / SetElement / GetColumn: were FUN_inline_)
+	// UNSURE-NAME (Get / SetColumn / SetElement / GetColumn: invented names)
 	float Get(int p_index) const { return (&m[0][0])[p_index]; }
 
 	void SetColumn(int p_col, float p_x, float p_y, float p_z)

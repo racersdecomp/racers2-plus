@@ -222,7 +222,7 @@ void cSoundStereo::ReleaseSound(cSoundInstance* p_sound)
 }
 
 // FUNCTION: LEGORACERS2 0x4efdd0 FOLDED
-int cSoundStereo::VTable0x20(void* p_wav, int p_unused)
+int cSoundStereo::GetSampleRate(void* p_wav, int p_unused)
 {
 	WAVEFORMATEX* format = 0;
 	char* data = 0;

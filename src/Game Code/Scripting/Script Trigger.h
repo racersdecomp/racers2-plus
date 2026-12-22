@@ -12,46 +12,6 @@ class cEventList;
 
 // The cutscene unit 0x47ee30 - 0x480360 (cEventList, cEventList::Create / Destroy).
 
-// Something with a vtable whose slot 5 returns a position (the body at +0x58 of the player's
-// +0x1e8 object, and the cAtomPhysics of an object).
-class cPosSource {
-public:
-	virtual void IsMobile();
-	virtual void GetPhysicsGroup();
-	virtual void CanBePutToSleep();
-	virtual void GetSurfacePropsAtPos();
-	virtual void CollisionEffectCallBack();
-	virtual Vector* GetPosition();
-};
-
-// Stand-in view of the parts of cGeneralMobile read here.
-class cTriggerPlayerObj {
-public:
-#ifdef _WIN64 // PORT: sizeof(cObject)
-	char m_pad0x00[112];
-#else
-	char m_pad0x00[0x58];
-#endif
-	cPosSource m_MobilePhysics; // UNSURE-NAME
-};
-
-// Stand-in view of the parts of cLegoRacer read here; the singleton's +0x5c points at it.
-class cTriggerPlayer {
-public:
-#ifdef _WIN64 // PORT: offsets of cLegoRacer
-	char m_pad0x00[124];
-#else
-	char m_pad0x00[0x64];
-#endif
-	int m_RacerType;                 // 0x64 UNSURE-NAME
-	int m_RacerControl;              // 0x68 UNSURE-NAME
-#ifdef _WIN64
-	char m_pad0x6c[584 - 132];
-#else
-	char m_pad0x6c[0x1e8 - 0x6c];
-#endif
-	cTriggerPlayerObj* m_pCurrentMobile; // 0x1e8 UNSURE-NAME
-};
 // Description of a script trigger (PS2 sInitScriptTrigger): the object description head, then the class-specific fields.
 // SIZE 0x148
 struct sInitScriptTrigger : public sInitCObject {

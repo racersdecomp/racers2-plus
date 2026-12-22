@@ -173,8 +173,8 @@ int cFireWork::Update()
 	// w is the sparks' velocity in the last loop. The trail's step is a separate local that shares its slot.
 	Vector w;
 	Vector vel;
-	float velX = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.3f - 0.15f;
-	float velZ = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.3f - 0.15f;
+	float velX = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 0.3f - 0.15f;
+	float velZ = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 0.3f - 0.15f;
 	vel.x = velX;
 	vel.y = 0.0f;
 	vel.z = velZ;
@@ -189,7 +189,7 @@ int cFireWork::Update()
 		{
 		cBGRA c; // the colour of this rocket, copied out per case (88.5 vs 86.3 with argument temporaries)
 		cRandomInt* colourStream = &cRandom::GetRandomWrapper()->m_Int1;
-		switch (colourStream->FUN_inline_Next() & 3) {
+		switch (colourStream->Next() & 3) {
 		case 0:
 			c = cBGRA(0xc0, 0xc0, 0xc0, 0xff);
 			Colour = c;
@@ -266,11 +266,11 @@ int cFireWork::Update()
 				float angle1 = i * step1;
 				float s1 = F32(sinf(angle1)); // PORT: rounded, as in the original
 				cRandom* skip = cRandom::GetRandomWrapper();
-				skip->m_Int1.FUN_inline_Next();
+				skip->m_Int1.Next();
 				for (int j = 0; j < 32; j++) {
 					if (((j ^ i) & 1) == 0) {
 						cRandqfloat* stream = &cRandom::GetRandomWrapper()->m_Float1;
-						float r = stream->FUN_inline_Next();
+						float r = stream->Next12();
 						float angle2 = j * step2;
 						Vector dir;
 						dir.x = sinf(angle2) * s1;
@@ -444,7 +444,7 @@ int cFireWork::Update()
 			if (count == 0) {
 				p->UserFloats[0] -= cMobilePhysics::DeltaTime;
 				if (p->UserFloats[0] < 0.0f) {
-					if (Crackle != 0 && p->m_userInts[3] == 1 && (cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 3) == 0) {
+					if (Crackle != 0 && p->m_userInts[3] == 1 && (cRandom::GetRandomWrapper()->m_Int1.Next() & 3) == 0) {
 						green = 0xfa;
 						blue = 0xfa;
 						red = 0xfa;
@@ -482,7 +482,7 @@ int cFireWork::Update()
 			w.y -= 0.005f;
 		}
 
-		p->FUN_inline_SetSize(p->UserFloats[2], p->UserFloats[2]);
+		p->SetSize(p->UserFloats[2], p->UserFloats[2]);
 		p->GetPosition() = v;
 		p->GetVelocity() = w;
 		cBGRA& col = p->Colour; // UNSURE-REF (PS2 0x3495b8)
@@ -512,7 +512,7 @@ void cFireWork::RenderDirectly(void* p_a)
 	for (i = 0; i < 0x100; i++, slot++) {
 		if (*slot && (*slot)->m_userInts[1] != tSparkOff) {
 			cParticle* first = *slot;
-			cRenderer::Instance()->SetupParticleRendering(first->Texture.Page, first->Transparency, first->FUN_inline_GetXSize(), first->FUN_inline_GetMaxSize());
+			cRenderer::Instance()->SetupParticleRendering(first->Texture.Page, first->Transparency, first->GetXSize(), first->GetMaxSize());
 			for (; i < 0x100; i++, slot++) {
 				if (*slot && (*slot)->m_userInts[1] != tSparkOff) {
 					cRenderer::Instance()->RenderParticle(**slot);

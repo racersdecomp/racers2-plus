@@ -27,7 +27,7 @@ int cPassiveForceObject::ForceObjectIsSleeping()
 	cMaterialPoint* end;
 	for (i = 0, end = m_Ends; i < 2; i++, end++) {
 		cMobilePhysics* body = end->m_pBody;
-		if (body->IsMobile(0) && !FUN_inline_IsFrozen(body)) {
+		if (body->IsMobile(0) && !IsPhysicsFrozen(body)) {
 			return 0;
 		}
 	}
@@ -64,7 +64,7 @@ void cPassiveForceObject::ApplyForce(int p_reverse)
 	for (int i = 0; i < 2; i++) {
 		if (!m_Ends[i].m_Static) {
 			cMobilePhysics* body = m_Ends[i].m_pBody;
-			if (!FUN_inline_IsFrozen(body)) {
+			if (!IsPhysicsFrozen(body)) {
 				applied = 1;
 				Vector impulse = m_Force;
 				if (i == 1) {
@@ -86,7 +86,7 @@ void cPassiveForceObject::ApplyForce(int p_reverse)
 	if (applied) {
 		cMaterialPoint* end = m_Ends;
 		for (int j = 2; j != 0; j--, end++) {
-			if (!end->m_Static && FUN_inline_IsFrozen(end->m_pBody)) {
+			if (!end->m_Static && IsPhysicsFrozen(end->m_pBody)) {
 				end->m_pBody->DelayedWakeup = 1;
 			}
 		}

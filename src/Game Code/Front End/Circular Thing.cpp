@@ -182,7 +182,7 @@ void cCircularThing::GrabOverlays(int p_fade)
 			m_pOverlays[6]->SetLayer(2);
 			m_pOverlays[6]->SetPosition(CircularThingPos);
 			m_pOverlays[6]->SetSize(CircularThingSize);
-			m_pOverlays[6]->SetTextureRect(*entries->FUN_inline_Entry(249));
+			m_pOverlays[6]->SetTextureRect(*entries->GetTextureRect(249));
 		}
 		if (m_pShadowOverlays[6] == 0) {
 			m_pShadowOverlays[6] = gOverlayManager.GetOverlay(desc);
@@ -195,7 +195,7 @@ void cCircularThing::GrabOverlays(int p_fade)
 			m_pShadowOverlays[6]->SetPosition(pos);
 			m_pShadowOverlays[6]->SetSize(CircularThingSize);
 			m_pShadowOverlays[6]->SetColour(cBGRA(0, 0, 0, 0x80));
-			m_pShadowOverlays[6]->SetTextureRect(*entries->FUN_inline_Entry(249));
+			m_pShadowOverlays[6]->SetTextureRect(*entries->GetTextureRect(249));
 		}
 	}
 }
@@ -566,10 +566,10 @@ int cCircularThing::SetUpIconsForMenu(eMenuType p_mode)
 	for (i = 0; i < 6; i++) {
 		if (m_IconAngles[i] != -1.0f) {
 			if (m_pOverlays[i]) {
-				m_pOverlays[i]->SetTextureRect(*entries->FUN_inline_Entry(ids[i]));
+				m_pOverlays[i]->SetTextureRect(*entries->GetTextureRect(ids[i]));
 			}
 			if (m_pShadowOverlays[i]) {
-				m_pShadowOverlays[i]->SetTextureRect(*entries->FUN_inline_Entry(ids[i]));
+				m_pShadowOverlays[i]->SetTextureRect(*entries->GetTextureRect(ids[i]));
 			}
 			if (m_pOverlays[i]) {
 				sPoint centre(0.5f, 0.5f);

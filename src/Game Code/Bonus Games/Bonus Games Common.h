@@ -167,7 +167,8 @@ public:
 	void StatePostRaceMenu(float); // PS2, dead-stripped; STAND-IN body
 };
 
-inline cLegoFontManager* FUN_inline_FontHolder() { return gTheGameManager.pFontManager; }
+// UNSURE-NAME: invented helper name.
+inline cLegoFontManager* GetFontManager() { return gTheGameManager.pFontManager; }
 struct sGameData; // Game Settings.h
 extern float TimeGateValues[]; // warning times (Bonus Games Common.cpp)
 

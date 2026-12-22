@@ -44,12 +44,14 @@ public:
 	void EndFadingWireframeEffect();
 
 	// The position (cAtomPhysics slot 5) without a null check on the brick (Brick Builder.cpp).
-	Vector* FUN_inline_Pos()
+	// UNSURE-NAME: invented helper name.
+	Vector* GetBrickPosition()
 	{
 		return GetPosition();
 	}
 
-	float FUN_inline_GoalY() { return m_Phase == 1 ? m_Target.y : m_DestY; }
+	// UNSURE-NAME: invented helper name.
+	float GetGoalY() { return m_Phase == 1 ? m_Target.y : m_DestY; }
 
 	unsigned int m_State;          // 0xb4 0x10 hidden, 0x20 hide locked, 0x80 shown, 0x100 animating
 	Vector m_Offset;                // 0xb8

@@ -65,7 +65,7 @@ void cEffectDustPuffs::Shutdown()
 // FUNCTION: LEGORACERS2 0x470850
 int cEffectDustPuffs::Update()
 {
-	unsigned int end = FUN_inline_End();
+	unsigned int end = GetLiveEnd();
 	for (unsigned int i = m_Bottom; i < end; i++) {
 		cParticle* node = m_pParticles[i & 0x1ff];
 		if (!UpdateParticle(node)) {
@@ -125,13 +125,13 @@ void cEffectDustPuffs::RenderDirectly(void* p_a)
 {
 	cRenderer::Instance()->SetRenderPipeline(tParticleRendering);
 
-	unsigned int end = FUN_inline_End();
+	unsigned int end = GetLiveEnd();
 	unsigned int i = m_Bottom;
 
 	for (; i < end; i++) {
 		cParticle* node = m_pParticles[i & 0x1ff];
 		if (ParticleIsValid(node)) {
-			cRenderer::Instance()->SetupParticleRendering(node->Texture.Page, node->Transparency, node->FUN_inline_GetXSize(), node->FUN_inline_GetMaxSize());
+			cRenderer::Instance()->SetupParticleRendering(node->Texture.Page, node->Transparency, node->GetXSize(), node->GetMaxSize());
 			break;
 		}
 	}
@@ -154,7 +154,7 @@ void cEffectDustPuffs::MakeDustParticle(const Vector& p_pos, const cBGRA& p_colo
 		if (node) {
 			node->SetColour(p_color);
 			node->SetColourStore(p_color);
-			node->FUN_inline_SetSize(p_size, p_size);
+			node->SetSize(p_size, p_size);
 			node->MaxSize = 0.25f;
 			node->GetPosition() = p_pos;
 			node->m_userInts[0] = 0;

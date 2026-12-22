@@ -50,7 +50,7 @@ cCamera* cCinematicGameInterfaceLR2::GetViewportCamera(int p_slot)
 // FUNCTION: LEGORACERS2 0x45c380
 int cCinematicGameInterfaceLR2::BuildShotList(int p_slot, int p_count, sCinematicShot* p_entries)
 {
-	float extra = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 3.0f;
+	float extra = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 3.0f;
 	sCinematicShot* entry = p_entries;
 	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		cLegoRacer* player = (cLegoRacer*) gpRaceData->m_pRacer[i];

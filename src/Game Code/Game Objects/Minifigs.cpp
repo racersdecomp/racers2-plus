@@ -282,7 +282,7 @@ int cLegoMiniFig::UpdateObject(float p_time)
 	int active = shadowFlag;
 	if (m_pRacer) {
 		if (cEventList::m_bAnyScriptActive == 0) {
-			speed = m_pRacer->FUN_inline_GetFadeValue();
+			speed = m_pRacer->GetFadeValue();
 		}
 
 		int mode = m_pRacer->m_Mode;
@@ -668,14 +668,14 @@ void cLegoMiniFig::ModeInitBuilder()
 	m_ExpressionDelay = 1.0f;
 	m_LookTime = 0;
 	m_LookDelay = 1.3f;
-	float lookY = cRandom::GetRandomWrapper()->FUN_inline_RandNext();
-	float lookX = cRandom::GetRandomWrapper()->FUN_inline_RandNext();
+	float lookY = cRandom::GetRandomWrapper()->GetNonCriticalNext12();
+	float lookX = cRandom::GetRandomWrapper()->GetNonCriticalNext12();
 
 	Vector target;
 	target.x = (lookX - 1.0f) * 0.5f - 0.25f;
 	target.y = (lookY - 1.0f) * 0.3f - 0.25f;
 	target.z = 1.0f;
-	m_pBody->FUN_inline_SetHeadTarget(target);
+	m_pBody->SetHeadTarget(target);
 	cCollisionObject* collision = m_pBody->GetCollisionObject();
 	cCollisionSystem::DisableCollisions(collision);
 }
@@ -714,10 +714,10 @@ void cLegoMiniFig::ModeBuilder(float p_time)
 		PickExpression(m_Expression);
 		float delay;
 		if (m_Expression == 1) {
-			delay = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL() - 1.0f) * 0.5f + 0.25f;
+			delay = (cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals() - 1.0f) * 0.5f + 0.25f;
 		}
 		else {
-			delay = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL() - 1.0f;
+			delay = cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals() - 1.0f;
 			delay = delay + delay + 1.0f;
 		}
 
@@ -727,14 +727,14 @@ void cLegoMiniFig::ModeBuilder(float p_time)
 	m_LookTime = p_time + m_LookTime;
 	if (m_LookTime > m_LookDelay) {
 		m_LookTime = 0;
-		float lookY = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL();
-		float lookX = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL();
+		float lookY = cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals();
+		float lookX = cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals();
 		Vector target;
 		target.x = (lookX - 1.0f) * 0.5f - 0.25f;
 		target.y = (lookY - 1.0f) * 0.3f - 0.25f;
 		target.z = 1.0f;
-		m_pBody->FUN_inline_SetHeadTarget(target);
-		m_LookDelay = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL() - 1.0f) * 1.5f + 0.5f;
+		m_pBody->SetHeadTarget(target);
+		m_LookDelay = (cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals() - 1.0f) * 1.5f + 0.5f;
 	}
 
 	PositionFigHead();
@@ -790,7 +790,7 @@ void cLegoMiniFig::ModeInitCarBuilder()
 void cLegoMiniFig::ModeCarBuilder(float p_time)
 {
 	Vector driverPos;
-	FUN_inline_SecondaryManager()->pCarBuilder->GetDriverPos(driverPos);
+	GetSecondaryManager()->pCarBuilder->GetDriverPos(driverPos);
 	driverPos += Vector(0.0f, 0.16f, 0.0f);
 	driverPos.z -= 0.1f;
 	m_pBody->SetPosition(driverPos);
@@ -997,7 +997,7 @@ void cLegoMiniFig::ModeInitStanding()
 	anim->SetManualParameters(1, 1.0f, 1.0f, 0);
 	anim->SetManualBlend(1.0f);
 	cCollisionSystem::EnableCollisions(m_pBody->GetCollisionObject());
-	m_pBody->FUN_inline_SyncMobile();
+	m_pBody->SyncPathedMobile();
 	m_pBody->GetControl().SetPhysicsSleep(1);
 	m_pBody->SetForwardDirFromQuat(m_StartRot);
 }
@@ -1023,7 +1023,7 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
 	if (gTheGameManager.GetGameState() == tGSFoyer) {
 		Vector target;
 		if (gTheGameManager.pFoyerManager->GetTargetPos(target)) {
-			m_pBody->FUN_inline_SetHeadTarget(target);
+			m_pBody->SetHeadTarget(target);
 			m_pBody->HeadOverride(1);
 		}
 	}
@@ -1039,7 +1039,7 @@ void cLegoMiniFig::MakeTheMiniFigLookSomewhereInteresting()
 			Vector* trackPos = &tracks->m_pCheckPointSupervisor->m_CheckPoints[index - 1]->GetGateCentre();
 			Vector target = *trackPos;
 			m_pBody->HeadOverride(1);
-			m_pBody->FUN_inline_SetHeadTarget(target);
+			m_pBody->SetHeadTarget(target);
 		}
 	}
 }
@@ -1322,7 +1322,7 @@ int cLegoSkeleton::UpdatePhysics()
 	if (!m_ContactObject) {
 		cLegoRacer* car = m_pMiniFig->m_pRacer;
 		if (car && m_pMiniFig->m_State == tMiniFigModeOnFoot) {
-			car->m_Surface.FUN_inline_ResetGrip();
+			car->m_Surface.ResetGrip();
 			car = m_pMiniFig->m_pRacer;
 			if (car) {
 				Vector* velocity = &((cGeneralMobile*) car->GetCurrentMobile())->GetVel();

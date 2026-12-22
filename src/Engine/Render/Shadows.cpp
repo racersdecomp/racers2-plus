@@ -46,7 +46,7 @@ struct sShadowOutEdge {
 
 inline cRenderGroup* GetGroupMeshes(cModel* p_model, int p_type)
 {
-	sModelGroup* group = p_model->FUN_inline_FindGroup(p_type);
+	sModelGroup* group = p_model->FindGroup(p_type);
 	if (group != 0) {
 		return group->pRenderGroups;
 	}
@@ -55,7 +55,7 @@ inline cRenderGroup* GetGroupMeshes(cModel* p_model, int p_type)
 
 inline int GetGroupCount(cModel* p_model, int p_type)
 {
-	sModelGroup* group = p_model->FUN_inline_FindGroup(p_type);
+	sModelGroup* group = p_model->FindGroup(p_type);
 	if (group != 0) {
 		return group->NumRenderGroups;
 	}
@@ -102,7 +102,7 @@ void cModel::ProduceShadowInfo(int p_enable, const char* p_texture)
 	}
 
 	if (pShadowFaceInfo->pNormals == 0) {
-		if (FUN_inline_FindGroup(2) == 0) {
+		if (FindGroup(2) == 0) {
 			type = 1;
 		}
 
@@ -587,7 +587,7 @@ void cRenderer::RenderShadowTexture(cRenderObject& p_inst)
 			texture = ShadowTextureIndex;
 		}
 
-		pShadowRenderGroup->FUN_inline_GetLayers()->Blends[0].TextureIndex = (short) texture;
+		pShadowRenderGroup->GetTextureBlends()->Blends[0].TextureIndex = (short) texture;
 		cVertexBuffer* vb = pShadowRenderGroup->pVertexBuffer;
 		cPrimitiveBuffer* ib = pShadowRenderGroup->pPrimitiveBuffer;
 		cTextureUV uv;

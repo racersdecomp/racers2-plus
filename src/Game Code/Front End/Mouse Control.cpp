@@ -45,7 +45,7 @@ void cMouseControl::Begin()
 	sOverlayProps desc;
 	desc.Positions[1] = desc.Positions[0] = CursorStartPos;
 	desc.Positions[1] += CursorOverlaySize;
-	desc.Texture = *table->FUN_inline_Entry(0x10d);
+	desc.Texture = *table->GetTextureRect(0x10d);
 	desc.Layer = 0xf;
 	m_pCursorOverlay = gOverlayManager.GetOverlay(desc);
 	m_pCursorOverlay->SetVisibility(m_Active);
@@ -114,7 +114,7 @@ void cMouseControl::GetCursorPosition(sPoint& p_pos) const
 void cMouseControl::SetCursorActive(int p_pressed)
 {
 	if (m_Active) {
-		m_pCursorOverlay->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(p_pressed ? 0x10c : 0x10d));
+		m_pCursorOverlay->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(p_pressed ? 0x10c : 0x10d));
 	}
 }
 

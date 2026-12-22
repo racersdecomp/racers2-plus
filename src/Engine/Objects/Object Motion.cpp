@@ -44,7 +44,7 @@ void cObjectList::MoveAllObjects(float p_time)
 	int i;
 	for (i = 0; i < NumPhysicalObjects; i++) {
 		cObject* object = ppMainpPhysicalList[i];
-		if (!FUN_inline_ObjectFrozen(&object->GetControl())) {
+		if (!IsObjectFrozen(&object->GetControl())) {
 			cMobilePhysics* body = (cMobilePhysics*) object->pPhysicsObject;
 			if (body && body->IsMobile(0)) {
 				if (body->DelayedSleep) {
@@ -52,7 +52,7 @@ void cObjectList::MoveAllObjects(float p_time)
 					flags->SetPhysicsSleep(1);
 					body->DelayedSleep = 0;
 				}
-				if (FUN_inline_ObjectFrozen(&object->GetControl())) {
+				if (IsObjectFrozen(&object->GetControl())) {
 					continue;
 				}
 				if (body->DelayedWakeup) {
@@ -70,7 +70,7 @@ void cObjectList::MoveAllObjects(float p_time)
 		if (object->GetSpecialType() == 1) {
 			break;
 		}
-		if (!FUN_inline_ObjectFrozen(&object->GetControl())) {
+		if (!IsObjectFrozen(&object->GetControl())) {
 			object->UpdatePhysics();
 		}
 	}
@@ -83,7 +83,7 @@ void cObjectList::MoveAllObjects(float p_time)
 			if (object->GetSpecialType() != 1) {
 				break;
 			}
-			if (!FUN_inline_ObjectFrozen(&object->GetControl())) {
+			if (!IsObjectFrozen(&object->GetControl())) {
 				object->UpdatePhysics();
 			}
 		}
@@ -92,7 +92,7 @@ void cObjectList::MoveAllObjects(float p_time)
 
 	for (; i >= 0; i--) {
 		cObject* object = ppMainpPhysicalList[i];
-		if (!FUN_inline_ObjectFrozen(&object->GetControl())) {
+		if (!IsObjectFrozen(&object->GetControl())) {
 			object->UpdatePhysics();
 		}
 	}
@@ -123,7 +123,7 @@ void cObject::UpdateCollObjectPosition()
 	if (body->PathedMobile) {
 		handle = tPhysicsGroupPathed;
 	}
-	else if (body->IsMobile(0) && FUN_inline_ObjectFrozen(&body->pOwner->GetControl())) {
+	else if (body->IsMobile(0) && IsObjectFrozen(&body->pOwner->GetControl())) {
 		handle = tPhysicsGroupFrozen;
 	}
 	else {

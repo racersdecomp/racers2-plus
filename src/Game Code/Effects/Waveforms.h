@@ -42,7 +42,8 @@ public:
 	virtual float PhaseEvaluate(float p_offset) = 0; // value at the stored phase + p_offset
 
 	// Stores and returns frac(p_time * m_frequency + m_phase).
-	float FUN_inline_SetPhase(float p_time)
+	// UNSURE-NAME: invented helper name.
+	float UpdatePhase(float p_time)
 	{
 		m_Current = p_time * m_Frequency + m_Phase;
 		m_Current -= FloatToInt(m_Current - 0.5f);

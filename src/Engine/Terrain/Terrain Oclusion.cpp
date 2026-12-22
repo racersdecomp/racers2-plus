@@ -84,9 +84,9 @@ cOcclusionDeterminer::cOcclusionDeterminer(char* p_file, cTerrain2& p_terrain, i
 	m_ViewerExtraHeight = 5.0f;
 
 	// The terrain's position and rotation (slots 5 and 6 of its cAtomPhysics part).
-	Vector* pos = p_terrain.pPhysicsObject->FUN_inline_GetPosition();
+	Vector* pos = p_terrain.pPhysicsObject->ForwardGetPosition();
 	m_Origin = *pos;
-	Matrix* rot = p_terrain.pPhysicsObject->FUN_inline_GetRotationMat();
+	Matrix* rot = p_terrain.pPhysicsObject->ForwardGetRotationMat();
 	m_Rot = *rot;
 
 	m_Width = p_terrain.m_TilesX;

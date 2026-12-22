@@ -259,7 +259,7 @@ def build(args=()):
 def write_ranges():
     """Where the .data / .bss of the units under src/ are (not the platform layer, netplay, SDL or the C runtime), from
     lld's map: netplay_ranges.txt beside the exe, what netplay rolls back besides the heap."""
-    root = (ROOT / "src").as_posix().split(":", 1)[1].lower()  # the object's path holds the source's
+    root = (ROOT / "src").as_posix().split(":", 1)[-1].lower()  # the object's path holds the source's
     out = []
     for line in (BUILD / "LEGORacers2.lldmap").read_text(errors="replace").splitlines():
         m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{8}) +\d+         (\S.*):\((\.data|\.bss)([^)]*)\)$", line)

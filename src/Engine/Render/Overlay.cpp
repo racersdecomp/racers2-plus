@@ -1057,6 +1057,6 @@ float cTextString::CalcStringWidth()
 	return width;
 }
 
-// cTextString::VTable0x08's pulse (alpha = sin(...) * 95 + 160) multiplies and adds float literals
+// cTextString::Render's pulse (alpha = sin(...) * 95 + 160) multiplies and adds float literals
 // (fmul/fadd dword at 0x535d04 / 0x535d00): float COMDAT constants that the linker folds with Sea.cpp's 95.0f
 // (0x4fe700 reads the same 0x535d04).

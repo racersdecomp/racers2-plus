@@ -25,7 +25,7 @@ cEffectWind::cEffectWind()
 // last argument, so the wrapper is fetched before the scale is read. UNSURE-NAME
 inline float WindScaledRand(float p_scale, cRandqfloat* p_stream)
 {
-	return (p_stream->FUN_inline_Next01()) * p_scale;
+	return (p_stream->Next01()) * p_scale;
 }
 
 // A value in [-p_scale, p_scale). UNSURE-NAME
@@ -47,7 +47,7 @@ void cEffectWind::Update()
 		float gz = WindSignedRand(2.0f * range);
 		Vector gust(gx, gy, gz);
 		m_WindDelta = gust;
-		m_TimeBeforeChange = FUN_inline_NonCriticalScaled(m_Swirl) + 0.3f;
+		m_TimeBeforeChange = NonCriticalScaled(m_Swirl) + 0.3f;
 	}
 	else {
 		m_WindVel.x = m_WindDelta.x * 0.1f + m_WindVel.x;
@@ -61,11 +61,11 @@ Vector* cEffectWind::GetGust(float p_scale)
 {
 	float scale = p_scale * 0.003f;
 	Vector v;
-	float rx = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
+	float rx = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * scale;
 	v.x = (rx + rx) - scale;
-	float ry = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
+	float ry = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * scale;
 	v.y = (ry + ry) - scale;
-	float rz = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
+	float rz = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * scale;
 	v.z = (rz + rz) - scale;
 	m_Gust = v;
 	return &m_Gust;

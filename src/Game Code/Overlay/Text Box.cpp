@@ -133,7 +133,7 @@ int cTextBox::UpdateObject(float p_dt)
 	if (!(TextBoxTimer < LineWaitTime)) {
 		int next = (PrevStringIndex + 1) % MaxLines;
 		TextBoxTimer = TextBoxTimer - LineWaitTime;
-		cFont* font = FUN_inline_FontHolder()->m_pFonts[FontHandleTextBox];
+		cFont* font = GetFontManager()->m_pFonts[FontHandleTextBox];
 		float lineHeight = font->GetHeight() + g_textBoxLineSpacing;
 
 		// Scroll the lines that are already shown.
@@ -223,7 +223,7 @@ void cTextBox::Begin(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size,
 	desc.Transparency = tAdditiveAlphaOptimised;
 
 	cOverlay** sprite = &pOverlay[0];
-	const cTextureRect* tpl = res->FUN_inline_Entry(40);
+	const cTextureRect* tpl = res->GetTextureRect(40);
 	int i = 9;
 	do {
 		desc.Texture = *tpl;
@@ -241,7 +241,7 @@ void cTextBox::Begin(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size,
 	}
 	pOverlay[9]->SetLayer(6);
 
-	desc.Texture = *res->FUN_inline_Entry(49);
+	desc.Texture = *res->GetTextureRect(49);
 	if (pOverlay[10] == 0) {
 		pOverlay[10] = gOverlayManager.GetOverlay(desc);
 	}
@@ -249,7 +249,7 @@ void cTextBox::Begin(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size,
 
 	// The texts: the speaker's name and four lines.
 	sTextStringProps textDesc;
-	textDesc.m_font = FUN_inline_FontHolder()->m_pFonts[FontHandleTextBox];
+	textDesc.m_font = GetFontManager()->m_pFonts[FontHandleTextBox];
 	textDesc.Layer = 6;
 	if (pNameString == 0) {
 		pNameString = gOverlayManager.GetTextString(textDesc, -1);
@@ -305,7 +305,7 @@ void cTextBox::Begin(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size,
 		sPoint iconSize = TextBoxHeadSize;
 		sPoint iconPos = p_pos;
 		iconPos += TextBoxHeadOffset;
-		pOverlay[9]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(icon));
+		pOverlay[9]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(icon));
 		pOverlay[9]->SetPosition(iconPos);
 		pOverlay[9]->SetSize(iconSize);
 	}
@@ -398,7 +398,7 @@ float cTextBox::SplitUpText(wchar_t* p_text, const sPoint& p_width)
 	static wchar_t Word[32];
 
 	float maxWidth = ((p_width.m_X - (TextBoxTextOffset.m_X + TextBoxTextOffset.m_X)) - TextBoxHeadOffset.m_X) - TextBoxHeadSize.m_X;
-	cFont* font = FUN_inline_FontHolder()->m_pFonts[FontHandleTextBox];
+	cFont* font = GetFontManager()->m_pFonts[FontHandleTextBox];
 	float lineHeight = font->GetHeight() + g_textBoxLineSpacing;
 	float spaceWidth = font->GetSpaceWidth();
 

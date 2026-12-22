@@ -69,7 +69,7 @@ int cBattleManager::UpdateObject(float p_dt)
 
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 			gTheGameManager.SetHumanInputRecorded(gpRaceData->m_pRacer[i], 1);
-			gpRaceData->FUN_inline_Racer(i)->FreezePlayer(1);
+			gpRaceData->GetRacer(i)->FreezePlayer(1);
 			m_Slots[i].m_Score = 100.0f;
 			m_Slots[i].m_Out = 0;
 			m_Slots[i].m_Rank = 1;
@@ -77,7 +77,7 @@ int cBattleManager::UpdateObject(float p_dt)
 
 		m_NextScore = -1000.0f;
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			if (gpRaceData->FUN_inline_Racer(i)->GetRacerControl() == tRacerControlHuman) {
+			if (gpRaceData->GetRacer(i)->GetRacerControl() == tRacerControlHuman) {
 				gTheGameManager.pHUDManager->GetHUDForRacer(gpRaceData->m_pRacer[i]);
 			}
 		}
@@ -96,7 +96,7 @@ int cBattleManager::UpdateObject(float p_dt)
 			m_Time = 0.0f;
 			m_State = tBattleStateWaitToPlay;
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-				gpRaceData->FUN_inline_Racer(i)->FreezePlayer(0);
+				gpRaceData->GetRacer(i)->FreezePlayer(0);
 				gTheGameManager.pSecondaryManager->pMessageBox->Begin(0x154, sPoint(0.5f, 0.5f), 0.8f);
 			}
 
@@ -116,16 +116,16 @@ int cBattleManager::UpdateObject(float p_dt)
 	case tBattleStatePlaying:
 		count = 0;
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			if (gpRaceData->FUN_inline_Racer(i)->m_Mode != 1) {
+			if (gpRaceData->GetRacer(i)->m_Mode != 1) {
 				if (m_Slots[i].m_Out == 0) {
 					m_Slots[i].m_Out = 1;
 					m_Slots[i].m_Score = m_NextScore;
 					m_NextScore = m_NextScore + 100.0f;
-					gpRaceData->FUN_inline_Racer(i)->SetRacerControl(tRacerControlComputer);
+					gpRaceData->GetRacer(i)->SetRacerControl(tRacerControlComputer);
 					gTheGameManager.SetHumanInputRecorded(gpRaceData->m_pRacer[i], 0);
-					if ((FUN_inline_Session()->m_ServerState >= 7 && FUN_inline_Session()->m_ServerState < 10) ||
-						(FUN_inline_Session()->m_ClientState >= 9 && FUN_inline_Session()->m_ClientState < 12)) {
-						FUN_inline_Session()->NetworkRacerFinished(gpRaceData->FUN_inline_Racer(i)->GetPlayerId());
+					if ((GetNetworkControl()->m_ServerState >= 7 && GetNetworkControl()->m_ServerState < 10) ||
+						(GetNetworkControl()->m_ClientState >= 9 && GetNetworkControl()->m_ClientState < 12)) {
+						GetNetworkControl()->NetworkRacerFinished(gpRaceData->GetRacer(i)->GetPlayerId());
 					}
 				}
 
@@ -140,7 +140,7 @@ int cBattleManager::UpdateObject(float p_dt)
 			gpInputSystem->SwitchAllForceFeedback(0);
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 				if (m_Slots[i].m_Out == 0) {
-					gpRaceData->FUN_inline_Racer(i)->SetRacerControl(tRacerControlComputer);
+					gpRaceData->GetRacer(i)->SetRacerControl(tRacerControlComputer);
 					gTheGameManager.SetHumanInputRecorded(gpRaceData->m_pRacer[i], 0);
 				}
 			}
@@ -155,12 +155,12 @@ int cBattleManager::UpdateObject(float p_dt)
 			}
 
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-				if (gpRaceData->FUN_inline_Racer(i)->GetPlayerKind() == 1) {
+				if (gpRaceData->GetRacer(i)->GetPlayerKind() == 1) {
 					human = i;
 				}
 			}
 
-			FUN_inline_Session()->NetworkRacerFinished(gpRaceData->FUN_inline_Racer(human)->GetPlayerId());
+			GetNetworkControl()->NetworkRacerFinished(gpRaceData->GetRacer(human)->GetPlayerId());
 			if (m_Slots[human].m_Out != 0) {
 				gTheGameManager.pSecondaryManager->pMessageBox->Begin(0x211, sPoint(0.5f, 0.5f), 0.8f);
 			}
@@ -168,14 +168,14 @@ int cBattleManager::UpdateObject(float p_dt)
 				gTheGameManager.pSecondaryManager->pMessageBox->Begin(0x210, sPoint(0.5f, 0.5f), 0.8f);
 			}
 
-			if (FUN_inline_Session()->m_Mode == eNetControlModeServer) {
+			if (GetNetworkControl()->m_Mode == eNetControlModeServer) {
 				m_State = tBattleStateNetWaitEnd;
 			}
 		}
 
 		break;
 	case tBattleStateNetWaitEnd:
-		if (FUN_inline_Session()->CanEndRace() != 0) {
+		if (GetNetworkControl()->CanEndRace() != 0) {
 			m_Time = 0.0f;
 			m_State = tBattleStateResult;
 			gpInputSystem->SwitchAllForceFeedback(0);
@@ -185,7 +185,7 @@ int cBattleManager::UpdateObject(float p_dt)
 	case tBattleStateResult:
 		if (p_dt >= RS_ResultTime) {
 			if (gpRaceData->GameType == tGameTypeNetwork) {
-				if (FUN_inline_Session()->m_Mode == eNetControlModeClient) {
+				if (GetNetworkControl()->m_Mode == eNetControlModeClient) {
 					m_State = tBattleStateFinished;
 					m_Time = 0.0f;
 					break;
@@ -208,7 +208,7 @@ int cBattleManager::UpdateObject(float p_dt)
 			gTheGameManager.pSecondaryManager->StartMenu(tMenuPostRace);
 			m_State = tBattleStateFinished;
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-				gpRaceData->FUN_inline_Racer(i)->FreezePlayer(1);
+				gpRaceData->GetRacer(i)->FreezePlayer(1);
 			}
 		}
 
@@ -244,7 +244,7 @@ void cBattleManager::UpdateBattleInfo()
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		m_Slots[i].m_Rank = -1;
 		if (m_Slots[i].m_Out == 0) {
-			cLegoCar* car = (cLegoCar*) gpRaceData->FUN_inline_Racer(i)->GetCurrentMobile();
+			cLegoCar* car = (cLegoCar*) gpRaceData->GetRacer(i)->GetCurrentMobile();
 			m_Slots[i].m_Score = car->m_Health / car->m_maxHealth;
 		}
 	}
@@ -312,8 +312,8 @@ void cBattleManager::EndBattle(int p_flag)
 	}
 
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-		gpRaceData->FUN_inline_Racer(i)->SetDefaultMode();
-		gpRaceData->FUN_inline_Racer(i)->FreezePlayer(1);
+		gpRaceData->GetRacer(i)->SetDefaultMode();
+		gpRaceData->GetRacer(i)->FreezePlayer(1);
 	}
 
 	m_State = tBattleStateEnded;

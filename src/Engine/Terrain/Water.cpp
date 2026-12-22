@@ -96,14 +96,14 @@ void cWaterSheet::InitialiseObject()
 	m_TextureId = -1;
 	m_pVertexBuffer = gpRenderer->CreateVertexBuffer(0xf, m_numVertices[0], 1, 1);
 	m_pVertexBuffer->SetDirectAccess(1);
-	m_pRenderGroup->FUN_inline_SetVertices(m_pVertexBuffer);
-	m_pRenderGroup->FUN_inline_SetIndices(m_IndexBuffers[0]);
-	m_pRenderGroup->FUN_inline_SetNumPrims(m_numIndices[0] - 2);
-	m_pRenderGroup->FUN_inline_SetNumVertices(m_numVertices[0]);
+	m_pRenderGroup->SetVertices(m_pVertexBuffer);
+	m_pRenderGroup->SetIndices(m_IndexBuffers[0]);
+	m_pRenderGroup->SetNumPrims(m_numIndices[0] - 2);
+	m_pRenderGroup->SetNumVertices(m_numVertices[0]);
 	m_TextureId = gpRenderer->LoadTexture(m_Desc.m_TextureName.Name, tMapTypeBase, -1, 1, 1);
-	m_pRenderGroup->FUN_inline_SetMaterial(m_MaterialId);
-	m_pRenderGroup->TextureBlends.FUN_inline_Reset(1);
-	m_pRenderGroup->TextureBlends.FUN_inline_AddLayer(0, m_TextureId, 0, 3);
+	m_pRenderGroup->SetMaterial(m_MaterialId);
+	m_pRenderGroup->TextureBlends.Reset(1);
+	m_pRenderGroup->TextureBlends.AddLayer(0, m_TextureId, 0, 3);
 
 	if (m_Desc.m_ReflectStrength < 0.05f) {
 		m_Desc.m_SecondTextureName.Name[0] = 0;
@@ -111,8 +111,8 @@ void cWaterSheet::InitialiseObject()
 
 	if (m_Desc.m_SecondTextureName.Name[0] != 0) {
 		m_SecondTextureId = gpRenderer->LoadTexture(m_Desc.m_SecondTextureName.Name, tMapTypeReflect, m_TextureId, 1, 1);
-		m_pRenderGroup->TextureBlends.FUN_inline_AddLayer(9, m_SecondTextureId, 1, 0);
-		m_pRenderGroup->TextureBlends.FUN_inline_AddLayer(6, -1, 0, 0);
+		m_pRenderGroup->TextureBlends.AddLayer(9, m_SecondTextureId, 1, 0);
+		m_pRenderGroup->TextureBlends.AddLayer(6, -1, 0, 0);
 	}
 	else {
 		m_Desc.m_ReflectStrength = 1.0f;
@@ -176,7 +176,7 @@ void cWaterSheet::Drop()
 	}
 	else {
 		cRandom* rnd = cRandom::GetRandomWrapper();
-		bits = rnd->m_Int1.FUN_inline_Next();
+		bits = rnd->m_Int1.Next();
 	}
 
 	int x;
@@ -185,7 +185,7 @@ void cWaterSheet::Drop()
 		cRandom* rnd = cRandom::GetRandomWrapper();
 		int cols = m_Desc.m_GridW;
 		float range = (float) cols - 3.1f;
-		x = FloatToInt((rnd->m_Float1.FUN_inline_Next01()) * range + 1.1f);
+		x = FloatToInt((rnd->m_Float1.Next01()) * range + 1.1f);
 		y = 2;
 	}
 	else {
@@ -244,7 +244,7 @@ int cWaterSheet::UpdateObject(float p_time)
 				StepCell(0, y, w - 1, 1, y - 1, y + 1, true); // PORT: grouped as the original
 				p++;
 				for (x = 1; x < m_Desc.m_GridW - 1; x++) {
-					FUN_inline_Step(p);
+					StepInteriorCell(p);
 				}
 
 				StepCell(w - 1, y, w - 2, 0, y - 1, y + 1);
@@ -355,7 +355,7 @@ void cWaterSheet::UpdateVertexBuffer()
 // FUNCTION: LEGORACERS2 0x4f8050
 void cWaterSheet::Render()
 {
-	if (gpCurrentCamera->FUN_inline_SphereVisible(&m_Desc.m_Pos, m_Radius) == 1) {
+	if (gpCurrentCamera->IsSphereVisible(&m_Desc.m_Pos, m_Radius) == 1) {
 		m_NeedsUpdate = 1;
 		Vector pos = m_Desc.m_Pos;
 		float thr = 2.0f;
@@ -377,10 +377,10 @@ void cWaterSheet::Render()
 			m_Lod = lod;
 			UpdateVertexBuffer();
 			int count = m_numIndices[m_Lod] - 2;
-			m_pRenderGroup->FUN_inline_SetNumPrims(count);
+			m_pRenderGroup->SetNumPrims(count);
 			int first = m_numVertices[m_Lod];
-			m_pRenderGroup->FUN_inline_SetNumVertices(first);
-			m_pRenderGroup->FUN_inline_SetIndices(m_IndexBuffers[m_Lod]);
+			m_pRenderGroup->SetNumVertices(first);
+			m_pRenderGroup->SetIndices(m_IndexBuffers[m_Lod]);
 		}
 
 		if (m_Desc.m_Material.m_TransparencyType == tNotTransparent) {

@@ -3,6 +3,7 @@
 #include "Game Code/Weapons/Weapon Oilslick.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Lego Normal Racer.h"
+#include "Game Code/Game Objects/Lego Car.h"
 
 #include "Engine/Core/maths.h"
 #include "Engine/Objects/Object Flags.h"
@@ -172,7 +173,7 @@ int cWeaponOilslick::DropASplat()
 			return 0;
 		}
 
-		if (!(((cOilOwnerPart*) ((cLegoNormalRacer*) m_pOwnerRacer)->m_pCar)->m_CarFlags & 8)) {
+		if (!(((cLegoNormalRacer*) m_pOwnerRacer)->m_pCar->m_CarFlags & 8)) {
 			return 0;
 		}
 

@@ -126,7 +126,7 @@ int cThrusterMobile::GetEffectPosition(Vector& p_out, char* p_name)
 	int i;
 	for (i = 0; i < count; i++) {
 		cRenderGroup* mesh = &model->pDetailLevels->pRenderGroups[i];
-		cTextureBlend* layer = mesh->FUN_inline_FindLayer(0);
+		cTextureBlend* layer = mesh->FindLayer(0);
 		int id;
 		if (layer) {
 			id = layer->TextureIndex;

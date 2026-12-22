@@ -136,7 +136,8 @@ public:
 	// Add p_key in order; returns 0 when full (or a duplicate in a unique list). PS2 InsertItem below is this body
 	// with the walk cursor passed by reference. Each arm (empty list / walk)
 	// stores the key and returns by itself.
-	int FUN_inline_Insert(int p_key)
+	// UNSURE-NAME: invented helper name.
+	int Insert(int p_key)
 	{
 		int value;
 		int count = m_Count;

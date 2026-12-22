@@ -20,10 +20,11 @@ class cSplineLinker;
 
 // Four ints cleared from the last to the first (0xa2c - 0xa38 of cEventList).
 struct sCutsceneZero4 {
-	sCutsceneZero4() { FUN_inline_Clear(); }
+	sCutsceneZero4() { Clear(); }
 
 	// A member rather than loose stores, so the stores may alias the caller's own member stores.
-	void FUN_inline_Clear()
+	// UNSURE-NAME: invented helper name.
+	void Clear()
 	{
 		m_I[3] = 0;
 		m_I[2] = 0;
@@ -59,8 +60,6 @@ extern const float g_ffMaxSpeed;
 
 
 // gTheGameManager.m_pSecondaryEffectsManager: cSecondaryEffectsManager (Secondary Effects Manager.h); its m_pScreenFades is the cEffectScreenFades.
-
-// Flag helpers FUN_inline_SetFlag / FUN_inline_ClearFlag: Object Flags.h.
 
 // cHUDManager (gTheGameManager.m_pHUDManager): Bonus Games Common.h.
 

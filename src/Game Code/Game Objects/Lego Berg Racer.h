@@ -46,7 +46,8 @@ public:
 	virtual int GetObjectSize() { return sizeof(*this); }        // VTable0x50: 0x445ee0
 	int SpecialCameraControl(cCamera* p_camera, int& p_result);                         // VTable0x44: 0x43e450
 
-	sSkelFootsteps* FUN_inline_Voice() { return &m_Footsteps; } // UNSURE-NAME
+	// UNSURE-NAME: invented helper name.
+	sSkelFootsteps* GetFootsteps() { return &m_Footsteps; } // UNSURE-NAME
 
 	cLegoBergRacer* m_pAi; // 0x39c
 };

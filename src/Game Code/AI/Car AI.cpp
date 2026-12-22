@@ -255,7 +255,7 @@ void cCarAIObject::StartSequenceInitiated()
 {
 	float base = RS_PowerWindowTime + RS_PowerWindowTime;
 	cRandom* random = cRandom::GetRandomWrapper();
-	float roll = random->FUN_inline_RandFloat();
+	float roll = random->GetCriticalRandFloat();
 	if (roll < m_PowerSkill) {
 		cRandom* random2 = cRandom::GetRandomWrapper();
 		float jitter;
@@ -398,7 +398,7 @@ int cCarAIObject::UpdateObject(float p_time)
 	}
 	if (m_Tick == 17) {
 		if (IsCar(m_pCar) && m_Locked == 0) {
-			cLegoWeapon* entity = FUN_inline_AIEvents()->DoesRacerHaveAWeapon(((cLegoCar*) m_pCar)->m_pRacer);
+			cLegoWeapon* entity = GetWeaponsManager()->DoesRacerHaveAWeapon(((cLegoCar*) m_pCar)->m_pRacer);
 			if (entity != 0) {
 				DoWeaponUsage(entity);
 			}
@@ -511,7 +511,7 @@ int cCarAIObject::UpdateObject(float p_time)
 		}
 	}
 	cLegoCar* racerCar = (cLegoCar*) m_pCar;
-	cWeaponsManager* weapons = FUN_inline_AIEvents();
+	cWeaponsManager* weapons = GetWeaponsManager();
 	cLegoWeapon* entity = weapons->DoesRacerHaveAWeapon(racerCar->m_pRacer);
 	if (entity != 0 && m_FireTimer <= 0.0f) {
 		m_WeaponHeldTime += p_time;
@@ -531,7 +531,7 @@ int cCarAIObject::UpdateObject(float p_time)
 		m_Input.SetBit3(0);
 	}
 	if (gTheGameManager.GetGameState() == tGSRace && gTheGameManager.pRaceManager->m_pCheckPointSupervisor != 0) {
-		cCheckPointObjectInfo* record = gTheGameManager.pRaceManager->m_pCheckPointSupervisor->FUN_inline_Find(m_pCar);
+		cCheckPointObjectInfo* record = gTheGameManager.pRaceManager->m_pCheckPointSupervisor->FindRacer(m_pCar);
 		if (record != 0 && record->GetLap() > record->GetNumLaps()) {
 			m_HasSaved2 = 0;
 			m_Input.SetBit4(0);
@@ -560,9 +560,9 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		Vector ref;
 		if (m_Velocity.x == 0.0f && m_Velocity.z == 0.0f) {
 			Matrix* matrix = m_pCar->GetRotationMat();
-			ref.x = cAIObject::FUN_inline_MGet(matrix, 0, 2);
-			ref.y = cAIObject::FUN_inline_MGet(matrix, 1, 2);
-			ref.z = cAIObject::FUN_inline_MGet(matrix, 2, 2);
+			ref.x = cAIObject::GetMatrixElement(matrix, 0, 2);
+			ref.y = cAIObject::GetMatrixElement(matrix, 1, 2);
+			ref.z = cAIObject::GetMatrixElement(matrix, 2, 2);
 		}
 		else {
 			ref = m_Velocity;
@@ -581,11 +581,11 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 	// The parens round the x products below are paren layers: they set the x87 term order (SUMWALK).
 	// axis is reused for the facing column, the right column and the offset to the node
 	Vector axis;
-	cMobilePhysics* body = m_pCar->FUN_inline_MobileBody();
+	cMobilePhysics* body = m_pCar->GetMobilePhysics();
 	Matrix* matrix = body->GetRotationMat();
-	axis.x = cAIObject::FUN_inline_MGet(matrix, 0, 2);
-	axis.y = cAIObject::FUN_inline_MGet(matrix, 1, 2);
-	axis.z = cAIObject::FUN_inline_MGet(matrix, 2, 2);
+	axis.x = cAIObject::GetMatrixElement(matrix, 0, 2);
+	axis.y = cAIObject::GetMatrixElement(matrix, 1, 2);
+	axis.z = cAIObject::GetMatrixElement(matrix, 2, 2);
 	if (target.DotXZY(target) < 0.001f) { // PORT: grouped as the original
 		target = Vector(0.0f, 0.0f, 1.0f);
 	}
@@ -602,11 +602,11 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		dot = -1.0f;
 	}
 	float steer = (float) sqrt(1.0f - dot);
-	body = m_pCar->FUN_inline_MobileBody();
+	body = m_pCar->GetMobilePhysics();
 	matrix = body->GetRotationMat();
-	axis.x = cAIObject::FUN_inline_MGet(matrix, 0, 0);
-	axis.y = cAIObject::FUN_inline_MGet(matrix, 1, 0);
-	axis.z = cAIObject::FUN_inline_MGet(matrix, 2, 0);
+	axis.x = cAIObject::GetMatrixElement(matrix, 0, 0);
+	axis.y = cAIObject::GetMatrixElement(matrix, 1, 0);
+	axis.z = cAIObject::GetMatrixElement(matrix, 2, 0);
 	if (axis.DotXZY(axis) < 0.001f) { // PORT: grouped as the original
 		axis = Vector(1.0f, 0.0f, 0.0f);
 	}
@@ -663,7 +663,7 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		}
 		m_LateralOffset = lat;
 		if (m_PathOffset > 5.0f) {
-			body = m_pCar->FUN_inline_MobileBody();
+			body = m_pCar->GetMobilePhysics();
 			m_FallbackPos = *body->GetPosition();
 			m_PathOffset = m_LateralOffset;
 		}
@@ -913,7 +913,7 @@ void cCarAIObject::ExaminePerception()
 			if (type == PerceptPriority[j]) {
 				switch (type) {
 				case tAIDataWeapon: {
-					float r = gRandom()->FUN_inline_RandFloat();
+					float r = gRandom()->GetCriticalRandFloat();
 					if (r >= m_AwarenessSkill) {
 						break;
 					}
@@ -972,7 +972,7 @@ void cCarAIObject::ExaminePerception()
 		m_pTargetCar = 0;
 		char type = (char) m_Near[selected].m_pBody->pOwner->GetControl().GetAIData();
 		if (type == tAIDataRacerCar) {
-			float r = gRandom()->FUN_inline_RandFloat();
+			float r = gRandom()->GetCriticalRandFloat();
 			if (r < m_AwarenessSkill) {
 				m_pTargetCar = OwnerMobile(m_pTarget);
 			}
@@ -1079,7 +1079,7 @@ int cCarAIObject::DoCarInteraction()
 		other -= position;
 		float dist = other.Normalise();
 		cRandom* rnd = cRandom::GetRandomWrapper();
-		if (rnd->FUN_inline_RandFloat() >= m_Skill) {
+		if (rnd->GetCriticalRandFloat() >= m_Skill) {
 			if ((relative > k_farClosingSpeed && dist < 20.0f) || (relative > k_minClosingSpeed && dist < 5.0f)) {
 				result = DoObstacleAvoid();
 			}
@@ -1092,7 +1092,7 @@ int cCarAIObject::DoCarInteraction()
 				}
 				else {
 					cRandom* r2 = cRandom::GetRandomWrapper();
-					if (r2->m_CriticalEnabled != 0 && r2->FUN_inline_RandFloat() > 0.5f) {
+					if (r2->m_CriticalEnabled != 0 && r2->GetCriticalRandFloat() > 0.5f) {
 						m_TargetPathOffset = k_overtakePathOffset;
 					}
 					else {
@@ -1177,7 +1177,7 @@ static inline void CrossInPlace(Vector& p_t, const Vector& p_a, const Vector& p_
 int cCarAIObject::DoPowerupCollect()
 {
 	cLegoCar* car = (cLegoCar*) m_pCar;
-	cWeaponsManager* weapons = FUN_inline_AIEvents();
+	cWeaponsManager* weapons = GetWeaponsManager();
 	if (weapons->DoesRacerHaveAWeapon(car->m_pRacer) != 0) {
 		return 0;
 	}
@@ -1318,9 +1318,9 @@ void cCarAIObject::PinkMe()
 	cLegoCar* car = (cLegoCar*) m_pCar;
 	cLegoRacer* driver;
 	if (!IsCar(car)) {
-		m_pCar->FUN_inline_MobileBody()->SetPosition(position);
-		m_pCar->FUN_inline_MobileBody()->SetOrientation(rotation);
-		m_pCar->FUN_inline_MobileBody()->ZeroKineticEnergy();
+		m_pCar->GetMobilePhysics()->SetPosition(position);
+		m_pCar->GetMobilePhysics()->SetOrientation(rotation);
+		m_pCar->GetMobilePhysics()->ZeroKineticEnergy();
 		driver = ((cLegoSkeleton*) m_pCar)->m_pMiniFig->m_pRacer;
 	}
 	else {
@@ -1328,8 +1328,8 @@ void cCarAIObject::PinkMe()
 		driver = ai;
 		ai->SetPosition(position, 0);
 		ai->SetOrientation(rotation, 0);
-		car->FUN_inline_MobileBody()->SetPosition(position);
-		car->FUN_inline_MobileBody()->SetOrientation(rotation);
+		car->GetMobilePhysics()->SetPosition(position);
+		car->GetMobilePhysics()->SetOrientation(rotation);
 		car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
 		car->PinkEffectRepair();
 	}
@@ -1363,7 +1363,7 @@ void cCarAIObject::CheckpointTest(float p_time)
 	if (supervisor == 0) {
 		return;
 	}
-	cCheckPointObjectInfo* record = supervisor->FUN_inline_Find(m_pCar);
+	cCheckPointObjectInfo* record = supervisor->FindRacer(m_pCar);
 	if (record == 0) {
 		return;
 	}
@@ -1398,11 +1398,11 @@ void cCarAIObject::DoRageUsage()
 {
 	cLegoCar* car = (cLegoCar*) m_pCar;
 	cLegoRacer* racer = car->m_pRacer;
-	cWeaponsManager* weapons = FUN_inline_AIEvents();
+	cWeaponsManager* weapons = GetWeaponsManager();
 	cLegoWeapon* aux = weapons->DoesRacerHaveAWeapon(racer);
 	if (aux && aux->m_Kind == tWeaponCorkscrew && (m_Input.m_Buttons[1] & 8)) {
 		// The count of named locals sets the RNG imul operand tie (matching_rules X15).
-		float roll = cRandom::GetRandomWrapper()->FUN_inline_RandFloat();
+		float roll = cRandom::GetRandomWrapper()->GetCriticalRandFloat();
 		if (roll < 0.2f) {
 			m_Input.SetBit3(0);
 		}
@@ -1535,9 +1535,9 @@ void cCarAIObject::UseThunderball(int p_flag)
 		m_Input.SetBit3(1);
 		if (p_flag != 0) {
 			cRandom* rand = cRandom::GetRandomWrapper();
-			if (rand->m_CriticalEnabled != 0 && rand->FUN_inline_RandFloat() >= 0.3f) {
+			if (rand->m_CriticalEnabled != 0 && rand->GetCriticalRandFloat() >= 0.3f) {
 				// held for 1 to 2 seconds
-				m_FireTimer = cRandom::GetRandomWrapper()->FUN_inline_RandFloat() + 1.0f;
+				m_FireTimer = cRandom::GetRandomWrapper()->GetCriticalRandFloat() + 1.0f;
 				return;
 			}
 		}
@@ -1600,7 +1600,7 @@ void cCarAIObject::UseNemesis(int p_flag)
 		cRandom* r = cRandom::GetRandomWrapper();
 		float lo = -f;
 		if (r->m_CriticalEnabled != 0) {
-			lo = r->m_Float0.FUN_inline_Range(lo, f);
+			lo = r->m_Float0.Range(lo, f);
 		}
 		float t = lo * 4.0f;
 		t += cWeaponNemesis::m_ReleaseTime - 1.0f;
@@ -1698,8 +1698,8 @@ void cCarAIObject::MrHatesHatesYouAll()
 		sCarAIEventRecord rec;
 		rec.m_pRacer = ((cLegoCar*) m_pCar)->m_pRacer;
 		rec.m_WeaponType = 8;
-		FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerDemandsWeapon, &rec);
-		FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerFiresWeapon, ((cLegoCar*) m_pCar)->m_pRacer);
+		GetWeaponsManager()->ProcessMessage(LRMSG_PlayerDemandsWeapon, &rec);
+		GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, ((cLegoCar*) m_pCar)->m_pRacer);
 	}
 	float scale = m_DemandInterval - 0.05f;
 	m_DemandTimer = 0;

@@ -8,14 +8,16 @@
 
 // Bits 1 and 4 of a body owner's flags: the body is frozen (not integrated). UNSURE-NAME (no PS2 symbol; the
 // constraint code's form of the owner-flags sleep test).
-inline bool FUN_inline_IsFrozen(cAtomPhysics* p_body)
+// UNSURE-NAME: invented helper name.
+inline bool IsPhysicsFrozen(cAtomPhysics* p_body)
 {
 	cObjectControl& flags = p_body->pOwner->GetControl(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	return flags.EditorSleepAll | flags.GetPhysicsSleep();
 }
 
 // m = diag(d)
-inline void FUN_inline_SetDiagonal(Matrix* p_m, float p_d)
+// UNSURE-NAME: invented helper name.
+inline void SetDiagonal(Matrix* p_m, float p_d)
 {
 	for (unsigned int i = 0; i < 3; i++) {
 		for (unsigned int j = 0; j < 3; j++) {

@@ -902,13 +902,13 @@ int cDisplay::Init()
 
 		SetupTerrainResources(1);
 
-		m_PrimitiveBlends.FUN_inline_Reset(2);
-		m_PrimitiveBlends.FUN_inline_AddLayer(0, -1, 0, 0);
-		m_PrimitiveBlends.FUN_inline_AddLayer(4, -1, 1, 0);
+		m_PrimitiveBlends.Reset(2);
+		m_PrimitiveBlends.AddLayer(0, -1, 0, 0);
+		m_PrimitiveBlends.AddLayer(4, -1, 1, 0);
 
 		cRenderGroup mesh;
-		mesh.FUN_inline_GetLayers()->FUN_inline_Reset(1);
-		mesh.FUN_inline_GetLayers()->FUN_inline_AddLayer(0, 0, 0, 0);
+		mesh.GetTextureBlends()->Reset(1);
+		mesh.GetTextureBlends()->AddLayer(0, 0, 0, 0);
 		CreateRenderSetup(mesh);
 
 		if (m_CreateImmediately == 1) {
@@ -1240,8 +1240,8 @@ int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_re
 			desc.Texture = texture;
 			desc.Positions[0] = sPoint(0.375f, 0.47f);
 			desc.Positions[1] = sPoint(0.625f, 0.53f);
-			state.FUN_inline_Reset(1);
-			state.FUN_inline_AddLayer(0, tex, 0, 0);
+			state.Reset(1);
+			state.AddLayer(0, tex, 0, 0);
 
 			if (m_LoadingTexture != -1 && m_Textures[m_LoadingTexture].m_inUse) {
 				CreateVideoTexture(&m_Textures[m_LoadingTexture]);

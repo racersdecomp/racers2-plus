@@ -485,13 +485,13 @@ void cAIQuad::MakeModel()
 	m_pModel->SetNumGroups(1);
 	m_pModel->pDetailLevels[0].NumRenderGroups = 1;
 	m_pModel->pDetailLevels[0].pRenderGroups = new cRenderGroup[1];
-	m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_SetMaterial(cAIQuad::MaterialIndex);
-	m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_GetLayers()->FUN_inline_AddLayer(0, cAIQuad::BitMapNum, 0, 0);
-	m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_SetNumPrims(4);
-	m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_SetNumVertices(4);
+	m_pModel->pDetailLevels[0].pRenderGroups[0].SetMaterial(cAIQuad::MaterialIndex);
+	m_pModel->pDetailLevels[0].pRenderGroups[0].GetTextureBlends()->Reset(1);
+	m_pModel->pDetailLevels[0].pRenderGroups[0].GetTextureBlends()->AddLayer(0, cAIQuad::BitMapNum, 0, 0);
+	m_pModel->pDetailLevels[0].pRenderGroups[0].SetNumPrims(4);
+	m_pModel->pDetailLevels[0].pRenderGroups[0].SetNumVertices(4);
 	cRenderGroup* mesh = m_pModel->pDetailLevels[0].pRenderGroups;
-	mesh->FUN_inline_SetVertices(gpRenderer->CreateVertexBuffer(0xb, mesh->FUN_inline_GetNumVertices(), 1, 0));
+	mesh->SetVertices(gpRenderer->CreateVertexBuffer(0xb, mesh->GetNumVertices(), 1, 0));
 
 	cSourceVertexBuffer source(0xb, 4, 1, 4);
 
@@ -516,17 +516,17 @@ void cAIQuad::MakeModel()
 	source.SetNormal(3, up);
 	source.SetTextureCoord(3, sPoint(0.0f, 1.0f));
 
-	(m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_GetVertices())->AddVertices(source, 0);
-	m_pModel->FUN_inline_SetRadius(cModel::MAX_RADIUS);
+	(m_pModel->pDetailLevels[0].pRenderGroups[0].GetVertices())->AddVertices(source, 0);
+	m_pModel->SetRadius(cModel::MAX_RADIUS);
 
 	cRenderGroup* mesh2 = m_pModel->pDetailLevels[0].pRenderGroups;
 	int numIndices = mesh2->GetNumIndices(tTriangleListPrimitive);
-	mesh2->FUN_inline_SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
+	mesh2->SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
 	if (m_pModel->pDetailLevels[0].pRenderGroups[0].OpenIndices(m_pModel->pDetailLevels[0].pRenderGroups[0].GetNumIndices(tTriangleListPrimitive), 1) == 1) {
 		// Four triangles: both windings of the two triangles of the quad.
 		unsigned short indices[12] = {0, 1, 2, 0, 2, 1, 0, 2, 3, 0, 3, 2};
-		m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_GetIndices()->FUN_inline_AddIndices(indices, 12);
-		m_pModel->pDetailLevels[0].pRenderGroups[0].FUN_inline_GetIndices()->Close(1, 1);
+		m_pModel->pDetailLevels[0].pRenderGroups[0].GetIndices()->AddIndices(indices, 12);
+		m_pModel->pDetailLevels[0].pRenderGroups[0].GetIndices()->Close(1, 1);
 	}
 }
 

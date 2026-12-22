@@ -49,7 +49,8 @@ public:
 	sSpecialCharIcon* GetSpecialCharIconCode(int p_glyph);
 	int IsCharASpecialCharString(wchar_t* p_text, int& p_length, wchar_t*& p_out); // expand a string
 
-	float FUN_inline_GlyphWidth(sSpecialCharIcon* p_glyph, cFont* p_font)
+	// UNSURE-NAME: invented helper name.
+	float GetGlyphWidth(sSpecialCharIcon* p_glyph, cFont* p_font)
 	{
 		return ((p_font->MaxHeight * p_font->YScale) * p_glyph->Scale) * p_glyph->AspectRatio;
 	}

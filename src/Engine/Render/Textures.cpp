@@ -600,8 +600,8 @@ found:
 	return &pBaseTextures[i];
 }
 
-// Load (or share) a texture and return its id, -1 on failure. p_a: type (passed to VTable0x6c,
-// stored in the slot), p_b: slot used directly when VTable0x6c(p_a) == 1, p_c: 1 = share an already
+// Load (or share) a texture and return its id, -1 on failure. p_a: type (passed to DoesMapTypeUseAlphaChannel,
+// stored in the slot), p_b: slot used directly when DoesMapTypeUseAlphaChannel(p_a) == 1, p_c: 1 = share an already
 // loaded texture of the same name and type, p_d: flags of the texture list entry. .IFL names give
 // an animated sequence, .AVI names CreateAVIVideoFile. With high-res textures on (UseHighResolutionTextures), a
 // "HighRes\<name>.MIP" next to the file is used when it exists.

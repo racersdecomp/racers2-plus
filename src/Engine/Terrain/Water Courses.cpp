@@ -107,13 +107,13 @@ void cWaterCourse::InitialiseObject()
 	int numIndices = segCount * 3;
 	cVertexBuffer* pathVertices = gpRenderer->CreateVertexBuffer(0xb, m_Desc.m_numPoints, 1, 1);
 	cPrimitiveBuffer* pathIndices = gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices);
-	m_pPathMesh->FUN_inline_SetVertices(pathVertices);
-	m_pPathMesh->FUN_inline_SetIndices(pathIndices);
-	m_pPathMesh->FUN_inline_SetNumPrims(segCount);
-	m_pPathMesh->FUN_inline_SetNumVertices(m_Desc.m_numPoints);
-	m_pPathMesh->FUN_inline_SetMaterial(m_Material);
-	m_pPathMesh->TextureBlends.FUN_inline_Reset(1);
-	m_pPathMesh->TextureBlends.FUN_inline_AddLayer(0, m_Texture0, 0, 3);
+	m_pPathMesh->SetVertices(pathVertices);
+	m_pPathMesh->SetIndices(pathIndices);
+	m_pPathMesh->SetNumPrims(segCount);
+	m_pPathMesh->SetNumVertices(m_Desc.m_numPoints);
+	m_pPathMesh->SetMaterial(m_Material);
+	m_pPathMesh->TextureBlends.Reset(1);
+	m_pPathMesh->TextureBlends.AddLayer(0, m_Texture0, 0, 3);
 
 	if (pathVertices->Open(0, 0, 1, 0) == 1) {
 		for (i = 0; i < m_Desc.m_numPoints; i++) {
@@ -139,14 +139,14 @@ void cWaterCourse::InitialiseObject()
 			*cursor++ = (short) (i + 1);
 		}
 
-		pathIndices->FUN_inline_AddIndices(temp, numIndices);
+		pathIndices->AddIndices(temp, numIndices);
 		cMemorySystem::GetMemorySys()->FreeMemory(temp);
 		pathIndices->Close(1, 1);
 	}
 
-	m_pPathMesh->FUN_inline_SetFlag(4);
-	m_pPathMesh->FUN_inline_SetFlag(2);
-	m_pPathMesh->FUN_inline_SetFlag(0x20);
+	m_pPathMesh->SetEffectFlag(4);
+	m_pPathMesh->SetEffectFlag(2);
+	m_pPathMesh->SetEffectFlag(0x20);
 	gpRenderer->FinaliseRenderGroup(*m_pPathMesh);
 
 	// The mesh every segment is drawn through: it shares one index buffer for the grid, the
@@ -162,14 +162,14 @@ void cWaterCourse::InitialiseObject()
 		gridIndices->Close(1, 1);
 	}
 
-	m_pGridMesh->FUN_inline_SetIndices(gridIndices);
-	m_pGridMesh->FUN_inline_SetNumPrims(primCount);
-	m_pGridMesh->FUN_inline_SetNumVertices(vertexCount);
-	m_pGridMesh->FUN_inline_SetMaterial(m_Material);
-	m_pGridMesh->TextureBlends.FUN_inline_Reset(2);
-	m_pGridMesh->TextureBlends.FUN_inline_AddLayer(0, m_Texture0, 0, 3);
+	m_pGridMesh->SetIndices(gridIndices);
+	m_pGridMesh->SetNumPrims(primCount);
+	m_pGridMesh->SetNumVertices(vertexCount);
+	m_pGridMesh->SetMaterial(m_Material);
+	m_pGridMesh->TextureBlends.Reset(2);
+	m_pGridMesh->TextureBlends.AddLayer(0, m_Texture0, 0, 3);
 	if (m_Texture1 != -1) {
-		m_pGridMesh->TextureBlends.FUN_inline_AddLayer(4, m_Texture1, 1, 3);
+		m_pGridMesh->TextureBlends.AddLayer(4, m_Texture1, 1, 3);
 	}
 
 	// One grid per curve segment.
@@ -221,7 +221,7 @@ void cWaterCourse::InitialiseObject()
 		seg->UpdateUVCoords(1, i, 0, m_Desc.m_RippleBuild * 0.05f);
 	}
 
-	m_pGridMesh->FUN_inline_SetVertices(m_pSegments[0].m_pVertices);
+	m_pGridMesh->SetVertices(m_pSegments[0].m_pVertices);
 	gpRenderer->FinaliseRenderGroup(*m_pGridMesh);
 }
 
@@ -399,7 +399,7 @@ void cWaterCourse::RenderDirectly(void* p_unused)
 
 	seg = m_pSegments;
 	for (i = 0; i < m_Desc.m_numPoints; i++, seg++) {
-		if (!gpCurrentCamera->FUN_inline_SphereVisible(&seg->m_Centre, seg->m_Radius)) {
+		if (!gpCurrentCamera->IsSphereVisible(&seg->m_Centre, seg->m_Radius)) {
 			continue;
 		}
 
@@ -409,7 +409,7 @@ void cWaterCourse::RenderDirectly(void* p_unused)
 
 		{
 			seg->UpdateUVCoords(0, i, m_Frame, amplitude);
-			m_pGridMesh->FUN_inline_SetVertices(seg->m_pVertices);
+			m_pGridMesh->SetVertices(seg->m_pVertices);
 			Vector zero;
 			zero.z = 0.0f;
 			zero.y = 0.0f;
@@ -420,7 +420,7 @@ void cWaterCourse::RenderDirectly(void* p_unused)
 		}
 	}
 
-	m_pGridMesh->FUN_inline_SetVertices(0);
+	m_pGridMesh->SetVertices(0);
 	if (cApplication::GetApp()->IsEditor()) {
 		Vector zero;
 		zero.z = 0.0f;

@@ -78,7 +78,8 @@ struct sIceShard {
 	float m_SpinSin;            // 0x7c sine of the spin step UNSURE-NAME
 	float m_SpinCos;            // 0x80 cosine of the spin step UNSURE-NAME
 
-	sIceVertex* FUN_inline_Vertices() { return (sIceVertex*) m_Vertices; }
+	// UNSURE-NAME: invented helper name.
+	sIceVertex* GetIceVertices() { return (sIceVertex*) m_Vertices; }
 };
 
 // Start shape of one shard: the centre offset (0, m_MaxHeight, 0), two outer vertices on a ring of

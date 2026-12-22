@@ -85,7 +85,8 @@ public:
 	~cCamera();
 
 	// Sphere test against the world-space culling planes.
-	int FUN_inline_SphereVisible(const Vector* p_pos, float p_radius)
+	// UNSURE-NAME: invented helper name.
+	int IsSphereVisible(const Vector* p_pos, float p_radius)
 	{
 		return TransCullingPlanes.IsSphereInside(p_pos, p_radius);
 	}

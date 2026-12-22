@@ -221,7 +221,7 @@ void cWeaponNemesis::UseWeapon()
 		}
 		else {
 			cRandqfloat* gen = &rnd->m_Float0;
-			scale = (gen->FUN_inline_Next01()) * scale;
+			scale = (gen->Next01()) * scale;
 		}
 		*w = scale;
 		w--;
@@ -335,10 +335,10 @@ int cWeaponNemesis::UpdateObject(float p_time)
 		m_pLoopSound->SetVol(p_time, p_time);
 		Vector pos = m_Centre;
 		float s = m_WhorlSize * 0.5f;
-		pos.x = cRandom::GetRandomWrapper()->FUN_inline_RandRange(-s, s) + pos.x;
+		pos.x = cRandom::GetRandomWrapper()->GetCriticalRandRange(-s, s) + pos.x;
 		cRandom* rnd = cRandom::GetRandomWrapper();
-		pos.y = rnd->FUN_inline_RandRange(0.0f, m_WhorlSize * 1.5f) + pos.y;
-		pos.z = cRandom::GetRandomWrapper()->FUN_inline_RandRange(-s, s) + pos.z;
+		pos.y = rnd->GetCriticalRandRange(0.0f, m_WhorlSize * 1.5f) + pos.y;
+		pos.z = cRandom::GetRandomWrapper()->GetCriticalRandRange(-s, s) + pos.z;
 		gTheGameManager.pEffectsManager->m_pFXCarSmoke->MakeSmokeMask(pos, m_WhorlSize * 1.5f, 0xffff9030);
 		SetPosition(m_Centre);
 		return 1;
@@ -442,7 +442,7 @@ int cWeaponNemesis::PreparePhysics()
 					v *= 0.2f;
 					float y = Mass;
 					v.y = -(y * cMobilePhysics::AccelDueToGravity);
-					other->FUN_inline_GetForce() += v;
+					other->GetForce() += v;
 				}
 			}
 			entry++;

@@ -44,7 +44,7 @@ int cEffectCarSmoke::Update()
 		cParticle* node = *slot;
 
 		Vector d = node->GetVelocity();
-		float grownA = node->FUN_inline_GetXSize() + 0.005f;
+		float grownA = node->GetXSize() + 0.005f;
 		float grownB = node->YSize + 0.005f;
 		node->XSize = grownA;
 		node->YSize = grownB;
@@ -130,7 +130,7 @@ void cEffectCarSmoke::RenderDirectly(void* p_a)
 
 	gpRenderer->SetRenderPipeline(tParticleRendering);
 	cParticle* first = *slot;
-	gpRenderer->SetupParticleRendering(first->Texture.Page, first->Transparency, first->FUN_inline_GetXSize(), first->FUN_inline_GetMaxSize());
+	gpRenderer->SetupParticleRendering(first->Texture.Page, first->Transparency, first->GetXSize(), first->GetMaxSize());
 
 	for (int i = 0; i < m_Active; i++, slot++) {
 		gpRenderer->RenderParticle(**slot);
@@ -157,7 +157,7 @@ int cEffectCarSmoke::StartSmokeParticle(Vector& p_pos, float p_life, unsigned in
 
 	cRandom* random = cRandom::GetRandomWrapper();
 	// Two statements: in one expression c2 folds r * 0.5f + 0.5f into (r + 1) * 0.5f.
-	float size = random->FUN_inline_Scaled(0.5f);
+	float size = random->Scaled(0.5f);
 	size += 0.5f;
 	node->Colour = cBGRA(p_color);
 	node->ColourStore = cBGRA(p_color);

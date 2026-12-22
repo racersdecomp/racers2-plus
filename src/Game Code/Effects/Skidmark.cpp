@@ -17,7 +17,7 @@ int sSkidQuad::SetQuad(cRenderGroup* p_mesh)
 		return 0;
 	}
 
-	cVertexBuffer* vb = p_mesh->FUN_inline_GetVertices();
+	cVertexBuffer* vb = p_mesh->GetVertices();
 	int bytes = m_Id << 2;
 	if (!vb->Open(bytes, 4, 1, 0)) {
 		return 0;
@@ -202,7 +202,7 @@ void cEffectSkidmarks::Reset()
 {
 	WheelTracksNum = 0;
 	QuadsNum = 0;
-	cVertexBuffer* vb = pRenderGroup->FUN_inline_GetVertices();
+	cVertexBuffer* vb = pRenderGroup->GetVertices();
 	int count = MaxQuads * 4;
 	if (vb->Open(0, count, 1, 0) == 1) {
 		vb->SetVertex(0);
@@ -272,14 +272,14 @@ void cEffectSkidmarks::Initialise()
 	int numIndices = MaxQuads * 6;
 	pRenderGroup->pVertexBuffer = cRenderer::Instance()->CreateVertexBuffer(0xd, numVerts, 1, 1);
 	pRenderGroup->pPrimitiveBuffer = cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices);
-	pRenderGroup->FUN_inline_SetMaterial(MaterialIndex);
-	pRenderGroup->FUN_inline_SetFlag(0x40);
-	pRenderGroup->FUN_inline_SetFlag(1);
-	pRenderGroup->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, Textures[0], 0, 3);
+	pRenderGroup->SetMaterial(MaterialIndex);
+	pRenderGroup->SetEffectFlag(0x40);
+	pRenderGroup->SetEffectFlag(1);
+	pRenderGroup->GetTextureBlends()->Reset(1);
+	pRenderGroup->GetTextureBlends()->AddLayer(0, Textures[0], 0, 3);
 
 	short pattern[6] = {0, 1, 2, 2, 1, 3};
-	cPrimitiveBuffer* indices = pRenderGroup->FUN_inline_GetIndices();
+	cPrimitiveBuffer* indices = pRenderGroup->GetIndices();
 	if (indices->Open(0, 0, 1) == 1) {
 		unsigned short* index = indices->m_pVertexIndices;
 		for (int i = 0; i < MaxQuads; i++) {
@@ -363,8 +363,8 @@ void cEffectSkidmarks::AddSkidmark(int p_index, const Vector& p_pos, const Vecto
 		if (WheelTracks[p_index].GenerateStrip(quad, p_pos, p_dir, p_color, this)) {
 			if (quad.SetQuad(pRenderGroup)) {
 				int n = GetRealNumQuads();
-				pRenderGroup->FUN_inline_SetNumPrims(n * 2);
-				pRenderGroup->FUN_inline_SetNumVertices(n << 2);
+				pRenderGroup->SetNumPrims(n * 2);
+				pRenderGroup->SetNumVertices(n << 2);
 			}
 		}
 	}
@@ -405,12 +405,12 @@ void cEffectSkidmarks::RenderDirectly(void*)
 	gpRenderer->SetNoWorldMatrix();
 	gpRenderer->ProcessAndRenderGeometry(*pRenderGroup);
 	if (Type == tCorkScrewTrail) {
-		int* material = (int*) gpRenderer->GetMaterial(pRenderGroup->FUN_inline_GetMaterial());
+		int* material = (int*) gpRenderer->GetMaterial(pRenderGroup->GetMaterial());
 		material[0x12] = 2;
-		FUN_inline_SetStageTex(&pRenderGroup->FUN_inline_GetLayers()->Blends[0], Textures[1]);
+		SetStageTexture(&pRenderGroup->GetTextureBlends()->Blends[0], Textures[1]);
 		gpRenderer->ProcessAndRenderGeometry(*pRenderGroup);
 		material[0x12] = 6;
-		FUN_inline_SetStageTex(&pRenderGroup->FUN_inline_GetLayers()->Blends[0], Textures[0]);
+		SetStageTexture(&pRenderGroup->GetTextureBlends()->Blends[0], Textures[0]);
 	}
 }
 

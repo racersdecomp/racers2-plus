@@ -291,19 +291,19 @@ void cShockwaveRing::Initialise()
 	m_Material = gpRenderer->LoadMaterial(mat, 0);
 	m_Tex = gpRenderer->LoadTexture("Game Data\\Common\\Effects\\Common\\Textures\\shockwave\\shock0001.tga", tMapTypeBase, -1, 1, 1);
 	m_pMesh = new cRenderGroup();
-	m_pMesh->FUN_inline_SetNumVertices(99);
-	m_pMesh->FUN_inline_SetNumPrims(0x80);
-	m_pMesh->FUN_inline_SetMaterial(m_Material);
-	m_pMesh->FUN_inline_SetFlag(0x20);
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_Tex, 0, 3);
+	m_pMesh->SetNumVertices(99);
+	m_pMesh->SetNumPrims(0x80);
+	m_pMesh->SetMaterial(m_Material);
+	m_pMesh->SetEffectFlag(0x20);
+	m_pMesh->GetTextureBlends()->Reset(1);
+	m_pMesh->GetTextureBlends()->AddLayer(0, m_Tex, 0, 3);
 
-	m_pMesh->FUN_inline_SetVertices(cRenderer::Instance()->CreateVertexBuffer(9, 0x63, 1, 1));
-	m_pMesh->FUN_inline_SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, 0x180));
-	FillRingVertexBuffer(m_pMesh->FUN_inline_GetVertices(), 1.0f, 1.0f, 0, 0);
-	if (m_pMesh->FUN_inline_GetIndices()->Open(0, 0, 1) == 1) {
+	m_pMesh->SetVertices(cRenderer::Instance()->CreateVertexBuffer(9, 0x63, 1, 1));
+	m_pMesh->SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, 0x180));
+	FillRingVertexBuffer(m_pMesh->GetVertices(), 1.0f, 1.0f, 0, 0);
+	if (m_pMesh->GetIndices()->Open(0, 0, 1) == 1) {
 		int base = 0;
-		unsigned short* out = m_pMesh->FUN_inline_GetIndices()->m_pVertexIndices;
+		unsigned short* out = m_pMesh->GetIndices()->m_pVertexIndices;
 		for (int quad = 0x20; quad != 0; quad--) {
 			for (int n = 2; n != 0; n--) {
 				*out++ = base;
@@ -318,7 +318,7 @@ void cShockwaveRing::Initialise()
 			base++;
 		}
 
-		m_pMesh->FUN_inline_GetIndices()->Close(1, 1);
+		m_pMesh->GetIndices()->Close(1, 1);
 	}
 
 	cRenderer::Instance()->FinaliseRenderGroup(*m_pMesh);
@@ -340,7 +340,7 @@ void cShockwaveRing::RenderDirectly(void* p_a)
 	cActiveLights lights;
 	lights.LightMask = 0;
 	m_Count = 0;
-	FillRingVertexBuffer(m_pMesh->FUN_inline_GetVertices(), entry->m_Radius, entry->m_Height, 1, entry->m_NoisePhase);
+	FillRingVertexBuffer(m_pMesh->GetVertices(), entry->m_Radius, entry->m_Height, 1, entry->m_NoisePhase);
 	float level = entry->m_HalfSize;
 	gpRenderer->GetMaterial(m_Material)->m_Emissive = sColour(level, level, 0.0f, level);
 
@@ -468,15 +468,15 @@ void cShockwaveParticles::Initialise(float p_a, float p_b)
 			return;
 		}
 
-		float a = gRandom()->FUN_inline_Scaled(g_pi + g_pi);
-		float b = gRandom()->FUN_inline_Scaled(g_pi + g_pi);
-		float speed = gRandom()->FUN_inline_Scaled(5.0f) + 1e+01f;
+		float a = gRandom()->Scaled(g_pi + g_pi);
+		float b = gRandom()->Scaled(g_pi + g_pi);
+		float speed = gRandom()->Scaled(5.0f) + 1e+01f;
 		v.x = FMUL(sinf(b), sinf(a)) * speed;
 		v.y = -(cosf(b) * speed);
 		v.z = FMUL(sinf(b), cosf(a)) * speed;
 		*(Vector*) node->UserFloats = v;
 		node->SetColour(0xffff8000);
-		node->FUN_inline_SetSize(0.25f, 0.25f);
+		node->SetSize(0.25f, 0.25f);
 		node->Transparency = tSaturativeColour;
 		node->Texture = tex;
 
@@ -560,7 +560,7 @@ void cShockwaveParticles::RenderDirectly(void* p_a)
 	delta -= m_PositionDelta;
 	if (m_Count > 0) {
 		gpRenderer->SetRenderPipeline(tParticleRendering);
-		gpRenderer->SetupParticleRendering(m_Tex, (*node)->Transparency, (*node)->FUN_inline_GetXSize(), (*node)->FUN_inline_GetMaxSize());
+		gpRenderer->SetupParticleRendering(m_Tex, (*node)->Transparency, (*node)->GetXSize(), (*node)->GetMaxSize());
 		for (int i = 0; i < m_Count; i++, node++) {
 			(*node)->Position += delta;
 			gpRenderer->RenderParticle(**node);

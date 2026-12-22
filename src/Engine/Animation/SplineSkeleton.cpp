@@ -43,7 +43,7 @@ void cSplineSkeleton::InitialiseObject()
 			cObject* target = cObject::GetcObject(m_TargetName, 1, 0);
 			m_pTarget = (cSkeleton*) target;
 			cAtomPhysics* body = target->pPhysicsObject;
-			FUN_inline_SyncBody(body);
+			SyncPathedMobile(body);
 			float len = m_pSpline->m_Length;
 			m_Length = len;
 			float& startPercent = m_StartPercent; // UNSURE-REF: reference local reproduces original order; author intent unverified
@@ -71,7 +71,7 @@ void cSplineSkeleton::SetSplineAndSkeleton(cSplineObject* p_spline, cSkeleton* p
 	m_pSpline = p_spline;
 	m_pTarget = p_target;
 	cAtomPhysics* body = p_target->cObject::pPhysicsObject;
-	FUN_inline_SyncBody(body);
+	SyncPathedMobile(body);
 	float len = m_pSpline->m_Length;
 	m_Length = len;
 }
@@ -84,7 +84,7 @@ void cSplineSkeleton::StartMotion()
 		m_Flags &= 0xffffffdf;
 		m_Distance = distance;
 		cAtomPhysics* body = m_pTarget->cObject::pPhysicsObject;
-		FUN_inline_SyncBody(body);
+		SyncPathedMobile(body);
 	}
 }
 

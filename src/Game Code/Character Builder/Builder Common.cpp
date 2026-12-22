@@ -466,7 +466,7 @@ void cScrollingMenu::Hide()
 
 	for (i = 0; i < 0x32; i++) {
 		if (m_Objects[i]) {
-			FUN_inline_HideObject(m_Objects[i]);
+			HideObject(m_Objects[i]);
 		}
 	}
 
@@ -1027,14 +1027,14 @@ int cScrollingMenu::Update(float p_dt)
 			DoFadeText();
 		}
 		if (m_State != eScrollingMenuState_FadeText) {
-			FUN_inline_HideUnused();
+			HideUnused();
 		}
 		return 0;
 	}
 	if (m_IconsHidden == 0) {
 		SetTierIconPositions(m_Row, m_pCurrent, 0.0f, 0.0f);
 	}
-	FUN_inline_HideUnused();
+	HideUnused();
 	m_Labels[m_Flip == 0]->m_pText->SetVisibility(0);
 	m_State = eScrollingMenuState_Idle;
 	cOverlay** arrow = m_Arrows;
@@ -1272,7 +1272,7 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				Quaternion quat;
 				CalculateRotationQuat(quat, p_item->m_Rotation);
 				obj->SetOrientation(quat);
-				FUN_inline_ShowObject(obj);
+				ShowObject(obj);
 
 				int index = p_item->m_ChassisIndex;
 				if (index != -1) {
@@ -1339,10 +1339,10 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 							if (i & 1) obj->SetOrientation(quat);
 							else obj->SetOrientation(flip);
 							if (entry->m_Type <= 8) {
-								FUN_inline_ShowObject(obj);
+								ShowObject(obj);
 							}
 							else {
-								FUN_inline_HideObject(obj);
+								HideObject(obj);
 							}
 						}
 					}

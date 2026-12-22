@@ -223,8 +223,8 @@ void Draw()
 	}
 
 	cTextureBlends state;
-	state.FUN_inline_Reset(1);
-	state.FUN_inline_AddLayer(0, -1, 0, 0);
+	state.Reset(1);
+	state.AddLayer(0, -1, 0, 0);
 	ScreenShape::Side() = 1; // out to a wide screen's edge, and in by the UI offset, as the map is
 	ScreenShape::Rise() = 1;
 	Brick(0.962f, 0.975f - lift, squash, (alpha << 24) | BrickColour(), state);

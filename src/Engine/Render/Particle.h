@@ -21,14 +21,16 @@ public:
 	Vector& GetPosition() { return Position; } // PS2 Position; by reference: the effects read and write through it (acs2: the geyser update needs the write sites)
 	Vector& GetVelocity() { return Velocity; } // PS2 Velocity
 
-	void FUN_inline_SetSize(float p_w, float p_h)
+	// UNSURE-NAME: invented helper name.
+	void SetSize(float p_w, float p_h)
 	{
 		XSize = p_w;
 		YSize = p_h;
 	}
 	// Sizes read by value: the renderer's particle setup receives them through the FPU.
-	float FUN_inline_GetXSize() const { return XSize; }
-	float FUN_inline_GetMaxSize() const { return MaxSize; }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	float GetXSize() const { return XSize; }
+	float GetMaxSize() const { return MaxSize; }
 
 	Vector Velocity;           // 0x00
 	cBGRA ColourStore;         // 0x0c PS2 ColourStore: base colour (the effects fade it into m_colour)
@@ -76,7 +78,7 @@ public:
 };
 
 // Clamps to 0 - 255 (the sign is tested with a mask in the original).
-inline unsigned int FUN_inline_ClampByte(unsigned int p_value)
+inline unsigned int ClampByte(unsigned int p_value)
 {
 	if (p_value & 0x80000000) {
 		return 0;

@@ -1,6 +1,3 @@
-// UNIT-COUNT-PAD: 16 symbols; the file-context tie (G10) of SetRaceData 0x428650 (tools/header_pads.tsv).
-extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, g_tempSecondariesPad3, g_tempSecondariesPad4, g_tempSecondariesPad5, g_tempSecondariesPad6, g_tempSecondariesPad7, g_tempSecondariesPad8, g_tempSecondariesPad9, g_tempSecondariesPad10, g_tempSecondariesPad11, g_tempSecondariesPad12, g_tempSecondariesPad13, g_tempSecondariesPad14, g_tempSecondariesPad15;
-
 #include "Engine/Render/Screen Shape.h"
 #include "platform/Platform.h"
 #include "Engine/Core/Text Case.h" // PLUS
@@ -1394,7 +1391,7 @@ int cSecondaryManager::GetCamera3D(cCamera*& p_out)
 		return -1;
 	}
 
-	int value = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next();
+	int value = cRandom::GetRandomWrapper()->m_Int1.Next();
 	Camera3DKey[i] = value;
 	if (value == -1) {
 		Camera3DKey[i] = 0;
@@ -1428,7 +1425,7 @@ int cSecondaryManager::GetMiniFig(cLegoMiniFig*& p_out)
 		return -1;
 	}
 
-	MiniFigKey = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next();
+	MiniFigKey = cRandom::GetRandomWrapper()->m_Int1.Next();
 	if (MiniFigKey == -1) {
 		MiniFigKey = 0;
 	}
@@ -1453,7 +1450,7 @@ int cSecondaryManager::GetAmbientLight(cAmbientLight*& p_out)
 		return -1;
 	}
 
-	AmbLightKey = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next();
+	AmbLightKey = cRandom::GetRandomWrapper()->m_Int1.Next();
 	if (AmbLightKey == -1) {
 		AmbLightKey = 0;
 	}
@@ -1483,7 +1480,7 @@ int cSecondaryManager::GetDirectionalLight(cDirectionalLight*& p_out)
 		return -1;
 	}
 
-	int value = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next();
+	int value = cRandom::GetRandomWrapper()->m_Int1.Next();
 	DirLightKey[i] = value;
 	if (value == -1) {
 		DirLightKey[i] = 0;
@@ -1646,7 +1643,7 @@ int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 
 	int unit = -1;
 	if (m_FrontEndStarted) {
-		unit = gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(0xb2)->Page;
+		unit = gTheGameManager.pOverlayTextureManager->GetTextureRect(0xb2)->Page;
 	}
 
 	cRenderer* display = gpRenderer;

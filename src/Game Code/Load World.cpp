@@ -25,7 +25,6 @@
 #include "Engine/Core/Memory.h"
 #include "Engine/Core/ClassRegister.h"
 #include "Engine/Render/Visualization Objects Internal.h"
-#include "Engine/Core/Timer bars.h"
 
 // match-only GUARD-PAD (rules D35, D37): 10 unused class-static declarations move 2 of 2 guards of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.

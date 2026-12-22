@@ -41,7 +41,8 @@ public:
 	// Internal.cpp).
 	void StackTriangles(unsigned short* p_indices, int p_count, int p_base, int p_stride, int p_flip);
 	// Appends p_count indices at the write cursor (inline; the copying sibling of AddIndicesFromFile).
-	void FUN_inline_AddIndices(const unsigned short* p_src, int p_count);
+	// UNSURE-NAME: invented helper name.
+	void AddIndices(const unsigned short* p_src, int p_count);
 	// Points the buffer at caller memory (D3D Buffers.cpp's file-local copy; no PS2 symbol). UNSURE-NAME
 	void SetIndexData(ePrimitiveType p_type, int p_count, unsigned short* p_data)
 	{

@@ -205,7 +205,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
 					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
-					FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
+					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
 				if (GetControlData(0)->m_Buttons[1] & 0x10) {

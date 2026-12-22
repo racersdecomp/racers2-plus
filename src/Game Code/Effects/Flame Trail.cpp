@@ -87,19 +87,19 @@ void cEffectFlameTrails::Initialise()
 	// The mesh is filled through the cRenderGroup / layer-list inline members; each inline call site after the
 	// `new` matters for how the layer array is constructed.
 	pRenderGroup = new cRenderGroup;
-	pRenderGroup->FUN_inline_SetNumVertices(0x30);
-	pRenderGroup->FUN_inline_SetNumPrims(0x3c);
-	pRenderGroup->FUN_inline_SetMaterial(m_Material);
-	pRenderGroup->FUN_inline_SetFlag(0x20);
-	pRenderGroup->FUN_inline_SetFlag(0x40);
-	pRenderGroup->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_Tex[0], 0, 3);
+	pRenderGroup->SetNumVertices(0x30);
+	pRenderGroup->SetNumPrims(0x3c);
+	pRenderGroup->SetMaterial(m_Material);
+	pRenderGroup->SetEffectFlag(0x20);
+	pRenderGroup->SetEffectFlag(0x40);
+	pRenderGroup->GetTextureBlends()->Reset(1);
+	pRenderGroup->GetTextureBlends()->AddLayer(0, m_Tex[0], 0, 3);
 
 	pRenderGroup->pVertexBuffer = gpRenderer->CreateVertexBuffer(0xd, 0x30, 1, 1);
 	pRenderGroup->pPrimitiveBuffer = gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, 0xb4);
 	if (pRenderGroup->pPrimitiveBuffer->Open(0, 0, 1) == 1) {
 		int base = 0;
-		unsigned short* index = pRenderGroup->FUN_inline_GetIndices()->m_pVertexIndices;
+		unsigned short* index = pRenderGroup->GetIndices()->m_pVertexIndices;
 		for (i = 0; i < 15; i++, base += 3) {
 			*index++ = base;
 			*index++ = base + 2;
@@ -159,7 +159,7 @@ int cEffectFlameTrails::Update()
 	}
 
 	int tex = m_Tex[TextureFrame >> 16];
-	pRenderGroup->FUN_inline_GetLayers()->Blends[0].TextureIndex = (short) tex;
+	pRenderGroup->GetTextureBlends()->Blends[0].TextureIndex = (short) tex;
 	int i = 0;
 	sFlameTrail* trail = m_Trails;
 	if (m_Active > 0) {

@@ -116,7 +116,7 @@ cCollisionObject::cCollisionObject(cCollisionShell* p_model, cAtomPhysics* p_own
 		m_pParent = 0;
 		m_Index = 0;
 		m_Fixed = 0;
-		FUN_inline_UpdatePriority();
+		UpdatePriority();
 	}
 }
 
@@ -136,7 +136,7 @@ cCollisionObject::~cCollisionObject()
 // FUNCTION: LEGORACERS2 0x4d7ff0
 void cCollisionObject::Update(const Vector& p_pos, const Matrix& p_rot, const int& p_c)
 {
-	m_Placement.FUN_inline_Set(p_pos, p_rot);
+	m_Placement.Set(p_pos, p_rot);
 	m_PartitionerInfo.SetGroup(&p_c);
 	m_PartitionerInfo.Update();
 	if (m_numChildren) {
@@ -161,7 +161,7 @@ const Vector& cCollisionObject::GetPosition() const
 // FUNCTION: LEGORACERS2 0x4d8090
 void cCollisionObject::Update(const scPhysics& p_parent, const scPhysics& p_local, const int& p_c)
 {
-	m_Placement.FUN_inline_Combine(p_parent, p_local);
+	m_Placement.Combine(p_parent, p_local);
 	m_PartitionerInfo.SetGroup(&p_c);
 	m_PartitionerInfo.Update();
 }
@@ -198,11 +198,11 @@ int cCollisionShell::RayIntersect(Vector* p_start, Vector* p_dir, cCollisionInfo
 int cCollisionObject::RayIntersect(const Vector& p_start, const Vector& p_dir, cCollisionInfo& p_out)
 {
 	scPhysics inv;
-	inv.FUN_inline_Invert(m_Placement);
+	inv.Invert(m_Placement);
 
 	Vector start = p_start;
 	Vector dir = p_dir;
-	inv.FUN_inline_Transform(start);
+	inv.Transform(start);
 	dir *= inv.m_Rot;
 
 	int result;
@@ -211,7 +211,7 @@ int cCollisionObject::RayIntersect(const Vector& p_start, const Vector& p_dir, c
 		result = 0;
 	}
 	else {
-		m_Placement.FUN_inline_Transform(p_out.m_PointA);
+		m_Placement.Transform(p_out.m_PointA);
 		p_out.m_Normal *= m_Placement.m_Rot;
 		p_out.m_Objects[0] = m_pOwner;
 		p_out.m_Objects[1] = m_pOwner;
@@ -287,7 +287,7 @@ void cCollisionObject::SetupAsRay(const Vector& p_pos, const Vector& p_axis, flo
 	box->m_Centre = p_pos;
 	box->m_Half = Vector(p_scale, 0.0f, 0.0f);
 
-	FUN_inline_UpdatePriority();
+	UpdatePriority();
 	m_pModel->m_Bounds = scBoundingVolume(m_pModel->m_Shape.GetPmin(), m_pModel->m_Shape.GetPmax());
 
 	if (IsLinked()) {

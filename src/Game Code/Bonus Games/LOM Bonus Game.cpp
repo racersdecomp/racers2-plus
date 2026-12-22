@@ -73,7 +73,7 @@ void cMarsBonusGame::ProcessPickup(void* p_pickup)
 
 // Defined last (sib3): if the ICF survivor of this pair is this copy rather than CC Bonus Game.cpp's, it must not sit
 // between this unit's maths.h initialisers and its first function (initpairs aligns per gap between matched functions).
-// Same code as cCarCrazeBonusGame::VTable0x60 (0x4983b0): the original's cMarsBonusGame vtable points at it.
+// Same code as cCarCrazeBonusGame::LoadTextures (0x4983b0): the original's cMarsBonusGame vtable points at it.
 // FUNCTION: LEGORACERS2 0x4983b0 FOLDED
 void cMarsBonusGame::LoadTextures()
 {

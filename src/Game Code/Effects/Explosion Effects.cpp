@@ -100,7 +100,7 @@ void cExplosionFireball::Initiate(const Vector& p_pos, float p_speed, int p_fram
 	m_Tex = p_tex;
 	m_pNode = gParticleManager.GetParticle();
 	if (m_pNode != 0) {
-		m_pNode->FUN_inline_SetSize(5.0f, 5.0f);
+		m_pNode->SetSize(5.0f, 5.0f);
 		m_pNode->MaxSize = 2.0f;
 		// PS2: the chained assignment stores alpha first (then blue, green, red), and the colour reaches the
 		// particle through the by-value setter (PS2 copies col into the argument temporary first).
@@ -179,7 +179,7 @@ void cExplosionHotFragments::Render()
 		Vector delta = pos;
 		cParticle* node = m_Nodes[0];
 		delta -= node->GetPosition();
-		float size = __max(node->FUN_inline_GetXSize(), node->YSize);
+		float size = __max(node->GetXSize(), node->YSize);
 		if (!gpCurrentCamera->TransCullingPlanes.IsSphereInside(&pos, delta.GetLength() + size)) {
 			return;
 		}
@@ -240,7 +240,7 @@ void cExplosionHotFragments::RenderDirectly(void* p_a)
 
 	gpRenderer->SetRenderPipeline(tParticleRendering);
 	cParticle** node = m_Nodes;
-	gpRenderer->SetupParticleRendering((*node)->Texture.Page, (*node)->Transparency, (*node)->FUN_inline_GetXSize(), (*node)->FUN_inline_GetMaxSize());
+	gpRenderer->SetupParticleRendering((*node)->Texture.Page, (*node)->Transparency, (*node)->GetXSize(), (*node)->GetMaxSize());
 	for (int idx = 0; idx < m_Count; idx++) {
 		cBGRA colour = colours[idx & 0xf];
 		m_Nodes[idx]->Colour = colour;
@@ -286,11 +286,11 @@ void cExplosionHotFragments::Initiate(const Vector& p_pos, float p_a, float p_b,
 		}
 
 		// PORT: drawn y, x, z, as in the original (0x4719be: the generator for z is fetched before the other two draws)
-		float velY = gRandom()->FUN_inline_Scaled(speed);
-		float velX = gRandom()->FUN_inline_Scaled(speed);
-		float velZ = gRandom()->FUN_inline_Scaled(speed);
+		float velY = gRandom()->Scaled(speed);
+		float velX = gRandom()->Scaled(speed);
+		float velZ = gRandom()->Scaled(speed);
 		Vector vel(velX, velY, velZ);
-		(*node)->FUN_inline_SetSize(p_f, p_f);
+		(*node)->SetSize(p_f, p_f);
 		(*node)->MaxSize = 0.05f;
 		(*node)->GetPosition() = m_Pos;
 		(*node)->Texture = cTextureRect(p_tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
@@ -544,7 +544,7 @@ int cExplosionSmokingDebris::Update()
 			float dz = pos.z - m_LastSpawnPos.z;
 			if ((b * b + dz * dz) + a * a > 0.25f) { // PORT: grouped as the original
 				GetNewParticle();
-				m_LastSpawnPos = *m_pHost->FUN_inline_GetPos();
+				m_LastSpawnPos = *m_pHost->GetPos();
 			}
 		}
 		else {
@@ -626,7 +626,7 @@ int cExplosionSmokingDebris::Update()
 // FUNCTION: LEGORACERS2 0x472490
 void cExplosionSmokingDebris::Render()
 {
-	int key = gpRenderer->GetZOrder(m_pHost->FUN_inline_GetPos());
+	int key = gpRenderer->GetZOrder(m_pHost->GetPos());
 	gpRenderer->Caches[0]->Add(tEffectRenderer, 0, this, key);
 }
 
@@ -639,7 +639,7 @@ void cExplosionSmokingDebris::RenderDirectly(void* p_a)
 	while (i < 110) {
 		if (*node != 0) {
 			cParticle* first = *node;
-			gpRenderer->SetupParticleRendering(m_Tex, first->Transparency, first->FUN_inline_GetXSize(), first->FUN_inline_GetMaxSize());
+			gpRenderer->SetupParticleRendering(m_Tex, first->Transparency, first->GetXSize(), first->GetMaxSize());
 			break;
 		}
 
@@ -689,9 +689,9 @@ inline void LaunchDebris(cExplosionSmokingDebris* p_fx, const Vector& p_vel, flo
 {
 	p_fx->m_pHost->SetVelocity(p_vel);
 	// PORT: z drawn first, as VC6 evaluates arguments (right to left)
-	float z = FUN_inline_ScaledRandFloatCall(p_spin);
-	float y = FUN_inline_ScaledRandFloatCall(p_spin);
-	float x = FUN_inline_ScaledRandFloatCall(p_spin);
+	float z = CriticalScaledCall(p_spin);
+	float y = CriticalScaledCall(p_spin);
+	float x = CriticalScaledCall(p_spin);
 	p_fx->m_pHost->SetSpin(Vector(x, y, z));
 }
 
@@ -726,12 +726,12 @@ void cExplosionSmokingDebris::Initiate(const Vector& p_pos, cModel* p_model, flo
 		m_Life = (float) (int) cAtomPhysics::PhysicsFPS * 10.0f;
 	}
 
-	float a = FUN_inline_ScaledRandFloatCall(g_pi + g_pi);
-	float pitch = FUN_inline_ScaledRandFloatCall(p_e) + g_pi;
+	float a = CriticalScaledCall(g_pi + g_pi);
+	float pitch = CriticalScaledCall(p_e) + g_pi;
 	// PORT: z drawn first, as VC6 evaluates arguments (right to left)
-	float rndZ = FUN_inline_ScaledRandFloatCall(scale);
-	float rndY = FUN_inline_ScaledRandFloatCall(scale);
-	float rndX = FUN_inline_ScaledRandFloatCall(scale);
+	float rndZ = CriticalScaledCall(scale);
+	float rndY = CriticalScaledCall(scale);
+	float rndX = CriticalScaledCall(scale);
 	Vector rnd(rndX, rndY, rndZ);
 	// sinf(pitch) stays at extended precision; each component is rounded to a float before the
 	// random offset is added (a float local for it changes the simulation by 1 ulp).
@@ -759,7 +759,7 @@ void cExplosionSmokingDebris::Initiate(const Vector& p_pos, cModel* p_model, flo
 // UNSURE-NAME
 static inline Vector RandomOffset(float p_x, float p_y, cRandom* p_rnd, float p_mul, float p_sub) // HELPER-FIT
 {
-	return Vector(p_x, p_y, p_rnd->m_Float1.FUN_inline_ScaledSub(p_mul, p_sub));
+	return Vector(p_x, p_y, p_rnd->m_Float1.ScaledSub(p_mul, p_sub));
 }
 
 // FUNCTION: LEGORACERS2 0x472900
@@ -801,15 +801,15 @@ cParticle* cExplosionSmokingDebris::GetNewParticle()
 		node->YSize = 0.25f;
 	}
 
-	off += *m_pHost->FUN_inline_GetPos();
+	off += *m_pHost->GetPos();
 	node->Colour = cBGRA(0, 0, 0, 0);
 	node->GetPosition() = off;
 	node->MaxSize = 0.5f;
 	node->Transparency = tSaturativeColour;
-	float random = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
+	float random = cRandom::GetRandomWrapper()->m_Float1.Next01();
 	node->GetVelocity() = Vector(0.0f, -(random * 0.03f), 0.0f);
 	node->m_userInts[0] = 0;
-	float shade = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next();
+	float shade = cRandom::GetRandomWrapper()->m_Float1.Next12();
 	node->m_userInts[1] = FloatToInt((shade - 1.0f) * 127.0f + 128.0f);
 	node->m_userInts[2] = 0;
 	node->m_userInts[3] = m_NewParticle;
@@ -882,7 +882,7 @@ void cBoulderObject::Render()
 		if (m_Fade == 0.0f) {
 			RenderDirectly(0);
 		} else {
-			int key = gpRenderer->GetZOrder(FUN_inline_GetPos());
+			int key = gpRenderer->GetZOrder(GetPos());
 			gpRenderer->Caches[0]->Add(tGenericObject, 0, this, key);
 		}
 	}

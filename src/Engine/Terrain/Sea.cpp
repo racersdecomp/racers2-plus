@@ -47,7 +47,7 @@ void cSea::InitialiseObject()
 	cObject::InitialiseObject();
 	m_WavePhase = 0.0f;
 	m_FadeDepth = 2.0f;
-	m_VertexColour.FUN_inline_SetRGBA(m_Desc.m_Colour);
+	m_VertexColour.SetRGBA(m_Desc.m_Colour);
 	m_VertexColour.Alpha = 0xff;
 	m_DepthFadeEnabled = 1;
 	m_OuterGrid.m_Columns = 3;
@@ -94,24 +94,24 @@ void cSea::InitialiseObject()
 	}
 
 	m_pRenderGroup = new cRenderGroup;
-	m_pRenderGroup->FUN_inline_SetMaterial(m_MaterialIndex);
-	m_pRenderGroup->FUN_inline_SetNumPrims(0);
-	m_pRenderGroup->FUN_inline_SetNumVertices(0);
+	m_pRenderGroup->SetMaterial(m_MaterialIndex);
+	m_pRenderGroup->SetNumPrims(0);
+	m_pRenderGroup->SetNumVertices(0);
 	renderer = gpRenderer;
-	m_pRenderGroup->FUN_inline_SetVertices(renderer->CreateVertexBuffer(0xd, m_maxBatchVertices, 1, 1));
+	m_pRenderGroup->SetVertices(renderer->CreateVertexBuffer(0xd, m_maxBatchVertices, 1, 1));
 	renderer = gpRenderer;
-	m_pRenderGroup->FUN_inline_SetIndices(renderer->CreatePrimitiveBuffer(tTriangleStripPrimitive, m_maxBatchIndices));
-	m_pRenderGroup->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_TextureIndex, 0, 3);
+	m_pRenderGroup->SetIndices(renderer->CreatePrimitiveBuffer(tTriangleStripPrimitive, m_maxBatchIndices));
+	m_pRenderGroup->GetTextureBlends()->Reset(1);
+	m_pRenderGroup->GetTextureBlends()->AddLayer(0, m_TextureIndex, 0, 3);
 	if (m_Texture2Index != -1) {
-		m_pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(4, m_Texture2Index, 0, 3);
+		m_pRenderGroup->GetTextureBlends()->AddLayer(4, m_Texture2Index, 0, 3);
 	}
 
-	m_pRenderGroup->FUN_inline_SetFlag(0x40);
+	m_pRenderGroup->SetEffectFlag(0x40);
 	renderer = gpRenderer;
 	renderer->FinaliseRenderGroup(*m_pRenderGroup);
-	m_pVertexBuffer = m_pRenderGroup->FUN_inline_GetVertices();
-	m_pIndexBuffer = m_pRenderGroup->FUN_inline_GetIndices();
+	m_pVertexBuffer = m_pRenderGroup->GetVertices();
+	m_pIndexBuffer = m_pRenderGroup->GetIndices();
 	cVertexBuffer* vb = m_pVertexBuffer;
 	int colourEnd = vb->GetColourOffset();
 	int start = vb->GetVectorOffset();
@@ -230,8 +230,8 @@ void cSea::FlushVertexBatch()
 	if (m_numBatchIndices > 0) {
 		m_pIndexBuffer->Close(1, 0);
 		m_pVertexBuffer->Close(1);
-		m_pRenderGroup->FUN_inline_SetNumVertices(m_numBatchVertices);
-		m_pRenderGroup->FUN_inline_SetNumPrims(m_numBatchIndices - 3);
+		m_pRenderGroup->SetNumVertices(m_numBatchVertices);
+		m_pRenderGroup->SetNumPrims(m_numBatchIndices - 3);
 		Matrix* matrix = m_pTerrain->cObject::pPhysicsObject->GetRotationMat();
 		gpRenderer->SetWorldMatrix(matrix, m_pTerrain->GetPosition());
 		gpRenderer->ProcessAndRenderGeometry(*m_pRenderGroup);

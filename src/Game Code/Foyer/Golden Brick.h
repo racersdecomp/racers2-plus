@@ -71,9 +71,9 @@ public:
 	// Slot 7 (0x43b8c0): releases the texture, the sprite slots, the shard models, the model instance and
 	// unregisters from the save game. Starts with cGeneralStatic::ShutDownObject.
 	void ShutDownObject();
-	// Slot 12 (0x43bce0): draws the six shards, then queues the sprites (VTable0x34) with the renderer.
+	// Slot 12 (0x43bce0): draws the six shards, then queues the sprites (RenderDirectly) with the renderer.
 	void Render();
-	// Slot 13 (0x43bee0): the render queue callback; draws the dust sprites (cObject::VTable0x34(int)).
+	// Slot 13 (0x43bee0): the render queue callback; draws the dust sprites (cObject::RenderDirectly(void*)).
 	void RenderDirectly(void* p_a); // VTable0x34
 	// Slot 20 (0x43b540): returns 0x128.
 	// FUNCTION: LEGORACERS2 0x43b540

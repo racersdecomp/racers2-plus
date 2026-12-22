@@ -350,7 +350,7 @@ void cCharacterBuilderManager::BuildScrollingMenu()
 void cCharacterBuilderManager::SetUpMiniFig()
 {
 	if (m_MiniFigSlot == -1) {
-		m_MiniFigSlot = FUN_inline_SecondaryManager()->GetMiniFig(m_pMiniFig);
+		m_MiniFigSlot = GetSecondaryManager()->GetMiniFig(m_pMiniFig);
 	}
 	cBodypartManager* db = gTheGameManager.pBodypartManager;
 	m_FirstTorsoID = db->m_TorsoCount - 8;
@@ -391,7 +391,7 @@ void cCharacterBuilderManager::SetUpMiniFig()
 void cCharacterBuilderManager::ReturnMiniFig()
 {
 	if (m_MiniFigSlot != -1) {
-		FUN_inline_SecondaryManager()->ReturnMiniFig(m_pMiniFig, m_MiniFigSlot);
+		GetSecondaryManager()->ReturnMiniFig(m_pMiniFig, m_MiniFigSlot);
 		m_pMiniFig = 0;
 		m_MiniFigSlot = -1;
 	}
@@ -401,14 +401,14 @@ void cCharacterBuilderManager::ReturnMiniFig()
 void cCharacterBuilderManager::SetUpLights()
 {
 	if (m_AmbientLightSlot == -1) {
-		m_AmbientLightSlot = FUN_inline_SecondaryManager()->GetAmbientLight(m_pAmbientLight);
+		m_AmbientLightSlot = GetSecondaryManager()->GetAmbientLight(m_pAmbientLight);
 	}
 	m_pAmbientLight->Desc.Colour = CharacterBuilderAmbLightCol;
 	m_pAmbientLight->SetLightInfo();
 	for (int i = 0; i < 2; i++) {
 		sLightInit* def = &CharacterBuilderDirLightInit[i];
 		if (m_DirectionalLightSlots[i] == -1) {
-			m_DirectionalLightSlots[i] = FUN_inline_SecondaryManager()->GetDirectionalLight(m_DirectionalLights[i]);
+			m_DirectionalLightSlots[i] = GetSecondaryManager()->GetDirectionalLight(m_DirectionalLights[i]);
 			def->m_Direction.Normalise();
 			cDirectionalLight* light = m_DirectionalLights[i];
 			light->AmbientColour = def->m_Ambient;
@@ -426,13 +426,13 @@ void cCharacterBuilderManager::ReturnLights()
 {
 	for (int i = 1; i >= 0; i--) {
 		if (m_DirectionalLightSlots[i] != -1) {
-			FUN_inline_SecondaryManager()->ReturnDirectionalLight(m_DirectionalLights[i], m_DirectionalLightSlots[i]);
+			GetSecondaryManager()->ReturnDirectionalLight(m_DirectionalLights[i], m_DirectionalLightSlots[i]);
 			m_DirectionalLightSlots[i] = -1;
 			m_DirectionalLights[i] = 0;
 		}
 	}
 	if (m_AmbientLightSlot != -1) {
-		FUN_inline_SecondaryManager()->ReturnAmbientLight(m_pAmbientLight, m_AmbientLightSlot);
+		GetSecondaryManager()->ReturnAmbientLight(m_pAmbientLight, m_AmbientLightSlot);
 		m_AmbientLightSlot = -1;
 		m_pAmbientLight = 0;
 	}
@@ -441,7 +441,7 @@ void cCharacterBuilderManager::ReturnLights()
 // FUNCTION: LEGORACERS2 0x464c20
 void cCharacterBuilderManager::SetUpCamera()
 {
-	m_CameraSlot = FUN_inline_SecondaryManager()->GetCamera3D(m_pCamera);
+	m_CameraSlot = GetSecondaryManager()->GetCamera3D(m_pCamera);
 	sDisplayOptions* display = gpDisplayChars;
 	// The four factors must stay literals: a named constant would change the load order.
 	float fw = (float) display->m_Width;
@@ -463,7 +463,7 @@ void cCharacterBuilderManager::SetUpCamera()
 void cCharacterBuilderManager::ReturnCamera()
 {
 	if (m_CameraSlot != -1) {
-		FUN_inline_SecondaryManager()->ReturnCamera3D(m_pCamera, m_CameraSlot);
+		GetSecondaryManager()->ReturnCamera3D(m_pCamera, m_CameraSlot);
 		m_pCamera = 0;
 		m_CameraSlot = -1;
 	}

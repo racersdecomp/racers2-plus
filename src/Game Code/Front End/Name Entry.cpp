@@ -192,7 +192,7 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 		for (i = 0; i < 3; i++) {
 			cOverlay* sprite = gOverlayManager.GetOverlay(spriteDesc);
 			m_Sprites[i] = sprite;
-			sprite->SetTextureRect(*table->FUN_inline_Entry(0xaf + i));
+			sprite->SetTextureRect(*table->GetTextureRect(0xaf + i));
 			m_Sprites[i]->SetLayer(9);
 			m_Sprites[i]->SetVisibility(1);
 			if (i == tNameEntryButtonOk) {

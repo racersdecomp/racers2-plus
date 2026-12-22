@@ -213,13 +213,13 @@ int cSkeleton::UpdatePhysics()
 	if (!(m_SkeletonDisplayOff & 0x400)) {
 		if (m_SkeletonDisplayOff & 0x40000) {
 			m_SkeletonDisplayOff &= ~0x40000;
-			FUN_inline_GetForce() = Vector(0, 0, 0);
+			GetForce() = Vector(0, 0, 0);
 		}
 
 		if (m_SkeletonDisplayOff & 0x20000) {
-			Vector sum = FUN_inline_GetForce();
+			Vector sum = GetForce();
 			sum += m_ExternalForce;
-			FUN_inline_GetForce() = sum;
+			GetForce() = sum;
 			m_SkeletonDisplayOff &= ~0x20000;
 		}
 
@@ -233,7 +233,7 @@ int cSkeleton::UpdatePhysics()
 		m_FreezeTime = 0;
 	}
 
-	cMobilePhysics* body = FUN_inline_MobileBody();
+	cMobilePhysics* body = GetMobilePhysics();
 	Vector pos = *body->GetPosition();
 	Vector vel = m_Velocity;
 	Matrix matrix;

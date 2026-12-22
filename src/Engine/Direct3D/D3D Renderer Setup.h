@@ -208,7 +208,8 @@ struct sMatrix44 {
 // SIZE 0x250
 struct sDisplayTransforms {
 	void Multiply(float* p_dst, const float* p_a, const float* p_b); // dst = a * b (does not use this)
-	void FUN_inline_UpdateProducts()
+	// UNSURE-NAME: invented helper name.
+	void UpdateMatrixProducts()
 	{
 		if (m_ProductsValid == 0) {
 			Multiply(m_Matrices[5].m_M, m_Matrices[1].m_M, m_Matrices[2].m_M);
@@ -509,7 +510,8 @@ public:
 	virtual int GetTextureMemory();                                          // 0x194: 0x4aec60 (texture memory in MB)
 	virtual int UsingHardwareTransformation();                                        // 0x198: 0x4ac120
 
-	cTextureBlends* FUN_inline_TexSet() { return &m_PrimitiveBlends; }
+	// UNSURE-NAME: invented helper name.
+	cTextureBlends* GetPrimitiveBlends() { return &m_PrimitiveBlends; }
 
 	void CheckNVidia();
 	int CreateVertexBuffers();

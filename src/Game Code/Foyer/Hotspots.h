@@ -17,12 +17,13 @@ class cFoyerHotSpot;
 class cFoyerHotSpot : public cPositionalObj {
 public:
 	cFoyerHotSpot(sObjectDesc* p_desc)
-		: cPositionalObj(p_desc, p_desc->m_Placement.Pos), m_RadiusSq(FUN_inline_Square(p_desc->m_Placement.Q.V.x)),
+		: cPositionalObj(p_desc, p_desc->m_Placement.Pos), m_RadiusSq(Square(p_desc->m_Placement.Q.V.x)),
 		  m_Index(*(int*) &p_desc->m_Placement.Q.V.y)
 	{
 	}
 
-	static float FUN_inline_Square(float p_x) { return p_x * p_x; }
+	// UNSURE-NAME: invented helper name.
+	static float Square(float p_x) { return p_x * p_x; }
 
 	void InitialiseObject();
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED

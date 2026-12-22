@@ -408,10 +408,10 @@ void cCarBrickManager::DetatchBrickFromCar(int p_index, float p_unused)
 	int t = p->m_PhysicsGroup;
 	brick->PhysicsGroup = t + 2;
 	Vector v;
-	float rx = cRandom::GetRandomWrapper()->FUN_inline_RandFloat();
+	float rx = cRandom::GetRandomWrapper()->GetCriticalRandFloat();
 	v.x = rx - 0.5f;
-	v.y = cRandom::GetRandomWrapper()->FUN_inline_RandFloat();
-	v.z = cRandom::GetRandomWrapper()->FUN_inline_RandFloat();
+	v.y = cRandom::GetRandomWrapper()->GetCriticalRandFloat();
+	v.z = cRandom::GetRandomWrapper()->GetCriticalRandFloat();
 	brick->m_OverrideVelocity = m_pCar->GetVel();
 	v.z -= 0.5f;
 	v *= 8000.0f;
@@ -542,17 +542,17 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		Vector base = *car->GetPosition();
 		base += params->m_PositionOffset;
 		Quaternion rot = *car->GetQuaternion();
-		rot *= params->FUN_inline_GetTilt();
+		rot *= params->GetTilt();
 		params = m_pManager->m_pCar->m_pRacer;
 		if (m_State & 1) {
 			if (params != 0) {
-				m_FadeValue = params->FUN_inline_GetFadeValue();
+				m_FadeValue = params->GetFadeValue();
 				if (params->CanHaveShield() == 1) {
 					pRenderObject->SetForcedMaterial(params->m_ForcedMaterial);
 					pRenderObject->SetForcedTexture(params->m_ForcedTexture);
 					pRenderObject->SetOverrideType(1);
 					if (params->m_ShieldDuration > 0.0f) {
-						gTheGameManager.SetShieldAnimator(pRenderObject, params->FUN_inline_GetShieldFade());
+						gTheGameManager.SetShieldAnimator(pRenderObject, params->GetShieldFade());
 					}
 				}
 			}
@@ -732,15 +732,15 @@ void cLegoCollisionEffects::SpawnSparks(const Vector* p_pos, float p_strength, c
 		cRandqfloat* rnd = &random->m_Float1;
 		float minScale = 0.4f;
 		float maxScale = 1.0f;
-		p_strength = ((rnd->FUN_inline_Next01()) * 0.8f + 0.6f) * ((p_strength - 10.0f) * (1.0f / 20.0f)); // PORT: times the reciprocal, as VC6 compiled the division
+		p_strength = ((rnd->Next01()) * 0.8f + 0.6f) * ((p_strength - 10.0f) * (1.0f / 20.0f)); // PORT: times the reciprocal, as VC6 compiled the division
 		p_strength = p_strength * (maxScale - minScale) + minScale;
 		if (p_scale > 0.5f) {
 			p_scale = 0.5f;
 		}
 		p_colour *= p_scale * 0.4f;
 		Vector at = *p_pos;
-		at.x += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.5f - 0.25f;
-		at.z += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.5f - 0.25f;
+		at.x += (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 0.5f - 0.25f;
+		at.z += (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 0.5f - 0.25f;
 		at.y = p_strength * 0.5f + at.y;
 		gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(at, p_colour, p_strength, 0.0f);
 	}

@@ -351,7 +351,7 @@ int cWeaponsManager::WeaponBlackBoxAllocator(cLegoRacer* p_racer)
 	sLegoWeaponProbSpread weights;
 	cLegoWeapon* found;
 	FindProbabilitySpread(weights, p_racer);
-	float roll = FUN_inline_ScaledRandFloat(100.0f);
+	float roll = CriticalScaled(100.0f);
 
 	int type = 0;
 	found = 0;
@@ -504,16 +504,16 @@ void cWeaponPickupBandRenderer::Initialise()
 	m_BandTextureId = cRenderer::Instance()->LoadTexture("game data\\common\\textures\\pickup band.tga", tMapTypeBase, -1, 1, 1);
 	m_pBandGroup = new cRenderGroup;
 	int n = m_BandSegments;
-	m_pBandGroup->FUN_inline_SetMaterial(m_BandMaterialId);
+	m_pBandGroup->SetMaterial(m_BandMaterialId);
 	n <<= 1;
-	m_pBandGroup->FUN_inline_SetNumPrims(n - 2);
-	m_pBandGroup->FUN_inline_SetNumVertices(n);
-	m_pBandGroup->FUN_inline_SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xb, n, 1, 0));
-	m_pBandGroup->FUN_inline_SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleStripPrimitive, n));
-	m_pBandGroup->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pBandGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_BandTextureId, 0, 3);
+	m_pBandGroup->SetNumPrims(n - 2);
+	m_pBandGroup->SetNumVertices(n);
+	m_pBandGroup->SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xb, n, 1, 0));
+	m_pBandGroup->SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleStripPrimitive, n));
+	m_pBandGroup->GetTextureBlends()->Reset(1);
+	m_pBandGroup->GetTextureBlends()->AddLayer(0, m_BandTextureId, 0, 3);
 
-	cVertexBuffer* vertices = m_pBandGroup->FUN_inline_GetVertices();
+	cVertexBuffer* vertices = m_pBandGroup->GetVertices();
 	if (vertices->Open(0, 0, 1, 0) == 1) {
 		float angle = 0.0f;
 		float v = 1.0f;
@@ -544,7 +544,7 @@ void cWeaponPickupBandRenderer::Initialise()
 		vertices->Close(1);
 	}
 
-	cPrimitiveBuffer* indices = m_pBandGroup->FUN_inline_GetIndices();
+	cPrimitiveBuffer* indices = m_pBandGroup->GetIndices();
 	if (indices->Open(0, 0, 1) == 1) {
 		
 		unsigned short* temp = (unsigned short*) cMemorySystem::GetMemorySys()->GetMemoryHigh(n * 2, "Temp indices");
@@ -554,7 +554,7 @@ void cWeaponPickupBandRenderer::Initialise()
 			p++;
 		}
 
-		indices->FUN_inline_AddIndices(temp, n);
+		indices->AddIndices(temp, n);
 		cMemorySystem::GetMemorySys()->FreeMemory(temp);
 		indices->Close(1, 1);
 	}

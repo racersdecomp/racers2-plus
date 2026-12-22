@@ -57,7 +57,8 @@ struct cTextureBlends {
 	// FUNCTION: LEGORACERS2 0x479490
 	cTextureBlends() : Effects(0), NumEffects(0), Spare(0), NumCoords(1) {}
 
-	void FUN_inline_Add(const cTextureBlend& p_layer)
+	// UNSURE-NAME: invented helper name.
+	void AddBlend(const cTextureBlend& p_layer)
 	{
 		if (NumEffects < 4) {
 			Blends[NumEffects++] = p_layer;
@@ -66,7 +67,8 @@ struct cTextureBlends {
 	}
 
 	// Starts a new layer list (the original writes these three fields through a pointer to the layer block).
-	void FUN_inline_Reset(unsigned char p_numCoords)
+	// UNSURE-NAME: invented helper name.
+	void Reset(unsigned char p_numCoords)
 	{
 		Effects = 0;
 		NumEffects = 0;
@@ -74,7 +76,8 @@ struct cTextureBlends {
 	}
 
 	// Appends a layer (the texture is narrowed by the layer setter).
-	void FUN_inline_AddLayer(int p_id, int p_texture, unsigned char p_a, unsigned char p_b)
+	// UNSURE-NAME: invented helper name.
+	void AddLayer(int p_id, int p_texture, unsigned char p_a, unsigned char p_b)
 	{
 		if (NumEffects < 4) {
 			Blends[NumEffects++].Set(p_id, p_texture, p_a, p_b);
@@ -112,7 +115,8 @@ struct cTextureBlends {
 	// function in D3D Rendering.cpp with the same body): the original has both forms (call / expansion / call, one
 	// budget cannot give that). UNSURE-NAME (both).
 	cTextureBlend* FindEffect(int p_id); // UNSURE-NAME
-	cTextureBlend* FUN_inline_FindBlend(int p_id) // HELPER-FIT
+	// UNSURE-NAME: invented helper name.
+	cTextureBlend* FindBlend(int p_id) // HELPER-FIT
 	{
 		for (short i = 0; i < NumEffects; i++) {
 			if (Blends[i].Effect == p_id) {

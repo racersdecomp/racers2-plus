@@ -300,7 +300,7 @@ void cBergBody::ProcessMessage(String24& p_event, void* p_data)
 void cLegoBergRacer::SetupFootsteps()
 {
 	cBergBody* body = m_pBody;
-	sSkelFootsteps* voice = body->FUN_inline_Voice();
+	sSkelFootsteps* voice = body->GetFootsteps();
 	voice->m_On = 1;
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	String24* owner = &m_pBody->Name;
@@ -326,7 +326,7 @@ void cLegoBergRacer::SetupFootsteps()
 void cLegoBergRacer::ShutdownFootsteps()
 {
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
-	sound->SfxRemoveSound(m_pBody->FUN_inline_Voice()->m_Voices[0]);
+	sound->SfxRemoveSound(m_pBody->GetFootsteps()->m_Voices[0]);
 }
 
 // FUNCTION: LEGORACERS2 0x43e9b0

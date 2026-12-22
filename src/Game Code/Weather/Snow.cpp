@@ -33,7 +33,7 @@ inline cBGRA FlakeColour(unsigned char p_value)
 // FUNCTION: LEGORACERS2 0x46d7f0
 float sSnowSlot::GetRandomPos()
 {
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
+	float r = cRandom::GetRandomWrapper()->m_Float1.Next01();
 	return (r - 0.1f) * 1.2f;
 }
 
@@ -48,7 +48,7 @@ cWorldSnow::cWorldSnow(sInitSnow* p_desc, cCamera* p_owner) : m_ppFlakes(0), m_n
 // FUNCTION: LEGORACERS2 0x46d880
 void sSnowSlot::Regenerate(float p_aspect)
 {
-	float rnd = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next();
+	float rnd = cRandom::GetRandomWrapper()->m_Float1.Next12();
 	float size = (rnd - 1.0f) * 0.03f + 0.05f;
 	float y = GetRandomPos();
 	float x = GetRandomPos();
@@ -56,10 +56,10 @@ void sSnowSlot::Regenerate(float p_aspect)
 	size *= ScreenShape::FromWidth(); // PLUS: widescreen
 	m_pSprite->SetSize(sPoint(size, size * p_aspect));
 
-	m_pSprite->SetAngle(FUN_inline_NonCriticalScaled(g_pi + g_pi));
+	m_pSprite->SetAngle(NonCriticalScaled(g_pi + g_pi));
 
-	m_Life = FloatToInt(cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(150.0f, 250.0f));
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
+	m_Life = FloatToInt(cRandom::GetRandomWrapper()->m_Float1.Range(150.0f, 250.0f));
+	float r = cRandom::GetRandomWrapper()->m_Float1.Next01();
 	m_Cur = 0;
 	m_Age = 0;
 	m_Target = 0;
@@ -69,7 +69,7 @@ void sSnowSlot::Regenerate(float p_aspect)
 // FUNCTION: LEGORACERS2 0x46d9e0
 float cWorldSnow::GetRandomPos()
 {
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
+	float r = cRandom::GetRandomWrapper()->m_Float1.Next01();
 	return (r - 0.5f) * 50.0f;
 }
 
@@ -194,17 +194,17 @@ int cWorldSnow::Update()
 	lo.z -= 25.0f;
 
 	if (m_GustTimer == -300) {
-		if (cRandom::GetRandomWrapper()->FUN_inline_Rand() > 0.995f) {
+		if (cRandom::GetRandomWrapper()->GetNonCriticalRand() > 0.995f) {
 			if (m_Mode == 1) {
 				// PORT: drawn x, then z, as in the original (the generator for z is fetched before x's draw)
-				float gustX = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
-				float gustZ = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				float gustX = ((cRandom::GetRandomWrapper()->GetNonCriticalRand()) - 0.5f) * 0.2f;
+				float gustZ = ((cRandom::GetRandomWrapper()->GetNonCriticalRand()) - 0.5f) * 0.2f;
 				m_Gust = Vector(gustX, -0.15f, gustZ);
 			}
 			else {
 				// PORT: drawn x, then z, as in the original (the generator for z is fetched before x's draw)
-				float gustX = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
-				float gustZ = ((cRandom::GetRandomWrapper()->FUN_inline_Rand()) - 0.5f) * 0.2f;
+				float gustX = ((cRandom::GetRandomWrapper()->GetNonCriticalRand()) - 0.5f) * 0.2f;
+				float gustZ = ((cRandom::GetRandomWrapper()->GetNonCriticalRand()) - 0.5f) * 0.2f;
 				m_Gust = Vector(gustX, -0.1f, gustZ);
 			}
 			m_Gust -= m_Vel;
@@ -267,14 +267,14 @@ int cWorldSnow::Update()
 
 		if (speed > 0.005f) {
 			if ((dy * fwd.y + dz * fwd.z) + dx * fwd.x > 0.0f) {
-				float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
+				float r = cRandom::GetRandomWrapper()->m_Float1.Next01();
 				if (r > 1.0f - HALF(FMIN(speed, 1.0f))) { // UNSURE-FORM: the clamp and the halving as the shared macros
 					spawn = 1;
 				}
 			}
 		}
 		else if ((fwd.z * m_Vel.z + fwd.y * m_Vel.y) + fwd.x * m_Vel.x < 0.0f) {
-			if (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() > 0.95f) {
+			if (cRandom::GetRandomWrapper()->m_Float1.Next01() > 0.95f) {
 				spawn = 1;
 			}
 		}
@@ -287,7 +287,7 @@ slots:
 			int age = s->m_Age;
 			s->m_Age = age + 1;
 			if (age >= 0x1e) {
-				float v = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.8f;
+				float v = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * 0.8f;
 				s->m_Target = FloatToInt(v) + 2;
 				m_Slots[i].m_Age = 0;
 			}
@@ -376,7 +376,7 @@ void cWorldSnow::RenderDirectly(void* p_a)
 				}
 				cParticle** end = flake + (m_numFlakes >> 1);
 				cParticle* first = *m_ppFlakes;
-				cRenderer::Instance()->SetupParticleRendering(tex, first->Transparency, first->FUN_inline_GetXSize(), first->FUN_inline_GetMaxSize());
+				cRenderer::Instance()->SetupParticleRendering(tex, first->Transparency, first->GetXSize(), first->GetMaxSize());
 				for (; flake < end; flake++) {
 					cRenderer::Instance()->RenderParticle(**flake);
 				}
@@ -417,9 +417,9 @@ void cWorldSnow::GetRandomVelocity(Vector* p_out)
 		*p_out = Vector(0.0f, -0.1f, 0.0f);
 		return;
 	}
-	float z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.1f;
-	float y = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.05f - 0.1f;
-	float x = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.1f;
+	float z = (cRandom::GetRandomWrapper()->m_Float1.Next01() - 0.5f) * 0.1f;
+	float y = (cRandom::GetRandomWrapper()->m_Float1.Next01() - 0.5f) * 0.05f - 0.1f;
+	float x = (cRandom::GetRandomWrapper()->m_Float1.Next01() - 0.5f) * 0.1f;
 	*p_out = Vector(x, y, z);
 }
 
@@ -456,7 +456,7 @@ void cWorldSnow::SetupParticles()
 				float y = GetRandomPos();
 				float x = GetRandomPos();
 				(*flake)->GetPosition() = m_Pos;
-				(*flake)->FUN_inline_SetSize(0.5f, 0.5f);
+				(*flake)->SetSize(0.5f, 0.5f);
 				(*flake)->MaxSize = 0.04f;
 				(*flake)->GetPosition() += Vector(x, y, z);
 				(*flake)->Texture = cTextureRect(tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));

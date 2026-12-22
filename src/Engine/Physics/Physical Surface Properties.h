@@ -17,7 +17,8 @@ struct sPhysicalSurfaceProps {
 
 	// Reset of the racer's surface record (cLegoRacer +0xe4) at the start of each physics step and by the
 	// minifig's sAISurface.
-	void FUN_inline_ResetGrip()
+	// UNSURE-NAME: invented helper name.
+	void ResetGrip()
 	{
 		m_Type = 0;
 		m_Drag = 1.0f;
