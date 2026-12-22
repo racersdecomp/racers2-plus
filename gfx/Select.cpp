@@ -2,6 +2,7 @@
 
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
+#include "platform/Replay.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -26,5 +27,6 @@ gfx::Device* gfx::GetDevice()
 __attribute__((noinline)) unsigned long gfx::FrameBoundary(unsigned long p_frame)
 {
 	__asm__ __volatile__("");
+	Replay::Frame();
 	return p_frame;
 }

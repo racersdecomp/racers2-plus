@@ -11,6 +11,7 @@
 #include "gfx/Device.h"
 #include "platform/Movie.h"
 #include "platform/Platform.h"
+#include "platform/Replay.h"
 
 #include <string.h>
 
@@ -135,6 +136,10 @@ static void ShowPicture(sMovieScreen* p_screen, const Platform::sMovie* p_movie)
 
 int PlayMovieFile(const char* p_file, int p_skippable)
 {
+	if (Replay::Active()) { // PORT: a replay run skips movies, as the harness's fast start
+		return 1;
+	}
+
 	if (HasCommandLineSwitch(g_cheatSwitch)) {
 		p_skippable = 1;
 	}

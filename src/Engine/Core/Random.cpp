@@ -24,6 +24,9 @@ cRandomInt::cRandomInt()
 	m_Seed = gpControlInterface->GetRealTimeInputFrame();
 }
 
+// PORT: the generators once the game has made them, for port/replay_state.cpp (asking would seed them).
+cRandom* g_pRandomMade = 0;
+
 // FUNCTION: LEGORACERS2 0x4b99b0
 cRandom* cRandom::GetRandomWrapper()
 {
@@ -34,6 +37,7 @@ cRandom* cRandom::GetRandomWrapper()
 		// renaming this function or the type reorders them again.
 		static cRandom RandomWrap;
 		pRandomWrap = &RandomWrap;
+		g_pRandomMade = pRandomWrap; // PORT
 	}
 
 	return pRandomWrap;

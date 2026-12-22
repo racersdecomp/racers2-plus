@@ -1,0 +1,35 @@
+#ifndef PLATFORM_REPLAY_H
+#define PLATFORM_REPLAY_H
+
+// A deterministic run without the test harness, for builds the harness cannot drive (x86_64): scripted keys, a
+// fixed-step clock, a hidden window and a state dump per presented frame. Off unless LR2_REPLAY is set, and in a harness
+// run these paths are never reached (it replaces the layer's functions at their entry points). tools/port_replay.py.
+//
+//   LR2_REPLAY=<file>      turns it on; the state of every frame goes there
+//   LR2_REPLAY_KEYS=...    "6:ENTER/D,42:UP/D:20000": seconds : key [: hold ms]; /D keyboard state, /A key hits only
+//   LR2_REPLAY_FRAMES=N    the game exits after frame N
+
+#include <stdio.h>
+
+namespace Replay
+{
+void Start(); // reads the environment; on the main thread
+int Active();
+
+unsigned long long Microseconds(); // the fake clock
+void Delay(unsigned int p_ms);
+int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user);
+void RemoveTimer(int p_id);
+
+void ReadKeyboard(unsigned char* p_keys); // 256, by DIK number
+int KeyHit(int p_key);                    // DIK number
+
+void Frame(); // once per presented frame
+
+// The game's state for frame p_frame as one line, without the newline (port/replay_state.cpp).
+void SetStateWriter(void (*p_writer)(FILE* p_file));
+
+void Fail(const char* p_message); // log it and end the process
+} // namespace Replay
+
+#endif // PLATFORM_REPLAY_H

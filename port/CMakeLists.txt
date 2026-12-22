@@ -75,7 +75,7 @@ else()
   set(D3D8_SOURCES "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp)
   set(D3D8_LIBS d3d8)
 endif()
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
@@ -109,13 +109,13 @@ endif()
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
-set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceSDL.cpp"
+set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" "${ROOT}/gfx/DeviceSDL.cpp"
   "${ROOT}/gfx/Pixels.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
 # measured from DirectSound (tools/port.py gate).
 add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp"
-  "${ROOT}/platform/Movie.cpp")
+  "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp")
 set_property(SOURCE platform_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 target_include_directories(lr2platformtest PRIVATE "${ROOT}")
 target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg dxguid)

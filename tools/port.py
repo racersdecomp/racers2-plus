@@ -1180,6 +1180,8 @@ def main():
     a = p.parse_args()
     if a.cmd == "build":
         return build(a.args)
+    if X64 and a.cmd not in ("setup", "addr"):
+        die("--x64 only builds; tools/port_replay.py runs the 64-bit exe (under a memory limit)")
     return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "frames": cmd_frames, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
 
 

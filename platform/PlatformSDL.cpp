@@ -1,5 +1,6 @@
 // The platform layer on SDL3 (Platform.h).
 #include "platform/Platform.h"
+#include "platform/Replay.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h> // the system's entry point: calls main() below
@@ -291,6 +292,7 @@ int main(int p_argc, char** p_argv)
 		strcat(cmdLine, quote);
 	}
 
+	Replay::Start();
 	int result = GameMain(cmdLine);
 	free(cmdLine);
 	return result;
@@ -357,13 +359,18 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 #ifdef _WIN32
 	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true); // Direct3D 8 draws
 #endif
+	if (Replay::Active()) {
+		SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+	}
 	s_window = SDL_CreateWindowWithProperties(props);
 	SDL_DestroyProperties(props);
 	if (!s_window) {
 		return 0;
 	}
 
-	SDL_RaiseWindow(s_window);
+	if (!Replay::Active()) {
+		SDL_RaiseWindow(s_window);
+	}
 	if (p_fullscreen) {
 		// The mouse moves the game, not a pointer: no screen edge stops it.
 		SDL_SetWindowRelativeMouseMode(s_window, true);
@@ -392,7 +399,8 @@ void* SdlWindow()
 
 int WindowVisible()
 {
-	return s_window && !(SDL_GetWindowFlags(s_window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED));
+	return Replay::Active() ||
+		   (s_window && !(SDL_GetWindowFlags(s_window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED)));
 }
 
 void RaiseWindow()
@@ -480,21 +488,31 @@ int CloseRequested()
 
 unsigned int Milliseconds()
 {
+	if (Replay::Active()) {
+		return 1000000 + (unsigned int) (Replay::Microseconds() / 1000);
+	}
 	return (unsigned int) SDL_GetTicks();
 }
 
 unsigned long long Counter()
 {
+	if (Replay::Active()) {
+		return Replay::Microseconds() * 1000;
+	}
 	return SDL_GetPerformanceCounter();
 }
 
 unsigned long long CounterFrequency()
 {
-	return SDL_GetPerformanceFrequency();
+	return Replay::Active() ? 1000000000ull : SDL_GetPerformanceFrequency();
 }
 
 void Delay(unsigned int p_ms)
 {
+	if (Replay::Active()) {
+		Replay::Delay(p_ms);
+		return;
+	}
 	SDL_Delay(p_ms);
 }
 
@@ -515,6 +533,10 @@ static Uint32 SDLCALL TimerCallback(void* p_timer, SDL_TimerID, Uint32 p_interva
 
 int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user)
 {
+	if (Replay::Active()) {
+		return Replay::AddTimer(p_ms, p_callback, p_user);
+	}
+
 	for (int i = 0; i < 8; i++) {
 		sTimer* timer = &s_timers[i];
 		if (!timer->m_Id) {
@@ -530,6 +552,11 @@ int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user)
 
 void RemoveTimer(int p_id)
 {
+	if (Replay::Active()) {
+		Replay::RemoveTimer(p_id);
+		return;
+	}
+
 	if (p_id > 0 && p_id <= 8 && s_timers[p_id - 1].m_Id) {
 		SDL_RemoveTimer(s_timers[p_id - 1].m_Id);
 		s_timers[p_id - 1].m_Id = 0;
@@ -563,11 +590,19 @@ void Unlock(sLock* p_lock)
 
 void ReadKeyboard(unsigned char* p_keys)
 {
+	if (Replay::Active()) {
+		Replay::ReadKeyboard(p_keys);
+		return;
+	}
 	memcpy(p_keys, s_keys, sizeof(s_keys));
 }
 
 int KeyHit(int p_key)
 {
+	if (Replay::Active()) {
+		return Replay::KeyHit(p_key);
+	}
+
 	SDL_PumpEvents();
 	int hit = s_keyPressed[p_key];
 	s_keyPressed[p_key] = 0;
@@ -576,6 +611,11 @@ int KeyHit(int p_key)
 
 void ReadMouse(sMouse* p_mouse)
 {
+	if (Replay::Active()) {
+		memset(p_mouse, 0, sizeof(*p_mouse));
+		return;
+	}
+
 	p_mouse->m_X = SDL_SetAtomicInt(&s_mouseX, 0);
 	p_mouse->m_Y = SDL_SetAtomicInt(&s_mouseY, 0);
 	p_mouse->m_Wheel = SDL_SetAtomicInt(&s_mouseWheel, 0);
@@ -584,6 +624,10 @@ void ReadMouse(sMouse* p_mouse)
 
 int GamepadCount()
 {
+	if (Replay::Active()) {
+		return 0;
+	}
+
 	if (s_numPads < 0) {
 		OpenPads();
 	}
@@ -908,6 +952,9 @@ void SetAutoCentre(int p_pad, int p_on)
 
 int ClaimSingleInstance(const char* p_title)
 {
+	if (Replay::Active()) {
+		return 1; // runs side by side
+	}
 	if (CreateMutexA(NULL, FALSE, "Saracen II") && GetLastError() != ERROR_ALREADY_EXISTS) {
 		return 1;
 	}
@@ -924,6 +971,9 @@ int ClaimSingleInstance(const char* p_title)
 
 int ErrorBox(const char* p_message)
 {
+	if (Replay::Active()) {
+		Replay::Fail(p_message);
+	}
 	return MessageBoxA(NULL, p_message, "Error", MB_OKCANCEL | MB_ICONINFORMATION | MB_SYSTEMMODAL | MB_SETFOREGROUND) == IDOK;
 }
 
@@ -985,7 +1035,15 @@ int InstallSetting(const char* p_key, const char* p_name, char* p_out, int p_siz
 	DWORD disposition = 0;
 	int ok = 0;
 
+#ifdef _WIN64
+	// The installer is 32-bit, so its keys are in the 32-bit view. A 64-bit process also gets no registry
+	// virtualisation, so asking to create or write under HKEY_LOCAL_MACHINE is refused: open for reading.
+	if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, KEY_READ | KEY_WOW64_32KEY, &key) == ERROR_SUCCESS) {
+		disposition = REG_OPENED_EXISTING_KEY;
+	}
+#else
 	RegCreateKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, 0, 0, KEY_ALL_ACCESS, 0, &key, &disposition);
+#endif
 	if (disposition == REG_OPENED_EXISTING_KEY) {
 		DWORD size = p_size;
 		ok = RegQueryValueExA(key, p_name, 0, 0, (BYTE*) p_out, &size) == 0;
