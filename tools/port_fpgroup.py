@@ -144,7 +144,7 @@ def our_functions():
         if m:
             text.setdefault(int(m[2], 16), m[1])
     addrs = sorted(text)
-    p = subprocess.run([str(port.BIN / "llvm-symbolizer.exe"), f"--obj={port.EXE}", "--output-style=JSON", "--no-inlines"],
+    p = subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={port.EXE}", "--output-style=JSON", "--no-inlines"],
                        input="\n".join(map(hex, addrs)), capture_output=True, text=True)
     out = {}
     for i, l in enumerate(p.stdout.splitlines()):
