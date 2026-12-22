@@ -499,7 +499,7 @@ static int Dial()
 static void Alone()
 {
 	for (int i = 0; i < c_players; i++) {
-		if (s_members[i].present && i != s_me) {
+		if (s_members[i].present && i != Lobby::State().me) { // s_me is -1 when this is another room than before
 			s_link->Drop(s_members[i].peer);
 			Lobby::Go(i);
 		}

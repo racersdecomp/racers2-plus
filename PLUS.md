@@ -251,7 +251,7 @@ Connection design (agreed 2026-12-22):
 - The room's code is the lobby's title. LEAVE gives the main menu.
 - Until the room service's address is in `port/online/server.h` the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
-- The players of a room learn each other's internet addresses. The Linux package's README says so; **the menu does not**.
+- The players of a room learn each other's internet addresses. ONLINE and the Linux package's README say so.
 - Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
 
 ## The tour for several players: decided, review

@@ -361,7 +361,7 @@ gone out; the next one repeats what matters.
 
 **Secrecy.** Channels are encrypted, and each side's key is checked against its description, which came through the room
 service: as safe as that is. `wss://` with an unknown authority, a wrong name or no `cacert.pem` was refused in the test. The
-players of a room learn each other's network addresses; the Linux package's README says so, the game itself does not.
+players of a room learn each other's network addresses; the page ONLINE and the Linux package's README say so.
 
 **State from before the race.** Two things of the game live on from the menus or an earlier race and draw from the shared
 random stream when their time comes: the wind (`cEffectWind`) and the shafts of light (`ShaftsMaterialAnimator`). By code the host
