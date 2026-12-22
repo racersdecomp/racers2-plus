@@ -1,3 +1,4 @@
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Objects/Lego Car.h"
@@ -463,11 +464,13 @@ void cLegoCar::InitialiseObject()
 	if (m_CamScale < 1.0f) {
 		m_CamScale = 1.0f;
 	}
+	PlusVehicle::Load(this); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x4425a0
 void cLegoCar::ShutDownObject()
 {
+	PlusVehicle::Unload(this); // PLUS
 	ManageTextureAnimation(0, pRenderObject);
 	int i;
 	for (i = 3; i >= 0; i--) {

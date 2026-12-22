@@ -46,6 +46,21 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   is the player's usual one (the mech drops in from 10 units up, as the boss does).
 - No rage boost and no start boost (the walker classes have neither); the rage ring stays on the HUD.
 
+## Blimp and spaceship (v1 item 4): decided, review
+
+- `/playas blimp|shuttle`; one-player arcade, quick and league races (the tour too). Elsewhere nothing changes.
+- **Drawing only.** The car stays the player's own car: its physics, collision box, camera, weapons, HUD, sounds. The model is
+  drawn in place of the bricks, wheels and seated driver. So it is as fast and as wide to other cars as the car chosen, and
+  it "hovers" (no flight).
+- "The spaceship" is taken to be the Mars shuttle (`LOM\Objects\Models\shuttle.MD2`: on Mars and at Sandy Bay's rocket
+  jump). Other things it could be: the Martian hover craft (`LOM\Cars\Models\red_hoverer`, `blue_hover`, `purp_hover`, which
+  have UFO sounds), or `Sandy Island\Objects\Models\shuttle.MD2`, which no world places (not looked at).
+- The blimp is Sandy Bay's Adventurers airship with its two propellers, turning.
+- Size follows the chosen car: the blimp 1.7 car lengths and at most 2.4 car widths, the shuttle 1.35 and 2.4; the blimp
+  hangs 0.35 above the road, the shuttle 0.6. Parts of the model reach beyond the collision box and pass through things.
+- Bricks knocked off in a crash still fly off; a wrecked car's driver is still seen on foot. The car's own shadow, tyre
+  marks and dust stay.
+
 ## Tour (v1 item 3): decided, review
 
 - `/tour` on the command line; One Player then shows TOUR in Arcade's place (the menu has no free row, and without the
@@ -57,7 +72,8 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - After each of the first four races, one of three random cards (maximum held): ENGINE (engine upgrade +0.2, 5), GRIP
   TYRES (tyre upgrade +0.3, 4), ARMOUR (shield upgrade +0.4: crash damage x (1 - 0.9 v), 3), TURBO (boost meter fills in
   25 / 12 / 8 s, 3), OIL SLICK and ICE SPIKES (fire with no weapon held, once in 8 / 4 / 2.7 s; with both they take turns,
-  3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). No separate "top speed" card: the
+  3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). Oil and ice go on whatever the car
+  stands on (road, bridge); pressed in the air, nothing happens and nothing is used up. No separate "top speed" card: the
   only speed factors in the game are the engine's and the boost's.
 - The cards last for the tour only and are not saved; a tour in progress is not saved either. The adventure save is not
   read or written by any of it.

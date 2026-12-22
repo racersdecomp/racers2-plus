@@ -54,6 +54,11 @@ comes later. In the "Play it" commands above: `-ArgumentList "/windowed /playas 
 Controls: Up runs, Left / Right turn, Space brakes; there is no reverse (turn on the spot). The fire button (keyboard `1`)
 fires a picked-up weapon; Berg with none drops an ice spike at its feet, at most one a second.
 
+## Plus: the blimp and the shuttle
+
+`/playas blimp` or `/playas shuttle` (the Mars shuttle) draws the player's car as that model, in the same races as above
+and in the tour. It drives exactly as the car you chose. Rules: [PLUS.md](PLUS.md).
+
 ## Plus: the tour
 
 Start with `/tour` (`-ArgumentList "/windowed /tour"`), then 1 Player > TOUR: name, driver, car, and five races follow, one

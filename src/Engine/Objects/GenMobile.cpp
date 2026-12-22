@@ -1,3 +1,4 @@
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/GenMobile.h"
 #include "Engine/Terrain/Terrain Oclusion.h"
@@ -95,6 +96,10 @@ void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer* p_a)
 void cGeneralMobileFadable::Render()
 {
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
+		if (PlusVehicle::Car && PlusVehicle::Draw(this)) {
+			return; // PLUS
+		}
+
 		if (IsVisible() == 1) {
 			if (m_FadeValue > 0.0f) {
 				FUN_inline_SetFade(pRenderObject, m_FadeValue);
