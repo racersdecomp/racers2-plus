@@ -13,7 +13,8 @@ Steam Deck
 ----------
 1. Desktop Mode: copy this folder to the Deck, for example to /home/deck/lr2, with the game's files in lr2/game.
 2. In a terminal (Konsole):   chmod +x ~/lr2/lr2.sh ~/lr2/LEGORacers2
-3. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh. Leave "Force the use of a specific Steam Play compatibility
+3. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set
+   the file type at its bottom to All Files). Leave "Force the use of a specific Steam Play compatibility
    tool" off: this is a Linux program.
 4. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad" (the game reads an Xbox pad).
 
@@ -22,7 +23,8 @@ Controls
 Movies: A, B, Start or Escape skips them (not the first one).
 Menus with a pad: left stick, A to confirm, LB to go back (the original's choice of buttons). The d-pad does nothing, as in the original.
 In a race with a pad: left stick to steer, A to accelerate, press the left stick to pause. Each player's device and
-buttons are under GAME OPTIONS > CONTROLS.
+buttons are under GAME OPTIONS > CONTROLS. A save keeps them: after loading one from a PC with a keyboard, choose the pad
+there. A pad connected after the start must be chosen there too.
 Keyboard: arrows, Enter, Escape.
 
 Full screen is the normal way; the picture is 4:3 with black at the sides, as large as the screen allows. The size is
