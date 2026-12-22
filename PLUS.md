@@ -51,6 +51,11 @@ Connection design (agreed 2026-12-22):
   message. Keep the relay server a setting so TURN can be added; count failed connections in testing.
 - No typed names (preset or word-list names) and no public room list, so there is nothing to moderate.
 
+## Steam Deck (owner, 2026-12-22): Plus is what gets played on the Deck (portable only for compatibility checks)
+- D-pad works in menus.
+- Menu hints show controller buttons, not keyboard keys.
+- Native Linux build of Plus, widescreen at the Deck's 1280x800.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
