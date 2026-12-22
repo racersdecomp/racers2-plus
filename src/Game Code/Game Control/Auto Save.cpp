@@ -72,15 +72,15 @@ int Settled()
 int KeepOld(const char* p_path, const char* p_suffix)
 {
 	static unsigned char s_old[0x9df0];
-	FILE* file = fopen(p_path, "rb");
+	Platform::sFile* file = Platform::FileOpen(p_path, Platform::eOpen_Read);
 	if (!file) {
 		return 1; // nothing to keep; our own file must not pass for the old one later
 	}
-	size_t size = fread(s_old, 1, sizeof(s_old), file);
-	fclose(file);
+	int size = Platform::FileRead(file, s_old, sizeof(s_old));
+	Platform::FileClose(file);
 	char backup[1100];
 	snprintf(backup, sizeof(backup), "%s%s", p_path, p_suffix);
-	return size == sizeof(s_old) && Platform::SaveFile(backup, s_old, sizeof(s_old));
+	return size == (int) sizeof(s_old) && Platform::SaveFile(backup, s_old, sizeof(s_old));
 }
 
 int Write()

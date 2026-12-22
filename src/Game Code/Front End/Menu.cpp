@@ -3541,6 +3541,9 @@ void cMenuManager::SaveMenuData()
 			if (gpDisplayChars->m_Fullscreen == 0) {
 				differs = index != s_shownResolution && (entry->m_Width != cur.m_Width || entry->m_Height != cur.m_Height);
 			}
+			else if (index == s_shownResolution) {
+				differs = 0; // PLUS: the desktop's size (cDisplay::Init) need not be in the list, and leaving the page must keep it
+			}
 			if (differs) {
 				if (gTheGameManager.pSecondaryManager->SetScreenResolution(*entry) != 0) {
 					changed = 1;

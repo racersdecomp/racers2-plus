@@ -35,13 +35,12 @@ int UiOffset()
 		int value = 0;
 		char path[1024];
 		Path(path, sizeof(path));
-		FILE* file = fopen(path, "rb");
-		if (file) {
-			if (fscanf(file, "uioffset %d", &value) != 1) {
-				value = 0;
-			}
-			fclose(file);
+		char text[32] = "";
+		Platform::sFile* file = Platform::FileOpen(path, Platform::eOpen_Read);
+		if (Platform::FileRead(file, text, sizeof(text) - 1) <= 0 || sscanf(text, "uioffset %d", &value) != 1) {
+			value = 0;
 		}
+		Platform::FileClose(file);
 		s_uiOffset = Clamp(value);
 	}
 	return s_uiOffset;
