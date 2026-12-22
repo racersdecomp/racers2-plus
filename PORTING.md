@@ -31,6 +31,9 @@ python3 tools/port.py setup --game "/a/COPY/of/the/game/LEGO Racers 2.exe"
 python3 tools/port.py gate
 ```
 
+`toolchain/local.json` is shared by all worktrees. To give one worktree its own game copy, set
+`LR2_CONFIG=/path/of/its/own/local.json` before `setup` and every later command.
+
 Once per prefix and checkout, besides:
 
 - The original's disc check: the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2` (`CDpath`, `moviespath`)
@@ -350,6 +353,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Network menu.cpp`, `hud.cpp` | `wchar_t` casts |
 | `cReverbArea.cpp` | for-scope |
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
+| `Memory.cpp` | `GetMemorySys()` builds the application first: its constructor can ask for the heap again |
 | `Game Code/Movies/` | DirectShow replaced by pl_mpeg (`platform/Movie.h`) and a renderer on `gfx::Device` |
 | `Script Trigger.cpp` | call through a pointer |
 | `File Support.cpp`, `Commentary Player.cpp`, `Wav Stream.cpp`, `Game Control.cpp`, `Secondaries.cpp` and others | files, directories, drive type and registry through the platform layer |
