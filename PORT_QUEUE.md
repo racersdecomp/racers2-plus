@@ -143,7 +143,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 57. Level files are trusted: the readers in `Model File.h` and `Terrain File.h` ignore a short read, and `ReadTerrainOrder` /
     `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
-59. Done (son469): level 0 names the member the original reads (`cObject`'s radius) instead of indexing before the stack.
+59. Done (son469): with no menu open, `Selected` names the member the original reads (`cObject`'s radius) and the three
+    switches on the open screen (`Screen`) take no case, as before.
 60. Partly (son469): `port_asan.py platform` (also in its default run) puts the files test, saving and every movie's decoding
     under the sanitizers: clean. Still not: the game's own movie and save code. The use-after-return check does not exist on
     Windows; objects keep a pointer to a description on the stack (`pDesc`) that may be gone.

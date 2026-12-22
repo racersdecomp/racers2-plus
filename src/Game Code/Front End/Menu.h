@@ -112,6 +112,10 @@ public:
 
 	sFrontEndLevel& Level(int p_i) { return MenuStack[p_i - 1]; }
 
+	// The open screen. PORT: with no menu open the original reads the word before the stack's first member, a pointer of
+	// cObject's (pDesc) that matches no screen; 64-bit builds found another member there.
+	eMenuType Screen() { return MenuDepth ? Level(MenuDepth).m_Screen : tMenuTypeInvalid; }
+
 	// The selected item of level p_i.
 	// PORT: with no menu open (level 0) the original reads and writes 8 bytes before the stack, which is Radius of the
 	// cObject below. Named, so that 64-bit builds touch the same member.

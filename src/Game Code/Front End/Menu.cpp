@@ -2263,7 +2263,7 @@ int cMenuManager::SelectMenuItem()
 	cDemoManager* demos = (cDemoManager*) gTheGameManager.pSecondaryManager->pControls;
 	int item = Selected(MenuDepth);
 	cNetworkControl* net;
-	switch (Level(MenuDepth).m_Screen) {
+	switch (Screen()) {
 	case tMenuFirstMenu:
 		switch (item) {
 		case 0:
@@ -3319,7 +3319,7 @@ int cMenuManager::SelectMenuItem()
 // FUNCTION: LEGORACERS2 0x422620
 void cMenuManager::NotifyLoadSaveHasFinished(int p_flag)
 {
-	switch (Level(MenuDepth).m_Screen) {
+	switch (Screen()) {
 	case tMenuLoadSaveYesNo:
 		switch (m_LoadSaveState) {
 		case tMenuLoadSaveLoadingOptions:
@@ -3357,7 +3357,7 @@ void cMenuManager::NotifyLoadSaveHasFinished(int p_flag)
 // FUNCTION: LEGORACERS2 0x422710
 void cMenuManager::SaveMenuData()
 {
-	switch (Level(MenuDepth).m_Screen) {
+	switch (Screen()) {
 	case tMenuLanguage: {
 		const sLanguageEntry* table = cApplication::GetApp()->IsNTSCBuild() != 0 ? LanguageTableNTSC : LanguageTablePAL;
 		int value = table[GetStringValue(0)].m_Language;
