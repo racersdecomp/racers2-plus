@@ -17,6 +17,8 @@ void Send(const void* p_data, int p_size);
 void Pump();
 // The next datagram, its size; 0 when none. A host without a peer takes the first sender as its peer (Accept).
 int Receive(void* p_data, int p_size);
+void Reply(const void* p_data, int p_size); // to the sender of the last received datagram, peer or not
+void Drop();   // no peer any more: anyone may be the next one
 void Accept(); // the sender of the last received datagram becomes the peer
 const char* PeerName();
 } // namespace NetSocket

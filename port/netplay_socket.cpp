@@ -9,7 +9,7 @@
 
 namespace
 {
-enum { c_held = 256, c_maxSize = 1200 };
+enum { c_held = 256, c_maxSize = 1200, c_budget = 256 };
 
 struct sHeld {
 	DWORD due;
@@ -20,6 +20,7 @@ struct sHeld {
 SOCKET s_socket = INVALID_SOCKET;
 sockaddr_in s_peer, s_last;
 int s_hasPeer;
+int s_budget; // datagrams still read before the next Pump
 int s_lag, s_jitter, s_loss;
 sHeld s_queue[c_held];
 unsigned int s_random = 0x2545f491; // the simulator's own: nothing of the game's
@@ -129,6 +130,7 @@ void Send(const void* p_data, int p_size)
 
 void Pump()
 {
+	s_budget = c_budget;
 	DWORD now = GetTickCount();
 	for (int i = 0; i < c_held; i++) {
 		if (s_queue[i].size && (int) (now - s_queue[i].due) >= 0) {
@@ -143,17 +145,36 @@ int Receive(void* p_data, int p_size)
 	if (s_socket == INVALID_SOCKET) {
 		return 0;
 	}
-	for (;;) {
+	// Anyone can send here: a flood must not keep the game in this loop, and an empty or oversized datagram must not hide
+	// the ones behind it.
+	for (; s_budget > 0; s_budget--) {
 		int length = sizeof(s_last);
 		int size = recvfrom(s_socket, (char*) p_data, p_size, 0, (sockaddr*) &s_last, &length);
-		if (size <= 0) {
+		if (size < 0 && WSAGetLastError() != WSAEMSGSIZE) {
 			return 0;
+		}
+		if (size <= 0) {
+			continue;
 		}
 		// Once there is a peer, anyone else is ignored.
 		if (!s_hasPeer || (s_last.sin_addr.s_addr == s_peer.sin_addr.s_addr && s_last.sin_port == s_peer.sin_port)) {
+			s_budget--;
 			return size;
 		}
 	}
+	return 0;
+}
+
+void Reply(const void* p_data, int p_size)
+{
+	if (s_socket != INVALID_SOCKET) {
+		sendto(s_socket, (const char*) p_data, p_size, 0, (const sockaddr*) &s_last, sizeof(s_last));
+	}
+}
+
+void Drop()
+{
+	s_hasPeer = 0;
 }
 
 void Accept()
