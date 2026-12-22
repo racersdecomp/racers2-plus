@@ -17,6 +17,8 @@ Start-up and crashes
 
 - x86_64: water courses stepped through their pieces by the 32-bit size (the Mars demo race crashed), and the lists of
   animated textures and materials had room for 16 instead of 32 (the demo wrote past the end).
+- x86_64 Windows exe: the game was built without unwind tables, which Win64 needs to walk its stack. A crash log lost the
+  stack, and the address sanitizer's own walk faulted and recursed until the stack overflowed (`race`, `adventure`, `demo`).
 
 Pictures
 

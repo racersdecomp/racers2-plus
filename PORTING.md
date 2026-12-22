@@ -46,8 +46,7 @@ Once per prefix and checkout, besides:
   `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
 
 `port_replay.py` and `port_asan.py` run here too. The 64-bit exes (x64 replay, the sanitizers) need wine64 and a 64-bit
-prefix; `--only x86` does without. The sanitizer build is large there (4.7 GB resident seen), and its longer runs end
-in a silent stack overflow (PORT_QUEUE.md 60), so they only count on Windows.
+prefix; `--only x86` does without. The sanitizer build is large there (4.8 GB resident seen, flat over a run).
 
 What differs from Windows: one game at a time (side by side on one X display both exes ended early); the harness sets the
 prefix's caption height so that the window frame is Windows' 10 x 33 pixels; full screen does not work (the original
