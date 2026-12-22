@@ -28,6 +28,7 @@ FOLLOW = {("cLegoCar", "m_Wheels"): "cLegoWheel", ("cLegoRacer", "m_pGhostCar"):
 # Not compared, with the reason. "Class.member" (the declaring class; a prefix of the dotted member path).
 SKIP = {
     "cRacerGhostCar.m_Entries": "18000 recorded frames: the playback position and the interpolated pose are compared",
+    "cWeaponsManager.m_MorePairs": "the port's longer weapon table: the original has no such memory",
 }
 # Bit fields: "Class.member" -> the mask of the dword (the member itself is then given in SKIP or here once).
 BITS = {"cAtomPhysics.PathedMobile": 3}

@@ -349,11 +349,11 @@ void cSoundMono::Update(cSoundInstance* p_sound)
 			}
 
 			float volume = s_sound->m_SfxVolume * p_sound->m_Gain * p_sound->m_Pan * ratio;
-			long db = VolumeToDb(volume);
+			LONG db = VolumeToDb(volume);
 			buffer->SetVolume(db);
 		}
 		else {
-			long db = VolumeToDb(s_sound->m_SfxVolume * p_sound->m_Pan);
+			LONG db = VolumeToDb(s_sound->m_SfxVolume * p_sound->m_Pan);
 			buffer->SetVolume(db);
 		}
 	}

@@ -173,7 +173,7 @@ static void TestGamepad()
 		return;
 	}
 	Platform::GetGamepadInfo(pad, &info);
-	CHECK(info.m_Buttons == 10 && info.m_Axes == 5 && info.m_ForceAxes == 2);
+	CHECK(info.m_Buttons == 10 && info.m_Axes == 5 && info.m_ForceAxes == 2 && info.m_RangesKnown);
 
 	SDL_Joystick* joystick = SDL_GetJoystickFromID(id);
 	SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, 32767);

@@ -6,6 +6,9 @@
 #include "Engine/Input/Control Generic.h"
 #include "platform/Platform.h"
 
+#include <new>
+#include <stdlib.h>
+
 // PORT: the unit was DirectInput's; the devices now come from the platform layer.
 
 // Its initialiser is 0x4aecd0 / 0x4aece0 (the inline constructor), after this unit's 2 pi pair and before 0x4aed00.
@@ -87,7 +90,8 @@ void cInputManager::Update()
 		joysticks++;
 	}
 	for (int count = Platform::GamepadCount(); joysticks < count && m_numDevices < 0x20; joysticks++) {
-		cJoystick* joystick = new cJoystick();
+		// malloc: this may be the timer's thread, and the game's heap ends the game when two threads meet in it
+		cJoystick* joystick = new (malloc(sizeof(cJoystick))) cJoystick();
 		joystick->Initialise(joysticks);
 		joystick->Used = 1;
 		AddDevice(joystick);

@@ -1,0 +1,60 @@
+# The native Linux build (x86_64, Steam Deck)
+
+The game as a Linux program: SDL3 for window, sound and input, SDL's GPU backend on Vulkan for the picture. No Wine and no
+Windows code. It runs on 64-bit Linux with glibc 2.30 or newer and a Vulkan driver. Not run on a Steam Deck or on a real
+graphics card yet (below).
+
+## Build
+
+On Linux, no root; needs python3, cmake and ninja.
+
+```
+python3 -I tools/fetch_portable_toolchain.py --linux   # once: llvm-mingw, SDL3's source, the Steam Runtime's SDK (pinned, SHA-256 checked)
+python3 tools/linux.py build                           # build-linux/LEGORacers2; the first time also SDL3 (under a minute)
+python3 tools/linux.py test                            # the platform layer's test (needs a display: Xvfb will do)
+python3 tools/linux.py package                         # build-linux/lr2-linux/ and lr2-linux.tar.gz, for players
+python3 tools/linux.py symbolize lr2.log               # the functions of a crash in a player's log (same build)
+```
+
+The compiler is llvm-mingw's clang, which can also make Linux programs. Headers and libraries are those of Valve's Steam
+Runtime 3 "sniper" (Debian 11), so the program asks for nothing newer than what every SteamOS has. The C++ library and
+SDL3 are linked in; X11, Wayland, PipeWire, PulseAudio, ALSA, udev and Vulkan are looked for when the program runs.
+
+## Play
+
+`port/linux/README.txt` goes into the package and says it for players, the Steam Deck included. In short: the installed
+game's folder as `game` beside `lr2.sh`, then start `lr2.sh`. Saves, `LR2.cfg` and `settings.txt` (what Windows keeps in the
+registry) are in `~/.local/share/LEGO Media/LEGO Racers 2/`; `LR2_USER_DIR` moves them. `lr2.log` beside the script has the
+driver, the exit code and the addresses of a crash.
+
+## What differs from the Windows build
+
+- Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. The
+  first start takes the largest 4:3 size that fits the screen (1066x800 on 1280x800, 1280x960 on 1280x1024) instead of 640x480.
+- With a gamepad there at the start, the races' default device is the gamepad (GAME OPTIONS > CONTROLS), not the keyboard.
+- A start that fails (no display, no Vulkan) ends with exit code 1 and its reason in `lr2.log`; Windows ends with 0.
+- No `/options` dialog, no disc check, no DirectPlay (network play is off everywhere), no Direct3D 8 backend.
+- `wchar_t` is 16 bits (`-fshort-wchar`): the game's text is UTF-16. Do not pass such text to the C library.
+- `long` is 64 bits: use `LONG` / `DWORD` / `gfx::Long` where Windows' 32 bits are meant.
+- The Windows names left in `src/` come from the web build's `port/web/include/windows.h`; what they do on Linux is in
+  `port/linux/linux_compat.cpp`. `rand` is Microsoft's sequence.
+
+## Checked against the Windows build
+
+```
+export DISPLAY=:86 WINEPREFIX=...                                          # PORTING.md "Linux": the x86 build under Wine
+python3 tools/port_replay.py --sides x86,linux --shot 300,800,1100,1700,2500,4000 menu race
+```
+
+Both run the same scripted replay (PLATFORMS.md). On 2026-12-22 38 of the 40 scenarios were equal: mode, random generators,
+racers, sound controls in every frame, and every dumped picture pixel for pixel. The other two, `resolution` and
+`resolutionw`, cannot be compared here: under Wine on Xvfb there is one screen mode and so no SCREEN RESOLUTION row, the
+Linux build lists several, and the scripted keys land on other rows.
+
+Only the dumped frames are drawn (`LR2_GFX_NOPRESENT`), because a server's software Vulkan is slow; `--present` draws all.
+
+By hand on Xvfb (1280x800, Mesa's software Vulkan, a scripted virtual gamepad): the boot movies, menus, both builders,
+an arcade race, saving, leaving the game, a window (`/windowed`).
+
+**Not checked:** a Steam Deck, any real graphics card or driver, Wayland and gamescope, sound that can be heard, a real
+gamepad and its rumble, suspend and resume, speed.

@@ -117,7 +117,7 @@ public:
 	cRegisterWaterCourse(const char* p_name) : cObjectFactory(p_name) {}
 
 	// FUNCTION: LEGORACERS2 0x501af0
-#ifdef _WIN64 // PORT: Material Desc.h
+#if __SIZEOF_POINTER__ == 8 // PORT: Material Desc.h
 	virtual cObject* MakeGameObj(int p_unused, void* p_desc)
 	{
 		union { double m_Align; char m_Bytes[sizeof(sInitWaterCourse)]; } native;

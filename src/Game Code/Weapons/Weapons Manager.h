@@ -149,6 +149,12 @@ public:
 	cBonusPickupRenderer m_BonusPickupFx;              // 0x2f8
 	int m_PickupCount;                // 0x394
 	cWeaponPickup* m_Pickups[64];  // 0x398
+	// PORT: the original's table ends at 16 entries, unchecked, and 42 weapons exist: the 17th overwrote m_PickupBandFx.
+	// The rest sit here so the offsets above stay the original's (tools/rtobjects.txt compares by offset).
+	sPickupPair m_MorePairs[80 - 16]; // as many as m_Items in all
+
+	// PORT: entry i of the table of active weapons.
+	sPickupPair& Pair(int i) { return i < 16 ? m_Pairs[i] : m_MorePairs[i - 16]; }
 };
 
 // The weapon event names 0x576f80 / 0x576ff8 / 0x577010: Lego Object Messages.h.

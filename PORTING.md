@@ -19,6 +19,8 @@ the three boot videos). No game data goes into the repository: the retail exe ta
 
 ## Linux (cross-build and check under Wine)
 
+The native Linux program is another build: [LINUX.md](LINUX.md).
+
 The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
 wine (32-bit; wine64 too for the 64-bit exe) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
 
@@ -104,7 +106,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 | `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
-| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)) | 10-20 s each |
+| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
 | `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
@@ -191,6 +193,12 @@ and sound" below); what follows them is (`intro`). To decode every movie without
 
 Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
 `build-hook/rtsaves/continue1` of the shared checkout.
+It is a save (`GameSave`, `LR2.cfg`): local only, never committed. To make one without a player's save: under the
+harness with a documents directory of its own, start a new adventure, drive, and save from the pause menu. Then edit the
+file (both checksums are `cSecondaryManager::CalculateCheckSum`): in the settings block every arcade world unlocked in
+the order Sandy Bay, Dino, Mars, Arctic, Xalax; in the story block `m_StoryScript` 7, all race golden bricks, the three
+car upgrades (without them Xalax stays shut), all worlds, tracks and bonus games open in that order, every world visited
+with a car record (`m_Records[0..4]`). With other choices the boss scenarios' timed dialog keys miss.
 
 ### Results
 
@@ -302,7 +310,9 @@ Exactness is reachable; do not add tolerances.
   Draw into locals in the original's order, read from its disassembly: with inline helpers it is often not right to left
   (hot fragments draw y, x, z; the snow gust x, z). The random generators' state matches either way, so only the objects show it.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).
-- On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there.
+- On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there,
+  and products below 1.2e-38 inside a longer expression: x87 registers keep them exact to 24 bits, SSE rounds them to a
+  denormal. Only `Matrix::GetMatMul` imitates that (`TinySum`), the one place where it showed.
 
 Static initialisers: they run in link order as in the original (`port/static_order.cpp` undoes MinGW's reverse order), and
 VC6 ran them at 53-bit precision, so a float expression there rounds once (`Car Builder Overlays.cpp`).

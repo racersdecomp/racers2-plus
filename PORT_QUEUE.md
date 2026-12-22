@@ -176,3 +176,10 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     could have left zero there. `web_replay.py` now compares `rng1` / `rng3` too.
 63. Done (son474). A browser has one display mode, so there is no SCREEN RESOLUTION slider (WEB.md): `web_replay.py`
     refuses `resolution` and `resolutionw`.
+
+## Found with the save fixture (son496, op338, 2026-12-22)
+
+64. Closed (op338), a difference on purpose: `check bossarctic` fails at frame 3508 on both builds (`cSunFlare` m_Visible,
+    draws in 8 frames). The original reads an unset stack slot (FIXES.md "Uninitialised memory").
+65. Done (op338). `bossmars` on SSE2, frame 1537: denormals in `Matrix::GetMatMul` (PORTING.md "What makes clang's x87
+    floats differ").

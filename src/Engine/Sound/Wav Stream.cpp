@@ -40,6 +40,14 @@ DWORD __stdcall WavStreamThreadProc(void* p_param)
 // FUNCTION: LEGORACERS2 0x4f1340
 DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused)
 {
+#ifndef _WIN32 // PORT: no message queue: the destructor sets the event with m_Quit
+	while (WaitForSingleObject(p_stream->m_Event, INFINITE) == WAIT_OBJECT_0 && !p_stream->m_Quit) {
+		if (p_stream->m_Playing == 1) {
+			p_stream->FillBuffer(eWavFill_Segments);
+		}
+	}
+	return 0;
+#else
 	int quit = 0;
 
 	do {
@@ -61,6 +69,7 @@ DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused)
 	} while (!quit);
 
 	return 0;
+#endif
 }
 #endif
 
@@ -70,6 +79,9 @@ cWavStream::cWavStream(const char* p_name, int p_loop, IDirectSound* p_ds)
 	  m_Thread(0), m_Busy(1)
 {
 	m_Event = CreateEvent(0, FALSE, FALSE, 0);
+#ifndef _WIN32
+	m_Quit = 0;
+#endif
 #ifdef __EMSCRIPTEN__
 	WebOnEvent(m_Event, WavStreamRefill, this);
 #else
@@ -86,9 +98,14 @@ cWavStream::~cWavStream()
 
 #ifndef __EMSCRIPTEN__
 	if (m_Thread) {
+#ifndef _WIN32
+		m_Quit = 1;
+		SetEvent(m_Event);
+#else
 		// PORT: posting fails until the thread has a message queue (its first wait); the original then waited for ever.
 		while (!PostThreadMessage(m_ThreadId, WM_QUIT, 0, 0) && WaitForSingleObject(m_Thread, 1) == WAIT_TIMEOUT) {
 		}
+#endif
 		WaitForSingleObject(m_Thread, INFINITE);
 		CloseHandle(m_Thread);
 		m_Thread = 0;
@@ -431,7 +448,7 @@ void cWavStream::ReleaseBuffer()
 	StopAndRewind();
 
 	// PORT: m_Busy stays 1 when the first Open failed: without a buffer there is no refill to wait for.
-	while (m_pBuffer && m_Busy == 1) {
+	while (m_pBuffer && *(volatile LONG*) &m_Busy == 1) { // PORT: volatile, else clang drops the wait
 	}
 
 	if (m_pBuffer) {
@@ -489,7 +506,7 @@ void cWavStream::Reopen(const char* p_name)
 void cWavStream::SetVolume(float p_volume)
 {
 	if (m_pBuffer) {
-		m_pBuffer->SetVolume((long) ((p_volume * 4.0f - 4.0f) * 1000.0f));
+		m_pBuffer->SetVolume((LONG) ((p_volume * 4.0f - 4.0f) * 1000.0f));
 	}
 }
 

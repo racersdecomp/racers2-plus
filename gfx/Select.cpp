@@ -20,7 +20,7 @@ gfx::Device* gfx::GetDevice()
 	static Device* s_device;
 	if (!s_device) {
 		const char* name = getenv("LR2_GFX");
-		#if defined(_WIN64) || defined(__EMSCRIPTEN__)
+#if defined(_WIN64) || !defined(_WIN32)
 		(void) name;
 		s_device = GetSDLDevice(); // there is no Direct3D 8
 #else
@@ -31,7 +31,7 @@ gfx::Device* gfx::GetDevice()
 }
 
 // In a unit of its own and not inlined: the test harness writes a jump over its first instructions.
-__attribute__((noinline)) unsigned long gfx::FrameBoundary(unsigned long p_frame)
+__attribute__((noinline)) gfx::ULong gfx::FrameBoundary(gfx::ULong p_frame)
 {
 	__asm__ __volatile__("");
 	Replay::Frame();

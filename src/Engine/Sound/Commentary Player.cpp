@@ -202,7 +202,7 @@ void cCommentaryPlayer::Stop()
 // FUNCTION: LEGORACERS2 0x4f2560
 void cCommentaryPlayer::SetVolume(float p_volume)
 {
-	m_Buffer->SetVolume((long) (((p_volume * 4.0f) - 4.0f) * 1000.0f));
+	m_Buffer->SetVolume((LONG) (((p_volume * 4.0f) - 4.0f) * 1000.0f));
 }
 
 // FUNCTION: LEGORACERS2 0x4f2590

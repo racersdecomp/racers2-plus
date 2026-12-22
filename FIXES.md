@@ -38,6 +38,8 @@ Randomness and argument order (VC6 evaluates arguments right to left, with excep
 
 Float grouping and rounding
 
+- SSE2 only: `Matrix::GetMatMul` rounded products below the smallest normal float before adding them, x87 registers do not:
+  1e-45 instead of 0 in a minifig's inertia and spin (`bossmars` frame 1537; nothing visible).
 - Sums added in another order than VC6's: `Vector::Dot`, spline length, box overlap tests, contact force, tornado distance,
   follow camera distance, bump map binormal length, spark and minifig spark strength, water cell heights, steering input.
 - Found by reading the disassembly, no scenario showed them: firework trail length, computer car's standstill test, slizer
@@ -66,7 +68,10 @@ Sound
 
 Uninitialised memory (ours read other stack junk than the original)
 
-- Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic).
+- Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic). Now 0. Remaining
+  difference, on purpose: in `bossarctic` the original shows the sun flare 3 frames later (frame 3508 on). Its stack slot
+  holds the height of a bone (1.52) of the last animated model drawn; with 0 written there in the original, all 5100
+  frames are equal in state, draws and sound. The tree's full extent there matches less (from frame 3360).
 - Terrain geometry left the height lift unset when no tile is processed.
 - Sea, shooting star and thunder ball materials took their opacity from stack junk (now 0, which draws as the original).
 - A collision list insert compared an unset variable; the original compares the new id with itself there.
@@ -83,6 +88,8 @@ Harness only (the game was right, the check was not)
 
 ## Deliberate differences from the original
 
+- The table of active weapons holds every weapon. The original's holds 16 of the 42, unchecked, and the 17th overwrites the
+  pickup band's drawing object behind it (with 8 cars all armed and firing it crashes).
 - Built by clang with strict SSE2 floats and CORE-MATH trig by default (every checked frame is equal to the original, as with
   `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
@@ -98,6 +105,14 @@ Harness only (the game was right, the check was not)
 - SCREEN RESOLUTION works in a window too: moving the slider and confirming resizes it (the original does nothing). The
   colour depth stays the desktop's; the choice is saved as in full screen, when a game is saved. Scenario `resolutionw`
   equals the original only up to the confirmation where the slider is shown (it needs more than one listed mode).
+- Linux: a player's device in a race is a gamepad when one is there at the start and nothing is saved; the original's is always
+  the keyboard, and a Steam Deck has none.
+- Linux: the first start takes the largest 4:3 size of the screen's height instead of 640x480; full screen leaves the
+  desktop's mode alone. No disc check and no `/options` dialog.
+- SDL GPU: with the window hidden or minimised the game waits for the graphics card after each frame. The frames piled up
+  before (more than 6 GB in a replay on software Vulkan).
+- The music stream's destructor reads its thread's state afresh each time (the compiler could keep it in a register and wait
+  for ever).
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
@@ -117,7 +132,15 @@ Harness only (the game was right, the check was not)
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
+- A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
+  that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held
+  up or left until the game was started again. Joysticks and wheels SDL does not know keep the original's guess.
+- A gamepad plugged in while the game uses the C heap (movies, sound changes) no longer crashes the game when it ends: a block
+  goes back to the heap it came from. (Ours only: the original has no late gamepads.)
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
+- A save holds no leftover memory. The original writes what follows a player name's end, the car records' unused bricks and,
+  in a save made outside an adventure, about 7.6 KB of the story block straight from uninitialised memory (in one of ours, part
+  of a folder path). Those bytes are zero, also when an older save is loaded and saved again.
 
 ## Original-game quirks kept (candidates for Plus)
 

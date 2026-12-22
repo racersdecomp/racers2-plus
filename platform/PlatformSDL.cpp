@@ -13,6 +13,8 @@
 
 #include <windows.h>
 #else
+#include <locale.h>
+#include <stdio.h>
 #include <unistd.h>
 #endif
 
@@ -26,6 +28,7 @@ static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
 static float s_mousePart[3]; // what is left of each below one, where the system reports fractions
 static int s_topmost;        // the full screen window: above the others while it has the focus
 static unsigned char s_mouseButtons[4];
+static int s_padPressed; // since the last PadHit
 
 // SDL's scancodes (USB) to PC set 1 / DirectInput.
 static const struct {
@@ -110,6 +113,12 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 		}
 		break;
 	}
+	case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+		if (p_event->gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH || p_event->gbutton.button == SDL_GAMEPAD_BUTTON_EAST ||
+			p_event->gbutton.button == SDL_GAMEPAD_BUTTON_START) {
+			s_padPressed = 1;
+		}
+		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		memset(s_keys, 0, sizeof(s_keys));
 		memset(s_mouseButtons, 0, sizeof(s_mouseButtons));
@@ -233,6 +242,7 @@ static void AddPad(SDL_JoystickID p_id)
 	const char* name = SDL_GetJoystickName(pad->m_pJoystick);
 	SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
 	info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+	info->m_RangesKnown = pad->m_pGamepad != NULL;
 	info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
 
 	if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
@@ -247,13 +257,16 @@ static void AddPad(SDL_JoystickID p_id)
 	info->m_ForceAxes = pad->m_pHaptic ? SDL_min(SDL_max(SDL_GetNumHapticAxes(pad->m_pHaptic), 1), 2)
 						: pad->m_Rumble ? 2
 										: 0;
+	// The timer's thread reads the pads meanwhile: a new one counts only once it is all there.
+	sPad old = s_pads[slot];
+	s_pads[slot] = opened;
 	if (slot < s_numPads) {
-		ClosePad(&s_pads[slot]);
+		ClosePad(&old);
 	}
 	else {
+		SDL_MemoryBarrierRelease();
 		s_numPads++;
 	}
-	s_pads[slot] = opened;
 }
 
 static void OpenPads()
@@ -374,6 +387,9 @@ int Init()
 		s_codeOfScancode[s_scanCodes[i].m_Sdl] = s_scanCodes[i].m_Code;
 	}
 	if (!SDL_Init(SDL_INIT_VIDEO)) {
+#ifndef _WIN32
+		fprintf(stderr, "no display: %s\n", SDL_GetError());
+#endif
 		return 0;
 	}
 	// Without these the game runs, with no pads.
@@ -401,6 +417,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 		p_y = screen.y;
 		p_width = screen.w;
 		p_height = screen.h;
+#ifndef _WIN32
+		flags = SDL_WINDOW_FULLSCREEN; // over the whole desktop, without a mode change; Wayland has no other way
+#endif
 	}
 	else {
 		p_x = p_x ? p_x : (int) SDL_WINDOWPOS_UNDEFINED;
@@ -428,10 +447,16 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 		return 0;
 	}
 
+#ifndef _WIN32
+	// The window frame's toolkit (libdecor's GTK plugin) may have taken the user's locale; the game's files have decimal points.
+	setlocale(LC_NUMERIC, "C");
+#endif
 	if (!Replay::Active()) {
 		SDL_RaiseWindow(s_window);
 	}
+#ifdef _WIN32
 	s_topmost = p_fullscreen;
+#endif
 	if (p_fullscreen) {
 		// The mouse moves the game, not a pointer: no screen edge stops it.
 		SDL_SetWindowRelativeMouseMode(s_window, true);
@@ -684,6 +709,18 @@ int KeyHit(int p_key)
 	SDL_PumpEvents();
 	int hit = s_keyPressed[p_key];
 	s_keyPressed[p_key] = 0;
+	return hit;
+}
+
+int PadHit()
+{
+	if (Replay::Active()) {
+		return 0;
+	}
+
+	SDL_PumpEvents();
+	int hit = s_padPressed;
+	s_padPressed = 0;
 	return hit;
 }
 
@@ -1174,9 +1211,38 @@ int DriveType(const char*)
 	return 1;
 }
 
-int UserSetting(const char*, const char*, int*, int)
+// The registry's place takes "settings.txt" in the user directory: a line "name=number" for each setting.
+int UserSetting(const char*, const char* p_name, int* p_value, int p_write)
 {
-	return 0;
+	char path[1024];
+	UserPath(path, sizeof(path) - 16);
+	SDL_strlcat(path, "/settings.txt", sizeof(path));
+	char* text = (char*) SDL_LoadFile(path, NULL);
+
+	char rest[1024] = ""; // the other settings
+	size_t length = strlen(p_name);
+	int found = 0;
+	char* next = NULL;
+	for (char* line = text ? SDL_strtok_r(text, "\r\n", &next) : NULL; line; line = SDL_strtok_r(NULL, "\r\n", &next)) {
+		if (!strncmp(line, p_name, length) && line[length] == '=') {
+			found = 1;
+			if (!p_write) {
+				*p_value = atoi(line + length + 1);
+			}
+		}
+		else {
+			SDL_strlcat(rest, line, sizeof(rest));
+			SDL_strlcat(rest, "\n", sizeof(rest));
+		}
+	}
+	SDL_free(text);
+	if (!p_write) {
+		return found;
+	}
+
+	char all[1200];
+	SDL_snprintf(all, sizeof(all), "%s%s=%d\n", rest, p_name, *p_value);
+	return SaveFile(path, all, (unsigned int) strlen(all));
 }
 
 int InstallSetting(const char*, const char*, char*, int)

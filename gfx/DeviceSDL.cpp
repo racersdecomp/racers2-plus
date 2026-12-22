@@ -157,7 +157,7 @@ struct gfx::Surface : CrtObject {
 	unsigned int m_height;
 	int m_format;
 	int m_pool;
-	unsigned long m_usage;
+	ULong m_usage;
 	Bytes m_data; // made at the first lock
 	int m_refs;
 	int m_readOnly; // the lock that is open
@@ -240,7 +240,7 @@ struct sUpload {
 };
 
 struct sClear {
-	unsigned long m_flags, m_colour, m_stencil;
+	ULong m_flags, m_colour, m_stencil;
 	float m_z;
 };
 
@@ -336,7 +336,7 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0)
+		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true)
 	{
 		SDL_zero(m_params);
 		// Test: the device counts as lost at this present, and making it again fails this many times ("300" or "300:2").
@@ -416,7 +416,7 @@ public:
 		p_caps->MaxStreamStride = 255;
 		return 0;
 	}
-	virtual Result GetAdapterIdentifier(unsigned int, unsigned long, AdapterIdentifier* p_id)
+	virtual Result GetAdapterIdentifier(unsigned int, ULong, AdapterIdentifier* p_id)
 	{
 		memset(p_id, 0, sizeof(*p_id));
 		strcpy(p_id->Driver, "SDL_GPU");
@@ -446,7 +446,7 @@ public:
 		*p_mode = m_modes[p_index];
 		return 0;
 	}
-	virtual Result CheckDeviceFormat(unsigned int, int, unsigned long p_usage, int, int p_format)
+	virtual Result CheckDeviceFormat(unsigned int, int, ULong p_usage, int, int p_format)
 	{
 		if (p_usage & D3DUSAGE_DEPTHSTENCIL) {
 			return p_format == D3DFMT_D24S8 ? 0 : c_fail;
@@ -458,11 +458,11 @@ public:
 		return IsTextureFormat(p_format) ? 0 : c_fail;
 	}
 	virtual Result CheckDeviceMultiSampleType(unsigned int, int, int, int p_type) { return p_type ? c_fail : 0; }
-	virtual Result CreateDevice(unsigned int, void*, unsigned long, PresentParams* p_params, void** p_native)
+	virtual Result CreateDevice(unsigned int, void*, ULong, PresentParams* p_params, void** p_native)
 	{
 		*p_native = 0;
 		m_params = *p_params;
-		m_window = (SDL_Window*) Platform::SdlWindow();
+		m_window = PresentWindow();
 		if (!m_claimed && m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
 			if (!m_claimed) { // else the game would run behind an empty window
@@ -544,7 +544,7 @@ public:
 
 	virtual Result BeginScene() { return 0; }
 	virtual Result EndScene() { return 0; }
-	virtual Result Clear(unsigned long p_flags, unsigned long p_colour, float p_z, unsigned long p_stencil)
+	virtual Result Clear(ULong p_flags, ULong p_colour, float p_z, ULong p_stencil)
 	{
 		Viewport viewport = ClampedViewport();
 		if (viewport.X == 0 && viewport.Y == 0 && viewport.Width == m_width && viewport.Height == m_height) {
@@ -568,7 +568,14 @@ public:
 			Finish(); // nothing to draw with: the frame is dropped
 			return 0;
 		}
+		m_drawFrame = m_window || std::find(m_dumps.begin(), m_dumps.end(), frame) != m_dumps.end();
+		if (!m_drawFrame && m_uploads.empty()) {
+			m_drawFrame = true;
+			Finish();
+			return 0;
+		}
 		SDL_GPUCommandBuffer* commands = Replay();
+		m_drawFrame = true;
 		if (!commands) {
 			m_lost = 1;
 			return 0;
@@ -598,6 +605,9 @@ public:
 			SDL_BlitGPUTexture(commands, &blit);
 		}
 		Submit(commands);
+		if (!screen) {
+			SDL_WaitForGPUIdle(m_gpu); // hidden or minimised: no wait for the window keeps the frames under way few
+		}
 		Finish();
 		for (unsigned int i = 0; i < m_dumps.size(); i++) {
 			if (m_dumps[i] == frame) {
@@ -628,14 +638,14 @@ public:
 
 	// --- State
 
-	virtual Result SetRenderState(int p_state, unsigned long p_value)
+	virtual Result SetRenderState(int p_state, ULong p_value)
 	{
 		if ((unsigned int) p_state < 256) {
 			m_states[p_state] = p_value;
 		}
 		return 0;
 	}
-	virtual Result SetTextureStageState(unsigned long p_stage, int p_type, unsigned long p_value)
+	virtual Result SetTextureStageState(ULong p_stage, int p_type, ULong p_value)
 	{
 		if (p_stage < 8 && (unsigned int) p_type < 32) {
 			m_stageStates[p_stage][p_type] = p_value;
@@ -664,7 +674,7 @@ public:
 		m_material = *p_material;
 		return 0;
 	}
-	virtual Result SetLight(unsigned long p_index, const Light* p_light)
+	virtual Result SetLight(ULong p_index, const Light* p_light)
 	{
 		if (p_index >= c_lights) {
 			return c_fail;
@@ -674,7 +684,7 @@ public:
 		m_lightsChanged = 1;
 		return 0;
 	}
-	virtual Result LightEnable(unsigned long p_index, int p_enable)
+	virtual Result LightEnable(ULong p_index, int p_enable)
 	{
 		if (p_index >= c_lights) {
 			return c_fail;
@@ -691,14 +701,14 @@ public:
 		m_lightsChanged = 1;
 		return 0;
 	}
-	virtual Result SetTexture(unsigned long p_stage, Texture* p_texture)
+	virtual Result SetTexture(ULong p_stage, Texture* p_texture)
 	{
 		if (p_stage < 8) {
 			m_textures[p_stage] = p_texture;
 		}
 		return 0;
 	}
-	virtual Result SetVertexShader(unsigned long p_fvf)
+	virtual Result SetVertexShader(ULong p_fvf)
 	{
 		m_fvf = p_fvf;
 		return 0;
@@ -717,7 +727,7 @@ public:
 		m_baseVertex = p_baseVertex;
 		return 0;
 	}
-	virtual Result ValidateDevice(unsigned long* p_passes)
+	virtual Result ValidateDevice(ULong* p_passes)
 	{
 		*p_passes = 1;
 		return 0;
@@ -785,7 +795,7 @@ public:
 		Multiply(clip, worldView, m_projection);
 		int transformed = !(m_fvf & D3DFVF_XYZRHW);
 		int strip = p_type == D3DPT_TRIANGLESTRIP;
-		unsigned long cull = m_states[D3DRS_CULLMODE];
+		ULong cull = m_states[D3DRS_CULLMODE];
 		unsigned int first = (unsigned int) m_indexArena.size();
 		unsigned int triangles = strip ? p_count - 2 : p_count / 3;
 		for (unsigned int i = 0; i < triangles; i++) {
@@ -826,21 +836,21 @@ public:
 		}
 	}
 #endif
-	virtual Result ProcessVertices(unsigned int, unsigned int, unsigned int, VertexBuffer*, unsigned long)
+	virtual Result ProcessVertices(unsigned int, unsigned int, unsigned int, VertexBuffer*, ULong)
 	{
 		return c_fail; // software vertex processing only, which the capabilities rule out
 	}
 
 	// --- Buffers: memory; a draw copies what it reads.
 
-	virtual Result CreateVertexBuffer(unsigned int p_length, unsigned long, unsigned long, int, VertexBuffer** p_buffer)
+	virtual Result CreateVertexBuffer(unsigned int p_length, ULong, ULong, int, VertexBuffer** p_buffer)
 	{
 		*p_buffer = new VertexBuffer;
 		(*p_buffer)->m_data.resize(p_length);
 		return 0;
 	}
 	virtual Result LockVertexBuffer(VertexBuffer* p_buffer, unsigned int p_offset, unsigned int, unsigned char** p_data,
-									unsigned long)
+									ULong)
 	{
 		if (p_offset >= p_buffer->m_data.size()) {
 			return c_fail;
@@ -849,7 +859,7 @@ public:
 		return 0;
 	}
 	virtual Result UnlockVertexBuffer(VertexBuffer*) { return 0; }
-	virtual unsigned long ReleaseVertexBuffer(VertexBuffer* p_buffer)
+	virtual ULong ReleaseVertexBuffer(VertexBuffer* p_buffer)
 	{
 		if (m_stream == p_buffer) {
 			m_stream = 0;
@@ -857,14 +867,14 @@ public:
 		delete p_buffer;
 		return 0;
 	}
-	virtual Result CreateIndexBuffer(unsigned int p_length, unsigned long, int, int, IndexBuffer** p_buffer)
+	virtual Result CreateIndexBuffer(unsigned int p_length, ULong, int, int, IndexBuffer** p_buffer)
 	{
 		*p_buffer = new IndexBuffer;
 		(*p_buffer)->m_data.resize(p_length);
 		return 0;
 	}
 	virtual Result LockIndexBuffer(IndexBuffer* p_buffer, unsigned int p_offset, unsigned int, unsigned char** p_data,
-								   unsigned long)
+								   ULong)
 	{
 		if (p_offset >= p_buffer->m_data.size()) {
 			return c_fail;
@@ -873,7 +883,7 @@ public:
 		return 0;
 	}
 	virtual Result UnlockIndexBuffer(IndexBuffer*) { return 0; }
-	virtual unsigned long ReleaseIndexBuffer(IndexBuffer* p_buffer)
+	virtual ULong ReleaseIndexBuffer(IndexBuffer* p_buffer)
 	{
 		if (m_indices == p_buffer) {
 			m_indices = 0;
@@ -885,11 +895,11 @@ public:
 	// --- Textures and surfaces
 
 	virtual Result CreateTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels,
-								 unsigned long p_usage, int p_format, int p_pool, Texture** p_texture)
+								 ULong p_usage, int p_format, int p_pool, Texture** p_texture)
 	{
 		return MakeTexture(p_width, p_height, p_levels, p_usage, p_format, p_pool, 1, p_texture);
 	}
-	virtual Result CreateCubeTexture(unsigned int p_edge, unsigned int p_levels, unsigned long p_usage, int p_format,
+	virtual Result CreateCubeTexture(unsigned int p_edge, unsigned int p_levels, ULong p_usage, int p_format,
 									 int p_pool, Texture** p_texture)
 	{
 		return MakeTexture(p_edge, p_edge, p_levels, p_usage, p_format, p_pool, 6, p_texture);
@@ -916,7 +926,7 @@ public:
 		}
 		return 0;
 	}
-	virtual unsigned long ReleaseTexture(Texture* p_texture)
+	virtual ULong ReleaseTexture(Texture* p_texture)
 	{
 		for (int i = 0; i < 8; i++) {
 			if (m_textures[i] == p_texture) {
@@ -955,7 +965,7 @@ public:
 		*p_surface = &surface;
 		return 0;
 	}
-	virtual Result LockSurface(Surface* p_surface, LockedRect* p_locked, const Rect* p_rect, unsigned long p_flags)
+	virtual Result LockSurface(Surface* p_surface, LockedRect* p_locked, const Rect* p_rect, ULong p_flags)
 	{
 		unsigned int pitch, rows;
 		if (!p_surface) {
@@ -966,7 +976,7 @@ public:
 		size_t offset = 0;
 		if (p_rect) {
 			if (p_rect->left < 0 || p_rect->top < 0 || p_rect->left >= p_rect->right || p_rect->top >= p_rect->bottom ||
-				p_rect->right > (long) p_surface->m_width || p_rect->bottom > (long) p_surface->m_height) {
+				p_rect->right > (Long) p_surface->m_width || p_rect->bottom > (Long) p_surface->m_height) {
 				return c_fail;
 			}
 			unsigned int pixel, one;
@@ -1006,7 +1016,7 @@ public:
 		p_desc->Height = p_surface->m_height;
 		return 0;
 	}
-	virtual unsigned long ReleaseSurface(Surface* p_surface)
+	virtual ULong ReleaseSurface(Surface* p_surface)
 	{
 		if (!p_surface) {
 			return 0;
@@ -1018,7 +1028,7 @@ public:
 		}
 		return refs > 0 ? refs : 0;
 	}
-	virtual Result LoadSurface(Surface* p_dest, Surface* p_source, unsigned long)
+	virtual Result LoadSurface(Surface* p_dest, Surface* p_source, ULong)
 	{
 		if (p_dest->m_width != p_source->m_width || p_dest->m_height != p_source->m_height) {
 			return c_fail;
@@ -1141,6 +1151,30 @@ private:
 			m_modes.push_back(mode);
 		}
 		SDL_free(modes);
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+		// Full screen scales the picture and leaves the display's mode alone, so the sizes need not be the display's: the game
+		// looks for its 640 x 480, and a Steam Deck's screen, for one, may list its own 1280 x 800 only. The last is the
+		// largest of the original's shape, as cDisplay::Init asks for it.
+		unsigned int fitWidth = m_modes[0].Height * 4 / 3 & ~1u, fitHeight = m_modes[0].Height;
+		if (fitWidth > m_modes[0].Width) {
+			fitWidth = m_modes[0].Width;
+			fitHeight = fitWidth * 3 / 4;
+		}
+		const unsigned int c_sizes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 960}, {1600, 1200},
+			{fitWidth, fitHeight}};
+		for (unsigned int i = 0; i < sizeof(c_sizes) / sizeof(c_sizes[0]); i++) {
+			mode = m_modes[0];
+			bool there = c_sizes[i][0] > mode.Width || c_sizes[i][1] > mode.Height;
+			for (size_t k = 0; k < m_modes.size(); k++) {
+				there = there || (m_modes[k].Width == c_sizes[i][0] && m_modes[k].Height == c_sizes[i][1]);
+			}
+			if (!there) {
+				mode.Width = c_sizes[i][0];
+				mode.Height = c_sizes[i][1];
+				m_modes.push_back(mode);
+			}
+		}
+#endif
 	}
 
 	SDL_GPUShader* Shader(SDL_GPUShaderStage p_stage, const unsigned char* p_spirv, size_t p_spirvSize,
@@ -1224,6 +1258,13 @@ private:
 		return SDL_CreateGPUTexture(m_gpu, &info);
 	}
 
+	// Test: with LR2_GFX_NOPRESENT no window shows the pictures, and only the frames that are dumped are drawn (replays on
+	// a software Vulkan driver, and under Wine, where presenting to a hidden window takes a third of a second).
+	static SDL_Window* PresentWindow()
+	{
+		return getenv("LR2_GFX_NOPRESENT") ? 0 : (SDL_Window*) Platform::SdlWindow();
+	}
+
 	int CreateTargets(const PresentParams* p_params)
 	{
 		m_width = p_params->BackBufferWidth;
@@ -1289,7 +1330,7 @@ private:
 		}
 	}
 
-	Result MakeTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels, unsigned long p_usage,
+	Result MakeTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels, ULong p_usage,
 					   int p_format, int p_pool, unsigned int p_faces, Texture** p_texture)
 	{
 		*p_texture = 0;
@@ -1404,7 +1445,7 @@ private:
 		if (!Open()) {
 			return 0;
 		}
-		m_window = (SDL_Window*) Platform::SdlWindow();
+		m_window = PresentWindow();
 		if (m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
 			if (!m_claimed) {
@@ -1560,7 +1601,7 @@ private:
 		return viewport;
 	}
 
-	SDL_GPUSampler* Sampler(const unsigned long* p_stage)
+	SDL_GPUSampler* Sampler(const ULong* p_stage)
 	{
 		unsigned int u = p_stage[D3DTSS_ADDRESSU], v = p_stage[D3DTSS_ADDRESSV];
 		unsigned int min = p_stage[D3DTSS_MINFILTER], mag = p_stage[D3DTSS_MAGFILTER];
@@ -1723,7 +1764,7 @@ private:
 		return state;
 	}
 
-	static void Colour(unsigned long p_colour, float* p_out)
+	static void Colour(ULong p_colour, float* p_out)
 	{
 		p_out[0] = ((p_colour >> 16) & 0xff) / 255.0f;
 		p_out[1] = ((p_colour >> 8) & 0xff) / 255.0f;
@@ -1739,7 +1780,7 @@ private:
 		int* colour[2] = {uniforms.m_colour0, uniforms.m_colour1};
 		int* alpha[2] = {uniforms.m_alpha0, uniforms.m_alpha1};
 		for (int i = 0; i < 2; i++) {
-			const unsigned long* stage = m_stageStates[i];
+			const ULong* stage = m_stageStates[i];
 			Texture* texture = m_textures[i];
 			int bound = texture && texture->m_gpu;
 			int cube = bound && texture->m_faces == 6;
@@ -1815,7 +1856,7 @@ private:
 		uniforms.m_mode[0] = p_transformed;
 		p_draw.m_lights = -1;
 		for (int i = 0; i < 2; i++) {
-			unsigned long index = m_stageStates[i][D3DTSS_TEXCOORDINDEX];
+			ULong index = m_stageStates[i][D3DTSS_TEXCOORDINDEX];
 			unsigned int generated = (index >> 16) & 3; // D3DTSS_TCI_*
 			uniforms.m_coordinates[i * 2] = generated ? 1 + generated : (index & 0xffff) != 0;
 		}
@@ -1840,7 +1881,7 @@ private:
 		static const int c_states[4] = {D3DRS_DIFFUSEMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE,
 			D3DRS_AMBIENTMATERIALSOURCE, D3DRS_EMISSIVEMATERIALSOURCE};
 		for (int i = 0; i < 4; i++) {
-			unsigned long source = m_states[D3DRS_COLORVERTEX] ? m_states[c_states[i]] : 0;
+			ULong source = m_states[D3DRS_COLORVERTEX] ? m_states[c_states[i]] : 0;
 			int there = (source == 1 && (m_fvf & D3DFVF_DIFFUSE)) || (source == 2 && (m_fvf & D3DFVF_SPECULAR));
 			uniforms.m_sources[i] = there ? (int) source : 0;
 		}
@@ -1920,8 +1961,8 @@ private:
 	}
 
 	// A clear of part of the target: a quad that writes what the flags name.
-	void ClearRect(const Viewport& p_viewport, unsigned long p_flags, unsigned long p_colour, float p_z,
-				   unsigned long p_stencil)
+	void ClearRect(const Viewport& p_viewport, ULong p_flags, ULong p_colour, float p_z,
+				   ULong p_stencil)
 	{
 		if (m_lost) {
 			return;
@@ -2103,7 +2144,7 @@ private:
 			m_indexArena.push_back(0);
 			indexSize += 2;
 		}
-		bool drawable = true; // else (out of memory) the frame's draws are left out
+		bool drawable = m_drawFrame; // else (or out of memory) the frame's draws are left out
 		if (vertexSize || indexSize) {
 			SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
 			if (vertexSize) {
@@ -2396,11 +2437,11 @@ private:
 	SamplerMap m_samplers;
 
 	// The state.
-	unsigned long m_states[256];
-	unsigned long m_stageStates[8][32];
+	ULong m_states[256];
+	ULong m_stageStates[8][32];
 	Texture* m_textures[8];
 	Viewport m_viewport;
-	unsigned long m_fvf;
+	ULong m_fvf;
 	VertexBuffer* m_stream;
 	unsigned int m_stride;
 	IndexBuffer* m_indices;
@@ -2426,6 +2467,7 @@ private:
 	int m_told;
 	unsigned int m_loseAt;
 	int m_loseFailures;
+	bool m_drawFrame; // PresentWindow
 };
 } // namespace
 

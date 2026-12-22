@@ -61,7 +61,7 @@ cDisplay g_display;
 // GLOBAL: LEGORACERS2 0x549dfc
 cRenderer* gpRenderer = &g_display;
 
-#ifndef _WIN64 // PORT: the sizes are the 32-bit ones
+#if __SIZEOF_POINTER__ != 8 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
 typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c ? 1 : -1];
@@ -581,14 +581,29 @@ int cDisplay::Init()
 	height = mode.m_Height;
 	bpp = mode.m_Bpp;
 	hz = 0x3c;
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	// PORT: nothing chosen yet (16 bits: the slider only stores 32): the largest size of the original's shape that fits the
+	// screen, where 640 x 480 would be scaled up
+	if (bpp == 16 && !HasCommandLineSwitch("/windowed")) {
+		D3DDISPLAYMODE screen;
+		gfx::GetDevice()->GetAdapterDisplayMode(0, &screen);
+		width = (int) screen.Height * 4 / 3 & ~1;
+		height = screen.Height;
+		if (width > (int) screen.Width) { // 5:4, or upright
+			width = screen.Width;
+			height = width * 3 / 4;
+		}
+		cApplication::GetApp()->SetGraphicsSettings(sAppGraphicsSettings(width, height, 32), 0);
+	}
+#endif
 	m_Adapter = -1;
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 	memset(&status, 0, sizeof(status));
 #else
 	ZERO_MEMORY(&status, 0x20, zeroStatus);
 #endif
 	GlobalMemoryStatus(&status);
-	#ifdef _WIN64 // PORT: a 32-bit process is told at most 2 GB
+	#if __SIZEOF_POINTER__ == 8 // PORT: a 32-bit process is told at most 2 GB
 	m_TotalPhys = status.dwTotalPhys > 0x7fffffff ? 0x7fffffff : status.dwTotalPhys;
 #else
 	m_TotalPhys = status.dwTotalPhys;
@@ -716,7 +731,7 @@ int cDisplay::Init()
 			m_BehaviorFlags |= D3DCREATE_MULTITHREADED;
 		}
 
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 		memset(&m_PresentParams, 0, sizeof(m_PresentParams));
 #else
 		ZERO_MEMORY(&m_PresentParams, 0x34, zeroPresent);

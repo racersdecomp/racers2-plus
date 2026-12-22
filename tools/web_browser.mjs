@@ -1,5 +1,5 @@
-// Drives the browser build in an installed Chrome or Edge (DevTools protocol, Node only, no packages): prints the page's
-// console, presses keys, takes screenshots. `python tools/web.py serve` must be running.
+// Drives the browser build in an installed Chrome or Edge, on Linux in the pinned Chrome (DevTools protocol, Node only, no
+// packages): prints the page's console, presses keys, takes screenshots. `python tools/web.py serve` must be running.
 //
 //   node tools/web_browser.mjs [--edge] [--headed] [--query "nomovies&asyncify"] [--port 8420] STEP ...
 //
@@ -9,7 +9,7 @@
 //   get:PAGE_PATH:FILE (a file of the page's file system, written here)   fps:SECONDS
 // NAME: Enter Escape Space ArrowUp ArrowDown ArrowLeft ArrowRight or a letter. Ends the browser it started.
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -19,13 +19,20 @@ const value = (name, other) => argv.includes(name) ? argv.splice(argv.indexOf(na
 const edge = flag('--edge'), headed = flag('--headed');
 const query = value('--query', ''), port = value('--port', '8420');
 const inject = value('--inject', '');
-const exe = edge ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-  : 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+// Linux: the Chrome that fetch_portable_toolchain.py --web put into the main checkout's toolchain/; LR2_BROWSER: another one.
+const pinned = () => path.join(path.dirname(execFileSync('git', ['-C', import.meta.dirname, 'rev-parse',
+  '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim()), 'toolchain/chrome/chrome');
+const exe = process.env.LR2_BROWSER || (process.platform !== 'win32' ? pinned()
+  : edge ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+  : 'C:/Program Files/Google/Chrome/Application/chrome.exe');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const debugPort = 9300 + process.pid % 500;
 const profile = mkdtempSync(path.join(tmpdir(), 'lr2web-'));
-const proc = spawn(exe, [`--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run',
-  '--no-default-browser-check', '--window-size=900,800', ...(headed ? [] : ['--headless=new']), 'about:blank'],
+// Linux: headless Chrome gives no WebGPU adapter by itself. With these it draws with its own software Vulkan (SwiftShader),
+// the page's compositor too: otherwise there is no image for the canvas and the device is lost at the first frame.
+const gpu = process.platform === 'linux' ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader',
+  '--use-vulkan=swiftshader', '--enable-unsafe-swiftshader'] : [];
+const proc = spawn(exe, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run',
+  '--no-default-browser-check', '--window-size=900,800', ...(headed ? [] : ['--headless=new']), ...gpu, 'about:blank'],
   { stdio: 'ignore' });
 
 const logs = [];
@@ -36,7 +43,11 @@ try {
   let page;
   for (let i = 0; !page; i++) {
     await sleep(500);
-    try { page = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); }
+    // the browser picks a free port and writes it into its profile: two runs side by side never meet
+    try {
+      const debugPort = readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+      page = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page');
+    }
     catch (e) { if (i > 40) throw e; }
   }
   const ws = new WebSocket(page.webSocketDebuggerUrl);

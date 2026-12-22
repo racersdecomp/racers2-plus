@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""The browser build against the native 32-bit one: both run the same scripted, fixed-step replay (platform/Replay.h,
+"""The browser build against a native one (on Windows the 32-bit one, on Linux the Linux one): both run the same scripted, fixed-step replay (platform/Replay.h,
 tools/port_replay.py); the game state (all random streams) and sound state of every frame are compared bit for bit, and
 dumped frames pixel for pixel.
 
-  python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N]
+  python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N] [--native linux|x86]
 
 Scenarios and keys are tools/rt.py's; a save fixture is put into the page's file system, in a user directory of its own.
-Build first: tools/port.py build and tools/web.py build. Needs Chrome or Edge (--edge). Everything is written under
+Build first: tools/web.py build, and tools/port.py build (Windows) or tools/linux.py build (Linux). Needs Chrome or Edge
+(--edge); on Linux the pinned Chrome (fetch_portable_toolchain.py --web), whose software Vulkan driver (SwiftShader) then
+draws the native side too: two rasterisers differ in more edge pixels than the limit allows. Everything is written under
 build-web/replay/. A browser shows one frame per screen refresh: 6000 frames take 100 s. Exit 0 equal, 1 different,
 2 could not run or does not apply to a browser (NOT_IN_BROWSER)."""
 import argparse
 import base64
 import json
+import os
 import struct
 import subprocess
 import sys
@@ -66,8 +69,9 @@ def main():
     ap.add_argument("--shot", default="", help="frames to dump, comma separated")
     ap.add_argument("--port", type=int, default=8421)
     ap.add_argument("--edge", action="store_true")
+    ap.add_argument("--native", choices=["linux", "x86"], default="x86" if sys.platform == "win32" else "linux")
+    ap.add_argument("--present", action="store_true", help="Linux: draw every frame, not only the dumped ones")
     a = ap.parse_args()
-    import os
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     if a.scenario not in rt.SCENARIOS:
@@ -80,8 +84,14 @@ def main():
     shots = [int(n) for n in a.shot.split(",") if n]
 
     print(f"{a.scenario}: {frames} frames", flush=True)
-    rows, ok = port_replay.run("x86", a.scenario, keys, frames, "", extra, a.shot or None)
-    native_shots = port_replay.shot_dir("x86", a.scenario, "")
+    icd = web.TOOLS / "chrome/vk_swiftshader_icd.json"
+    before = dict(os.environ)
+    if a.native == "linux":
+        os.environ.setdefault("VK_DRIVER_FILES", str(icd))
+    rows, ok = port_replay.run(a.native, a.scenario, keys, frames, "", extra, a.shot or None)
+    os.environ.clear()
+    os.environ.update(before)
+    native_shots = port_replay.shot_dir(a.native, a.scenario, "")
 
     out = web.BUILD / "replay" / a.scenario
     out.mkdir(parents=True, exist_ok=True)
@@ -98,6 +108,8 @@ def main():
         for f in (Path(port.config()["shared"]) / "build-hook" / "rtsaves" / extra["LR2_SAVES"]).iterdir():
             files[f"/user/Games/LEGO Racers 2/Saved Games/{f.name}"] = f.read_bytes()
     files = {p: base64.b64encode(b).decode() for p, b in files.items()}
+    if sys.platform != "win32" and not a.present:  # a software GPU draws a race too slowly: only the dumped frames
+        env["LR2_GFX_NOPRESENT"] = "1"
     if shots:
         env.update(LR2_FRAMEDUMP=a.shot, LR2_FRAMEDUMP_DIR="/dump")
     # Before the page's own script: hang the files on the Module it will make.
@@ -107,6 +119,11 @@ def main():
                       f"    for (const [p, b] of Object.entries({json.dumps(files)})) {{\n"
                       "      v.FS.mkdirTree(p.slice(0, p.lastIndexOf('/')) || '/');\n"
                       "      v.FS.writeFile(p, Uint8Array.from(atob(b), c => c.charCodeAt(0))); } }); } });\n")
+    if "LR2_GFX_NOPRESENT" in env:  # headless Chrome ticks at 15 Hz while no canvas changes: the next frame at once
+        with inject.open("a") as f:
+            f.write("const lr2Tick = new MessageChannel(), lr2Waiting = [];\n"
+                    "lr2Tick.port1.onmessage = () => lr2Waiting.shift()(performance.now());\n"
+                    "window.requestAnimationFrame = f => { lr2Waiting.push(f); lr2Tick.port2.postMessage(0); };\n")
     query = ["env=" + urllib.parse.quote(f"{k}={v}", safe=":,/=") for k, v in env.items()]
     if shots:  # the native window's picture is smaller than 640x480 by its frame: the same size here
         width, height, _ = pixels(native_shots / f"frame-{shots[0]:06d}.bmp")
@@ -122,10 +139,10 @@ def main():
             except OSError:
                 server.poll() is None or port.die("the server did not start")
         # each "until" gives up after 300 s
-        steps = ["until:main returned|^Failed:"] * (1 + frames // 12000)
+        steps = ["until:main returned|^Failed:|^Uncaught|THE TAB CRASHED"] * (1 + frames // 4000)
         steps += [f"get:/dump/frame-{n:06d}.bmp:{out / f'frame-{n:06d}.bmp'}" for n in shots]
         steps.append(f"get:/replay.txt:{out / 'replay.txt'}")
-        p = subprocess.run([str(web.TOOLS / "node/node.exe"), str(ROOT / "tools/web_browser.mjs"), *(["--edge"] if a.edge else []),
+        p = subprocess.run([str(web.NODE), str(ROOT / "tools/web_browser.mjs"), *(["--edge"] if a.edge else []),
                             "--port", str(a.port), "--inject", str(inject), "--query", "&".join(query), *steps],
                            capture_output=True, text=True, errors="replace")
         (out / "console.log").write_text(p.stdout, errors="replace")
