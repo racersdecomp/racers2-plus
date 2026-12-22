@@ -10,6 +10,8 @@ Start-up and crashes
 - Start-up with a saved game recursed for ever: a function-local static's constructor asked for it again (`cApplication::GetApp`).
 - Files layer allocated with the game's own `new`, which crashed (`demo`); it uses SDL's allocator.
 - Static constructors ran in reverse link order (MinGW), so a level load updated some objects a different number of times.
+- Under Wine only: the CRT's `fma`, `log2` and `log10` follow the x87's 24 bits or are another library's, so trig,
+  `powf` and sound volumes differed in the last bit (`port/include/port_crt53.h`, `port_log10`).
 
 - x86_64: water courses stepped through their pieces by the 32-bit size (the Mars demo race crashed), and the lists of
   animated textures and materials had room for 16 instead of 32 (the demo wrote past the end).
