@@ -104,6 +104,7 @@ if(LR2_ROLLBACK)
   target_include_directories(lr2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
   # which input section of which unit is where
   target_link_options(lr2 PRIVATE "-Wl,--Xlink=-lldmap:${CMAKE_BINARY_DIR}/LEGORacers2.lldmap")
+  target_link_options(lr2 PRIVATE "-Wl,--wrap=rand") # the CRT's seed goes in the snapshot (rollback_test.cpp)
 endif()
 
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.

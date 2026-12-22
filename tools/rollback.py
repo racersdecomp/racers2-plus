@@ -69,6 +69,7 @@ def summarise(path, names):
     diffs = collections.defaultdict(lambda: {"blocks": set(), "windows": set(), "bytes": 0, "offs": collections.Counter(), "ex": []})
     ticks, resim, sizes, saves, restores, config, other = [], [], [], [], [], "", []
     windows, clean = set(), collections.Counter()
+    callers = set()
     changed = collections.defaultdict(list)
     rows = []
     for line in path.read_text(errors="replace").splitlines():
@@ -92,6 +93,9 @@ def summarise(path, names):
             clean[p[2]] += p[3] == "0"
         elif p[0] == "DIFF" and p[3] in ("h", "H", "d") and len(p) >= 9:
             rows.append(p)
+        elif p[0] == "RAND":
+            s = names.at(int(p[1], 16))
+            callers.add(s[0] if s else p[1])
         elif p[0] == "CONFIG":
             config = line
         else:
@@ -144,6 +148,8 @@ def summarise(path, names):
         return sorted(v)[int(len(v) * 0.99)] if v else 0
 
     print(config)
+    names.demangle(callers)
+    print("rand() called from: " + ", ".join(sorted(names.cache.get(c, c) for c in callers)))
     for o in other[:10]:
         print(o)
     print(f"windows compared {len(windows)}; with no difference: ab {clean['ab']}, bc {clean['bc']}")

@@ -5,10 +5,11 @@ Sizing for rollback netplay (PLAN.md "Portable and Plus", NETWORKING.md option c
 
 ## Answer
 
-**Snapshotting memory works for the simulation, and no per-class save code is needed to start.** With the game heap and the
-game units' `.data` / `.bss` restored, running 30 ticks twice gives bit-equal memory except in drawn-only data, and a race
-continued from the re-run state matches the original exe in every compared field of the state trace. The work is not in
-saving the state: it is in keeping **presentation** (animation, camera, sound, particles) from being rewound or replayed.
+**Snapshotting memory works for the simulation, and no per-class save code is needed to start.** With the game heap, the
+game units' `.data` / `.bss` and the C runtime's random seed restored, running 30 ticks twice gives bit-equal memory
+(one 2-byte exception below). The work is not in saving the state: it is in keeping **presentation** (animation, camera,
+sound, particles) from being rewound, replayed or skipped. A race continued from re-run state is **not** equal to the
+original: objects posed by per-frame animation lag behind (son466, with every game object compared).
 
 ## The test
 
@@ -24,26 +25,33 @@ The usual comparison with the original runs at the same time.
 
 ## Results
 
+son466 (2026-12-22), state trace with every game object (son462). `cont a`: go on from the normal play's state, so the
+test should leave no trace. `cont c`: go on from the re-run state.
+
 | Run (30-tick windows) | State trace against the original | B = C |
 | --- | --- | --- |
-| `race`, continue from A or C | equal, 3600 frames | 7 of 8 |
-| `weapons` (runs as a demo race), C | equal, 3300 | 10 of 11 |
-| `fullfire` (two full races, weapons), A and C | equal, 7800 | 7 of 8 |
-| `race_dino`, `race_arctic`, `race_mars`, `bossdino`, C | equal | 5 of 5 each |
+| `race`, `weapons`, `fullfire`, A, with `--draws --sound` | equal, draws and sound too | 26 of 26 |
+| `race_dino`, `race_arctic`, `race_mars`, A | equal | 7 of 7 each |
+| `bossdino`, A | equal | 6 of 7 |
+| `race`, `weapons`, `fullfire`, `race_dino`, `race_arctic`, `race_mars`, `bossdino`, C | **differs** after the first window | 1 of 1 each |
 | `race --set heap` (no `.data` / `.bss`) | **differs** at the first window (random stream) | 0 of 1 |
-| `race --skip Render --skip Direct3D` (their statics left out) | equal | 4 of 8 (particles, dust, water) |
+| `race --skip Render --skip Direct3D` (their statics left out), C | **differs**, as with C above | 0 of 1 |
 
-- A against B always differs, in 70 to 100 kinds of memory: render objects and their vertex buffers, skeletons and
+- **C differs in what the per-frame code advances**: `cLegoSkeleton` poses, the `cGeneralMobileFadable` objects that move
+  with them (position and rotation) and, in some tracks, `cWaterSheet` counters. Racers and the critical random stream
+  are equal in that frame. Whether anything collides with those mobiles was not checked: if so, their animation is
+  simulation and belongs in the tick. The run stops at the first differing frame, so later windows are not measured.
+- A against B always differs, in 45 to 100 kinds of memory: render objects and their vertex buffers, skeletons and
   animation players, the camera, occlusion, terrain detail, clouds, lightning, water sheets, material animators, the sound
-  interface, a visibility bit in object flags, the loop timer, and the **cosmetic** random stream. These are written by the
-  per-frame code that a re-run skips. None of the racer fields or the critical random stream differed afterwards.
-- The one B / C difference in the full snapshot is `cWeaponCorkScrew`'s trail quads (drawn only). Zero-initialised locals
-  (`-ftrivial-auto-var-init=zero`) do not change it. Its source is **not found**: something a re-run reads or writes is
-  outside the snapshot.
-- Draw and sound calls (`race --draws --sound`): with the test off, the rollback build equals the original. With `--dry`
-  (snapshot and restore, nothing re-run) too. With `--cont a`, sound is equal and particle quads differ in 41 frames after
-  the last window: **a re-run leaves a trace outside the snapshot**. With `--cont c`, sound calls and draws differ from
-  the first window on, as expected while presentation is not re-run: it stays where the restore put it.
+  interface, a visibility bit in object flags, the loop timer, and the **cosmetic** random stream.
+- **The C runtime's `rand()` is state** (son466). `cWeaponCorkScrew::UpdateEngineEffect` sizes the trail quads with it,
+  inside a tick. Its seed is outside the game's memory, so two re-runs drew different trails, and a restore left the seed
+  advanced: the two differences son461 found (trail quads B against C; 41 frames of quads under `--draws`). The rollback
+  build now wraps `rand()` with the same generator and saves its seed with the snapshot, and logs each caller: the
+  corkscrew was the only one in these runs (the sound engine also calls it, not reached with the stand-in sound).
+  A netplay build needs the same: a generator of the game's own, or one for effects apart from anything that must match.
+- `bossdino` A, second window: 2 bytes differ between B and C in a block of `InitCollisionSystem`; not traced.
+- With the test off, the rollback build equals the original.
 
 ## Costs (desktop PC, null Direct3D, stand-in sound)
 
@@ -71,12 +79,12 @@ snapshot covers it (`.bss`). Between machines the host must send it: `cNetworkCo
 two seeds, from `m_RandomSeed`, which only the missing receive handler would set (NETWORKING.md). The cosmetic pair
 (`m_Float1`, `m_Int1`) is drawn by rendering and by effects in ticks; the draws looked at set particles, textures, faces
 and force feedback. That none reaches physics is **not proven** (not traced: the sea and water users, scripted actors).
-The CRT's `rand()` is only used by the sound engine.
+The CRT's `rand()` (seed 1, never set) is used by the sound engine and the corkscrew trail (above).
 
 **Does the state comparison cover all simulation state? No.**
 - The harness's state trace has the mode, race state, the two critical generators, each racer's progress and motion, and
-  (since son462) a count and hash of every game object's members by class (PORTING.md "The checks"). The trail quads above
-  were found while the trace had racers only; `rollback.py` has not been run again with the objects.
+  (since son462) a count and hash of every game object's members by class (PORTING.md "The checks"). Not in it: file
+  statics, the C runtime (the `rand()` seed), sound and renderer internals.
 - The experiment's memory comparison is wider, but leaves out: the platform layer's, `gfx/`'s, SDL's, the C runtime's and
   the third-party libraries' memory; memory owned by Direct3D or the mixer; free heap blocks; stacks; the floating-point
   control word.

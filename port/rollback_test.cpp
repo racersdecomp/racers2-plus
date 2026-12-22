@@ -40,6 +40,7 @@ enum { c_maxRanges = 4096, c_records = 12, c_history = 0x4000, c_maxDiffLines = 
 struct sImage {
 	unsigned char* heap;
 	unsigned char* data;
+	unsigned int randSeed;
 };
 
 // Recorded input: kept across a restore, so the ticks that are run again read what the first run read.
@@ -63,6 +64,12 @@ sInput s_input;
 unsigned int s_raceTick, s_startTick;
 int s_window, s_diffLines;
 LARGE_INTEGER s_freq, s_tickStart;
+
+// The C runtime's rand(), which the game's own units do not hold: wrapped at link time (--wrap=rand) with the same
+// generator (Microsoft's), so that the seed is part of a snapshot. Each new caller is logged once.
+unsigned int s_randSeed = 1;
+void* s_randCallers[64];
+int s_nRandCallers;
 
 double Us(const LARGE_INTEGER& p_from)
 {
@@ -185,6 +192,7 @@ void ReadConfig()
 void Save(sImage& p_image)
 {
 	memcpy(p_image.heap, gpHeapStart, gHeapSize);
+	p_image.randSeed = s_randSeed;
 	unsigned char* to = p_image.data;
 	for (int i = 0; i < s_nRanges; i++) {
 		memcpy(to, s_ranges[i].addr, s_ranges[i].size);
@@ -195,6 +203,7 @@ void Save(sImage& p_image)
 void Load(const sImage& p_image)
 {
 	memcpy(gpHeapStart, p_image.heap, gHeapSize);
+	s_randSeed = p_image.randSeed;
 	const unsigned char* from = p_image.data;
 	for (int i = 0; i < s_nRanges; i++) {
 		memcpy(s_ranges[i].addr, from, s_ranges[i].size);
@@ -388,6 +397,23 @@ void Resimulate(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_d
 }
 
 } // namespace
+
+extern "C" int __wrap_rand()
+{
+	void* caller = __builtin_return_address(0);
+	int i = 0;
+	while (i < s_nRandCallers && s_randCallers[i] != caller) {
+		i++;
+	}
+
+	if (i == s_nRandCallers && i < 64 && s_log) {
+		s_randCallers[s_nRandCallers++] = caller;
+		fprintf(s_log, "RAND %08x\n", (unsigned int) caller);
+	}
+
+	s_randSeed = s_randSeed * 214013 + 2531011;
+	return (s_randSeed >> 16) & 0x7fff;
+}
 
 void RollbackBeforeTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 {
