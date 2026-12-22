@@ -9,6 +9,7 @@
 //   back alike; the gains by angle are the table below. Sources closer than 2.5 m horizontally are panned less.
 // - doppler: the frequency times c / (c + v), c = 360, v = the speed at which source and listener part (along the line
 //   between them) times the doppler factor, kept within c / 2.
+// - a sum beyond full scale is the system's to limit; resampling keeps the high frequencies (MakeSinc).
 // Buffers without DSBCAPS_GLOBALFOCUS are silent while the program's window does not have the focus (documented).
 //
 // Not the game's heap: SDL_malloc only, the calls come from several threads.
@@ -106,6 +107,40 @@ D3DVECTOR Vec(float x, float y, float z)
 	v.y = y;
 	v.z = z;
 	return v;
+}
+
+// Resampling: a windowed sinc (Kaiser, 16 samples around the position) at 1024 positions between two samples. DirectSound's
+// is flat as far as measured (22050 Hz data, 8 kHz); linear interpolation was 3.5 dB down there.
+enum { c_taps = 16, c_phases = 1024 };
+float s_sinc[c_phases + 1][c_taps];
+
+// The Bessel function I0, for the window.
+double Bessel(double p_x)
+{
+	double sum = 1, term = 1;
+	for (int k = 1; k < 32; k++) {
+		term *= p_x * p_x / (4.0 * k * k);
+		sum += term;
+	}
+	return sum;
+}
+
+void MakeSinc()
+{
+	const double beta = 7;
+	for (int phase = 0; phase <= c_phases; phase++) {
+		double total = 0, h[c_taps];
+		for (int k = 0; k < c_taps; k++) {
+			double x = k - (c_taps / 2 - 1) - phase / (double) c_phases;
+			double edge = x / (c_taps / 2);
+			double sinc = x ? sin(c_pi * x) / (c_pi * x) : 1;
+			h[k] = sinc * Bessel(beta * sqrt(edge * edge < 1 ? 1 - edge * edge : 0));
+			total += h[k];
+		}
+		for (int k = 0; k < c_taps; k++) {
+			s_sinc[phase][k] = (float) (h[k] / total);
+		}
+	}
 }
 
 // Millibels to amplitude.
@@ -558,6 +593,30 @@ struct Buffer : public IDirectSoundBuffer {
 		return m_Bits == 16 ? ((const short*) at)[p_channel] / 32768.0f : (at[p_channel] - 128) / 128.0f;
 	}
 
+	// Both sides at the play position. A loop goes round; what does not loop is silent outside its samples.
+	void Resample(DWORD p_frames, float* p_l, float* p_r) const
+	{
+		int at = (int) m_At;
+		const float* h = s_sinc[(int) ((m_At - at) * c_phases + 0.5)];
+		float l = 0, r = 0;
+		for (int k = 0; k < c_taps; k++) {
+			int i = at + k - (c_taps / 2 - 1);
+			if (i < 0 || i >= (int) p_frames) {
+				if (!m_Loop) {
+					continue;
+				}
+				i %= (int) p_frames;
+				i += i < 0 ? p_frames : 0;
+			}
+			l += h[k] * Sample(i, 0);
+			if (m_Channels > 1) {
+				r += h[k] * Sample(i, 1);
+			}
+		}
+		*p_l = l;
+		*p_r = m_Channels > 1 ? r : l;
+	}
+
 	// Signals the positions in [p_from, p_to) of bytes.
 	void Passed(double p_from, double p_to)
 	{
@@ -590,11 +649,8 @@ struct Buffer : public IDirectSoundBuffer {
 		double from = m_At;
 
 		for (int i = 0; i < p_frames; i++) {
-			DWORD a = (DWORD) m_At;
-			DWORD b = a + 1 < frames ? a + 1 : m_Loop ? 0 : a;
-			float t = (float) (m_At - a);
-			float l = Sample(a, 0) + t * (Sample(b, 0) - Sample(a, 0));
-			float r = m_Channels > 1 ? Sample(a, 1) + t * (Sample(b, 1) - Sample(a, 1)) : l;
+			float l, r;
+			Resample(frames, &l, &r);
 			m_Left += stepLeft;
 			m_Right += stepRight;
 			p_out[i * 2] += l * m_Left;
@@ -790,6 +846,7 @@ void Setup()
 {
 	if (!s_lock) {
 		s_lock = SDL_CreateMutex();
+		MakeSinc();
 		s_listenerObject = new (SDL_malloc(sizeof(Listener))) Listener;
 		SDL_AddEventWatch(FocusWatch, NULL);
 		ResetListener();
@@ -922,9 +979,8 @@ void SoundRender(float* p_out, int p_frames, int p_rate)
 			MixStream(p_out + done * 2, frames, p_rate);
 		}
 	}
-	for (int i = 0; i < p_frames * 2; i++) {
-		p_out[i] = p_out[i] > 1 ? 1 : p_out[i] < -1 ? -1 : p_out[i];
-	}
+	// Not clipped: a loud sum goes to the system above full scale, and Windows' limiter holds it down there, as it does
+	// DirectSound's (clipped here it came out up to 2.7 dB louder, and distorted).
 }
 
 } // namespace Platform

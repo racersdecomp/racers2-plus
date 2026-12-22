@@ -6,7 +6,8 @@
 //   lr2soundprobe --cases FILE   both, on the cases of FILE: settings read off a `check --sound` log. A line: name (no
 //       spaces), 3d, duplicate, 3d interface asked for, volume, pan, min, max, doppler, then source position and
 //       velocity, listener position, velocity, front and top (3 numbers each). Differences are printed in dB.
-//   lr2soundprobe --listen PID SECONDS   how loud another program is (the game), second by second: left, right (RMS)
+//   lr2soundprobe --listen PID SECONDS [MS]   how loud another program is (the game), left and right RMS per second,
+//       or per MS milliseconds
 #include <windows.h>
 #include <mmsystem.h>
 #include <mmreg.h>
@@ -564,19 +565,20 @@ static sResult ListenMixer(IDirectSoundBuffer* p_buffer)
 int main(int p_argc, char** p_argv)
 {
 	CoInitializeEx(0, COINIT_MULTITHREADED);
-	if (p_argc == 4 && !strcmp(p_argv[1], "--listen")) {
+	if ((p_argc == 4 || p_argc == 5) && !strcmp(p_argv[1], "--listen")) {
+		int window = p_argc == 5 ? atoi(p_argv[4]) : 1000;
 		if (!StartCapture(strtoul(p_argv[2], 0, 10))) {
 			return 2;
 		}
-		for (int second = 0; second < atoi(p_argv[3]); second++) {
+		for (int n = 0; n < atoi(p_argv[3]) * 1000 / window; n++) {
 			s_samples.clear();
-			Capture(1000);
+			Capture(window);
 			double sum[2] = {0, 0};
 			for (size_t i = 0; i < s_samples.size(); i++) {
 				sum[i & 1] += (double) s_samples[i] * s_samples[i];
 			}
 			size_t frames = s_samples.size() / 2 + !s_samples.size();
-			printf("%3d s: %.4f %.4f (%u frames)\n", second, sqrt(sum[0] / frames), sqrt(sum[1] / frames),
+			printf("%7.2f s: %.6f %.6f (%u frames)\n", n * window / 1000.0, sqrt(sum[0] / frames), sqrt(sum[1] / frames),
 				(unsigned) (s_samples.size() / 2));
 			fflush(stdout);
 		}

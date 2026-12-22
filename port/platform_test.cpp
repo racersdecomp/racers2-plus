@@ -301,6 +301,40 @@ static void TestSound()
 	CHECK(flat->SetVolume(1) == DSERR_INVALIDPARAM);
 	flat->Stop();
 
+	// A sum beyond full scale is not clipped (the system limits it, as it does DirectSound's).
+	{
+		IDirectSoundBuffer* loud[4];
+		for (int i = 0; i < 4; i++) {
+			loud[i] = Constant(ds, 0, 1000);
+			loud[i]->Play(0, 0, DSBPLAY_LOOPING);
+		}
+		float out[2];
+		Platform::SoundRender(out, 1, c_rate);
+		CHECK(SDL_fabsf(out[0] - 2) < 0.01f);
+		for (int i = 0; i < 4; i++) {
+			loud[i]->Release();
+		}
+	}
+	// Resampled to the device's rate, 8 kHz keeps its level (DirectSound's does; linear interpolation lost 3.5 dB).
+	{
+		IDirectSoundBuffer* high = Constant(ds, 0, c_rate);
+		void* data;
+		DWORD bytes;
+		CHECK(high->Lock(0, 0, &data, &bytes, 0, 0, DSBLOCK_ENTIREBUFFER) == DS_OK);
+		for (int i = 0; i < c_rate; i++) {
+			((short*) data)[i] = (short) (16384 * SDL_sinf(2 * 3.14159265f * 8000 * i / c_rate));
+		}
+		high->Play(0, 0, DSBPLAY_LOOPING);
+		static float out[4800 * 2];
+		Platform::SoundRender(out, 4800, 48000);
+		double sum = 0;
+		for (int i = 0; i < 4800; i++) {
+			sum += (double) out[i * 2] * out[i * 2];
+		}
+		CHECK(SDL_fabs(SDL_sqrt(2 * sum / 4800) - 0.5) < 0.006);
+		high->Release();
+	}
+
 	IDirectSoundBuffer* solid = Constant(ds, DSBCAPS_CTRL3D, 1000);
 	IDirectSound3DBuffer* place = 0;
 	CHECK(solid->QueryInterface(IID_IDirectSound3DBuffer, (void**) &place) == S_OK);

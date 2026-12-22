@@ -128,8 +128,10 @@ and sound" below); what follows them is (`intro`). To decode every movie without
   and holds it to the gains, frequencies, positions and notifications measured from DirectSound. The comparison with
   DirectSound itself is by hand: `cmake --build build-port --target lr2soundprobe`, then `build-port/lr2soundprobe.exe`
   (plays quiet tones for two minutes on the default device, captures only its own output). 2026-12-21, stereo speakers: at
-  most 0.014 of full scale (0.1 dB) and 0.03% in frequency apart over 137 cases. `lr2soundprobe --listen PID SECONDS`
-  shows how loud the running game is. Not compared: the resampling and mixing quality, the 3D rules on a device that is not
+  most 0.011 of full scale (0.14 dB) and 0.03% in frequency apart over 137 cases. `lr2soundprobe --listen PID SECONDS [MS]`
+  shows how loud the running game is (both exes mute without the focus). Resampling: flat to 8 kHz from 22050 Hz data, as
+  DirectSound (9.5 kHz: 0.8 dB down). A sum beyond full scale is not clipped by the mixer: Windows' limiter holds it down,
+  DirectSound's and ours alike. Not compared: the 3D rules on a device that is not
   stereo, rolloff and distance factors (the game sets neither; they answer `E_NOTIMPL`).
 - For the platform layer: these compare the calls into Direct3D 8 and DirectSound. A layer that replaces those interfaces
   needs the same logs taken at its own boundary; the original's logs stay the reference.
@@ -166,6 +168,11 @@ million sound calls). 218 settings of sounds played in that log, through DirectS
 (`lr2soundprobe --cases`): the louder side within 1.0 dB (0.25 dB above -50 dB of the tone). The far ear of a source
 nearly straight to one side, 20 dB or more under the near ear, is up to 14 dB apart. Both compare on today's Windows;
 what 1999 sound hardware did with the same calls is not known.
+
+Both games captured end to end the same day (the same fixed-step race, paced to real time): menu sounds and the race
+within 0.3 dB in most 10 s blocks on both settings. MEDIUM to HIGH, a menu sound drops 13.7 dB in the original and 13.6 in
+ours. One difference left, not explained: about 4 s at the start of a HIGH race, ours 3 dB louder (-30 against -33 dB),
+while 12 engine loops (two samples, six cars) sound together; each voice alone measures the same.
 
 ## Floating point
 
