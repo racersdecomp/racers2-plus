@@ -525,3 +525,18 @@ void InitSineTable(float* p_table, int p_count)
 		p_table[i] = sinf(i * g_pi * inv * 2.0f);
 	}
 }
+
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 Matrix::CreateSkewSymmetric is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+Matrix& Matrix::CreateSkewSymmetric(const Vector& p_v)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++;
+
+	return *(Matrix*) 0;
+}

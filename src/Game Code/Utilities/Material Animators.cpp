@@ -348,7 +348,7 @@ int TankTrackMaterialAnimator(cMaterial* p_material, int p_mode)
 				float len2 = v.GetLengthSquared();
 				float speed;
 				if (len2 > 0.001f) {
-					Matrix* matrix = body->GetMatrix();
+					Matrix* matrix = body->GetRotationMat();
 					Vector axis;
 					axis.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 					float len = sqrtf(len2);

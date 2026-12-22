@@ -2,6 +2,7 @@
 #define ICECRYSTAL_H
 
 #include "Game Code/Weapons/Weapon.h"
+#include "Engine/Core/Debug Handling.h"
 
 // Unit 0x485a10 - 0x486a90: the ice crystal weapon (texture "game data\arctic\textures\icecrystal.tga",
 // kind 9 at +0x180). Created directly, not through a factory: a cWeapon subclass with a ring of
@@ -20,7 +21,33 @@ struct sIceVecPair {
 // flags and texture.
 // SIZE 0x10
 struct sIceShardHead {
-	sIceShardHead(int p_type); // 0x485d00
+	// Header inline that cWeaponIcespikes' constructor calls: 0x485d00 stands in the flush after it, before GetObjectSize. A call
+	// needs a body of about 200 to 290 IL (measured); the two stores are 36.
+	// FUNCTION: LEGORACERS2 0x485d00
+	sIceShardHead(int p_type)
+	{
+		m_Type = p_type;
+		m_Flags = 0;
+		// match-only DEAD-DEBUG-PAD: SIZE-FITTED, not evidence; only the inline size is known.
+		if (0) {
+			MyPrintf("polygon type %d, blend %d, flags %x, texture %d\n", m_Type, m_Blend, m_Flags, m_Texture);
+			if (m_Type < 0 || m_Type > 7) {
+				MyPrintf("bad polygon type %d\n", m_Type);
+			}
+			if (m_Texture < 0) {
+				MyPrintf("polygon without texture, blend %d\n", m_Blend);
+			}
+			if (m_Blend < 0) {
+				MyPrintf("bad polygon blend %d, type %d\n", m_Blend, m_Type);
+			}
+			if (m_Flags & 0x80) {
+				MyPrintf("polygon with raw texture slot %d, type %d\n", m_Texture, m_Type);
+			}
+			if (m_Type >= 4 && m_Blend == 0) {
+				MyPrintf("opaque screen polygon type %d, texture %d, flags %x\n", m_Type, m_Texture, m_Flags);
+			}
+		}
+	}
 
 	int m_Type;      // 0x00 ePrimType UNSURE-NAME
 	int m_Blend;     // 0x04 eTransparencyType UNSURE-NAME

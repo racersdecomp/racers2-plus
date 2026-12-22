@@ -19,7 +19,7 @@ class cTerrain2;
 struct cRenderGroup;
 
 // UNSURE-NAME: results of CompareGridToFrustum: inside the view, outside it, or look at the next level.
-enum eOcclusionCellState { tCellInside = 0, tCellOutside = 4, tCellPartial = 8 };
+enum eGridVisibility { tCellInside = 0, tCellOutside = 4, tCellPartial = 8 };
 
 // UNSURE-NAME (no PS2 enum): the 2-bit visibility of a box from a viewer cell; Mixed = look one level down.
 enum eOcclusionVisibility {
@@ -33,7 +33,8 @@ enum eOcclusionVisibility {
 // minimum and [4..6] the maximum; afterwards [0..2] is the centre, m_radius the half diagonal and
 // m_half the half extents.
 // SIZE 0x20
-struct cOcclusionGridInfo {
+class cOcclusionGridInfo {
+public:
 	void SetupCorners(Vector* p_out);                      // the 8 corners, 0x4d5cd0
 	void SetupCornersWithIncrement(Vector* p_out, float p_extraHeight); // the 8 corners, top raised, 0x4d5da0
 
@@ -104,7 +105,10 @@ public:
 	void SetupVisibleGridList(const Vector& p_pos);
 	int GetOcclusionLink(const Vector& p_pos, float p_radius, cOcclusionLink& p_out);
 	unsigned int GetTerrainGridVisibility(int p_x, int p_y);
-	int CompareGridToFrustum(cOcclusionGridInfo* p_info);
+private:
+	eGridVisibility CompareGridToFrustum(cOcclusionGridInfo* p_info);
+
+public:
 	int CreateViewingFrustumInformation(cCamera& p_camera);
 	void CreateViewingFrustumInformation(int p_level, int p_x, int p_y);
 	void CreateStaticInformation(cTerrain2& p_terrain);

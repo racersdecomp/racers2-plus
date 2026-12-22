@@ -47,8 +47,8 @@ class cMenuBox {
 public:
 	cMenuBox(); // 0x417d10
 
-	void ShutDown();                              // reset
-	void ReleaseOverlays(); // calls ReturnOverlays. UNSURE-NAME
+	void Initialise();                            // reset
+	void ShutDown(); // calls ReturnOverlays
 	void Begin(eMenuBoxMode p_kind, void* p_source); // show for a source
 	void GrabOverlays(int p_main, int p_extra);       // create the sprites
 	void ReturnOverlays();                              // free the sprites

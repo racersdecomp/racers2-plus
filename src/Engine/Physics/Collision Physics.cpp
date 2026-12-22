@@ -121,8 +121,8 @@ void cCollisionPhysics::MoveEmbeddedMobiles(cMobilePhysics* p_bodyA, cMobilePhys
 		float weightA;
 		float weightB;
 		InverseMassShares(p_bodyA->GetMass(), p_bodyB->GetMass(), &weightA, &weightB);
-		Vector moveA = *p_bodyA->GetPos();
-		Vector moveB = *p_bodyB->GetPos();
+		Vector moveA = *p_bodyA->GetPosition();
+		Vector moveB = *p_bodyB->GetPosition();
 		float push = weightA * p_contact.m_Depth * 0.5f;
 		moveA.x = push * p_contact.m_DepthDir.x + moveA.x;
 		moveA.y = push * p_contact.m_DepthDir.y + moveA.y;
@@ -131,8 +131,8 @@ void cCollisionPhysics::MoveEmbeddedMobiles(cMobilePhysics* p_bodyA, cMobilePhys
 		moveB.x = push * p_contact.m_DepthDir.x + moveB.x;
 		moveB.y = push * p_contact.m_DepthDir.y + moveB.y;
 		moveB.z = push * p_contact.m_DepthDir.z + moveB.z;
-		p_bodyA->SetPos(moveA);
-		p_bodyB->SetPos(moveB);
+		p_bodyA->SetPosition(moveA);
+		p_bodyB->SetPosition(moveB);
 	}
 }
 
@@ -142,11 +142,11 @@ void cCollisionPhysics::MoveEmbeddedObject(cMobilePhysics* p_body, cCollisionInf
 	if (!(p_contact.m_Flags & 2) && p_contact.m_Normal.Dot(p_contact.m_DepthDir) >= 0.0f) {
 		float bounce = -p_contact.m_RelVel.Dot(p_contact.m_DepthDir);
 		bounce = EmbeddedPushFraction(bounce);
-		Vector move = *p_body->GetPos();
+		Vector move = *p_body->GetPosition();
 		float push = bounce * p_contact.m_Depth;
 		move.x = push * p_contact.m_DepthDir.x + move.x;
 		move.y = push * p_contact.m_DepthDir.y + move.y;
 		move.z = push * p_contact.m_DepthDir.z + move.z;
-		p_body->SetPos(move);
+		p_body->SetPosition(move);
 	}
 }

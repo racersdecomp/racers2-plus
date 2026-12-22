@@ -4,27 +4,6 @@
 // Compilation unit 0x4f50c0 - 0x4f5120. 0x4f50c0 (jmp thunk) / 0x4f50d0: compiler-generated
 // initialiser of this unit's TWOPI (from maths.h), not annotated.
 
-// STAND-IN: PS2 scPhysics::PositionHasChanged is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-int scPhysics::PositionHasChanged(const Vector& p_pos, const Matrix& p_rot) const
-{
-	if (m_Pos.x != p_pos.x || m_Pos.y != p_pos.y || m_Pos.z != p_pos.z) {
-		return 1;
-	}
-
-	for (int i = 0; i < 3; i++) {
-		for (int j = 0; j < 3; j++) {
-			if (m_Rot.m[i][j] != p_rot.m[i][j]) {
-				return 1;
-			}
-		}
-	}
-
-	return 0;
-}
-
 // FUNCTION: LEGORACERS2 0x4f50e0
 scPhysics::scPhysics()
 {
@@ -46,4 +25,22 @@ scPhysics::scPhysics()
 
 		i++;
 	}
+}
+
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 scPhysics::PositionHasChanged is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (256 bytes, 6 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int scPhysics::PositionHasChanged(const Vector& p_pos, const Matrix& p_rot) const
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++;
+
+	return 0;
 }

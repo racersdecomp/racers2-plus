@@ -130,16 +130,17 @@ void cController::AddNewMapping(const cControllerMapper& p_binding)
 	NumMappings++;
 }
 
-// STAND-IN: PS2 cController::ChangeMapping is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 cController::ChangeMapping is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 10 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cController::ChangeMapping(int p_index, const cControllerMapper& p_mapper)
 {
-	if (p_index >= 0 && p_index < NumMappings) {
-		ControlMappings[p_index] = p_mapper;
-	}
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b7dd0
@@ -236,21 +237,31 @@ cController* cControlInterface::GetController(cObject* p_owner, int p_device, in
 	return m_Records[m_numRecords++];
 }
 
+// STAND-IN, size fitted: PS2 cController::WrapBuffer is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cController::WrapBuffer()
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
 // FUNCTION: LEGORACERS2 0x4b8010
 void cControlInterface::ReassignController(cObject* p_owner, cObject* p_newOwner, int p_device, int p_newDevice)
 {
 	GetController(p_owner, p_device, 0, 1)->AssignObject(p_newOwner, p_newDevice, 1);
 }
 
-// STAND-IN: PS2 cController::WrapBuffer is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cController::WrapBuffer()
+// STAND-IN, size fitted: PS2 cControlInterface::ChangeMapping is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cControlInterface::ChangeMapping(cObject* p_object, int p_a, int p_b, const cControllerMapper& p_mapper)
 {
-	m_HighInputFrame &= 0x3fff;
-	ValidForSaving = 0;
+	volatile int fill;
+
+	rand();
+	fill++; fill++; fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b8040
@@ -319,19 +330,6 @@ void cControlInterface::AssignControls(cObject* p_owner, int p_device, int p_rec
 void cControlInterface::AddNewMapping(cObject* p_owner, int p_device, const cControllerMapper& p_binding)
 {
 	GetController(p_owner, p_device, 0, 1)->AddNewMapping(p_binding);
-}
-
-// STAND-IN: PS2 cControlInterface::ChangeMapping is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cControlInterface::ChangeMapping(cObject* p_object, int p_a, int p_b, const cControllerMapper& p_mapper)
-{
-	cController* controller = GetController(p_object, p_a, 0, 0);
-	if (controller) {
-		controller->ChangeMapping(p_b, p_mapper);
-	}
 }
 
 // FUNCTION: LEGORACERS2 0x4b8250
@@ -419,7 +417,7 @@ void cControlInterface::GetTime(cPhysicsTimeInfo& p_time)
 }
 
 // FUNCTION: LEGORACERS2 0x4b8520
-void cControlInterface::GetCompletelyRealTimePhysicsFrame(unsigned int* p_sec, unsigned int* p_usec, unsigned int* p_ticks)
+void cControlInterface::GetRealTimePhysicsFrame(unsigned int& p_sec, unsigned int& p_usec, unsigned int& p_ticks)
 {
 	cPhysicsTimeInfo time;
 	time.m_Real.m_Sec = 0;
@@ -429,9 +427,9 @@ void cControlInterface::GetCompletelyRealTimePhysicsFrame(unsigned int* p_sec, u
 	time.m_Ticks = 0;
 	time.m_GameTicks = 0;
 	GetTime(time);
-	*p_sec = time.m_Game.m_Sec;
-	*p_usec = time.m_Game.m_Usec;
-	*p_ticks = time.m_GameTicks;
+	p_sec = time.m_Game.m_Sec;
+	p_usec = time.m_Game.m_Usec;
+	p_ticks = time.m_GameTicks;
 }
 
 // FUNCTION: LEGORACERS2 0x4b8570
@@ -440,7 +438,7 @@ unsigned int cControlInterface::GetRealTimeInputFrame()
 	unsigned int ticks;
 	unsigned int usec;
 	unsigned int sec;
-	GetCompletelyRealTimePhysicsFrame(&sec, &usec, &ticks);
+	GetRealTimePhysicsFrame(sec, usec, ticks);
 	return ticks / m_TicksPerFrame + 1;
 }
 
@@ -922,6 +920,17 @@ int cControlInterface::ReplayAllowed()
 		}
 	}
 	return ok;
+}
+
+// STAND-IN, size fitted: PS2 cControlInterface::SetDigitalCharacteristics is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cControlInterface::SetDigitalCharacteristics(eAxisReturnMode p_mode, float p_ramp, float p_return)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand();
+	fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b92b0

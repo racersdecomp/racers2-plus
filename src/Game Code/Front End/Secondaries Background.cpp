@@ -44,6 +44,30 @@ void cSecondaryBackGroundManager::ShutDown()
 	}
 }
 
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cSecondaryBackGroundManager::DisplayBackground is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 8 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cSecondaryBackGroundManager::DisplayBackground(int p_index)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking();
+	fill++; fill++; fill++;
+
+	if (p_index != m_CurrBackGroundIndex) {
+		m_OldBackGroundIndex = m_CurrBackGroundIndex;
+		m_CurrBackGroundIndex = p_index;
+	}
+
+	for (int i = 0; i < 4; i++) {
+		m_pOverlays[i]->SetVisibility(p_index >= 0);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x426820
 void cSecondaryBackGroundManager::Update(float p_dt)
 {
@@ -111,22 +135,6 @@ void cSecondaryBackGroundManager::Update(float p_dt)
 				}
 			}
 		}
-	}
-}
-
-// STAND-IN: PS2 cSecondaryBackGroundManager::DisplayBackground is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cSecondaryBackGroundManager::DisplayBackground(int p_index)
-{
-	if (p_index != m_CurrBackGroundIndex) {
-		m_OldBackGroundIndex = m_CurrBackGroundIndex;
-		m_CurrBackGroundIndex = p_index;
-	}
-
-	for (int i = 0; i < 4; i++) {
-		m_pOverlays[i]->SetVisibility(p_index >= 0);
 	}
 }
 

@@ -121,3 +121,47 @@ cRegisterGenMobile gRegisterGenMobile = cRegisterGenMobile("cGeneralMobile");
 
 // GLOBAL: LEGORACERS2 0x54a430
 cObjectFactory* pRegisterGenMobile = &gRegisterGenMobile;
+
+// STAND-IN, size fitted: PS2 cGeneralMobileReplayChecker::GenerateFilename is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cGeneralMobileReplayChecker::GenerateFilename(int p_chunk)
+{
+}
+
+// STAND-IN, size fitted: PS2 cGeneralMobileReplayChecker::RegisterMobileForChecking is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cGeneralMobileReplayChecker::RegisterMobileForChecking(cGeneralMobile* p_mobile)
+{
+	volatile int fill;
+
+	rand();
+	fill++;
+}
+
+// STAND-IN, size fitted: PS2 cGeneralMobileReplayChecker::DumpCheckObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cGeneralMobileReplayChecker::DumpCheckObject(char* p_text, cMobilePhysics* p_physics)
+{
+	rand(); rand();
+}
+
+// STAND-IN, size fitted: PS2 cGeneralMobileReplayChecker::ReadInOneUberChunk is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cGeneralMobileReplayChecker::ReadInOneUberChunk(int p_chunk)
+{
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cGeneralMobileReplayChecker::WriteOutOneUberChunk is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cGeneralMobileReplayChecker::WriteOutOneUberChunk(int p_chunk)
+{
+}

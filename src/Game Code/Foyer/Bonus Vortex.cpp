@@ -136,7 +136,7 @@ void cBonusVortex::InitialiseObject()
 		}
 	}
 
-	m_Pos = *GetPos();
+	m_Pos = *GetPosition();
 	m_Pos.y -= 3.5f;
 	m_Scale = m_WhorlMaxSize;
 	m_Phase = 0.0f;

@@ -50,6 +50,30 @@ void cCollisionSFXManager::InitialiseObject()
 	cObject::InitialiseObject();
 }
 
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cCollisionSFXManager::CalculateSlideVolume is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cCollisionSFXManager::CalculateSlideVolume(float p_speed)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++; fill++;
+
+	float volume = p_speed / 20.0f; // the original's pool has 1/20 at this unit's place (0x531174)
+	if (volume > 1.0f) {
+		volume = 1.0f;
+	}
+
+	for (int i = 0; i < m_Count; i++) {
+		if (m_Voices[i]) {
+			m_Voices[i]->SetVol(volume, 0.0f);
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x43cc80
 void cCollisionSFXManager::ShutDownObject()
 {
@@ -94,21 +118,3 @@ float cCollisionSFXManager::CalculateImpactVolume(float p_speed)
 }
 
 // The 0.05 of the 0x531174 pool (Lego Car Bricks.cpp loads it), not annotated.
-
-// STAND-IN: PS2 cCollisionSFXManager::CalculateSlideVolume is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cCollisionSFXManager::CalculateSlideVolume(float p_speed)
-{
-	float volume = p_speed / 20.0f; // the original's pool has 1/20 at this unit's place (0x531174)
-	if (volume > 1.0f) {
-		volume = 1.0f;
-	}
-
-	for (int i = 0; i < m_Count; i++) {
-		if (m_Voices[i]) {
-			m_Voices[i]->SetVol(volume, 0.0f);
-		}
-	}
-}

@@ -231,7 +231,7 @@ void cBonusGameManager::Begin(int p_flag)
 
 	if (HasCommandLineSwitch("/script")) {
 		char script[0x20];
-		GetForceFeedbackDevice("/script", script, 0x1f);
+		GetCommandLineSwitchString("/script", script, 0x1f);
 		m_pScript = cEventList::GetEventList(script);
 	}
 
@@ -435,12 +435,12 @@ void cBonusGameManager::DropAllPickups()
 				Vector spawn = *m_pRacer->GetPosition();
 				Vector up(0.0f, 1.0f, 0.0f);
 				Matrix m;
-				m = *m_pRacer->m_pCar->GetRot();
+				m = *m_pRacer->m_pCar->GetQuaternion();
 				up *= m;
 				spawn.x += up.x;
 				spawn.y += up.y;
 				spawn.z += up.z;
-				pickup->SetPos(spawn);
+				pickup->SetPosition(spawn);
 
 				Vector velocity;
 				float vy = c_unk0x534570;
@@ -474,16 +474,6 @@ int cBonusGameManager::CheckForNewRecordTime()
 		gpGameData->m_BestTimes.SetBestBonusTime(gpRaceData->WorldID, m_Difficulty, copy);
 	}
 	return result;
-}
-
-// STAND-IN: PS2 cBonusGameManager::StatePostRaceMenu is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cBonusGameManager::StatePostRaceMenu(float p_time)
-{
-	m_Timer += p_time;
 }
 
 // FUNCTION: LEGORACERS2 0x497820
@@ -575,6 +565,14 @@ int cBonusGameManager::StatePostAwardMenu(float p_time)
 		m_State = tBonusStatePostRaceMenu;
 	}
 	return 1;
+}
+
+// STAND-IN, size fitted: PS2 cBonusGameManager::StatePostRaceMenu is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cBonusGameManager::StatePostRaceMenu(float)
+{
+	rand(); rand();
 }
 
 // FUNCTION: LEGORACERS2 0x497a90
@@ -671,7 +669,7 @@ void cBonusGameManager::UpdateMapHUDItems()
 			if (((cBonusPickup*) m_Pickups[i])->m_PickupState == 1) {
 				cOverlay* sprite = m_ppPickupOverlays[i];
 				sprite->SetVisibility(1);
-				GetMapDotPosition(screen, *m_Pickups[i]->GetPos());
+				GetMapDotPosition(screen, *m_Pickups[i]->GetPosition());
 				sprite->SetPosition(screen);
 			}
 			else {
@@ -784,7 +782,7 @@ void cBonusGameManager::LoadPickups()
 	}
 
 	cBonusPickup* target = (cBonusPickup*) cObject::GetcObject(String24("target"), 1, 0);
-	m_vTargetPos = *target->GetPos();
+	m_vTargetPos = *target->GetPosition();
 }
 
 // FUNCTION: LEGORACERS2 0x4981d0
@@ -803,9 +801,19 @@ void cBonusGameManager::GetMapDotPosition(sPoint& p_out, const Vector& p_pos)
 	p_out += off;
 }
 
+// STAND-IN, size fitted: PS2 cBonusGameManager::GetPickupIndex is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cBonusGameManager::GetPickupIndex(cGeneralMobile*)
+{
+	rand();
+
+	return 0;
+}
+
 // Returns 8 for every index below 5. The name is a guess.
 // FUNCTION: LEGORACERS2 0x498270
-int GetNumberOfRacers(int p_index)
+int cBonusGameManager::GetNumberOfRacers(int p_index)
 {
 	int table[5] = { 8, 8, 8, 8, 8 };
 	return table[p_index];

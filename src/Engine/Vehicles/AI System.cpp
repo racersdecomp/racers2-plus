@@ -1066,7 +1066,7 @@ cRegisterKillSphereSupervisor RegisterKillSphereSupervisor = cRegisterKillSphere
 // FUNCTION: LEGORACERS2 0x4b6fa0
 void cAIObject::PerceiveEnvironment()
 {
-	Vector carPos = *m_pCar->GetPos();
+	Vector carPos = *m_pCar->GetPosition();
 	cAtomPhysics* carBody = m_pCar->cObject::pPhysicsObject;
 
 	sAINear* end = &m_Near[32];
@@ -1086,7 +1086,7 @@ void cAIObject::PerceiveEnvironment()
 		cAtomPhysics* body = object->pPhysicsObject;
 		if (body && (unsigned char) object->GetControl().GetAIData() != tAIDataIgnored && object->pRenderObject && body != carBody &&
 			body->GetpParentPhysics() != carBody) {
-			Vector offset = *body->GetPos();
+			Vector offset = *body->GetPosition();
 			offset -= carPos;
 			float distSq = offset.GetLengthSquared();
 			if (distSq <= m_RadiusSq) {
@@ -1101,7 +1101,7 @@ void cAIObject::PerceiveEnvironment()
 		}
 	}
 
-	Matrix* matrix = m_pCar->GetMatrix();
+	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector forward;
 	forward.x = matrix->Get(2);
 	forward.y = matrix->Get(5);
@@ -1118,7 +1118,7 @@ void cAIObject::PerceiveEnvironment()
 		sAINear* nearCar = m_Near;
 		do {
 			cAtomPhysics* body = nearCar->m_pBody;
-			Vector offset = *body->GetPos();
+			Vector offset = *body->GetPosition();
 			offset -= carPos;
 			if (offset.x == 0.0f && offset.z == 0.0f) {
 				nearCar->m_Dot = 0.0f;
@@ -1150,7 +1150,7 @@ float cAIObject::ApproxCollisionPredict(Vector& p_target, float p_radius)
 	float chalf = m_pCar->cObject::Radius * 0.5f;
 	float radius = rhalf + chalf;
 	Vector offset = p_target;
-	Vector* pos = m_pCar->GetPos();
+	Vector* pos = m_pCar->GetPosition();
 	offset.x = offset.x - pos->x;
 	offset.y = offset.y - pos->y;
 	offset.z = offset.z - pos->z;
@@ -1213,4 +1213,11 @@ int cAIObject::FindQuadrant(const Vector& p_pos, const Vector& p_dir, const Vect
 	}
 
 	return tAIQuadrantNone;
+}
+
+// STAND-IN, size fitted: PS2 cAISupervisor::ResetObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cAISupervisor::ResetObject(cGeneralMobile* p_object)
+{
 }

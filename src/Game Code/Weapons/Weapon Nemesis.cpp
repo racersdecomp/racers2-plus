@@ -259,7 +259,7 @@ int cWeaponNemesis::UpdateObject(float p_time)
 		}
 		if (m_AttachFlags & 1) {
 			cGeneralMobile* kart = (cGeneralMobile*) m_pOwnerRacer->GetCurrentMobile();
-			Vector base = *kart->GetPos();
+			Vector base = *kart->GetPosition();
 			Vector off;
 			off.Set(0.0f, 0.0f, -3.0f);
 			Matrix mat;
@@ -340,7 +340,7 @@ int cWeaponNemesis::UpdateObject(float p_time)
 		pos.y = rnd->FUN_inline_RandRange(0.0f, m_WhorlSize * 1.5f) + pos.y;
 		pos.z = cRandom::GetRandomWrapper()->FUN_inline_RandRange(-s, s) + pos.z;
 		gTheGameManager.pEffectsManager->m_pFXCarSmoke->MakeSmokeMask(pos, m_WhorlSize * 1.5f, 0xffff9030);
-		SetPos(m_Centre);
+		SetPosition(m_Centre);
 		return 1;
 	}
 	return result;
@@ -364,7 +364,7 @@ int cWeaponNemesis::PreparePhysics()
 		cLegoRacer* racer = (cLegoRacer*) gpRaceData->m_pRacer[i];
 		if (racer != (cLegoRacer*) m_pOwnerRacer) {
 			cGeneralMobile* kart = (cGeneralMobile*) racer->GetCurrentMobile();
-			Vector d = *kart->GetPos();
+			Vector d = *kart->GetPosition();
 			d -= m_Centre;
 			float dist2 = d.DotXYZ(d); // PORT: grouped as the original
 			if (dist2 <= range2) {
@@ -395,7 +395,7 @@ int cWeaponNemesis::PreparePhysics()
 		int left = count;
 		do {
 			cAtomPhysics* item = *entry;
-			Vector p = *item->GetPos();
+			Vector p = *item->GetPosition();
 			p -= *centre;
 			float distSq = p.GetLengthSquared();
 			if (distSq <= range2) {
@@ -403,7 +403,7 @@ int cWeaponNemesis::PreparePhysics()
 				int type = other->GetPhysicsGroup();
 				if ((type < 0x400 || (type & 0x7f) == 2) && type != tPhysicsGroupWheel) {
 					other = (cGeneralMobile*) item->pOwner;
-					Vector v = *other->GetPos();
+					Vector v = *other->GetPosition();
 					v -= *centre;
 					float len = v.GetLength();
 					float f = (cWeaponNemesis::m_EffectRadius - len) * cWeaponNemesis::m_OneOverEffectRadius;
@@ -474,7 +474,7 @@ void cWeaponNemesis::Render()
 		pos = base;
 	}
 	else {
-		pos = *GetPos();
+		pos = *GetPosition();
 	}
 	// Point tables of the funnel (the empty atexit stubs 0x488860 - 0x488880: STATIC-ATEXIT).
 	static Vector WhorlCentreLevels[8];

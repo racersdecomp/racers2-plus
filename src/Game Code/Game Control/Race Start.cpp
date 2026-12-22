@@ -170,7 +170,7 @@ void cStartLights::SetupLights()
 
 	cCheckPoint* checkPoint = m_pOwner->m_pStartCheckPoint;
 	Vector gateCentre = checkPoint->GetGateCentre();
-	Matrix matrix = *checkPoint->cObject::pPhysicsObject->GetMatrix();
+	Matrix matrix = *checkPoint->cObject::pPhysicsObject->GetRotationMat();
 	int i;
 	cParticle** node;
 	for (i = 0, node = m_Nodes; i < m_Count; i++, node++) {
@@ -332,7 +332,7 @@ void cStartLightsManager::Begin(int p_a)
 			cCheckPointSupervisor* supervisor = gTheGameManager.pRaceManager->m_pCheckPointSupervisor;
 			m_pStartCheckPoint = supervisor->m_CheckPoints[supervisor->m_Start - 1];
 
-			Matrix matrix = *m_pStartCheckPoint->cObject::pPhysicsObject->GetMatrix();
+			Matrix matrix = *m_pStartCheckPoint->cObject::pPhysicsObject->GetRotationMat();
 			Vector offset;
 			offset.x = 0.0f;
 			offset.y = 0.1f;
@@ -708,7 +708,7 @@ cEventList* cStartOfRace::GetStartOfRaceScript()
 	char buf[16];
 
 	if (HasCommandLineSwitch("/script")) {
-		GetForceFeedbackDevice("/script", buf, 0xf);
+		GetCommandLineSwitchString("/script", buf, 0xf);
 		return cEventList::GetEventList(buf);
 	}
 

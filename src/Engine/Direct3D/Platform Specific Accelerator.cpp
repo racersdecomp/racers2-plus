@@ -17,13 +17,13 @@ cPlatformSpecificAccelerator* GetPlatformSpecificAccelerator()
 	// ?$S4@?1??GetPlatformSpecificAccelerator@@YAPAVcUnk0x5370a4@@XZ@4EA
 
 	// static local at 0x6e4e88
-	// ?Accelerator@?1??GetPlatformSpecificAccelerator@@YAPAVcUnk0x5370a4@@XZ@4VcPS2PlatformSpecificAccelerator@@A
-	static cPS2PlatformSpecificAccelerator Accelerator;
+	// ?Accelerator@?1??GetPlatformSpecificAccelerator@@YAPAVcUnk0x5370a4@@XZ@4VcPCPlatformSpecificAccelerator@@A
+	static cPCPlatformSpecificAccelerator Accelerator;
 	return &Accelerator;
 }
 
 // FUNCTION: LEGORACERS2 0x4f5dd0
-int cPS2PlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
+int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 {
 	Matrix rots[64];
 	Vector trans[64];

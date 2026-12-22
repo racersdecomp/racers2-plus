@@ -2,7 +2,7 @@
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Overlay/Text Box.h"
 #include "Game Code/Overlay/Font.h"
-#include "Game Code/Front End/Controller Config.h"
+#include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Game Control/Game View.h"
 #include "Game Code/Game Objects/Lego Racer.h"
 
@@ -629,8 +629,8 @@ int cTextBox::CheckForButtonString(const wchar_t* p_text, wchar_t*& p_out)
 			}
 		}
 		if (match) {
-			cControllerConfig* cfg = (cControllerConfig*) gTheGameManager.pSecondaryManager;
-			p_out = (wchar_t*) cfg->GetButtonText(&gpGameData->m_ControllerMappings[m_PlayerIndex], index);
+			cSecondaryManager* manager = gTheGameManager.pSecondaryManager;
+			p_out = (wchar_t*) manager->GetButtonString(gpGameData->m_ControllerMappings[m_PlayerIndex], index);
 			return length;
 		}
 		index++;

@@ -140,8 +140,8 @@ public:
 	~cNetworkControl() {}
 
 	int UpdateObject(float p_time);                  // VTable0x18: 0x493a40
-	void StopServer(); // PS2 name (no PC body; return type not attested)
-	void StopClient(); // PS2 name (no PC body; return type not attested)
+	void StartTheRace(); // PS2, dead-stripped; no PC body
+	void SendPingResponse(); // PS2, dead-stripped; no PC body
 	// GetObjectSize on the PS2 (multidef there: an in-class definition); a virtual slot 20.
 	// FUNCTION: LEGORACERS2 0x493680
 	virtual int GetObjectSize() { return sizeof(*this); }
@@ -149,9 +149,9 @@ public:
 	void ClearNetPlayerData();
 	void DeadPlayerCallback(int p_id, unsigned int p_frames);
 	int StartServer();
-	void StartTheRace();
+	void StopServer();
 	int StartClient();
-	void SendPingResponse();
+	void StopClient();
 	void NeitherServerNorClient();
 	void UpdateServerList();
 	int ConnectToServer(int p_index);

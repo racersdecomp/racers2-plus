@@ -130,15 +130,15 @@ void cObjectList::MoveRenderObjectsToSubFrame(float p_dt)
 			if (object->GetControl().GetNoRenderInterp()) {
 				object->GetControl().SetNoRenderInterp(0);
 
-				object->StoreSubFrameState(*phys->GetPos(), *phys->GetRot());
+				object->StoreSubFrameState(*phys->GetPosition(), *phys->GetQuaternion());
 				phys->StoreOldPQ();
 			}
 			else if (still) {
-				object->StoreSubFrameState(*phys->GetPos(), *phys->GetRot());
+				object->StoreSubFrameState(*phys->GetPosition(), *phys->GetQuaternion());
 			}
 			else {
-				lerpPos.LinearInterpolation(pos, *phys->GetPos(), p_dt);
-				lerpRot.LinearInterpolatation(rot, *phys->GetRot(), p_dt);
+				lerpPos.LinearInterpolation(pos, *phys->GetPosition(), p_dt);
+				lerpRot.LinearInterpolatation(rot, *phys->GetQuaternion(), p_dt);
 				object->StoreSubFrameState(lerpPos, lerpRot);
 			}
 		}

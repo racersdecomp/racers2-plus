@@ -7,9 +7,10 @@ The goal is C++ that compiles, with Visual C++ 6.0, to the same machine code as 
 ## Local layout (git-ignored, must exist locally)
 
 - `iso/install/LEGO Racers 2.exe` - the original binary (from your own copy of the game)
-- `extracted/` - unpacked game data (`python tools/gtc.py extract iso/install extracted`)
 - `tools/msvc600-sp5` (portable VC6 with SP5 applied), `tools/dx8sdk` (DirectX 8.0 SDK) and `.venv`
   (reccmp, cmake, capstone): installed by `python tools/fetch_toolchain.py` and `tools/env.sh`
+- Optional, not needed to build or compare: `extracted/`, the unpacked game data
+  (`python tools/attic/gtc.py extract iso/install extracted`)
 - Optional, for reading the original: a Ghidra decompilation and string dump of the exe, which you
   generate yourself with `tools/ghidra_scripts/`; they are never committed
 

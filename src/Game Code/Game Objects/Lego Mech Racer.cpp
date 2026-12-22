@@ -133,18 +133,9 @@ int cLegoMechRacer::UpdateObject(float p_time)
 {
 	int result = cLegoRacer::UpdateObject(p_time);
 	if (CanHaveShield() == 1) {
-		cRenderObject* model = m_pBody->pRenderObject;
-		int id = (short) m_ForcedMaterial;
-		model->MaterialIndex = id;
-		if (id == -1 && model->TextureBlend.Effect == -1) {
-			model->Flags &= ~0x10;
-		}
-		else {
-			model->Flags |= 0x10;
-		}
-
+		m_pBody->pRenderObject->SetForcedMaterial(m_ForcedMaterial);
 		m_pBody->pRenderObject->SetForcedTexture(m_ForcedTexture);
-		m_pBody->pRenderObject->Flags |= 0x20;
+		m_pBody->pRenderObject->SetOverrideType(1);
 		if (m_ShieldDuration > 0.0f) {
 			float fade = m_ShieldFade; // float local: the orig passes it with fld / fstp [esp]
 			gTheGameManager.SetShieldAnimator(m_pBody->pRenderObject, fade);
@@ -317,10 +308,10 @@ void cLegoMechRacer::TurboBoost(float p_a)
 // FUNCTION: LEGORACERS2 0x446640 FOLDED
 void cLegoMechRacer::SetPosition(const Vector& p_pos, int p_flag)
 {
-	m_pBody->SetPos(p_pos);
+	m_pBody->SetPosition(p_pos);
 	if (p_flag) {
 		Vector* dst = &m_Position;
-		Vector* pos = m_pBody->GetPos();
+		Vector* pos = m_pBody->GetPosition();
 		*dst = *pos;
 		dst->x = m_PositionOffset.x + dst->x;
 		dst->y = m_PositionOffset.y + dst->y;
@@ -332,10 +323,10 @@ void cLegoMechRacer::SetPosition(const Vector& p_pos, int p_flag)
 // FUNCTION: LEGORACERS2 0x43e710 FOLDED
 void cLegoMechRacer::SetOrientation(const Quaternion& p_rot, int p_flag)
 {
-	m_pBody->SetRot(p_rot);
+	m_pBody->SetOrientation(p_rot);
 	if (p_flag) {
 		Quaternion* dst = &m_Orientation;
-		Quaternion* rot = m_pBody->GetRot();
+		Quaternion* rot = m_pBody->GetQuaternion();
 		*dst = *rot;
 		*dst *= m_Tilt;
 	}

@@ -130,7 +130,7 @@ void cObject::UpdateCollObjectPosition()
 		handle = body->GetPhysicsGroup();
 	}
 
-	body->pCollObject->Update(*body->GetPos(), *body->GetMatrix(), handle);
+	body->pCollObject->Update(*body->GetPosition(), *body->GetRotationMat(), handle);
 }
 
 // FUNCTION: LEGORACERS2 0x4e6aa0
@@ -181,10 +181,10 @@ int cObjectList::RespondToCollisions(cCollisionInfo*& p_out)
 				b = a;
 				a = (cMobilePhysics*) contacts->m_Objects[0];
 			}
-			contacts->m_PointB = *a->GetPos();
+			contacts->m_PointB = *a->GetPosition();
 			// Three separate stages as in the original (the plain statements were forwarded into one
 			// regrouped sum: race culprit, 1-ulp player rotation at race frame 30)
-			contacts->m_PointB -= *b->GetPos();
+			contacts->m_PointB -= *b->GetPosition();
 			contacts->m_PointB += contacts->m_PointA;
 			contacts->m_PointB.AddScaled(contacts->m_Normal, contacts->m_Depth);
 		}
@@ -287,4 +287,32 @@ int cObjectList::RespondToCollisions(cCollisionInfo*& p_out)
 	}
 
 	return count;
+}
+
+// STAND-IN, size fitted: PS2 cObjectList::CalcCollisionVel is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectList::CalcCollisionVel(cCollisionInfo* p_info)
+{
+	rand(); rand(); rand(); rand(); rand();
+}
+
+// STAND-IN, size fitted: PS2 cObjectList::GetTotalVel is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectList::GetTotalVel(cAtomPhysics* p_physics, const Vector& p_pos, Vector& p_out)
+{
+	rand(); rand();
+}
+
+// STAND-IN, size fitted: PS2 cObjectList::CalcCollisionPointsOnOtherObjects is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 6 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectList::CalcCollisionPointsOnOtherObjects(cCollisionInfo* p_info, int p_count)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++;
 }

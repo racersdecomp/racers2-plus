@@ -155,6 +155,14 @@ void cWaterSheet::ShutDownObject()
 	cObject::ShutDownObject();
 }
 
+// STAND-IN, size fitted: PS2 cWaterSheet::GetObjectSize is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
+int cWaterSheet::GetObjectSize()
+{
+	return sizeof(*this);
+}
+
 // FUNCTION: LEGORACERS2 0x4f7690
 void cWaterSheet::Drop()
 {
@@ -266,15 +274,6 @@ int cWaterSheet::UpdateObject(float p_time)
 	return 0;
 }
 
-// STAND-IN: PS2 cWaterSheet::GetObjectSize is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: one plain access or constant; it cannot leave the smallest (16-byte) section.
-int cWaterSheet::GetObjectSize()
-{
-	return sizeof(*this);
-}
-
 // FUNCTION: LEGORACERS2 0x4f7d10
 void cWaterSheet::UpdateVertexBuffer()
 {
@@ -359,7 +358,7 @@ void cWaterSheet::Render()
 		m_NeedsUpdate = 1;
 		Vector pos = m_Desc.m_Pos;
 		float thr = 2.0f;
-		Vector* cam = gpCurrentCamera->GetPos();
+		Vector* cam = gpCurrentCamera->GetPosition();
 		pos -= *cam;
 		float len = sqrtf(pos.GetLengthSquared());
 		float dist = len / m_Radius;
@@ -415,4 +414,3 @@ cRegisterWaterSheet gRegisterWaterSheet = cRegisterWaterSheet("cWaterSheet");
 
 // GLOBAL: LEGORACERS2 0x54b940
 cObjectFactory* pRegisterWaterSheet = &gRegisterWaterSheet;
-

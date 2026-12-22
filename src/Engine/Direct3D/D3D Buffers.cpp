@@ -2,6 +2,7 @@
 
 #include "Game Code/Load World.h"
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Memory.h"

@@ -7,7 +7,7 @@
 //
 // 0x4b13e0 (jmp thunk) / 0x4b13f0: compiler-generated dynamic initialiser of this unit's copy of
 // TWOPI (0x653b48), from maths.h. Not annotated. 0x4b1400 (thunk) / 0x4b1410: dynamic initialiser
-// of NetworkManager (inline cNetworkManager constructor). 0x4b1d80 / 0x4b1d90 / 0x4b1da0: empty destructors of the
+// of gNetworkManager (inline cNetworkManager constructor). 0x4b1d80 / 0x4b1d90 / 0x4b1da0: empty destructors of the
 // function-local statics of EnumerateServiceProviders, registered with atexit.
 #include "Engine/Networking/Network.h"
 
@@ -51,12 +51,13 @@ struct sGuardPad {
 // GLOBAL: LEGORACERS2 0x535bd8
 const GUID g_appGuid = {0x69e5d608, 0x7fa4, 0x11d2, {0x90, 0xdc, 0x00, 0x40, 0x95, 0x03, 0xb8, 0xd0}};
 
+// UNSURE-NAME (NAME-FIT): PS2 has NetworkManager in PS2 Network.cpp; that name cannot sit here in the .bss order.
 // GLOBAL: LEGORACERS2 0x654768
-cNetworkManager NetworkManager;
+cNetworkManager gNetworkManager;
 
 // The pointer the controller code uses to reach the network object.
 // GLOBAL: LEGORACERS2 0x549fbc
-cNetworkManager* gpNetworkManager = &NetworkManager;
+cNetworkManager* gpNetworkManager = &gNetworkManager;
 
 // Address components DirectPlay needs for each service provider (function statics of EnumerateServiceProviders).
 struct sNetParamsTcp {
@@ -379,10 +380,11 @@ int cNetworkManager::EnumerateServiceProviders()
 				provider->m_numParams = 5;
 				provider->m_pParams = &s_serial.m_device;
 			} else if (memcmp(&info->guid, &CLSID_DP8SP_MODEM, sizeof(GUID)) == 0) {
-				static sNetParamsModem s_modem;
+				// UNSURE-NAME (NAME-FIT)
+				static sNetParamsModem s_modemOptions;
 				provider->m_Type = tNetProviderModem;
 				provider->m_numParams = 6;
-				provider->m_pParams = &s_modem.m_device;
+				provider->m_pParams = &s_modemOptions.m_device;
 			} else {
 				provider->m_Type = tNetProviderOther;
 				provider->m_numParams = 0;

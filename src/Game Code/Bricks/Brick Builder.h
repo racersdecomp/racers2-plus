@@ -186,7 +186,7 @@ public:
 };
 
 struct sBrickFileList;
-extern sFileName g_uniqueBricksGeneric;
+extern sFileName UniqueBrickNamesGeneric;
 extern sBrickFileList UniqueBrickNamesWorldSpecific;
 
 #endif // CARBUILDER_H

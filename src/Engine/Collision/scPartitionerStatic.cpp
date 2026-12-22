@@ -49,7 +49,7 @@ void sGridCell::Add(scPartitionerInfo* p_entry, scNodeBuffer* p_pool)
 // FUNCTION: LEGORACERS2 0x5084e0
 void sGridCell::Remove(scPartitionerInfo* p_entry, scNodeBuffer* p_pool)
 {
-	p_pool->Remove(p_entry, m_pHead);
+	p_pool->Delete(p_entry, m_pHead);
 }
 
 // FUNCTION: LEGORACERS2 0x508500

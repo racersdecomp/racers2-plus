@@ -53,7 +53,7 @@ public:
 	void ClearOverrides(); // drop the force / velocity override
 	void ManageTextureAnimation(int p_flag, cLegoCar* p_car); // tell the car's shell code about the model
 	Vector* GetInitPosition() const;                // the layout entry's position
-	const Quaternion& GetInitOrientation() const; // rotation of the brick placement
+	Quaternion& GetInitOrientation() const; // rotation of the brick placement
 
 	cCarBrickManager* m_pManager; // 0x18c UNSURE-NAME
 	sBrickCreationInfo* m_pInitPosition; // 0x190 the layout entry

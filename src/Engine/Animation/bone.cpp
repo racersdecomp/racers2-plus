@@ -53,8 +53,15 @@ void cBone::CalcBonePos()
 	}
 	else {
 		pos += m_pOwner->m_RootBoneOffset;
-		matrix = *(m_pOwner->GetRot());
+		matrix = *(m_pOwner->GetQuaternion());
 		pos *= matrix;
 	}
 	m_WorldPos = pos;
+}
+
+// STAND-IN, size fitted: PS2 cBone::CalcWRPosFromBRPos is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cBone::CalcWRPosFromBRPos(Vector& p_pos)
+{
 }

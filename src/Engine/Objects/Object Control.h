@@ -29,7 +29,23 @@ public:
 class cLayerMask {
 public:
 	cLayerMask() {}
-	cLayerMask(unsigned char p_layer); // inline, cReverbArea.cpp (its only user)
+	// One bit, or all bits for 0xfc. PS2 multidef (cReverbArea.cpp); the call in cReverbGateway's constructor is a refused inline.
+	// FUNCTION: LEGORACERS2 0x43d260
+	cLayerMask(unsigned char p_layer)
+	{
+		unsigned int fill = 0;
+		if (p_layer == 0xfc) {
+			fill = 0xffffffff;
+		}
+
+		for (int i = 0; i < 8; i++) {
+			Bits[i] = fill;
+		}
+
+		if (p_layer != 0xfc) {
+			FlipLayer(p_layer);
+		}
+	}
 	int IsLayerOn(unsigned char p_bit);
 	void FlipLayer(unsigned char p_bit);
 

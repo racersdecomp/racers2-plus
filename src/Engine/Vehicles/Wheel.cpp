@@ -164,7 +164,7 @@ int cWheel::UpdatePhysics()
 
 	cMobilePhysics* body = (cMobilePhysics*) pParent->pPhysicsObject;
 	Vector axis = m_SuspensionAxis;
-	axis *= *body->GetMatrix();
+	axis *= *body->GetRotationMat();
 	int other = 0;
 	if (m_Ends[0].m_pBody == body) {
 		other = 1;
@@ -175,8 +175,8 @@ int cWheel::UpdatePhysics()
 	m_Ends[other].GetWorldPos(groundPoint);
 
 	Vector p = m_MountPos;
-	p *= *body->GetMatrix();
-	p += *body->GetPos();
+	p *= *body->GetRotationMat();
+	p += *body->GetPosition();
 	p -= groundPoint;
 
 	float compression = p.Dot(axis);
@@ -215,7 +215,7 @@ int cWheel::UpdatePhysics()
 	float friction = m_Friction;
 	Quaternion q;
 	GetWheelDirection(q, 0);
-	q *= *body->GetRot();
+	q *= *body->GetQuaternion();
 	Matrix m;
 	m = q;
 
@@ -303,7 +303,7 @@ void cWheel::GetWheelDirection(Quaternion& p_out, int p_relative)
 
 	angle = angle * 0.5f;
 	float s = F32(sinf(angle)); // PORT: rounded, as in the original
-	Matrix* m = car->GetMatrix();
+	Matrix* m = car->GetRotationMat();
 	Vector axis;
 	axis.Set(m->m[0][1], m->m[1][1], m->m[2][1]);
 	axis *= s;

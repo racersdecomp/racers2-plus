@@ -36,6 +36,7 @@ sys.path.insert(0,'tools')
 import layoutscore as L
 keep=L.lis_keep([a for i,a in kept]); kept=[kept[j] for j in keep]   # only functions in the original's order
 kidx=[k[0] for k in kept]
+WANT={0x4a3e60:'cRegisterMergedGenStatic'}   # no paired function between the two copies: the original has it behind the second factory initialiser
 locs=[]; near=[]; groups=[]; bad=[]; now=0
 for gi,pred,act,sc in R['rows']:
     if not sc: continue
@@ -52,6 +53,7 @@ for gi,pred,act,sc in R['rows']:
             j=bisect.bisect_left(kidx,i); A=kept[j-1][1] if j else 0; B=kept[j][1] if j<len(kept) else 1<<32
             dist.append(A-o if o<A else o-B)
         if min(dist)<0x3000: win=[int(d==min(dist)) for d in dist]; near.append('%06x:%s:%x'%(o,objn(ids[mem[win.index(1)]][1]),min(dist)))
+    if o in WANT: win=[int(WANT[o] in ids[i][0]) for i in mem]
     if not any(win) or len(mem)<2: bad.append('%06x:%s'%(o,[(objn(ids[i][1]),'%x'%(kept[bisect.bisect_left(kidx,i)-1][1]),'%x'%(kept[min(bisect.bisect_left(kidx,i),len(kept)-1)][1])) for i in mem][:4])); continue
     loc=[]
     for i,wn in zip(mem,win):

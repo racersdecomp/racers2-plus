@@ -240,7 +240,7 @@ void cRenderer::RenderLink(cRenderLink& p_entry)
 			SetupLights(&inst->Pos, radius, inst->pModel->GlobalLight, inst->Lights);
 		}
 
-		if (!inst->Bit4) {
+		if (!inst->RenderProperties) {
 			if (!inst->IsFading()) {
 				ProcessAndRenderGeometry(*mesh);
 				return;
@@ -285,7 +285,7 @@ void cRenderer::RenderLink(cRenderLink& p_entry)
 				material->m_Transparency = opacity;
 			}
 
-			if (inst->Bit5 == 1) {
+			if (inst->OverrideType == 1) {
 				ProcessAndRenderGeometry(*mesh);
 			}
 
@@ -818,4 +818,22 @@ void cRenderer::SetOptions(int p_level, int p_b, int p_c)
 	}
 
 	SetVideoRAMScheme(GetVideoRAMScheme());
+}
+
+// STAND-IN, size fitted: PS2 cRenderGroup::Setup is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cRenderGroup::Setup(int p_a, int p_b, unsigned short* p_indices, int p_count, cVertexBuffer* p_buffer)
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cPrimitiveBuffer::SetSquareStripIndices is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cPrimitiveBuffer::SetSquareStripIndices(int p_count)
+{
+	rand(); rand();
 }

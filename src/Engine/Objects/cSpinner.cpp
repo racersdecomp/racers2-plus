@@ -75,12 +75,12 @@ void cSpinner::InitialiseObject()
 			Vector p;
 			cAtomPhysics* body = FUN_inline_Body();
 			if (body) {
-				Vector* pos = body->GetPos();
+				Vector* pos = body->GetPosition();
 				m_BasePos = *pos;
 				p = *pos;
 				Vector& dir = FUN_inline_Desc()->m_Direction; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				p.AddScaled(dir, m_Offset);
-				body->SetPos(p);
+				body->SetPosition(p);
 			}
 		}
 	}
@@ -99,10 +99,10 @@ int cSpinner::UpdateObject(float p_dt)
 		cAtomPhysics* body = FUN_inline_Body();
 		if (body) {
 			{
-				Quaternion rot = *body->GetRot();
+				Quaternion rot = *body->GetQuaternion();
 				rot *= m_Rot;
 				rot.Normalise();
-				body->SetRot(rot);
+				body->SetOrientation(rot);
 			}
 
 			sInitSpinner* desc = FUN_inline_Desc();
@@ -120,7 +120,7 @@ int cSpinner::UpdateObject(float p_dt)
 				p.x = offset * desc->m_Direction.x + p.x;
 				p.y = offset * desc->m_Direction.y + p.y;
 				p.z = offset * desc->m_Direction.z + p.z;
-				body->SetPos(p);
+				body->SetPosition(p);
 			}
 
 			if (FUN_inline_Body()->IsMobile(0)) {

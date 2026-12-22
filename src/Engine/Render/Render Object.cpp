@@ -200,12 +200,7 @@ void cRenderObject::SetForcedTexture(cTextureBlend& p_texture)
 	TextureBlend = p_texture;
 	gpRenderer->SetTextureCoordModifier(&TextureBlend, 0);
 
-	if (MaterialIndex == -1 && TextureBlend.Effect == -1) {
-		Flags &= ~0x10;
-	}
-	else {
-		Flags |= 0x10;
-	}
+	UpdateMaterialFlag();
 }
 
 // FUNCTION: LEGORACERS2 0x4aa300

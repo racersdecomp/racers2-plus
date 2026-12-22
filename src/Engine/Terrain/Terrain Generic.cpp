@@ -34,8 +34,8 @@ cTerrain2::cTerrain2(sInitTerrain2* p_desc)
 	  m_pHeightMods(0), m_pPreOffsetHeights(0), m_unk0x4ad0(0), m_unk0x4ad4(0), m_unk0x4ad8(0)
 {
 
-	cAtomPhysics::SetPos(p_desc->m_Placement.Pos);
-	cAtomPhysics::SetRot(p_desc->m_Placement.Q);
+	cAtomPhysics::SetPosition(p_desc->m_Placement.Pos);
+	cAtomPhysics::SetOrientation(p_desc->m_Placement.Q);
 
 	m_Scale = p_desc->m_Scale;
 	m_invScale = Vector(1.0f / m_Scale.x, 1.0f / m_Scale.y, 1.0f / m_Scale.z);
@@ -238,17 +238,17 @@ void cTerrain2::InitialiseObject()
 
 		m_invTileSizeX = 1.0f / ((float) (m_TileW - 1) * m_Scale.x);
 		m_invTileSizeZ = 1.0f / ((float) (m_TileH - 1) * m_Scale.z);
-		m_Matrix.Transpose(*pPhysicsObject->GetRotationMat());
+		m_Matrix.Transpose(*pPhysicsObject->FUN_inline_GetRotationMat());
 		m_Offset.y = 0.0f;
 		m_Offset.x = (float) (m_TileW - 1) * m_TilesX * m_Scale.x * 0.5f;
 		m_Offset.z = (float) (m_TileH - 1) * m_TilesY * m_Scale.z * 0.5f;
 
-		m_Rotated = !(*pPhysicsObject->GetQuaternion() == Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
+		m_Rotated = !(*pPhysicsObject->FUN_inline_GetQuaternion() == Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
 		if (m_Rotated == 1) {
 			m_Origin = m_Offset;
 			cRenderer::Instance()->AddTerrainToShadowList(this);
 		} else {
-			m_Origin = *pPhysicsObject->GetPosition();
+			m_Origin = *pPhysicsObject->FUN_inline_GetPosition();
 			m_Origin -= m_Offset;
 			cRenderer::Instance()->AddTerrainToShadowList(this);
 		}
@@ -1405,11 +1405,11 @@ sTerrainTile* cTerrain2::GetHeightMapGrid(int p_x, int p_y) const
 void cTerrain2::GetSurfacePropsAtPos(sPhysicalSurfaceProps& p_out, const Vector& p_pos, float p_radius)
 {
 	Vector local = p_pos;
-	Vector* origin = cObject::pPhysicsObject->GetPos();
+	Vector* origin = cObject::pPhysicsObject->GetPosition();
 	local.x = local.x - origin->x;
 	local.y = local.y - origin->y;
 	local.z = local.z - origin->z;
-	local.TransposedMatMul(*cObject::pPhysicsObject->GetMatrix());
+	local.TransposedMatMul(*cObject::pPhysicsObject->GetRotationMat());
 	int xMin, zMin, xMax, zMax;
 	if (GetTerrainCoverage(local, p_radius, xMin, zMin, xMax, zMax) != 0) {
 		GetSurfacePropsCoverage(xMin, zMin, xMax, zMax, p_out);

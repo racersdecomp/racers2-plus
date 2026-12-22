@@ -150,45 +150,45 @@ void cBodypartManager::InitialiseObject()
 				}
 			}
 
-			PrependString(word, path);
+			cAsciiParser::PreCatString(word, path);
 			switch (list) {
 			case tListTorsos:
-				PreCatString(word, " torso.TGA");
+				cAsciiParser::PostCatString(word, " torso.TGA");
 				m_pTorsos[i].m_Name.SetName(word);
 				m_pTorsos[i].m_Texture = -1;
 				break;
 			case tListLegs:
-				PreCatString(word, " legs.TGA");
+				cAsciiParser::PostCatString(word, " legs.TGA");
 				m_pLegs[i].m_Name.SetName(word);
 				m_pLegs[i].m_Texture = -1;
 				break;
 			case tListFaces:
-				PreCatString(word, " face.TGA");
+				cAsciiParser::PostCatString(word, " face.TGA");
 				m_pFaces[i].m_Name.SetName(word);
 				m_pFaces[i].m_Texture = -1;
 				break;
 			case tListAlienHeads:
-				PreCatString(word, ".MD2");
+				cAsciiParser::PostCatString(word, ".MD2");
 				m_pAlienHeads[i].m_Name.SetName(word);
 				m_pAlienHeads[i].m_Flags = 0;
 				break;
 			case tListAlienTorsos:
-				PreCatString(word, " torso.TGA");
+				cAsciiParser::PostCatString(word, " torso.TGA");
 				m_pAlienTorsos[i].m_Name.SetName(word);
 				m_pAlienTorsos[i].m_Texture = -1;
 				break;
 			case tListRamaHeads:
-				PreCatString(word, ".MD2");
+				cAsciiParser::PostCatString(word, ".MD2");
 				m_pRamaHeads[i].m_Name.SetName(word);
 				m_pRamaHeads[i].m_Flags = 0;
 				break;
 			case tListRamaTorsos:
-				PreCatString(word, " torso.TGA");
+				cAsciiParser::PostCatString(word, " torso.TGA");
 				m_pRamaTorsos[i].m_Name.SetName(word);
 				m_pRamaTorsos[i].m_Texture = -1;
 				break;
 			default:
-				PreCatString(word, ".MD2");
+				cAsciiParser::PostCatString(word, ".MD2");
 				m_pHeads[i].m_Name.SetName(word);
 				m_pHeads[i].m_Flags = 0;
 				if (store) {

@@ -139,7 +139,7 @@ int cWeaponStealth::UpdateObject(float p_time)
 {
 	int result = cWeapon::UpdateObject(p_time);
 	if (m_State >= tWeaponStateInUse) {
-		SetPos(*m_pOwnerRacer->GetPosition());
+		SetPosition(*m_pOwnerRacer->GetPosition());
 		int one = 1;
 		switch (m_SubState) {
 		case tStealthFadeUp:

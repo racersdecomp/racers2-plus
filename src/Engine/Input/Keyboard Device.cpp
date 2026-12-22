@@ -14,3 +14,9 @@ int cKeyboardDevice::IsButtonDown(unsigned int p_key)
 {
 	return m_Keys[p_key] >> 7;
 }
+
+// FUNCTION: LEGORACERS2 0x4ee050 FOLDED
+float cKeyboardDevice::GetButton(int p_button)
+{
+	return IsButtonDown(p_button) == 1 ? 1.0f : 0.0f;
+}

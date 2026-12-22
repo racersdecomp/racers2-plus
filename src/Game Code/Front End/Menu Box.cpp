@@ -107,7 +107,7 @@ cMenuBox::cMenuBox()
 }
 
 // FUNCTION: LEGORACERS2 0x417d40
-void cMenuBox::ShutDown()
+void cMenuBox::Initialise()
 {
 	m_Mode = tMenuBoxModeOff;
 	m_pBoxedThing = 0;
@@ -132,7 +132,7 @@ void cMenuBox::ShutDown()
 }
 
 // FUNCTION: LEGORACERS2 0x417e30
-void cMenuBox::ReleaseOverlays()
+void cMenuBox::ShutDown()
 {
 	ReturnOverlays();
 }
@@ -824,7 +824,7 @@ void cMenuBoxManager::Initialise()
 		if (*box == 0) {
 			cMenuBox* tip = new cMenuBox;
 			*box = tip;
-			tip->ShutDown();
+			tip->Initialise();
 		}
 		box++;
 	}
@@ -840,7 +840,7 @@ void cMenuBoxManager::ShutDown()
 	cMenuBox** box = &pMenuBoxes[5];
 	for (int i = 6; i; i--) {
 		if (*box) {
-			(*box)->ReleaseOverlays();
+			(*box)->ShutDown();
 			if (*box) {
 				delete *box;
 			}

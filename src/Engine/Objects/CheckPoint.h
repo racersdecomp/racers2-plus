@@ -24,7 +24,7 @@ struct cCheckPointObjectInfo {
 	cCheckPointObjectInfo(cGeneralMobile* p_racer = 0, int p_checkPoint = 0);
 	~cCheckPointObjectInfo(); // 0x479030, the shared empty function
 
-	void FUN_inline_UpdatePos() { ObjWorldPos = *pObject->GetPos(); }
+	void FUN_inline_UpdatePos() { ObjWorldPos = *pObject->GetPosition(); }
 	const Vector& GetLastPos() const { return ObjWorldPos; }
 
 	Vector* GetCPDir();

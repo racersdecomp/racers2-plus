@@ -145,7 +145,7 @@ void cMobilePhysics::InitMobilePhysics(cObject* p_owner)
 }
 
 // FUNCTION: LEGORACERS2 0x4a63b0
-void cAtomPhysics::SetPos(const Vector& p_pos)
+void cAtomPhysics::SetPosition(const Vector& p_pos)
 {
 	Pos = p_pos;
 	if (pOwner->pRenderObject) {
@@ -154,7 +154,7 @@ void cAtomPhysics::SetPos(const Vector& p_pos)
 }
 
 // FUNCTION: LEGORACERS2 0x4a63f0
-void cAtomPhysics::SetRot(const Quaternion& p_rot)
+void cAtomPhysics::SetOrientation(const Quaternion& p_rot)
 {
 	Rot = p_rot;
 	m_matrix = Rot;
@@ -321,8 +321,8 @@ void cAtomPhysics::LinkToParentPhysics(cAtomPhysics* p_other, int p_flag)
 {
 	cMobilePhysics* self = (cMobilePhysics*) this;
 	if (p_flag == 0) {
-		self->OffsetPos = *self->GetPos();
-		self->OffsetOri = *self->GetRot();
+		self->OffsetPos = *self->GetPosition();
+		self->OffsetOri = *self->GetQuaternion();
 		self->OldPhysicsGroup = self->PhysicsGroup;
 		int id = p_other->GetPhysicsGroup();
 		self->pParentPhys = p_other;
@@ -337,8 +337,8 @@ void cAtomPhysics::UnlinkFromParentPhysics(int p_flag)
 {
 	cMobilePhysics* self = (cMobilePhysics*) this;
 	if (p_flag == 0) {
-		self->Pos = *self->GetPos();
-		self->Rot = *self->GetRot();
+		self->Pos = *self->GetPosition();
+		self->Rot = *self->GetQuaternion();
 		self->m_matrix = self->Rot;
 		Vector zero(0.0f, 0.0f, 0.0f);
 		self->T = zero;
@@ -374,8 +374,8 @@ const Vector& cMobilePhysics::GetAttachedPos() const
 {
 	// Statics with a (trivial) destructor: guard bit + atexit stub (0x4a6eb0).
 	Vector rel = OffsetPos;
-	rel *= *pParentPhys->GetMatrix();
-	Vector* parentPos = pParentPhys->GetPos();
+	rel *= *pParentPhys->GetRotationMat();
+	Vector* parentPos = pParentPhys->GetPosition();
 	rel.x = rel.x + parentPos->x;
 	rel.y = rel.y + parentPos->y;
 	rel.z = rel.z + parentPos->z;
@@ -389,7 +389,7 @@ void cAtomPhysics::GetRelativeAttachedPos(Vector& p_out)
 {
 	cMobilePhysics* self = (cMobilePhysics*) this;
 	p_out = self->OffsetPos;
-	p_out *= *self->pParentPhys->GetMatrix();
+	p_out *= *self->pParentPhys->GetRotationMat();
 }
 
 // FUNCTION: LEGORACERS2 0x4a6f00
@@ -405,7 +405,7 @@ void cMobilePhysics::GetOffsetFromParentVelWS(Vector& p_rel, Vector& p_out)
 	}
 	cMobilePhysics* parent = (cMobilePhysics*) pParentPhys;
 	r = p_rel;
-	r *= *parent->GetMatrix();
+	r *= *parent->GetRotationMat();
 	// p_out = parent velocity + parent angular velocity x r
 	float x = r.z * parent->w.y - r.y * parent->w.z;
 	float y = r.x * parent->w.z - r.z * parent->w.x;
@@ -429,7 +429,7 @@ const Matrix& cMobilePhysics::GetAttachedMat() const
 const Quaternion& cMobilePhysics::GetAttachedQ() const
 {
 	static Quaternion Temp; // original: PS2 name Temp; atexit stub 0x4a70b0
-	Temp = *pParentPhys->GetRot();
+	Temp = *pParentPhys->GetQuaternion();
 	Temp *= OffsetOri;
 	return Temp;
 }
@@ -439,16 +439,16 @@ void cMobilePhysics::SetAttachedPos(const Vector& p_pos)
 {
 	Vector* pos = &OffsetPos;
 	*pos = p_pos;
-	*pos -= *pParentPhys->GetPos();
+	*pos -= *pParentPhys->GetPosition();
 	Matrix parentMatrix;
-	parentMatrix = *pParentPhys->GetRot();
+	parentMatrix = *pParentPhys->GetQuaternion();
 	pos->TransposedMatMul(parentMatrix);
 }
 
 // FUNCTION: LEGORACERS2 0x4a7130
 void cMobilePhysics::SetAttachedQ(const Quaternion& p_rot)
 {
-	OffsetOri = *pParentPhys->GetRot();
+	OffsetOri = *pParentPhys->GetQuaternion();
 	OffsetOri.SetConjugate(OffsetOri) *= p_rot;
 }
 
@@ -490,3 +490,16 @@ cRegisterWorldProperties gRegisterWorldProperties;
 
 // GLOBAL: LEGORACERS2 0x549bc0
 cObjectFactory* g_unk0x549bc0 = &gRegisterWorldProperties;
+
+// STAND-IN, size fitted: PS2 cAtomPhysics::eGetSurfaceIndex is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (64 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cAtomPhysics::eGetSurfaceIndex()
+{
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++;
+
+	return 0;
+}

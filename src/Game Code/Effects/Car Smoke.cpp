@@ -106,6 +106,25 @@ void cEffectCarSmoke::Render()
 	}
 }
 
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cEffectCarSmoke::MakeSmokePuff is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (112 bytes, 10 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cEffectCarSmoke::MakeSmokePuff(Vector& p_pos, int p_count)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++;
+
+	for (int i = 0; i < p_count; i++) {
+		StartSmokeParticle(p_pos, 1.0f, 0x80ffffff);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4703b0
 void cEffectCarSmoke::RenderDirectly(void* p_a)
 {
@@ -191,15 +210,4 @@ void cEffectCarSmoke::MakeSmokeCloud(Vector& p_center)
 int cEffectCarSmoke::MakeSmokeMask(Vector& p_pos, float p_life, unsigned int p_color)
 {
 	return StartSmokeParticle(p_pos, p_life, p_color);
-}
-
-// STAND-IN: PS2 cEffectCarSmoke::MakeSmokePuff is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cEffectCarSmoke::MakeSmokePuff(Vector& p_pos, int p_count)
-{
-	for (int i = 0; i < p_count; i++) {
-		StartSmokeParticle(p_pos, 1.0f, 0x80ffffff);
-	}
 }

@@ -119,10 +119,10 @@ void cPassiveForceObject::SetupContactPoints(cCollisionInfo* p_info)
 		}
 
 		if (body->IsMobile(0)) {
-			point.TransposedMatMul(*body->GetMatrix());
+			point.TransposedMatMul(*body->GetRotationMat());
 		}
 		else {
-			point += *body->GetPos();
+			point += *body->GetPosition();
 		}
 
 		sInitMaterialPoint attach;
@@ -171,3 +171,4 @@ void cReactiveForceObject::CacheMassMatrix(int p_invert)
 		m_MassMatrix.Invert(m_invMassMatrix);
 	}
 }
+

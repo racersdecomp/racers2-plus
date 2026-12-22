@@ -33,7 +33,7 @@
 
 // 0x4010d0 / 0x4010e0
 // GLOBAL: LEGORACERS2 0x5537e8
-sFileName g_uniqueBricksGeneric = sFileName("game data\\objects\\bricks\\UniqueBricksGeneric.txt");
+sFileName UniqueBrickNamesGeneric = sFileName("game data\\objects\\bricks\\UniqueBricksGeneric.txt");
 
 // 0x4010f0 / 0x401100
 // GLOBAL: LEGORACERS2 0x553140
@@ -75,7 +75,7 @@ void cBrickManager::InitialiseObject()
 	m_pUniqueBricks = FUN_inline_SecondaryManager()->pUniqueBlocksManager;
 	for (int i = 0; i < 5; i++) {
 		if (m_Worlds & (1 << i)) {
-			m_pUniqueBricks->SetWorldMask(i, g_uniqueBricksGeneric, *(&(&UniqueBrickNamesWorldSpecific.m_Sandy)[i]), sFileName(""));
+			m_pUniqueBricks->SetWorldMask(i, UniqueBrickNamesGeneric, *(&(&UniqueBrickNamesWorldSpecific.m_Sandy)[i]), sFileName(""));
 		}
 	}
 
@@ -124,7 +124,7 @@ void cBrickManager::ShutDownObject()
 
 	int k = 0x23;
 	do {
-		DestroyALegoBrick(m_ppBricks[k]);
+		cLegoBrickUtils::DestroyALegoBrick(m_ppBricks[k]);
 		k--;
 	} while (k >= 0);
 
@@ -223,7 +223,7 @@ void cBrickManager::Update(float p_time, sEdgeControlData& p_input)
 			sBCDGridVector placed = cand;
 			Vector pos;
 			int placedFit = FindFitAndPos(this, m_pCurrentBrick->m_BrickId, m_pCurrentBrick->m_Rotation, &placed, 1, &pos);
-			m_pCurrentBrick->SetNewWireframeEffectPos(*(m_pCurrentBrick->GetPos()), pos, placedFit == eBrickFit_Supported);
+			m_pCurrentBrick->SetNewWireframeEffectPos(*(m_pCurrentBrick->GetPosition()), pos, placedFit == eBrickFit_Supported);
 		}
 
 		if (result == -1) {
@@ -359,12 +359,12 @@ found:
 				pos.y = base.y + pos.y;
 				pos.z = base.z + pos.z;
 				cGeneralStatic* peg = m_Pegs[info->m_Type][j];
-				peg->SetPos(pos);
+				peg->SetPosition(pos);
 				if (j & 1) {
-					peg->SetRot(identity);
+					peg->SetOrientation(identity);
 				}
 				else {
-					peg->SetRot(flipped);
+					peg->SetOrientation(flipped);
 				}
 				peg->GetControl().SetRenderSleep(0);
 			}
@@ -472,7 +472,7 @@ void cBrickManager::CycleThruActiveBricks(int p_step)
 		m_pHeldBrick = m_pCurrentBrick;
 	}
 	else {
-		Vector pos = *m_pCurrentBrick->GetPos();
+		Vector pos = *m_pCurrentBrick->GetPosition();
 		m_pCurrentBrick->StartFadingWireframeEffect(pos, pos, 1);
 	}
 
@@ -552,6 +552,14 @@ void cBrickManager::ClearBrickManager()
 	m_Held = -1;
 	m_pHeldBrick = 0;
 	m_HasCar = 0;
+}
+
+// STAND-IN, size fitted: PS2 cBrickManager::GetCurrentChassisUniqueID is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
+int cBrickManager::GetCurrentChassisUniqueID()
+{
+	return m_Car[0]->m_BrickId;
 }
 
 // FUNCTION: LEGORACERS2 0x401f80
@@ -678,7 +686,7 @@ void cBrickManager::PositionCurrentBrickInBestPos(const Vector& p_pos, int p_fla
 			int result = FindBestGridPos(brick, rot, cell, 1);
 			Vector target;
 			GetWorldPosFromGridPos(target, cell);
-			m_pCurrentBrick->StartFadingWireframeEffect(*(m_pCurrentBrick->GetPos()), target, result == eBrickFit_Supported);
+			m_pCurrentBrick->StartFadingWireframeEffect(*(m_pCurrentBrick->GetPosition()), target, result == eBrickFit_Supported);
 		}
 	}
 }
@@ -994,16 +1002,6 @@ int cBrickManager::FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cel
 	}
 }
 
-// STAND-IN: PS2 cBrickManager::GetCurrentChassisUniqueID is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: one plain access or constant; it cannot leave the smallest (16-byte) section.
-int cBrickManager::GetCurrentChassisUniqueID()
-{
-	return m_Car[0]->m_BrickId;
-}
-
 // Counts the supported cells under the brick; returns 1 when there is at least one.
 // FUNCTION: LEGORACERS2 0x402eb0
 int cBrickManager::CheckBrickPins(int p_brick, int p_rot, const sBCDGridVector& p_cell)
@@ -1064,13 +1062,13 @@ int cBrickManager::CheckBrickPins(int p_brick, int p_rot, const sBCDGridVector& 
 void cBrickManager::StoreOutCarCreationData(int p_save)
 {
 	cLegoBrickObject* last = m_Car[m_CarCount - 1];
-	Vector first = *last->GetPos();
+	Vector first = *last->GetPosition();
 	m_Saved.VersionNumber = 0x13;
 	m_Saved.ActiveBricks = m_CarCount;
 	sBrickCreationInfo* saved = m_Saved.BrickData;
 	for (int i = 0; i < m_CarCount; i++, saved++) {
 		cLegoBrickObject* brick = m_Car[i];
-		saved->Position = *brick->GetPos();
+		saved->Position = *brick->GetPosition();
 		saved->Position -= first;
 		saved->UniqueID = brick->m_BrickId;
 		saved->UniqueRotation = brick->m_Rotation;

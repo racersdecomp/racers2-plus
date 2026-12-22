@@ -13,7 +13,7 @@
 // derived-to-base conversion free of a null check.
 inline Vector* FUN_inline_GetPos(cAtomPhysics& p_body)
 {
-	return p_body.GetPos();
+	return p_body.GetPosition();
 }
 
 // The physical part of a cGeneralMobile, at +0x58: cMobilePhysics (Rigid Physics.h).

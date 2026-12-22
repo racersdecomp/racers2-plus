@@ -17,7 +17,7 @@ def syms(p):
         if sec>0 and ty==0x20: yield s.decode('latin1')
         i+=1+aux
 ours=collections.defaultdict(set)
-objs=[p for p in glob.glob('build/**/*.obj',recursive=True) if 'scratch' not in p and 'nodebug' not in p]
+objs=[p for p in glob.glob('build/**/*.obj',recursive=True) if 'CMakeFiles' in p and 'scratch' not in p and 'nodebug' not in p]
 for p in objs:
     for s in syms(p):
         m=re.match(r'\?\?([01])(\w+)@@',s)

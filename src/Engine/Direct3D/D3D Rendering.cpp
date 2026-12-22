@@ -1,6 +1,7 @@
 #include "Game Code/Load World.h"
 #include "Engine/Core/Asm Memory.h" // LR2_DEAD_DEBUG_ASM
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Render/Models.h"
@@ -1784,6 +1785,12 @@ void cDisplay::SetAmbientColour(float* p_colour)
 	bgra[0] = (unsigned char) FloatToInt(p_colour[2] * 255.0f);
 	bgra[3] = (unsigned char) FloatToInt(p_colour[3] * 255.0f);
 	SetRenderState((D3DRENDERSTATETYPE) 0x8b, m_AmbientColour);
+}
+
+// Empty on PC; the render pass (0x4e2160) calls it before it reads either of the next two values.
+// FUNCTION: LEGORACERS2 0x479030 FOLDED
+void cDisplay::FUN_00479030()
+{
 }
 
 // FUNCTION: LEGORACERS2 0x4dff90

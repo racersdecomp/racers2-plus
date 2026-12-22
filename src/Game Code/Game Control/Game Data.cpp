@@ -17,6 +17,8 @@
 // followed by compiler-generated initialisers of derived constants and of a static String24
 // ("noname", 0x40a900), not reproduced.
 
+void ForceGameObjectLinking(); // for the stand-ins
+
 // FUNCTION: LEGORACERS2 0x40a970
 void cGameManager::InitialiseGameData()
 {
@@ -252,15 +254,6 @@ inline void FillDwords(unsigned int* p_dst, unsigned int p_value)
 		p_dst[i] = p_value;
 }
 
-// STAND-IN: PS2 cBestTimes::SetBestRaceTime is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cBestTimes::SetBestRaceTime(int p_world, int p_track, const sBestTime& p_entry)
-{
-	BestRaceTimes[p_track + p_world * 5 - 1] = p_entry;
-}
-
 // FUNCTION: LEGORACERS2 0x40aef0
 sPlayerName::sPlayerName()
 {
@@ -431,6 +424,15 @@ void cTrackLockData::SetBonusCompleted(int p_world, int p_index)
 	BonusLockData |= 1 << (p_index + 0xf + p_world * 2);
 }
 
+// STAND-IN, size fitted: PS2 cBestTimes::SetBestRaceTime is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cBestTimes::SetBestRaceTime(int p_world, int p_track, const sBestTime& p_entry)
+{
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+}
+
 // FUNCTION: LEGORACERS2 0x40b220
 int cTrackLockData::IsBonusCompleted(int p_world, int p_index) const
 {
@@ -524,6 +526,13 @@ void cCarLockData::UnlockCar(int p_id)
 	}
 
 	Flags |= 1 << bit;
+}
+
+// STAND-IN, size fitted: PS2 cBestTimes::GetBestRaceTime is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cBestTimes::GetBestRaceTime(int, int)
+{
 }
 
 // FUNCTION: LEGORACERS2 0x40b390

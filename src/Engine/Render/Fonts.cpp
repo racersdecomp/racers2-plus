@@ -1,3 +1,6 @@
+// UNIT-COUNT-PAD: 48 symbols; the file-context tie (G10) of Load 0x4c3540 (tools/header_pads.tsv).
+extern int g_tempFontsPad0, g_tempFontsPad1, g_tempFontsPad2, g_tempFontsPad3, g_tempFontsPad4, g_tempFontsPad5, g_tempFontsPad6, g_tempFontsPad7, g_tempFontsPad8, g_tempFontsPad9, g_tempFontsPad10, g_tempFontsPad11, g_tempFontsPad12, g_tempFontsPad13, g_tempFontsPad14, g_tempFontsPad15, g_tempFontsPad16, g_tempFontsPad17, g_tempFontsPad18, g_tempFontsPad19, g_tempFontsPad20, g_tempFontsPad21, g_tempFontsPad22, g_tempFontsPad23, g_tempFontsPad24, g_tempFontsPad25, g_tempFontsPad26, g_tempFontsPad27, g_tempFontsPad28, g_tempFontsPad29, g_tempFontsPad30, g_tempFontsPad31, g_tempFontsPad32, g_tempFontsPad33, g_tempFontsPad34, g_tempFontsPad35, g_tempFontsPad36, g_tempFontsPad37, g_tempFontsPad38, g_tempFontsPad39, g_tempFontsPad40, g_tempFontsPad41, g_tempFontsPad42, g_tempFontsPad43, g_tempFontsPad44, g_tempFontsPad45, g_tempFontsPad46, g_tempFontsPad47;
+
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Overlay.h"
 

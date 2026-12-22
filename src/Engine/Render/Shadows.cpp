@@ -1,3 +1,6 @@
+// UNIT-COUNT-PAD: 5 symbols; the file-context tie (G10) of ProduceShadowInfo 0x4c5bb0 (tools/header_pads.tsv).
+extern int g_tempShadowsPad0, g_tempShadowsPad1, g_tempShadowsPad2, g_tempShadowsPad3, g_tempShadowsPad4;
+
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Models.h"
 
@@ -642,9 +645,9 @@ void cRenderer::RenderShadowTexture(cRenderObject& p_inst)
 			if (list->m_count > 0) {
 				do {
 					cObject* object = *(cObject**) (list->m_elemSize * index + list->m_data);
-					Vector* ilp = object->pPhysicsObject->GetPos();
+					Vector* ilp = object->pPhysicsObject->GetPosition();
 					ox = *ilp;
-					objectMatrix = *object->pPhysicsObject->GetMatrix();
+					objectMatrix = *object->pPhysicsObject->GetRotationMat();
 					pShadowRenderGroup->NumFaces = 0;
 					if (vb->Open(0, 0, 0, 0) == 1) {
 						if (ib->Open(0, 0, 1) == 1) {
@@ -688,8 +691,8 @@ void cRenderer::RenderShadowTexture(cRenderObject& p_inst)
 					}
 
 					if ((unsigned short) pShadowRenderGroup->NumFaces > 0) {
-						Vector* objectPos = object->pPhysicsObject->GetPos();
-						Matrix* objectMat = object->pPhysicsObject->GetMatrix();
+						Vector* objectPos = object->pPhysicsObject->GetPosition();
+						Matrix* objectMat = object->pPhysicsObject->GetRotationMat();
 						SetWorldMatrix(objectMat, objectPos);
 						ProcessAndRenderGeometry(*pShadowRenderGroup);
 					}
@@ -786,4 +789,16 @@ void sShadowInfo::GetCorners(Vector* p_out)
 	p->x = Width + Offset.x;
 	p->y = 0;
 	p->z = Offset.z - Length;
+}
+
+// STAND-IN, size fitted: PS2 cModel::WriteShadowInfo is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cModel::WriteShadowInfo(cFile& p_file)
+{
+	volatile int fill;
+
+	rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
 }

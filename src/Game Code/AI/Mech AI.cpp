@@ -147,14 +147,14 @@ int cMechAIObject::UpdateObject(float p_time)
 	m_CheckpointTestTime += p_time;
 	m_SaveTimer -= p_time;
 	if (m_SaveTimer < 0.0f) {
-		m_SavedPos = *m_pCar->GetPos();
-		m_SavedRot = *m_pCar->GetRot();
+		m_SavedPos = *m_pCar->GetPosition();
+		m_SavedRot = *m_pCar->GetQuaternion();
 		m_SaveTimer = 2.0f;
 	}
 
 	m_Tick++;
 	if (m_Tick & 1) {
-		Matrix* matrix = m_pCar->GetMatrix();
+		Matrix* matrix = m_pCar->GetRotationMat();
 		Vector dir;
 		dir.x = matrix->Get(2);
 		dir.y = matrix->Get(5);
@@ -163,7 +163,7 @@ int cMechAIObject::UpdateObject(float p_time)
 		if (m_pSupervisor->m_Count > 0 && m_pSection != 0) {
 			m_pLastSection = m_pSection;
 			m_LastQuad = m_Quad;
-			m_pSupervisor->FindNextPoint(&m_pSection, &m_Quad, *m_pCar->GetPos(), dir, m_Forward, 0, 0);
+			m_pSupervisor->FindNextPoint(&m_pSection, &m_Quad, *m_pCar->GetPosition(), dir, m_Forward, 0, 0);
 		}
 
 		if (m_Vel.DotXYZ(m_Vel) < 0.001f) { // PORT: grouped as the original
@@ -180,12 +180,12 @@ int cMechAIObject::UpdateObject(float p_time)
 
 	if (m_pSupervisor->m_Count > 0 && m_pSection != 0) {
 		float limit = m_pSection->m_SpeedLimit;
-		if (m_pCar->GetPos()->y < limit) {
+		if (m_pCar->GetPosition()->y < limit) {
 			m_pLastSection = m_pSection;
 			m_LastQuad = m_Quad;
-			m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPos());
+			m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPosition());
 			float limit2 = m_pSection->m_SpeedLimit;
-			if (m_pCar->GetPos()->y < limit2 - 100.0f) {
+			if (m_pCar->GetPosition()->y < limit2 - 100.0f) {
 				PinkMe();
 			}
 		}
@@ -268,10 +268,10 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 
 	Vector target;
 	if (m_State == tAIStateDriving) {
-		Matrix* matrix = m_pCar->GetMatrix();
+		Matrix* matrix = m_pCar->GetRotationMat();
 		Vector forward = Vector(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 		if (m_pSupervisor->m_Count > 0 && m_pSection != 0) {
-			m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPos(), m_Forward, target, 0, forward);
+			m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPosition(), m_Forward, target, 0, forward);
 		}
 		else {
 			target = m_Dir;
@@ -281,7 +281,7 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 		target = m_Dir;
 	}
 
-	Matrix* matrix = m_pCar->GetMatrix();
+	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector fwd;
 	fwd.x = matrix->Get(2);
 	fwd.y = matrix->Get(5);
@@ -307,7 +307,7 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 	}
 
 	float steer = (float) sqrt(1.0f - dot);
-	matrix = m_pCar->GetMatrix();
+	matrix = m_pCar->GetRotationMat();
 	fwd.x = matrix->Get(0);
 	fwd.y = matrix->Get(3);
 	fwd.z = matrix->Get(6);
@@ -324,7 +324,7 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 
 	if (m_State == tAIStateDriving && quad != 0) {
 		fwd = quad->m_Pos;
-		fwd -= *m_pCar->GetPos();
+		fwd -= *m_pCar->GetPosition();
 		fwd.y = 0.0f;
 		Vector qdir = quad->m_Dir;
 		if (m_Forward == 0) {
@@ -399,7 +399,7 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 		if (m_StateTimer > g_unk1p5) {
 			m_pLastSection = m_pSection;
 			m_LastQuad = m_Quad;
-			m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPos());
+			m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPosition());
 			m_State = tAIStateRecovering;
 		}
 	}
@@ -424,7 +424,7 @@ void cMechAIObject::Recovering()
 		sAIQuadRec* quad = &m_pSection->m_Quads[m_Quad];
 		m_SameQuadTime += (FMUL(cMobilePhysics::DeltaTime, 0.2f));
 		m_Dir = quad->m_Pos;
-		Vector carPos = *m_pCar->GetPos();
+		Vector carPos = *m_pCar->GetPosition();
 		carPos.y -= 4.0f;
 		m_Dir -= carPos;
 		if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
@@ -439,11 +439,11 @@ void cMechAIObject::Recovering()
 		}
 		else if (width * 4.0f > dist) {
 			dist = (dist - width) / (width * 3.0f);
-			Matrix* matrix = m_pCar->GetMatrix();
+			Matrix* matrix = m_pCar->GetRotationMat();
 			Vector fwd;
 			fwd.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 			Vector track;
-			m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPos(), m_Forward, track, 0, fwd);
+			m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPosition(), m_Forward, track, 0, fwd);
 			track.x = (1.0f - dist) * track.x;
 			track.y = (1.0f - dist) * track.y;
 			track.z = (1.0f - dist) * track.z;
@@ -530,7 +530,7 @@ int cMechAIObject::DoObstacleAvoid()
 		return 0;
 	}
 
-	Vector tp = *m_pTarget->GetPos();
+	Vector tp = *m_pTarget->GetPosition();
 	float radius = m_pTarget->pOwner->Radius;
 	float d = ApproxCollisionPredict(tp, radius);
 	if (d > 1.0f) {
@@ -538,17 +538,17 @@ int cMechAIObject::DoObstacleAvoid()
 	}
 
 	float gap = 1.0f - d;
-	tp = *m_pTarget->GetPos();
-	Vector* carPos = m_pCar->GetPos();
+	tp = *m_pTarget->GetPosition();
+	Vector* carPos = m_pCar->GetPosition();
 	tp.x = tp.x - carPos->x;
 	tp.y = tp.y - carPos->y;
 	tp.z = tp.z - carPos->z;
-	Matrix* matrix = m_pCar->GetMatrix();
+	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector fwd;
 	fwd.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 	Vector dir;
 	if (m_State == tAIStateDriving && m_pSupervisor->m_Count > 0 && m_pSection != 0) {
-		m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPos(), m_Forward, dir, 0, fwd);
+		m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPosition(), m_Forward, dir, 0, fwd);
 	}
 	else {
 		dir = fwd;
@@ -590,15 +590,15 @@ int cMechAIObject::DoObstacleAvoid()
 int cMechAIObject::DoCheckpointInteraction()
 {
 	int result = 0;
-	Matrix* matrix = m_pCar->GetMatrix();
+	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector fwd;
 	fwd.x = FUN_inline_MGet(matrix, 0, 2);
 	fwd.y = FUN_inline_MGet(matrix, 1, 2);
 	fwd.z = FUN_inline_MGet(matrix, 2, 2);
-	Vector diff = *m_pTarget->GetPos();
-	diff -= *m_pCar->GetPos();
+	Vector diff = *m_pTarget->GetPosition();
+	diff -= *m_pCar->GetPosition();
 	if (FindQuadrant(fwd, diff, Vector(0.0f, 1.0f, 0.0f)) == tAIQuadrantAhead) {
-		Matrix* targetMatrix = m_pTarget->GetMatrix();
+		Matrix* targetMatrix = m_pTarget->GetRotationMat();
 		Vector tf;
 		tf.x = FUN_inline_MGet(targetMatrix, 0, 2);
 		tf.y = FUN_inline_MGet(targetMatrix, 1, 2);
@@ -614,7 +614,7 @@ int cMechAIObject::DoCheckpointInteraction()
 		negDiff.y = -diff.y;
 		negDiff.z = -diff.z;
 		if (FindQuadrant(tf, negDiff, Vector(0.0f, 1.0f, 0.0f)) == tAIQuadrantAhead) {
-			Vector tp = *m_pTarget->GetPos();
+			Vector tp = *m_pTarget->GetPosition();
 			float radius = m_pTarget->pOwner->Radius;
 			float d = ApproxCollisionPredict(tp, radius);
 			if (d > 1.0f) {
@@ -685,8 +685,8 @@ void cMechAIObject::PinkMe()
 		}
 	}
 
-	m_pCar->FUN_inline_MobileBody()->SetPos(pos);
-	m_pCar->FUN_inline_MobileBody()->SetRot(rot);
+	m_pCar->FUN_inline_MobileBody()->SetPosition(pos);
+	m_pCar->FUN_inline_MobileBody()->SetOrientation(rot);
 	m_pCar->FUN_inline_MobileBody()->ZeroKineticEnergy();
 	m_State = tAIStateDriving;
 	m_Locked = 0;
@@ -731,7 +731,7 @@ void cMechAIObject::CheckpointTest(float p_time)
 	int quad = m_Quad;
 	cAISection* sec = section;
 	cCheckPoint* cp = race->m_CheckPoints[next - 1];
-	Vector pos = *cp->GetPos();
+	Vector pos = *cp->GetPosition();
 	m_pSupervisor->FindWhereIAm(&sec, &quad, pos);
 	int r = m_pSupervisor->IsPointInFront(m_pSection, m_Quad, sec, quad, m_Forward, 0);
 	if ((m_Forward != 0 && r == 0) || (m_Forward == 0 && r != 0)) {

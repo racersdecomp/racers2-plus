@@ -21,7 +21,7 @@ public:
 	virtual void CanBePutToSleep();
 	virtual void GetSurfacePropsAtPos();
 	virtual void CollisionEffectCallBack();
-	virtual Vector* GetPos();
+	virtual Vector* GetPosition();
 };
 
 // Stand-in view of the parts of cGeneralMobile read here.

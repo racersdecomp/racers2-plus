@@ -162,7 +162,7 @@ int cSplineSkeleton::UpdateObject(float p_time)
 	if (m_pTarget->IsMobile(0)) {
 		// The body is simulated: give it the velocity that reaches the point in this step.
 		Vector delta = point;
-		delta -= *m_pTarget->GetPos();
+		delta -= *m_pTarget->GetPosition();
 		Vector& velocity = m_pTarget->GetVel(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 		delta *= 1.0f / p_time;
 		velocity = delta;
@@ -171,8 +171,8 @@ int cSplineSkeleton::UpdateObject(float p_time)
 		m_pTarget->P = Vector(0.0f, 0.0f, 0.0f);
 	}
 
-	m_pTarget->SetPos(point);
-	m_pTarget->SetRot(rot);
+	m_pTarget->SetPosition(point);
+	m_pTarget->SetOrientation(rot);
 	return 1;
 }
 

@@ -370,8 +370,8 @@ cMobilePositionEvent::cMobilePositionEvent(sInitMobilePositionEvent& p_desc) : c
 // FUNCTION: LEGORACERS2 0x480e00
 void cMobilePositionEvent::Execute()
 {
-	m_pMobile->SetPos(m_pMarker->m_Pos);
-	m_pMobile->SetRot(m_pMarker->m_Rot);
+	m_pMobile->SetPosition(m_pMarker->m_Pos);
+	m_pMobile->SetOrientation(m_pMarker->m_Rot);
 	cObjectControl& flags = m_pMobile->GetControl(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	flags.SetPhysicsSleep(1);
 
@@ -434,4 +434,20 @@ cMobileFadeEvent::cMobileFadeEvent(sInitMobileFadeEvent& p_desc) : cScriptedEven
 void cMobileFadeEvent::Execute()
 {
 	m_pObject->SetFading(m_Fading);
+}
+
+// STAND-IN: PS2 class that no PC code uses; only its discarded functions are declared.
+class cLightEvent {
+public:
+	void Execute();
+};
+
+// STAND-IN, size fitted: PS2 cLightEvent::Execute is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cLightEvent::Execute()
+{
+	volatile int fill;
+
+	fill++; fill++;
 }

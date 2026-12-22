@@ -942,12 +942,12 @@ void cSteamPoint::AttachToObject(cMobilePhysics* p_object, Vector& p_offset)
 void cSteamPoint::UpdatePosAndOri()
 {
 	Vector* pos = &m_Desc.m_Pos;
-	Quaternion* rot = m_pAttached->GetRot();
+	Quaternion* rot = m_pAttached->GetQuaternion();
 	*pos = m_Desc.m_Offset;
 	Matrix matrix;
 	matrix = *rot;
 	*pos *= matrix;
-	Vector* attachedPos = m_pAttached->GetPos();
+	Vector* attachedPos = m_pAttached->GetPosition();
 	pos->x = attachedPos->x + pos->x;
 	pos->y = attachedPos->y + pos->y;
 	pos->z = attachedPos->z + pos->z;

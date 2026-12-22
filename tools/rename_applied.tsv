@@ -6537,3 +6537,34 @@ e:son363	renderer.h:cRenderGroup::m_pVertexBuffer	pVertexBuffer
 e:son363	maths.h:Vector::m_x	x
 e:son363	maths.h:Vector::m_y	y
 e:son363	maths.h:Vector::m_z	z
+e:op325	Memory.h:cMemorySystem::FindFromEnd	FindBestBlockHigh
+e:op325	Object Flags.h:cObjectControl::FlipEditorSleepAll	AdjustStateForGame
+e:op325	Control Generic.h:cControlInterface::GetCompletelyRealTimePhysicsFrame	GetRealTimePhysicsFrame
+e:op325	SplineLinker.h:cSplineLinker::SetDistOffsetReal	SetVelocity
+e:op325	Network Control.h:cNetworkControl::StartTheRace	StopServer
+e:op325	Network Control.h:cNetworkControl::SendPingResponse	StopClient
+e:op325	Menu Box.h:cMenuBox::ShutDown	Initialise
+e:op325	Menu Box.h:cMenuBox::ReleaseOverlays	ShutDown
+e:op325	Game Data.h:cGameManager::SetUpPhotoDirectory	SetUpLR2Path
+e:op325	scPartitionerMobile.h:scPartitionerMobile::Update	Intersect
+e:op325	scPartitionerMobile.h:scXSpanList::Add	AddInfo
+e:op325	scPartitionerMobile.h:scZSpanList::Add	AddInfo
+e:op325	scPartitionerMobile.h:scXSpanList::Query	Intersect
+e:op325	scPartitionerMobile.h:scZSpanList::Query	Intersect
+e:op325	scPartitionerList.h:scNodeBuffer::Remove	Delete
+e:op325	scPartitionerList.h:scNodeBuffer::Free	Delete
+e:op325	Atom Physics.h:cAtomPhysics::GetPos	GetPosition
+e:op325	Atom Physics.h:cAtomPhysics::GetMatrix	GetRotationMat
+e:op325	Atom Physics.h:cAtomPhysics::GetRot	GetQuaternion
+e:op325	Atom Physics.h:cAtomPhysics::SetPos	SetPosition
+e:op325	Atom Physics.h:cAtomPhysics::SetRot	SetOrientation
+e:op325	Ascii Parser.h:IsValidAscii	cAsciiParser::IsValidAscii
+e:op325	Ascii Parser.h:IsWhiteSpace	cAsciiParser::IsWhiteSpace
+e:op325	Ascii Parser.h:PreCatString	cAsciiParser::PostCatString
+e:op325	Ascii Parser.h:PrependString	cAsciiParser::PreCatString
+e:op325	LegoBrick Utils.h:DestroyALegoBrick	cLegoBrickUtils::DestroyALegoBrick
+e:op325	Bonus Games Common.h:GetNumberOfRacers	cBonusGameManager::GetNumberOfRacers
+e:op325	Controller Config.h:cControllerConfig::GetButtonText	cSecondaryManager::GetButtonString
+e:op325	Window Setup.h:GetForceFeedbackDevice	GetCommandLineSwitchString
+e:op325	Lighting.h:cLight::~cLight	DeleteLight
+e:op325	CinematicCamera.h:cCinematicSpline::GetDirection	GetPointAtDistance

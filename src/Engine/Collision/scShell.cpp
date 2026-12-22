@@ -18,16 +18,6 @@ cCollisionShell::cCollisionShell(const scOBox& p_box)
 	ResetBoundingBox(p_box);
 }
 
-// STAND-IN: PS2 cCollisionObject::GetPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-const Vector& cCollisionObject::GetPosition() const
-{
-	return m_Placement.m_Pos;
-}
-
 // FUNCTION: LEGORACERS2 0x4d7910
 void cCollisionShell::ResetBoundingBox(const scOBox& p_box)
 {
@@ -158,6 +148,14 @@ void cCollisionObject::Update(const Vector& p_pos, const Matrix& p_rot, const in
 			);
 		}
 	}
+}
+
+// STAND-IN, size fitted: PS2 cCollisionObject::GetPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
+const Vector& cCollisionObject::GetPosition() const
+{
+	return m_Placement.m_Pos;
 }
 
 // FUNCTION: LEGORACERS2 0x4d8090
@@ -299,4 +297,3 @@ void cCollisionObject::SetupAsRay(const Vector& p_pos, const Vector& p_axis, flo
 
 	SetFixed();
 }
-

@@ -80,7 +80,7 @@ void cWeaponThunderBall::InitialiseObject()
 		m_Kind = tWeaponThunderBall;
 		m_pMesh = new cRenderGroup;
 
-		m_Pos = *GetPos();
+		m_Pos = *GetPosition();
 		m_Quat = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 		m_Angle = Vector(0.0f, 0.0f, 0.0f);
 		m_AngleSpeed = Vector(0.0f, 0.05f, 0.025f);
@@ -216,7 +216,7 @@ void cWeaponThunderBall::UseWeapon()
 	m_State = tThunderBallStateCharging;
 	m_Phase = tThunderBallPhaseCharging;
 	m_pCharge->StartSound();
-	Vector* pos = ((cGeneralMobile*) m_pOwnerRacer->GetCurrentMobile())->GetPos();
+	Vector* pos = ((cGeneralMobile*) m_pOwnerRacer->GetCurrentMobile())->GetPosition();
 	m_Pos = *pos;
 	m_RadiusSpeed = 1.2f;
 	m_Fade = 0.0f;
@@ -303,8 +303,8 @@ int cWeaponThunderBall::UpdateObject(float p_time)
 			// The cMobilePhysics part at +0x58 (no null check in the original).
 			cGeneralMobile* car = (cGeneralMobile*) m_pOwnerRacer->GetCurrentMobile();
 			vel = car->GetVel();
-			m_Pos = *car->GetPos();
-			SetPos(m_Pos);
+			m_Pos = *car->GetPosition();
+			SetPosition(m_Pos);
 			SetVelocity(vel);
 			float v = (m_Time * 0.5f) / m_ThunderBuildTime;
 			if (dev) {
@@ -315,7 +315,7 @@ int cWeaponThunderBall::UpdateObject(float p_time)
 			if (dev) {
 				dev->RemoveConstantForce();
 			}
-			SetPos(m_Pos);
+			SetPosition(m_Pos);
 			vel.x = 0.0f;
 			vel.y = 0.0f;
 			vel.z = 0.0f;
@@ -370,7 +370,7 @@ int cWeaponThunderBall::RadiusCollisionCheck(int p_state, int p_value)
 		cLegoRacer* other = (cLegoRacer*) gpRaceData->m_pRacer[i];
 		if (other && other != (cLegoRacer*) m_pOwnerRacer) {
 			Vector d = m_Pos;
-			d -= *((cGeneralMobile*) other->GetCurrentMobile())->GetPos();
+			d -= *((cGeneralMobile*) other->GetCurrentMobile())->GetPosition();
 			float len = sqrtf(d.GetLengthSquared());
 			if (!(len > m_Radius) && m_Hit[i] == 0) {
 				float amount = (float) p_value;

@@ -74,13 +74,13 @@ void cWeaponPickup::InitialiseObject()
 		m_pSound->SetPitch(1.0f);
 		m_pSound->SetFlags(0x80);
 		m_pSound->StopSound();
-		Vector* p = GetPos();
+		Vector* p = GetPosition();
 		Vector pos;
 		pos.x = p->x;
 		pos.y = p->y;
 		pos.z = p->z;
 		pos.y = pos.y + 0.5f;
-		SetPos(pos);
+		SetPosition(pos);
 	}
 
 	cGeneralStatic::InitialiseObject();
@@ -215,7 +215,7 @@ int cWeaponPickup::PreventCollisionImpulse(cCollisionInfo* p_contact)
 // FUNCTION: LEGORACERS2 0x4898a0
 void cWeaponPickup::UpdateFloatingBrick(float p_dt)
 {
-	Vector pos = *GetPos();
+	Vector pos = *GetPosition();
 	float t = p_dt + m_BobTime;
 	m_BobTime = t;
 	p_dt = p_dt + m_SpinAngle;
@@ -224,8 +224,8 @@ void cWeaponPickup::UpdateFloatingBrick(float p_dt)
 	Quaternion rot;
 	rot.V = Vector(0.0f, F32(cosf(p_dt)), 0.0f); // PORT: rounded, as in the original
 	rot.R = F32(sinf(p_dt));
-	m_pChild->SetPos(pos);
-	m_pChild->SetRot(rot);
+	m_pChild->SetPosition(pos);
+	m_pChild->SetOrientation(rot);
 }
 
 // FUNCTION: LEGORACERS2 0x489970 FOLDED

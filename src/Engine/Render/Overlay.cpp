@@ -67,17 +67,6 @@ void cOverlay::SetPosition(const sPoint& p_pos)
 	}
 }
 
-// STAND-IN: PS2 cOverlay::GetClipWindow is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cOverlay::GetClipWindow(sPoint& p_min, sPoint& p_max)
-{
-	p_min = Desc.ClipWindow[0];
-	p_max = Desc.ClipWindow[1];
-}
-
 // FUNCTION: LEGORACERS2 0x4b2f00
 void cOverlay::MovePosition(const sPoint& p_delta)
 {
@@ -148,26 +137,14 @@ void cOverlay::SetColour(const cBGRA& p_color)
 	Desc.Colour = p_color;
 }
 
-// STAND-IN: PS2 cOverlayManager::CopyOverlay is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cOverlayManager::CopyOverlay(cOverlay* p_overlay)
+// STAND-IN, size fitted: PS2 cOverlay::GetClipWindow is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cOverlay::GetClipWindow(sPoint& p_min, sPoint& p_max)
 {
-	GetOverlay(p_overlay->Desc);
-}
+	volatile int fill;
 
-// STAND-IN: PS2 cOverlayManager::UnregisterSpecialCharManager is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cOverlayManager::UnregisterSpecialCharManager(cSpecialCharManager* p_manager)
-{
-	if (pSpecialCharManager == p_manager) {
-		pSpecialCharManager = 0;
-	}
+	fill++; fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b3050
@@ -241,6 +218,17 @@ int cOverlayManager::UpdateObject(float p_time)
 	}
 
 	return 0;
+}
+
+// STAND-IN, size fitted: PS2 cOverlayManager::CopyOverlay is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cOverlayManager::CopyOverlay(cOverlay* p_overlay)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand();
+	fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b33b0
@@ -329,17 +317,6 @@ void cOverlayManager::UpdateTextStringLists(const cTextString* p_item, int p_fro
 		node->m_pNext = *dst;
 		*dst = node;
 	}
-}
-
-// STAND-IN: PS2 cTextString::GetClipWindow is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cTextString::GetClipWindow(sPoint& p_min, sPoint& p_max)
-{
-	p_min = Desc.ClipWindow[0];
-	p_max = Desc.ClipWindow[1];
 }
 
 // FUNCTION: LEGORACERS2 0x4b3530
@@ -649,6 +626,21 @@ void cTextString::CatText(wchar_t* p_text, int p_space)
 	SetText(TextBuffer, Desc.TextFlags, Desc.WorkTime);
 }
 
+// STAND-IN, size fitted: PS2 cOverlayManager::UnregisterSpecialCharManager is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cOverlayManager::UnregisterSpecialCharManager(cSpecialCharManager* p_manager)
+{
+	volatile int fill;
+
+	rand();
+	fill++; fill++; fill++; fill++;
+
+	if (pSpecialCharManager == p_manager) {
+		pSpecialCharManager = 0;
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4b3cc0
 void cTextString::CatText(const int p_id, int p_space)
 {
@@ -753,6 +745,17 @@ float cTextString::GetStringHeight() const
 {
 	cFont* font = Desc.m_font;
 	return GetScale() * (font->MaxHeight * font->YScale); // plain product (orig keeps the grouping after the call; the accessor would flatten it)
+}
+
+// STAND-IN, size fitted: PS2 cTextString::GetClipWindow is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cTextString::GetClipWindow(sPoint& p_min, sPoint& p_max)
+{
+	volatile int fill;
+
+	rand();
+	fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4b3ee0

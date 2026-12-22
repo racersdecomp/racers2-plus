@@ -15,7 +15,7 @@
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Scripting/Scripted Event List.h"
 
-// Path calls are made on m_supervisor directly; a forwarding wrapper would evaluate GetPos before the pushes.
+// Path calls are made on m_supervisor directly; a forwarding wrapper would evaluate GetPosition before the pushes.
 
 // Unit 0x454be0 - 0x455ae0. 0x454be0 / 0x454bf0 are the maths.h initialiser; 0x454c00 .. 0x454c80
 // are the dynamic initialisers of the globals below.
@@ -81,8 +81,8 @@ void cBonusAIObject::ResetObject()
 	m_RecoverTime = 0;
 	m_ChaseCooldown = 0;
 	m_LastTargetDist = 0;
-	m_SavedPos = *m_pCar->GetPos();
-	m_SavedRot = *m_pCar->GetRot();
+	m_SavedPos = *m_pCar->GetPosition();
+	m_SavedRot = *m_pCar->GetQuaternion();
 	m_Input.SetBit0(0);
 	m_Input.SetBit1(0);
 	m_Input.SetBit2(0);
@@ -99,7 +99,7 @@ int cBonusAIObject::UpdateObject(float p_time)
 		}
 
 		if (m_Tick & 1) {
-			Matrix* matrix = m_pCar->GetMatrix();
+			Matrix* matrix = m_pCar->GetRotationMat();
 			Vector dir;
 			float fx = matrix->m[0][2];
 			dir.x = fx;
@@ -108,7 +108,7 @@ int cBonusAIObject::UpdateObject(float p_time)
 			float fz = matrix->m[2][2];
 			dir.z = fz;
 			m_pSupervisor->FindNextPoint(&m_pSection, &m_Quad,
-													   *m_pCar->GetPos(), dir, 1, 0, 0);
+													   *m_pCar->GetPosition(), dir, 1, 0, 0);
 		}
 		else {
 			Vector velocity = m_pCar->GetVel();
@@ -142,7 +142,7 @@ int cBonusAIObject::UpdateObject(float p_time)
 			m_BonusStateTimer -= p_time;
 			if (m_BonusStateTimer < 0.0f) {
 				m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad,
-														   *m_pCar->GetPos());
+														   *m_pCar->GetPosition());
 				m_CarState = tCarAIStateDriving;
 			}
 		}
@@ -170,14 +170,14 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 	Matrix* m;
 	Vector heading;
 	if (m_CarState == tCarAIStateDriving) {
-		m = m_pCar->GetMatrix();
-		m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPos(), 1, target, 0, Vector(m->m[0][2], m->m[1][2], m->m[2][2]));
+		m = m_pCar->GetRotationMat();
+		m_pSupervisor->GetAverageCurve(&m_pSection, &m_Quad, *m_pCar->GetPosition(), 1, target, 0, Vector(m->m[0][2], m->m[1][2], m->m[2][2]));
 	}
 	else {
 		target = m_Dir;
 	}
 
-	m = m_pCar->GetMatrix();
+	m = m_pCar->GetRotationMat();
 	heading.x = m->Get(2);
 	heading.y = m->Get(5);
 	heading.z = m->Get(8);
@@ -202,7 +202,7 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 	float sine = F32(sqrt((1.0f + steer) * (1.0f - steer)));
 	steer = atan2(sine, steer) / ((g_pi * 0.0055555557f) * 90.0f);
 
-	m = m_pCar->GetMatrix();
+	m = m_pCar->GetRotationMat();
 	heading.x = m->Get(0);
 	heading.y = m->Get(3);
 	heading.z = m->Get(6);
@@ -217,7 +217,7 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 
 	if (m_CarState == tCarAIStateDriving) {
 		heading = node->m_Pos;
-		heading -= *m_pCar->GetPos();
+		heading -= *m_pCar->GetPosition();
 		heading.y = 0.0f;
 		Vector side;
 		cAIObject::FUN_inline_Perp(side, node->m_Dir);
@@ -267,7 +267,7 @@ void cBonusAIObject::Recovering()
 {
 	sAIQuadRec* node = &m_pSection->m_Quads[m_Quad];
 	m_Dir = node->m_Pos;
-	m_Dir -= *m_pCar->GetPos();
+	m_Dir -= *m_pCar->GetPosition();
 	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		m_Dir = Vector(0.0f, 0.0f, 1.0f);
 	}
@@ -288,7 +288,7 @@ void cBonusAIObject::Recovering()
 // FUNCTION: LEGORACERS2 0x455610
 void cBonusAIObject::Following(float p_time)
 {
-	Matrix* matrix = m_pCar->GetMatrix();
+	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector fwd;
 	float fx = matrix->m[0][2];
 	fwd.x = fx;
@@ -296,8 +296,8 @@ void cBonusAIObject::Following(float p_time)
 	fwd.y = fy;
 	float fz = matrix->m[2][2];
 	fwd.z = fz;
-	m_Dir = *m_pTarget->GetPos();
-	m_Dir -= *m_pCar->GetPos();
+	m_Dir = *m_pTarget->GetPosition();
+	m_Dir -= *m_pCar->GetPosition();
 	if (m_Dir.DotXYZ(m_Dir) < 0.001f) { // PORT: grouped as the original
 		m_Dir = Vector(0.0f, 0.0f, 1.0f);
 	}
@@ -332,10 +332,10 @@ void cBonusAIObject::ChaseStuff()
 {
 	if (cEventList::m_bAnyScriptActive == 0 && m_ChaseCooldown <= 0.0f) {
 		m_pTarget = (cAtomPhysics*) gpRaceData->m_pRacer[0]->GetCurrentMobile()->cObject::pPhysicsObject;
-		Vector* target = m_pTarget->GetPos();
+		Vector* target = m_pTarget->GetPosition();
 		Vector toTarget;
-		if (m_pCar->GetPos()->DistanceSquared(*target) <= m_RadiusSq) {
-			Matrix* matrix = m_pCar->GetMatrix();
+		if (m_pCar->GetPosition()->DistanceSquared(*target) <= m_RadiusSq) {
+			Matrix* matrix = m_pCar->GetRotationMat();
 			Vector fwd;
 			float fx = matrix->m[0][2];
 			fwd.x = fx;
@@ -343,8 +343,8 @@ void cBonusAIObject::ChaseStuff()
 			fwd.y = fy;
 			float fz = matrix->m[2][2];
 			fwd.z = fz;
-			toTarget = *m_pTarget->GetPos();
-			toTarget -= *m_pCar->GetPos();
+			toTarget = *m_pTarget->GetPosition();
+			toTarget -= *m_pCar->GetPosition();
 			if (FindQuadrant(fwd, toTarget, Vector(0.0f, 1.0f, 0.0f)) == tAIQuadrantAhead) {
 				m_BonusStateTimer = 20.0f;
 				m_CarState = tCarAIStateFollowing;
@@ -367,15 +367,15 @@ void cBonusAIObject::PinkMe()
 	rot = m_SavedRot;
 	cLegoCar* car = (cLegoCar*) m_pCar;
 	if ((char) car->GetControl().GetAIData() != tAIDataRacerCar) {
-		m_pCar->FUN_inline_MobileBody()->SetPos(pos);
-		m_pCar->FUN_inline_MobileBody()->SetRot(rot);
+		m_pCar->FUN_inline_MobileBody()->SetPosition(pos);
+		m_pCar->FUN_inline_MobileBody()->SetOrientation(rot);
 		m_pCar->FUN_inline_MobileBody()->ZeroKineticEnergy();
 	}
 	else {
 		car->m_pRacer->SetPosition(pos, 0);
 		car->m_pRacer->SetOrientation(rot, 0);
-		car->FUN_inline_MobileBody()->SetPos(pos);
-		car->FUN_inline_MobileBody()->SetRot(rot);
+		car->FUN_inline_MobileBody()->SetPosition(pos);
+		car->FUN_inline_MobileBody()->SetOrientation(rot);
 		car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
 	}
 

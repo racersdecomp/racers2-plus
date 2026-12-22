@@ -61,13 +61,13 @@ int WINAPI GetQueuedMessageSize(DWORD p_type, int p_flag);
 // FUNCTION: LEGORACERS2 0x4f2fd0
 HRESULT WINAPI NetMessageHandler(PVOID p_context, DWORD p_type, PVOID p_message)
 {
-	return NetworkManager.HandleMessage(p_context, p_type, p_message, 0);
+	return gNetworkManager.HandleMessage(p_context, p_type, p_message, 0);
 }
 
 // FUNCTION: LEGORACERS2 0x4f2ff0
 HRESULT WINAPI NetLobbyMessageHandler(PVOID p_context, DWORD p_type, PVOID p_message)
 {
-	NetworkManager.HandleMessage(p_context, p_type, p_message, 1);
+	gNetworkManager.HandleMessage(p_context, p_type, p_message, 1);
 	return 0;
 }
 

@@ -218,9 +218,8 @@ public:
 	int GetInfoTag(scNodePtr* p_node);
 	void Intersect(scTestList* p_pairs); // PS2 name: collect overlapping pairs
 	void Update(scNodePtr* p_node);                      // 0x508010
-	int Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max); // 0x508290
-	scNodePtr* Add(scPartitionerInfo* p_entry);            // 0x508330
-	void Intersect(scPartitionerInfo*, int*, int); // PS2 (no PC body; return type assumed)
+	int Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max); // 0x508290
+	scNodePtr* AddInfo(scPartitionerInfo* p_entry);            // 0x508330
 	int Remove(scNodePtr* p_node); // 0x507ca0 (folded); PS2 tail-calls scListPtr::Remove(scNodePtr*), our RemoveNode
 };
 
@@ -236,9 +235,8 @@ public:
 	int GetInfoTag(scNodePtr* p_node);
 	void Intersect(scTestList* p_pairs); // PS2 name: collect overlapping pairs
 	void Update(scNodePtr* p_node);                      // 0x508100
-	int Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max); // 0x5081f0
-	scNodePtr* Add(scPartitionerInfo* p_entry);            // 0x5083e0
-	void Intersect(scPartitionerInfo*, int*, int); // PS2 (no PC body; return type assumed)
+	int Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max); // 0x5081f0
+	scNodePtr* AddInfo(scPartitionerInfo* p_entry);            // 0x5083e0
 	int Remove(scNodePtr* p_node); // 0x507ca0 (folded); PS2 tail-calls scListPtr::Remove(scNodePtr*), our RemoveNode
 };
 
@@ -247,7 +245,7 @@ struct cCollisionInfo;
 class scPartitionerMobile {
 public:
 	scPartitionerMobile(int p_capacity, scNodeBuffer* p_pool, scInfoList* p_list); // 0x507d10
-	void Update();                                                          // 0x507d60
+	void Intersect();                                                       // 0x507d60
 	int GetMobilesInArea(scPartitionerInfo* p_box, cAtomPhysics** p_buf); // 0x507e10
 	int RayIntersect(scPartitionerInfo* p_box, const Vector& p_a, const Vector& p_b, cCollisionInfo& p_c); // segment query
 	~scPartitionerMobile(); // PS2, unreferenced (no PC code)

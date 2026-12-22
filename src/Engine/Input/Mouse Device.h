@@ -23,8 +23,7 @@ public:
 
 	int UpdateFromHardware(int p_flag);                                // poll
 	int IsButtonDown(unsigned int p_button);                     // button down
-	// FUNCTION: LEGORACERS2 0x4ee050 FOLDED
-	float GetButton(int p_button) { return IsButtonDown(p_button) == 1 ? 1.0f : 0.0f; } // folds into 0x4ee050
+	float GetButton(int p_button);
 	float GetAxisPosition(int p_axis);                             // axis, -1 to 1
 
 	Platform::sMouse m_State; // 0xbc movement since the last poll

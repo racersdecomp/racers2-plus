@@ -172,7 +172,7 @@ void cGameManager::InitialiseObject()
 			return;
 		}
 
-		SetUpPhotoDirectory();
+		SetUpLR2Path();
 		InitCollisionSystem();
 		for (int i = 0; i < 8; i++) {
 			gpControlInterface->AssignControls(this, i, 1, 0);
@@ -707,7 +707,7 @@ sFileName& cGameManager::GetWorldName(int p_level)
 	char name[0x40];
 
 	if (HasCommandLineSwitch("/levelname")) {
-		GetForceFeedbackDevice("/levelname", name, 0x40);
+		GetCommandLineSwitchString("/levelname", name, 0x40);
 	}
 	else {
 		switch (p_level) {
@@ -1538,7 +1538,7 @@ int cGameManager::CheckCD()
 }
 
 // FUNCTION: LEGORACERS2 0x40a760
-void cGameManager::SetUpPhotoDirectory()
+void cGameManager::SetUpLR2Path()
 {
 	sFileName path;
 	GetUserDataPath(path.Name, 1);
@@ -1568,6 +1568,6 @@ void cGameManager::GetUserDataPath(char* p_path, int p_create)
 // String24 in a function the linker discarded. Function, name and initialiser are invented (no PS2 counterpart).
 String24& GetDefaultName()
 {
-	static String24 Name("noname");
-	return Name;
+	static String24 DefaultText("noname"); // name fitted to the .bss order
+	return DefaultText;
 }

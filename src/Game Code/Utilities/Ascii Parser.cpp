@@ -12,20 +12,6 @@ int cObjectChecker::m_NumStored = 0;
 char cObjectChecker::m_Store[0x400];
 void* cObjectChecker::m_Orig[256];
 
-// STAND-IN: PS2 cObjectChecker::BackupObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none. PS2's body owns one literal of unknown use that this one lacks.
-void cObjectChecker::BackupObject(void* p_object, int p_size)
-{
-	if (m_NumStored < 256) {
-		m_Orig[m_NumStored] = p_object;
-		memcpy(m_Store, p_object, p_size);
-		m_NumStored++;
-	}
-}
-
 // Skips to the end of the current line; returns 2 for a comment line, 0 when the line held a name
 // character, 1 when it held only blanks and 3 when the end was reached.
 // FUNCTION: LEGORACERS2 0x45dcb0
@@ -81,9 +67,37 @@ unsigned int cAsciiParser::LineChecker(char*& p_pos, char* p_end)
 	return tLineKindEnd;
 }
 
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cObjectChecker::BackupObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (112 bytes, 9 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectChecker::BackupObject(void* p_object, int p_size)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cObjectChecker::GetBackup is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void* cObjectChecker::GetBackup(void* p_object)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++;
+
+	return 0;
+}
+
 // Characters allowed in a word.
 // FUNCTION: LEGORACERS2 0x45dda0
-int IsValidAscii(char p_c)
+int cAsciiParser::IsValidAscii(char p_c)
 {
 	if ((p_c >= 'A' && p_c <= 'Z') || (p_c >= 'a' && p_c <= 'z') || (p_c >= '0' && p_c <= '9') ||
 		p_c == '.' || p_c == '\\' || p_c == '"' || p_c == '/' || p_c == '-' || p_c == '_' ||
@@ -94,7 +108,7 @@ int IsValidAscii(char p_c)
 }
 
 // FUNCTION: LEGORACERS2 0x45de00
-int IsWhiteSpace(char p_c)
+int cAsciiParser::IsWhiteSpace(char p_c)
 {
 	if (p_c == ' ' || p_c == '\t') {
 		return 1;
@@ -106,23 +120,7 @@ int IsWhiteSpace(char p_c)
 // the wrapper's parameter slot and pushes that dword.
 static inline int IsBlankChar(char p_c)
 {
-	return IsWhiteSpace(p_c);
-}
-
-// STAND-IN: PS2 cObjectChecker::GetBackup is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void* cObjectChecker::GetBackup(void* p_object)
-{
-	for (int i = 0; i < m_NumStored; i++) {
-		if (m_Orig[i] == p_object) {
-			return m_Store;
-		}
-	}
-
-	return 0;
+	return cAsciiParser::IsWhiteSpace(p_c);
 }
 
 // Reads a word (blanks allowed inside when p_keepBlanks) from the text at p_pos into p_out; a line
@@ -201,7 +199,7 @@ void cAsciiParser::GetNextString(char*& p_pos, char* p_end, char* p_out, int p_k
 
 // Prepends p_src to p_dst.
 // FUNCTION: LEGORACERS2 0x45df40
-void PrependString(char* p_dst, char* p_src)
+void cAsciiParser::PreCatString(char* p_dst, char* p_src)
 {
 	char buf[256];
 	strcpy(buf, p_src);
@@ -211,7 +209,7 @@ void PrependString(char* p_dst, char* p_src)
 
 // Appends p_src to p_dst.
 // FUNCTION: LEGORACERS2 0x45dfd0
-void PreCatString(char* p_dst, char* p_src)
+void cAsciiParser::PostCatString(char* p_dst, char* p_src)
 {
 	strcpy(p_dst + strlen(p_dst), p_src);
 }

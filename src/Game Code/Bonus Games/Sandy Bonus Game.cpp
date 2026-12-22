@@ -192,7 +192,7 @@ void cSandyBonusGame::StateDrivingSolo(float p_time)
 			for (; i < m_numPickups; i++) {
 				if (m_PersonState[i] == 0 || m_PersonState[i] == 1) {
 					Vector pos = *m_pRacer->GetPosition();
-					Vector* personPos = m_Pickups[i]->GetPos();
+					Vector* personPos = m_Pickups[i]->GetPosition();
 					Vector delta;
 					delta.x = pos.x - personPos->x;
 					delta.y = pos.y - personPos->y;
@@ -227,7 +227,7 @@ void cSandyBonusGame::StateDrivingWithPassenger(float p_time)
 {
 	PutThePassengerInTheTaxi();
 
-	Vector target = *m_Targets[m_Passenger]->GetPos();
+	Vector target = *m_Targets[m_Passenger]->GetPosition();
 	Vector* taxiPos = m_pRacer->GetPosition();
 	Vector delta;
 	delta.x = target.x - taxiPos->x;
@@ -364,7 +364,7 @@ void cSandyBonusGame::UpdateMapHUDItems()
 			cOverlay* marker = m_ppPickupOverlays[i];
 
 			if (m_PersonState[i] == 0 || m_PersonState[i] == 1) {
-				GetMapDotPosition(*pos, *m_Pickups[i]->GetPos());
+				GetMapDotPosition(*pos, *m_Pickups[i]->GetPosition());
 				marker->SetPosition(*pos);
 				marker->SetVisibility(1);
 			}
@@ -381,7 +381,7 @@ void cSandyBonusGame::UpdateMapHUDItems()
 	m_pPlayerOverlay->SetVisibility(1);
 
 	if (m_Passenger != -1 && m_TaxiState == tTaxiStateDrivingWithPassenger) {
-		GetMapDotPosition(*pos, *m_Targets[m_Passenger]->GetPos());
+		GetMapDotPosition(*pos, *m_Targets[m_Passenger]->GetPosition());
 		m_pTargetOverlay->SetPosition(*pos);
 		m_pTargetOverlay->SetVisibility(m_bShowTarget);
 	}
@@ -396,7 +396,7 @@ void cSandyBonusGame::UpdateMapHUDItems()
 void cSandyBonusGame::PutThePassengerInTheTaxi()
 {
 	cBonusPerson* person = (cBonusPerson*) m_Pickups[m_Passenger];
-	Quaternion* rot = ((cBonusPerson*) m_pRacer->m_pCar)->GetRot();
+	Quaternion* rot = ((cBonusPerson*) m_pRacer->m_pCar)->GetQuaternion();
 	sInitRacerData* slot = &gpRaceData->RacerData[m_pRacer->m_RacerID];
 	Vector seat = slot->SeatPos;
 	Matrix m;
@@ -407,12 +407,12 @@ void cSandyBonusGame::PutThePassengerInTheTaxi()
 	m = *rot;
 	seat *= m;
 
-	Vector* pos = ((cBonusPerson*) m_pRacer->m_pCar)->GetPos();
+	Vector* pos = ((cBonusPerson*) m_pRacer->m_pCar)->GetPosition();
 	seat.x = seat.x + pos->x;
 	seat.y = seat.y + pos->y;
 	seat.z = seat.z + pos->z;
-	person->SetPos(seat);
-	person->SetRot(*rot);
+	person->SetPosition(seat);
+	person->SetOrientation(*rot);
 	person->SetForwardDirFromQuat(*rot);
 	person->m_AlignRotation = 0;
 	cCollisionSystem::DisableCollisions((cCollisionObject*) person->GetCollisionObject());
@@ -463,19 +463,19 @@ void cSandyBonusGame::PutThePassengerByTheStopSign()
 	v.x = 0.5f;
 	v.y = -0.2f;
 	v.z = 1.5f;
-	rot = *target->GetRot();
+	rot = *target->GetQuaternion();
 	v *= rot;
 
-	Vector* pos = target->GetPos();
+	Vector* pos = target->GetPosition();
 	v.x = v.x + pos->x;
 	v.y = v.y + pos->y;
 	v.z = v.z + pos->z;
 
 	cBonusPerson* person = (cBonusPerson*) m_Pickups[m_Passenger];
 
-	person->SetPos(v);
-	person->SetRot(*target->GetRot());
-	person->SetForwardDirFromQuat(*target->GetRot());
+	person->SetPosition(v);
+	person->SetOrientation(*target->GetQuaternion());
+	person->SetForwardDirFromQuat(*target->GetQuaternion());
 }
 
 // FUNCTION: LEGORACERS2 0x499280
@@ -486,7 +486,7 @@ void cSandyBonusGame::RemoveMinifigAndUpdateScore()
 	origin.x = 0;
 	origin.y = 0;
 	origin.z = 0;
-	m_Pickups[m_Passenger]->SetPos(origin);
+	m_Pickups[m_Passenger]->SetPosition(origin);
 	m_Passenger = -1;
 	m_numCarriedItems = 0;
 	m_Score++;
@@ -507,7 +507,7 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 	person->m_AlignRotation = 1;
 	body->SetPathedMobile(0);
 
-	Matrix* m = ((cBonusPerson*) m_pRacer->m_pCar)->GetMatrix();
+	Matrix* m = ((cBonusPerson*) m_pRacer->m_pCar)->GetRotationMat();
 	Vector t;
 	Vector v;
 
@@ -526,10 +526,10 @@ void cSandyBonusGame::PingThePassengerOutOfTheTaxi()
 	t.z = t.z + t.z;
 	person->SetExternalForce(v);
 
-	Vector w = *body->GetPos();
+	Vector w = *body->GetPosition();
 
 	w += t;
-	body->SetPos(w);
+	body->SetPosition(w);
 	loops->InitAnimIntoSlot("INAIR_LOOP", 0);
 	loops->InitAnimIntoSlot("INAIR_LOOP", 1);
 }
@@ -550,7 +550,7 @@ void cSandyBonusGame::DropAllPickups()
 void cSandyBonusGame::Render()
 {
 	if (m_NearestPerson != -1) {
-		Vector pos = *m_Pickups[m_NearestPerson]->cObject::pPhysicsObject->GetPos();
+		Vector pos = *m_Pickups[m_NearestPerson]->cObject::pPhysicsObject->GetPosition();
 
 		pos.y = k_unk0x53477c + pos.y;
 

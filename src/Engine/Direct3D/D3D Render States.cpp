@@ -10,6 +10,9 @@
 // UNIT-COUNT-PAD: 3 symbols; the file-context tie (G10) of BuildSingleMapMaterial 0x4e2850 (tools/header_pads.tsv).
 extern int g_tempRenderStatePad0, g_tempRenderStatePad1, g_tempRenderStatePad2;
 
+// Size of cMaterialList::m_Index in the ints it is cleared by. UNSURE-NAME
+static const int MaterialIndexSize = 0x200;
+
 
 // FUNCTION: LEGORACERS2 0x4e1950
 int CheckDeviceResult(int p_value)
@@ -22,7 +25,7 @@ void cMaterialList::InitializeTables()
 {
 	int i;
 	int* index = (int*) m_Index;
-	for (i = 0; i < 0x200; i++) {
+	for (i = 0; i < MaterialIndexSize; i++) {
 		index[i] = -1;
 	}
 

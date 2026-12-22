@@ -134,7 +134,7 @@ int cWeaponOilslick::UpdateObject(float p_dt)
 				cLegoRacer* owner = (cLegoRacer*) m_pOwnerRacer;
 				if (kart->m_Mode == tRacerModeDriving && kart != owner) {
 					cGeneralMobile* mobile = (cGeneralMobile*) kart->GetCurrentMobile();
-					Vector p = *mobile->GetPos();
+					Vector p = *mobile->GetPosition();
 					p -= m_Centre;
 					float distSq = p.DotXYZ(p); // PORT: grouped as the original
 					if (distSq <= cWeaponOilslick::m_SplatSizeSQ && kart->m_GripLoss < 1.0f) {

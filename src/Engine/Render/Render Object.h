@@ -3,6 +3,7 @@
 
 #include "Engine/Core/maths.h"
 #include "Engine/Render/Models.h"
+#include "Engine/Core/Debug Handling.h"
 #include "Engine/Core/Misc.h"
 
 class cObject;
@@ -20,7 +21,7 @@ public:
 	// FUNCTION: LEGORACERS2 0x4c8e90
 	cRenderObject(cObject* p_owner, const sFileName& p_name, const Vector* p_pos, const Quaternion* p_rot, int p_flag)
 		: pOwner(p_owner), pModel(0), Name(p_name), Rot(*p_rot), Pos(*p_pos), MaterialIndex(-1),
-		  Bit0(p_flag), Bit1(0), Bit2(0), Bit3(1), Bit4(0), Bit5(0), Fade(0.0f),
+		  Bit0(p_flag), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Fade(0.0f),
 		  FadeScalar(1.0f / (DefaultFadeBack - DefaultFadeFront)), Near(DefaultFadeFront), Far(DefaultFadeBack), pBounds(0)
 	{
 	}
@@ -28,7 +29,7 @@ public:
 	// goldenbrick expands the same sFileName(const char*) form).
 	cRenderObject(cObject* p_owner, const char* p_name)
 		: pOwner(p_owner), pModel(0), Name(p_name), Rot(Vector(0.0f, 0.0f, 0.0f), 1.0f), Pos(0.0f, 0.0f, 0.0f),
-		  MaterialIndex(-1), Bit0(0), Bit1(0), Bit2(0), Bit3(1), Bit4(0), Bit5(0), Fade(0.0f),
+		  MaterialIndex(-1), Bit0(0), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Fade(0.0f),
 		  FadeScalar(1.0f / (DefaultFadeBack - DefaultFadeFront)), Near(DefaultFadeFront), Far(DefaultFadeBack), pBounds(0)
 	{
 	}
@@ -44,7 +45,27 @@ public:
 	void SetOrientation(const Quaternion& p_rot);
 	void SetShadowable(int p_a, char* p_b, int p_c);
 	void SetForcedTexture(cTextureBlend& p_texture); // PS2 signature
-	void UpdateMaterialFlag(); // flag 0x10 = has a material or texture blend. UNSURE-NAME
+	// Flag 0x10 = has a forced material or a texture blend. UNSURE-NAME
+	// FUNCTION: LEGORACERS2 0x43ff70
+	void UpdateMaterialFlag()
+	{
+		if (MaterialIndex == -1 && TextureBlend.Effect == -1) {
+			RenderProperties = 0;
+		}
+		else {
+			RenderProperties = 1;
+		}
+		// match-only DEAD-DEBUG-PAD: SIZE-FITTED, not evidence. The bytes only fix the helper's inline size: 0x43f9b0 (193..209 IL)
+		// and 0x44f250 (202..227) both call it at the first SetForcedMaterial and expand it at the second.
+		if (0) {
+			MyPrintf("%s: material %d, flags %x, fade %f, near %f, far %f, scale %f, distance %f\n", Name.Name, MaterialIndex, Flags,
+				Fade, Near, Far, FadeScalar, Dist);
+			MyPrintf("%s: blend %d texture %d coord %d tiling %d\n", Name.Name, TextureBlend.Effect, TextureBlend.TextureIndex,
+				TextureBlend.CoordIndex, TextureBlend.TilingInfo);
+		}
+	}
+	void SetForcedMaterial(short p_index) { MaterialIndex = p_index; UpdateMaterialFlag(); } // beside SetForcedTexture. UNSURE-NAME
+	void SetOverrideType(int p_override) { OverrideType = p_override; } // PS2 member OverrideType. UNSURE-NAME
 	void SetFading(int p_a);
 	int IsFading() { if (*(int*) &Fade != 0) { return 1; } return 0; }
 	int HasLayer() { if (TextureBlend.Effect != -1) { return 1; } return 0; }
@@ -81,8 +102,8 @@ public:
 			unsigned int Bit1 : 1; // PS2 ShadowPresent: casts a shadow
 			unsigned int Bit2 : 1; // PS2 ControlShadow: shadow registered
 			unsigned int Bit3 : 1; // PS2 NeedsClipping
-			unsigned int Bit4 : 1; // PS2 RenderProperties
-			unsigned int Bit5 : 1; // PS2 OverrideType
+			unsigned int RenderProperties : 1; // PS2: has a forced material or a texture blend
+			unsigned int OverrideType : 1; // PS2
 		};
 	};
 	float Dist;           // 0xb8 distance to the camera

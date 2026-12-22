@@ -4,6 +4,7 @@
 // annotated), reading this unit's pi 0x5371f0 and writing its 2 pi copy 0x6f9980.
 
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 #include "Engine/Render/Textures.h"
 #include "Engine/Core/maths.h"
 

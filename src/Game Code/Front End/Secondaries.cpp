@@ -1,3 +1,6 @@
+// UNIT-COUNT-PAD: 28 symbols; the file-context tie (G10) of SetRaceData 0x428650 (tools/header_pads.tsv).
+extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, g_tempSecondariesPad3, g_tempSecondariesPad4, g_tempSecondariesPad5, g_tempSecondariesPad6, g_tempSecondariesPad7, g_tempSecondariesPad8, g_tempSecondariesPad9, g_tempSecondariesPad10, g_tempSecondariesPad11, g_tempSecondariesPad12, g_tempSecondariesPad13, g_tempSecondariesPad14, g_tempSecondariesPad15, g_tempSecondariesPad16, g_tempSecondariesPad17, g_tempSecondariesPad18, g_tempSecondariesPad19, g_tempSecondariesPad20, g_tempSecondariesPad21, g_tempSecondariesPad22, g_tempSecondariesPad23, g_tempSecondariesPad24, g_tempSecondariesPad25, g_tempSecondariesPad26, g_tempSecondariesPad27;
+
 #include "platform/Platform.h"
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
@@ -321,7 +324,7 @@ void cSecondaryManager::ShutDownObject()
 		m_pCheatDetector = 0;
 	}
 
-	pMessageBox->End();
+	pMessageBox->ShutDown();
 	delete pMessageBox;
 	pMessageBox = 0;
 
@@ -992,7 +995,7 @@ void cSecondaryManager::SetRaceData()
 		switch (gpRaceData->RaceType) {
 		case tRaceTypeBonusGame:
 			humans = 1;
-			gpRaceData->NumberOfRacers = GetNumberOfRacers(gpRaceData->WorldID);
+			gpRaceData->NumberOfRacers = cBonusGameManager::GetNumberOfRacers(gpRaceData->WorldID);
 			break;
 		case tRaceTypeFoyer:
 			gpRaceData->NumberOfRacers = 1;
@@ -1718,7 +1721,7 @@ void cSecondaryManager::StartFrontEnd(int p_world)
 		nameC = &UniqueBrickNamesFile;
 	}
 	else {
-		nameC = &g_uniqueBricksGeneric;
+		nameC = &UniqueBrickNamesGeneric;
 		nameD = &(&UniqueBrickNamesWorldSpecific.m_Sandy)[p_world];
 	}
 
@@ -2222,4 +2225,11 @@ int cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaugh
 	}
 
 	return 0;
+}
+
+// STAND-IN, size fitted: PS2 cSecondaryManager::BeginLoadGame is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cSecondaryManager::BeginLoadGame()
+{
 }

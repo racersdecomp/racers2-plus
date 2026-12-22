@@ -162,11 +162,10 @@ public:
 	int m_PickupTexture;          // 0x150
 	int m_TargetTexture;          // 0x154
 	int m_Debounced;              // 0x158
+	static int GetNumberOfRacers(int p_index); // 0x498270
 	int GetPickupIndex(cGeneralMobile*); // PS2 (no PC body; return type assumed)
 	void StatePostRaceMenu(float); // PS2, dead-stripped; STAND-IN body
 };
-
-int GetNumberOfRacers(int p_index);
 
 inline cLegoFontManager* FUN_inline_FontHolder() { return gTheGameManager.pFontManager; }
 struct sGameData; // Game Settings.h

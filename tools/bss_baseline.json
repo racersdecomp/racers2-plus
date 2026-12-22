@@ -1,32 +1,8 @@
 {
  "guards": 80,
- "guards_ok": 78,
+ "guards_ok": 80,
  "pairs": 4354,
- "pairs_kept": 4345,
+ "pairs_kept": 4354,
  "size_diff": 0,
- "units": {
-  "Lego Car Bricks": {
-   "bad_guards": [
-    "_?$S139@?BI@??UpdateObject@cLegoCarBrick@@UAEHM@Z@4EA",
-    "_?$S141@?1??GetInitOrientation@cLegoCarBrick@@QBEABVQuaternion@@XZ@4EA"
-   ],
-   "breaks": 2
-  },
-  "PC Network": {
-   "bad_guards": [],
-   "breaks": 1
-  },
-  "Terrain Oclusion": {
-   "bad_guards": [],
-   "breaks": 3
-  },
-  "Physics Globals": {
-   "bad_guards": [],
-   "breaks": 2
-  },
-  "Platform Specific Accelerator": {
-   "bad_guards": [],
-   "breaks": 1
-  }
- }
+ "units": {}
 }

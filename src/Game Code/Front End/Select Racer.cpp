@@ -100,7 +100,7 @@ void cMiniFigSelect::Begin(int p_id, const sPoint& p_pos, float p_scale, int p_f
 
 	SetUpViewPort(m_Pos, m_Size);
 	m_pSprite->ChangeMiniFigMode(6);
-	m_pSprite->m_pBody->SetPos(MiniFigPos);
+	m_pSprite->m_pBody->SetPosition(MiniFigPos);
 	if (!m_unk0x48) {
 		FindMenuItemBounds();
 		sPoint centre = HudMin();

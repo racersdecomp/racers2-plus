@@ -373,7 +373,7 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 
 	switch (m_CorkState) {
 	case tCorkScrewStateLaunch:
-		this->SetRot(*m_pOwnerRacer->GetOrientation());
+		this->SetOrientation(*m_pOwnerRacer->GetOrientation());
 		m_CorkState = tCorkScrewStateRise;
 		if (device) {
 			device->ApplyJolt(1.0f);
@@ -427,7 +427,7 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 
 		// Steer: take the heading in the body's frame without its sideways part, and rebuild the
 		// orientation from it.
-		Matrix mat = *this->GetMatrix();
+		Matrix mat = *this->GetRotationMat();
 		dir->TransposedMatMul(mat);
 		dir->x = 0.0f;
 		*dir *= mat;
@@ -446,11 +446,11 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 
 		Quaternion rot;
 		rot = mat;
-		this->SetRot(rot);
+		this->SetOrientation(rot);
 
 		if (keys & 8) {
 			if (m_FlightTime > 0.6 && m_FireReleased == 0) {
-				Quaternion saved = *this->GetRot();
+				Quaternion saved = *this->GetQuaternion();
 
 				Vector back;
 				back.x = 0.0f;
@@ -458,7 +458,7 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 				back.z = -2.0f;
 				back *= mat;
 
-				Vector* pos = this->GetPos();
+				Vector* pos = this->GetPosition();
 				back.x = back.x + pos->x;
 				back.y = back.y + pos->y;
 				back.z = back.z + pos->z;
@@ -569,7 +569,7 @@ void cWeaponCorkScrew::InitEngineEffect()
 // FUNCTION: LEGORACERS2 0x4852e0
 void cWeaponCorkScrew::UpdateEngineEffect()
 {
-	Matrix mat = *this->GetMatrix();
+	Matrix mat = *this->GetRotationMat();
 	int random = (rand() & 0x1f) + 0x10;
 	float half = 0.75f;
 	float depth = -2.0f;
@@ -643,14 +643,14 @@ int cWeaponCorkScrew::PreparePhysics()
 			m_WantedHeading = hit.m_Normal;
 			float back = hit.m_Depth - 1.2f;
 
-			Vector target = *m_pSensor->GetPos();
+			Vector target = *m_pSensor->GetPosition();
 			target.AddScaled(m_pSensor->m_SweepDir, -back);
 			target -= Pos;
 			target.Normalise();
 
 			m_WantedVel.SetScaled(target, m_Speed);
 
-			Vector trail = *m_pSensor->GetPos();
+			Vector trail = *m_pSensor->GetPosition();
 			trail.AddScaled(m_pSensor->m_SweepDir, -hit.m_Depth);
 			m_TrailDir = m_WantedHeading;
 			AddFurrow(&trail, 0);

@@ -38,7 +38,7 @@ public:
 	int UpdateObject(float p_time);  // VTable0x18: 0x4d6e30
 
 	void FollowSpline(cSplineObject* p_spline, cGeneralMobile* p_target, float p_time); // advance along the spline
-	void SetDistOffsetReal(float p_a);
+	void SetDistOffsetReal(float); // PS2, dead-stripped; no PC body
 	void StartMotion(cSplineObject* p_spline, cGeneralMobile* p_target, int p_flag, float p_a);
 	void StopMotion();
 
@@ -56,7 +56,7 @@ public:
 	float m_OffsetY; // 0xac UNSURE-NAME
 	float m_StartPercent; // 0xb0 UNSURE-NAME: start position, percent of the length
 	Vector m_InitialOffset; // 0xb4 UNSURE-NAME: object position minus the spline start
-	void SetVelocity(float); // no body on PC; return type assumed
+	void SetVelocity(float p_speed); // 0x4d7260
 };
 
 // VTABLE: LEGORACERS2 0x536b10

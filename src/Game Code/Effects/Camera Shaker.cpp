@@ -90,7 +90,7 @@ void cEffectCameraShaker::Update(float p_time)
 					if (item->Type >= tShakeLocalFading && item->Type <= tShakeLocalConstant) {
 						sShakerVec d;
 						d.Vector::operator=(item->Pos);
-						Vector* pos = car->GetPos();
+						Vector* pos = car->GetPosition();
 						d -= *pos;
 						float dist = d.LengthSqZyx();
 						dist = (float) sqrt(dist);

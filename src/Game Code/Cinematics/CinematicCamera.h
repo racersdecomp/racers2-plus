@@ -14,11 +14,10 @@ public:
 	~cCinematicSpline() {}
 
 	Vector* GetPoint(float p_t);
-	void GetPointAtDistance(Vector& p_out, float p_dist, int& p_cp); // PS2 CinematicSpline.cpp; no PC body found
 	void SetLastCPPosition();
 	void SetSpline(cSpline* p_spline);
 	float GetLength();
-	void GetDirection(Vector* p_out, float p_t, int* p_cp);
+	void GetPointAtDistance(Vector& p_out, float p_dist, int& p_cp); // 0x45dc70
 
 	cSpline* m_pSpline;       // 0x00
 	Vector m_Point;          // 0x04 UNSURE-NAME: the point GetPoint returns

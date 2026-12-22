@@ -23,8 +23,8 @@ Vector* cCinematicSpline::GetPoint(float p_t)
 void cCinematicSpline::SetLastCPPosition()
 {
 	int n = m_pSpline->m_Count;
-	Matrix m = *m_pLastCPPhysics->GetMatrix();
-	Vector pos = *m_pLastCPPhysics->GetPos();
+	Matrix m = *m_pLastCPPhysics->GetRotationMat();
+	Vector pos = *m_pLastCPPhysics->GetPosition();
 	sCineSpline* spline = m_pSpline;
 	int last = n - 1;
 	pos.y += 2.0f;
@@ -56,7 +56,10 @@ float cCinematicSpline::GetLength()
 }
 
 // FUNCTION: LEGORACERS2 0x45dc70
-void cCinematicSpline::GetDirection(Vector* p_out, float p_t, int* p_cp)
+void cCinematicSpline::GetPointAtDistance(Vector& p_out, float p_dist, int& p_cp)
 {
-	m_pSpline->GetPointAtDistance(*p_out, p_t, *p_cp);
+	m_pSpline->GetPointAtDistance(p_out, p_dist, p_cp);
 }
+
+void ForceGameObjectLinking(); // for the stand-ins
+

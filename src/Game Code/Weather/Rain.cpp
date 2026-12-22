@@ -321,11 +321,11 @@ int cWorldRain::Update()
 	}
 
 	if (m_pOwner != 0) {
-		delta = *m_pOwner->GetPos();
+		delta = *m_pOwner->GetPosition();
 		delta -= m_PrevPos;
-		m_PrevPos = *m_pOwner->GetPos();
+		m_PrevPos = *m_pOwner->GetPosition();
 		m_Speed = delta.GetLength();
-		Matrix m = *m_pOwner->GetMatrix();
+		Matrix m = *m_pOwner->GetRotationMat();
 
 		Vector forward; // the owner's forward axis, column 2
 		forward.x = m.Get(2);
@@ -450,14 +450,14 @@ void cWorldRain::Render()
 // FUNCTION: LEGORACERS2 0x46cba0
 void cWorldRain::RenderDirectly(void* p_a)
 {
-	Matrix* matrix = m_pOwner->GetMatrix();
+	Matrix* matrix = m_pOwner->GetRotationMat();
 	Vector fwd;
 	fwd.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 	fwd.x *= 10.0f;
 	fwd.y *= 10.0f;
 	fwd.z *= 10.0f;
 
-	Vector* camPos = m_pOwner->GetPos();
+	Vector* camPos = m_pOwner->GetPosition();
 	Vector cpos = *camPos;
 	// UNSURE-SCOPE: side is declared in a block opened after camPos is read; it is address-taken below, and in the
 	// outer block the copy from camPos would be ordered as if the two could overlap.

@@ -37,7 +37,7 @@ typedef sInitAtomPhysics sPlacementDesc;
 
 // Physical part of an object; cObject::m_unk0x54 points at one. Base class of cMobilePhysics
 // (Rigid Physics.h): cMobilePhysics's constructor 0x4a6070 inlines this constructor (vtable 0x531c3c,
-// then 0x535398). The slot names are cMobilePhysics's: GetPos .. SetRot for 0x14 - 0x24, and the
+// then 0x535398). The slot names are cMobilePhysics's: GetPosition .. SetOrientation for 0x14 - 0x24, and the
 // slots 0x08 / 0x2c / 0x30 / 0x3c are named so that a class deriving from cObject and a body
 // overrides cObject's slot 8 / 9 together with body slot 0x2c / 0x30 (cGeneralMobile), but
 // cObject's slot 2 / 15 apart from body slot 0x08 / 0x3c.
@@ -76,13 +76,13 @@ public:
 	// FUNCTION: LEGORACERS2 0x403930 FOLDED
 	virtual void CollisionEffectCallBack(cCollisionInfo*) {}                  // 0x10: 0x403930
 	// FUNCTION: LEGORACERS2 0x403940
-	virtual Vector* GetPos() const { return (Vector*) &Pos; }       // 0x14: 0x403940
+	virtual Vector* GetPosition() const { return (Vector*) &Pos; }       // 0x14: 0x403940
 	// FUNCTION: LEGORACERS2 0x403950
-	virtual Matrix* GetMatrix() const { return (Matrix*) &m_matrix; } // 0x18: 0x403950
+	virtual Matrix* GetRotationMat() const { return (Matrix*) &m_matrix; } // 0x18: 0x403950
 	// FUNCTION: LEGORACERS2 0x403960
-	virtual Quaternion* GetRot() const { return (Quaternion*) &Rot; }       // 0x1c: 0x403960
-	virtual void SetPos(const Vector& p_pos);         // 0x20: 0x4a63b0
-	virtual void SetRot(const Quaternion& p_rot);         // 0x24: 0x4a63f0
+	virtual Quaternion* GetQuaternion() const { return (Quaternion*) &Rot; }       // 0x1c: 0x403960
+	virtual void SetPosition(const Vector& p_pos);         // 0x20: 0x4a63b0
+	virtual void SetOrientation(const Quaternion& p_rot);         // 0x24: 0x4a63f0
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual cAtomPhysics* GetpParentPhysics() { return 0; }           // 0x28: 0x403910 (cMobilePhysics: the parent body)
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
@@ -132,10 +132,11 @@ public:
 
 	// PS2 cAtomPhysics::pCollObject (cCollisionObject*); inline everywhere on PS2, so the accessor name is ours
 	cCollisionObject* GetCollisionObject() { return pCollObject; }
-	// PS2 cAtomPhysics inline accessors (multidef in Terrain Generic.cpp): forward to the virtuals.
-	Vector* GetPosition() { return GetPos(); }
-	Quaternion* GetQuaternion() { return GetRot(); }
-	Matrix* GetRotationMat() { return GetMatrix(); }
+	// Forward to the virtuals (terrain code only). The extra inline call decides which later calls VC6 expands
+	// (0x4c84c0, 0x4d2cb0); no PS2 symbol, so the names are ours.
+	Vector* FUN_inline_GetPosition() { return GetPosition(); }
+	Quaternion* FUN_inline_GetQuaternion() { return GetQuaternion(); }
+	Matrix* FUN_inline_GetRotationMat() { return GetRotationMat(); }
 	// Sets bit 0 (PS2 cAtomPhysics::PathedMobile). The `!= 0` normalisation keeps a load / and / store through a
 	// register even for a constant argument (a plain `m_bit0 = 0` becomes `and [m],~1`; mcn1: 0x4d7300, 0x4d65a0).
 	// Inline everywhere on PS2 (no symbol), so the name is ours.

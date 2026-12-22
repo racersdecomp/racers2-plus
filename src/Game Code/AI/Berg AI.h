@@ -205,7 +205,8 @@ public:
 	virtual void InitialiseObject();       // slot 4: the same body as cMechAIObject's (folded into 0x459950)
 	virtual int UpdateObject(float p_time);  // VTable0x18: slot 6: the per-frame update, returns 1 (0x453640)
 	virtual void ResetObject();            // 0x453500: reset the controller state
-	virtual int GetObjectSize();           // 0x4534d0 (out of line)
+	// FUNCTION: LEGORACERS2 0x4534d0
+	virtual int GetObjectSize() { return sizeof(*this); }
 	virtual void StartSequenceInitiated(); // 0x453620
 	virtual void PinkMe();                 // 0x454790: put the car back on the track (respawn)
 

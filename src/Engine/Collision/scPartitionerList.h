@@ -49,8 +49,8 @@ public:
 	scNodeBuffer(int p_capacity);                                      // 0x5073a0
 	void Reset();                                                   // 0x507410
 	scNodePtr* New(void* p_data, scNodePtr* p_next);      // 0x507420
-	int Remove(void* p_data, scNodePtr*& p_head);                   // 0x507470
-	int Free(scNodePtr*& p_node);                                   // 0x5074b0
+	int Delete(void* p_data, scNodePtr*& p_head);                   // 0x507470
+	int Delete(scNodePtr*& p_node);                                   // 0x5074b0
 	int GetTag(scNodePtr* p_node);                                 // 0x5074f0
 	scNodePtr* GetNode(int p_index);                                // 0x507510
 	int GetItem(int p_index);                                     // 0x507520

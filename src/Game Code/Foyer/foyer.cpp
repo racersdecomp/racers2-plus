@@ -555,7 +555,7 @@ void cFoyerManager::GetJumpPointScriptFileName(sFileName& p_out, int p_set, int 
 {
 	char levelName[0x40];
 	if (HasCommandLineSwitch("/levelname")) {
-		GetForceFeedbackDevice("/levelname", levelName, 0x40);
+		GetCommandLineSwitchString("/levelname", levelName, 0x40);
 		if (strcmp(levelName, "geoff#\\default world") == 0) {
 			sprintf(p_out.Name, "Game Data\\scripts\\%s\\Default Jump Point\\%s %s.txt", ScriptNameDirs[p_set],
 					ScriptNamePrefixes[p_world], ScriptNames[p_jump]);
@@ -645,10 +645,10 @@ void cFoyerManager::SetChallengePositions(int p_state)
 			// Index the table itself, not &c_unk0x530c78: the standalone exe has no table after its float.
 			String24 name(Positions[slot + i * 2 - 1]);
 			cDirectionalObj* spot = (cDirectionalObj*) cObject::GetcObject(name, 1, 0);
-			character->SetPos(spot->m_Pos);
-			character->SetRot(spot->m_Rot);
+			character->SetPosition(spot->m_Pos);
+			character->SetOrientation(spot->m_Rot);
 		} else {
-			character->SetPos(Hidden);
+			character->SetPosition(Hidden);
 		}
 
 		unsigned int hidden = entry[i * 2 + 1] == 0;
@@ -661,8 +661,21 @@ void cFoyerManager::SetChallengePositions(int p_state)
 			cEventList* scene = cEventList::GetEventList("intro");
 			cGeneralMobile* node = (cGeneralMobile*) scene->GetActorSkeleton(1);
 			cDirectionalObj* spot = (cDirectionalObj*) cObject::GetcObject(String24("intro2_sparkypos"), 1, 0);
-			node->SetPos(spot->m_Pos);
-			node->SetRot(spot->m_Rot);
+			node->SetPosition(spot->m_Pos);
+			node->SetOrientation(spot->m_Rot);
 		}
 	}
+}
+
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cFoyerManager::FollowTheArrow is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cFoyerManager::FollowTheArrow()
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++;
 }

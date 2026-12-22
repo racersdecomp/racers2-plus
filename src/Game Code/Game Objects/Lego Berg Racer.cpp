@@ -129,8 +129,8 @@ int cLegoBergRacer::UpdateObject(float p_time)
 	}
 	m_pBody->SteerWalkerSkeletonByAngle(turn);
 	m_pBody->MoveWalkerSkeleton(3.5f, 0);
-	SetPosition(*m_pBody->GetPos(), 1);
-	SetOrientation(*m_pBody->GetRot(), 1);
+	SetPosition(*m_pBody->GetPosition(), 1);
+	SetOrientation(*m_pBody->GetQuaternion(), 1);
 	return result;
 }
 
@@ -247,10 +247,10 @@ void cLegoBergRacer::TurboBoost(float p_a)
 // FUNCTION: LEGORACERS2 0x446640 FOLDED
 void cLegoBergRacer::SetPosition(const Vector& p_pos, int p_flag)
 {
-	m_pBody->SetPos(p_pos);
+	m_pBody->SetPosition(p_pos);
 	if (p_flag) {
 		Vector* dst = &m_Position;
-		Vector* pos = m_pBody->GetPos();
+		Vector* pos = m_pBody->GetPosition();
 		*dst = *pos;
 		dst->x = m_PositionOffset.x + dst->x;
 		dst->y = m_PositionOffset.y + dst->y;
@@ -261,9 +261,9 @@ void cLegoBergRacer::SetPosition(const Vector& p_pos, int p_flag)
 // FUNCTION: LEGORACERS2 0x43e710 FOLDED
 void cLegoBergRacer::SetOrientation(const Quaternion& p_rot, int p_update)
 {
-	m_pBody->SetRot(p_rot);
+	m_pBody->SetOrientation(p_rot);
 	if (p_update) {
-		m_Orientation.Quaternion::operator=(*m_pBody->GetRot());
+		m_Orientation.Quaternion::operator=(*m_pBody->GetQuaternion());
 		m_Orientation *= m_Tilt;
 	}
 }

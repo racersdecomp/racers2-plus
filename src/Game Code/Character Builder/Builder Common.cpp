@@ -1254,7 +1254,7 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				pos.y -= c_unk0x532698 * p_y;
 				Vector v = pos;
 				cCamera* camera = m_pCamera;
-				v -= *camera->GetPos();
+				v -= *camera->GetPosition();
 				Vector w = v;
 				float s = (1.0f - (size - cScrollingMenu::ICON_SIZE) * (1.0f - 1.0f / c_unk0x53269c) * cScrollingMenu::INV_GROW_SIZE) * p_item->m_Scale - 1.0f;
 				float wx = w.x;
@@ -1267,10 +1267,10 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				pos.x = pos.x + p_item->m_Offset.x;
 				pos.y = pos.y + p_item->m_Offset.y;
 				pos.z = pos.z + p_item->m_Offset.z;
-				obj->SetPos(pos);
+				obj->SetPosition(pos);
 				Quaternion quat;
 				CalculateRotationQuat(quat, p_item->m_Rotation);
-				obj->SetRot(quat);
+				obj->SetOrientation(quat);
 				FUN_inline_ShowObject(obj);
 
 				int index = p_item->m_ChassisIndex;
@@ -1334,9 +1334,9 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 							wv.x = wv.x + pos.x;
 							wv.y = wv.y + pos.y;
 							wv.z = wv.z + pos.z;
-							obj->SetPos(wv);
-							if (i & 1) obj->SetRot(quat);
-							else obj->SetRot(flip);
+							obj->SetPosition(wv);
+							if (i & 1) obj->SetOrientation(quat);
+							else obj->SetOrientation(flip);
 							if (entry->m_Type <= 8) {
 								FUN_inline_ShowObject(obj);
 							}
@@ -1356,7 +1356,7 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				pos.y -= c_unk0x532698 * p_y;
 				Vector v = pos;
 				cCamera* camera = m_pCamera;
-				v -= *camera->GetPos();
+				v -= *camera->GetPosition();
 				Vector center;
 				FindCarDisplayOffset((sBrickCreationWrapper*) p_item->m_Creation, center);
 				Vector w = v;
@@ -1801,4 +1801,16 @@ void cScrollingTextString::Update(float p_dt)
 	delta[0] = cScrollingTextString::TEXT_SCROLL_SPEED * p_dt;
 	delta[1] = 0.0f;
 	MovePosition((const sPoint*) delta);
+}
+
+// STAND-IN, size fitted: PS2 cScrollingMenu::ShowIcons is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cScrollingMenu::ShowIcons()
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+	fill++;
 }

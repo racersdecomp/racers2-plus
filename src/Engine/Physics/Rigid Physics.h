@@ -33,7 +33,7 @@ struct sInitMobilePhysics {
 // which the camera constructor inlines. cObject::m_unk0x54 of other objects points at bodies like
 // this one. A body can be attached to a parent body (m_unk0xa4, set by cAtomPhysics::LinkToParentPhysics):
 // then it has no motion of its own, its position / rotation are relative to the parent and
-// GetPos / GetMatrix / GetRot compute the world values into function statics.
+// GetPosition / GetRotationMat / GetQuaternion compute the world values into function statics.
 // SIZE 0x128
 // VTABLE: LEGORACERS2 0x535398
 class cMobilePhysics : public cAtomPhysics {
@@ -63,11 +63,11 @@ public:
 	static void BumpMobilePhysicsValue();        // 0x4a61b0 (PS2 inline; PC out of line, called by InitMobilePhysics)
 
 	// 0x14 - 0x24: inline, defined after the class (0x42f2b0 - 0x42f350)
-	virtual Vector* GetPos() const;
-	virtual Matrix* GetMatrix() const;
-	virtual Quaternion* GetRot() const;
-	virtual void SetPos(const Vector& p_pos);
-	virtual void SetRot(const Quaternion& p_rot);
+	virtual Vector* GetPosition() const;
+	virtual Matrix* GetRotationMat() const;
+	virtual Quaternion* GetQuaternion() const;
+	virtual void SetPosition(const Vector& p_pos);
+	virtual void SetOrientation(const Quaternion& p_rot);
 	// Inline: the original's slot is 0x496120, the folded copy of `return m_pParentPhys` shared with
 	// cGameManager::GetEffectsManager (Bonus Game Pickups.cpp).
 	// FUNCTION: LEGORACERS2 0x496120 FOLDED
@@ -75,8 +75,8 @@ public:
 	// FUNCTION: LEGORACERS2 0x42f190
 	virtual void StoreOldPQ()                      // 0x40: 0x42f190, store the current state
 	{
-		OldPosition = *GetPos();
-		OldOrientation = *GetRot();
+		OldPosition = *GetPosition();
+		OldOrientation = *GetQuaternion();
 	}
 	// FUNCTION: LEGORACERS2 0x42f1d0
 	virtual int GetOldPQ(Vector* p_pos, Quaternion* p_rot)
@@ -153,8 +153,8 @@ public:
 	// cCollisionPhysics::MoveEmbeddedMobiles: the original loads both masses on the x87 stack (fld / fstp) for the
 	// by-value float arguments, the form of an inline float return; derived classes read m_mass directly. [0x4fc580]
 	float GetMass() const { return Mass; }
-	Vector* FUN_inline_GetPos() { return cMobilePhysics::GetPos(); }
-	Quaternion* FUN_inline_GetRot() { return cMobilePhysics::GetRot(); }
+	Vector* FUN_inline_GetPos() { return cMobilePhysics::GetPosition(); }
+	Quaternion* FUN_inline_GetRot() { return cMobilePhysics::GetQuaternion(); }
 
 	Vector OldPosition;                    // 0x5c position stored by VTable0x40
 	Quaternion OldOrientation;                    // 0x68 rotation stored by VTable0x40
@@ -183,7 +183,7 @@ public:
 // bodies (0x42f190, 0x42f1d0, 0x42f210, 0x42f230, 0x42f240) in hud's flush, and the camera constructor
 // expands them.
 // FUNCTION: LEGORACERS2 0x42f2b0
-inline Vector* cMobilePhysics::GetPos() const
+inline Vector* cMobilePhysics::GetPosition() const
 {
 	if (!pParentPhys) {
 		return (Vector*) &Pos;
@@ -192,7 +192,7 @@ inline Vector* cMobilePhysics::GetPos() const
 }
 
 // FUNCTION: LEGORACERS2 0x42f2d0
-inline Matrix* cMobilePhysics::GetMatrix() const
+inline Matrix* cMobilePhysics::GetRotationMat() const
 {
 	if (!pParentPhys) {
 		return (Matrix*) &m_matrix;
@@ -201,7 +201,7 @@ inline Matrix* cMobilePhysics::GetMatrix() const
 }
 
 // FUNCTION: LEGORACERS2 0x42f2f0
-inline Quaternion* cMobilePhysics::GetRot() const
+inline Quaternion* cMobilePhysics::GetQuaternion() const
 {
 	if (!pParentPhys) {
 		return (Quaternion*) &Rot;
@@ -210,7 +210,7 @@ inline Quaternion* cMobilePhysics::GetRot() const
 }
 
 // FUNCTION: LEGORACERS2 0x42f310
-inline void cMobilePhysics::SetPos(const Vector& p_pos)
+inline void cMobilePhysics::SetPosition(const Vector& p_pos)
 {
 	if (!pParentPhys) {
 		Pos = p_pos;
@@ -221,7 +221,7 @@ inline void cMobilePhysics::SetPos(const Vector& p_pos)
 }
 
 // FUNCTION: LEGORACERS2 0x42f350
-inline void cMobilePhysics::SetRot(const Quaternion& p_rot)
+inline void cMobilePhysics::SetOrientation(const Quaternion& p_rot)
 {
 	if (!pParentPhys) {
 		Rot = p_rot;

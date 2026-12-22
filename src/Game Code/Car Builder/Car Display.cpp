@@ -55,7 +55,7 @@ void cCarDisplay::ShutDown()
 	}
 
 	for (i = 35; i >= 0; i--) {
-		DestroyALegoBrick(((cObject**) m_ppBricks)[i]);
+		cLegoBrickUtils::DestroyALegoBrick(((cLegoBrickObject**) m_ppBricks)[i]);
 	}
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
@@ -100,8 +100,8 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 		pos.x += off.x;
 		pos.y += off.y;
 		pos.z += off.z;
-		brick->SetPos(pos);
-		brick->SetRot(p_rot);
+		brick->SetPosition(pos);
+		brick->SetOrientation(p_rot);
 		brick->Activate();
 	}
 
@@ -174,12 +174,12 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 			pos.y += off.y;
 			pos.z += off.z;
 			cGeneralStatic* peg = (cGeneralStatic*) m_Objs[info->m_Type][j];
-			peg->SetPos(pos);
+			peg->SetPosition(pos);
 			if (j & 1) {
-				peg->SetRot(p_rot);
+				peg->SetOrientation(p_rot);
 			}
 			else {
-				peg->SetRot(flipped);
+				peg->SetOrientation(flipped);
 			}
 			peg->GetControl().SetRenderSleep(0);
 		}

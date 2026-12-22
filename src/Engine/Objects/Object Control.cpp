@@ -66,7 +66,7 @@ cObject::cObject(eObjType p_type, sInitCObject* p_desc, cAtomPhysics* p_unk0x54)
 {
 	if (p_desc) {
 		pDesc = p_desc;
-		p_desc->State.FlipEditorSleepAll();
+		p_desc->State.AdjustStateForGame();
 		GetControl() = p_desc->State;
 		Name = p_desc->ObjName;
 		ParentName = p_desc->ParentName;
@@ -143,6 +143,16 @@ void cObject::ShutDownObject()
 	}
 }
 
+// STAND-IN, size fitted: PS2 cObjectControl::SetEditorSleepAll is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectControl::SetEditorSleepAll(int p_sleep)
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
 // FUNCTION: LEGORACERS2 0x4a3010
 void cObject::StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot)
 {
@@ -209,20 +219,8 @@ unsigned int cObjectControl::GetEditorSleepAll()
 	return EditorSleepAll;
 }
 
-// STAND-IN: PS2 cObjectControl::SetEditorSleepAll is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cObjectControl::SetEditorSleepAll(int p_sleep)
-{
-	if (EditorSleepAll != p_sleep) {
-		EditorSleepAll = p_sleep;
-	}
-}
-
 // FUNCTION: LEGORACERS2 0x4a3150
-void cObjectControl::FlipEditorSleepAll()
+void cObjectControl::AdjustStateForGame()
 {
 	if (!cApplication::GetApp()->IsEditor()) {
 		EditorSleepAll = 0;
@@ -534,7 +532,7 @@ int cGameLoopTimeController::UpdateNewFrame(float& p_dt)
 		return 0;
 	}
 
-	gpControlInterface->GetCompletelyRealTimePhysicsFrame(&sec, &usec, &ticks);
+	gpControlInterface->GetRealTimePhysicsFrame(sec, usec, ticks);
 
 	if (cApplication::GetApp()->IsEditor()) {
 		FlipFlop ^= 1;
@@ -585,6 +583,18 @@ int cGameLoopTimeController::UpdateNewFrame(float& p_dt)
 int cLayerMask::IsLayerOn(unsigned char p_bit)
 {
 	return (Bits[p_bit >> 5] & (1 << (p_bit % 32))) != 0;
+}
+
+// STAND-IN, size fitted: PS2 cObjectList::SetLayerSleep is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cObjectList::SetLayerSleep(unsigned char p_layer, int p_sleep)
+{
+	volatile int fill;
+
+	rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4a3a60
@@ -661,19 +671,4 @@ void AppMainLoop()
 void AppShutDown()
 {
 	cObjectList::GetpObjList()->ShutDownAllObjects();
-}
-
-// STAND-IN: PS2 cObjectList::SetLayerSleep is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cObjectList::SetLayerSleep(unsigned char p_layer, int p_sleep)
-{
-	for (int i = 0; i < NumOfWorldObjects; i++) {
-		cObjectControl& control = ppMainpObjectList[i]->GetControl();
-		if (control.LayerNumber == p_layer) {
-			control.EditorSleepAll = p_sleep;
-		}
-	}
 }

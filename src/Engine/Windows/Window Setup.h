@@ -12,7 +12,7 @@ int CreateMainWindow();
 char* FindSubstringNoCase(char* p_str, const char* p_sub); // compares the first 0x100 bytes of each
 int HasCommandLineSwitch(const char* p_switch);
 // Copies the text after a switch, optionally quoted, into p_value; returns 0 if the switch is absent.
-int GetForceFeedbackDevice(const char* p_switch, char* p_value, int p_size);
+int GetCommandLineSwitchString(const char* p_switch, char* p_value, int p_size);
 int GetCommandLineSwitchInt(const char* p_switch); // 0 if the switch is absent
 int GetWindowWidth(HWND p_wnd);
 int GetWindowHeight(HWND p_wnd);

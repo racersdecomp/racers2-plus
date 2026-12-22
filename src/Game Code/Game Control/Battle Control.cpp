@@ -29,17 +29,6 @@ const float g_battleIntroTime = 5.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52f43c
 const float g_battleStartTime = 1.0f; // UNSURE-NAME
 
-// STAND-IN: PS2 cBattleManager::GetLoser is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-int cBattleManager::GetLoser(cLegoRacer* p_car)
-{
-	cLegoRacer* opponent = GetOpponent(p_car);
-
-	return GetFightPosition(p_car) > GetFightPosition(opponent);
-}
-
 // FUNCTION: LEGORACERS2 0x406040
 cBattleManager::cBattleManager(sInitBattleManager* p_desc) : cObject(tGeneral, p_desc, 0), m_State(8)
 {
@@ -227,6 +216,18 @@ int cBattleManager::UpdateObject(float p_dt)
 	}
 
 	return 1;
+}
+
+// STAND-IN, size fitted: PS2 cBattleManager::GetLoser is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cBattleManager::GetLoser(cLegoRacer* p_car)
+{
+	volatile int fill;
+
+	fill++; fill++;
+
+	return 0;
 }
 
 // Scores the players (life ratio of the cars still in) and ranks them best first.

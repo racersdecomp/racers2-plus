@@ -244,7 +244,7 @@ public:
 	void AddNewMapping(cObject* p_owner, int p_device, const cControllerMapper& p_binding);
 	void ReadController(cObject* p_owner, cControlData& p_state, int p_device, int p_live);
 	void GetTime(cPhysicsTimeInfo& p_time);
-	void GetCompletelyRealTimePhysicsFrame(unsigned int* p_sec, unsigned int* p_usec, unsigned int* p_ticks);
+	void GetRealTimePhysicsFrame(unsigned int& p_sec, unsigned int& p_usec, unsigned int& p_ticks); // the game time: real minus paused
 	unsigned int GetRealTimeInputFrame();
 	int PollInputDevices(int p_force);
 	void SetPaused(int p_paused); // PS2 name: pause / resume the game clock
@@ -255,7 +255,7 @@ public:
 	void LoadController(int p_a, const char* p_name); // load the control data file (Race Control.cpp)
 	void SaveController(int p_a, const char* p_name); // save it
 	void ChangeMapping(cObject* p_object, int p_a, int p_b, const cControllerMapper& p_mapper); // PS2, dead-stripped; STAND-IN body
-	void GetRealTimePhysicsFrame(unsigned int& p_a, unsigned int& p_b, unsigned int& p_c); // PS2 (no PC pair: dropped or inlined on PC)
+	void GetCompletelyRealTimePhysicsFrame(unsigned int& p_sec, unsigned int& p_usec, unsigned int& p_ticks); // PS2, dead-stripped; no PC body
 };
 
 extern cControlInterface* gpControlInterface;

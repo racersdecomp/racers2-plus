@@ -419,6 +419,12 @@ int cJoystick::IsButtonDown(unsigned int p_button)
 	return m_State.m_Buttons[p_button] != 0;
 }
 
+// FUNCTION: LEGORACERS2 0x4ee050 FOLDED
+float cJoystick::GetButton(int p_button)
+{
+	return IsButtonDown(p_button) == 1 ? 1.0f : 0.0f;
+}
+
 // FUNCTION: LEGORACERS2 0x4ee080
 float cJoystick::GetAxisPosition(int p_axis)
 {

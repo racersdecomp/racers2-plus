@@ -8,7 +8,7 @@
 
 #include "Engine/Input/Control Generic.h"
 
-// DirectPlay networking (0x4f2fb0 - 0x4f4910). The network object NetworkManager (class cNetworkManager,
+// DirectPlay networking (0x4f2fb0 - 0x4f4910). The network object gNetworkManager (class cNetworkManager,
 // vtable 0x535be8) is split over two units: the rest of the class is at 0x4b13e0 - 0x4b2940 (PC Network.cpp).
 // PS2 name: cNetworkManager (Network.cpp), with a 34-slot vtable holding exactly these virtuals in this
 // order; the PS2 object is NetworkManager, pointed to by gpNetworkManager. The PS2 class has no members
@@ -305,7 +305,7 @@ HRESULT WINAPI NetMessageHandler(PVOID p_context, DWORD p_type, PVOID p_message)
 HRESULT WINAPI NetLobbyMessageHandler(PVOID p_context, DWORD p_type, PVOID p_message);
 
 // The members of cNetworkManager live in this non-virtual base: the original's dynamic initialiser of
-// NetworkManager stores the vftable after every member. The offsets in the comments below are
+// gNetworkManager stores the vftable after every member. The offsets in the comments below are
 // cNetworkManager's (the vtable pointer is at 0x00, the object is at 0x654768).
 class cNetworkData {
 public:
@@ -453,7 +453,7 @@ public:
 
 };
 
-extern cNetworkManager NetworkManager; // 0x654768
+extern cNetworkManager gNetworkManager; // 0x654768
 extern cNetworkManager* gpNetworkManager; // 0x549fbc
 
 #endif // NETWORK_H

@@ -165,7 +165,7 @@ public:
 	virtual void CanBePutToSleep() {}
 	virtual void GetSurfacePropsAtPos() {}
 	virtual void CollisionEffectCallBack() {}
-	virtual Vector* GetPos() { return 0; }
+	virtual Vector* GetPosition() { return 0; }
 };
 
 // The explosion boulder / rock hosted effects hang off (vtables 0x532e48 and 0x532df8, size 0x188):
@@ -197,7 +197,7 @@ public:
 		}
 	}
 
-	Vector* FUN_inline_GetPos() { return GetPos(); } // slot 5 of the cMobilePhysics base (+0x58)
+	Vector* FUN_inline_GetPos() { return GetPosition(); } // slot 5 of the cMobilePhysics base (+0x58)
 
 	int m_HasCollided;     // 0x180 set by CollisionCallBack; stops the debris effect spawning. UNSURE-NAME
 	float m_Fade;          // 0x184 model fade, 0..1. UNSURE-NAME

@@ -46,7 +46,7 @@ public:
 	// The position (cAtomPhysics slot 5) without a null check on the brick (Brick Builder.cpp).
 	Vector* FUN_inline_Pos()
 	{
-		return GetPos();
+		return GetPosition();
 	}
 
 	float FUN_inline_GoalY() { return m_Phase == 1 ? m_Target.y : m_DestY; }

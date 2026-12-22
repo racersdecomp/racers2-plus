@@ -929,47 +929,14 @@ void cCarBuilderManager::End()
 	DestroyPreBuiltCars();
 }
 
-// STAND-IN: PS2 cCarBuilderManager::GetBrickRootName is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-int cCarBuilderManager::GetBrickRootName(char* p_name, char* p_out)
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cCarBuilderManager::MakeDividerMenuItem is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cCarBuilderManager::MakeDividerMenuItem(int p_a, int* p_b, cScrollingMenu::sInitScrollingMenuItem& p_desc)
 {
-	while (*p_name && *p_name != '.') {
-		*p_out++ = *p_name++;
-	}
-
-	*p_out = 0;
-	return *p_name == '.';
-}
-
-// STAND-IN: PS2 cCarBuilderManager::GetCarBuilderWorldDir is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none for the size itself; the body has one string for each of the five worlds (PS2 has six literals, one can be the jump table).
-int cCarBuilderManager::GetCarBuilderWorldDir(int p_world, char* p_out)
-{
-	switch (p_world) {
-	case tWorldSandyBay:
-		strcpy(p_out, "Sandy");
-		return 1;
-	case tWorldArctic:
-		strcpy(p_out, "Arctic");
-		return 1;
-	case tWorldDino:
-		strcpy(p_out, "Dino");
-		return 1;
-	case tWorldMars:
-		strcpy(p_out, "Mars");
-		return 1;
-	case tWorldXalax:
-		strcpy(p_out, "Xalax");
-		return 1;
-	}
-
-	return 0;
+	ForceGameObjectLinking(); ForceGameObjectLinking();
 }
 
 // FUNCTION: LEGORACERS2 0x468ee0
@@ -1387,6 +1354,17 @@ void cCarBuilderManager::SetUpLights()
 	}
 }
 
+// STAND-IN, size fitted: PS2 cCarBuilderManager::GetBrickRootName is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cCarBuilderManager::GetBrickRootName(char*, char*)
+{
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking();
+
+	return 0;
+}
+
 // FUNCTION: LEGORACERS2 0x469a30
 void cCarBuilderManager::ReturnLights()
 {
@@ -1557,6 +1535,25 @@ int cCarBuilderManager::GetState(int& p_out)
 		return CBP_Finished;
 	}
 	return result;
+}
+
+// STAND-IN, size fitted: PS2 cCarBuilderManager::GetCarBuilderWorldDir is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (240 bytes, 10 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cCarBuilderManager::GetCarBuilderWorldDir(int, char*)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
+
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x46a040

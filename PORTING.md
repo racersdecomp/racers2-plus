@@ -213,6 +213,25 @@ at compile time (call through a pointer); VC6 for-scope; a function-local static
 recurses, see `cApplication::GetApp`); vtables have one more destructor slot than VC6's; functions the harness replaces must
 not be inlined.
 
+## Syncing from the preservation repository
+
+One way only: preservation (remote `upstream`) into portable. Never push to `upstream`.
+
+```
+git remote add upstream https://github.com/racersdecomp/racers2.git    # once
+git fetch upstream
+git merge --no-ff upstream/main        # a real merge commit, so the next sync starts from it; never rebase it
+```
+
+- Conflicts: take upstream's names and keep the `// PORT:` change. The count of `PORT:` lines must not drop.
+- Stays removed: the VC6 build (CMake files, `cmake/lr2_flags` / `lr2_libs`, `reccmp-project.yml`, `tools/build.py`), link-order
+  pragmas (`LIB-PULL-PAD` `#pragma comment`), DirectShow. `STAND-IN` functions and `UNIT-COUNT-PAD` declarations stay.
+- A merge without conflicts can still change behaviour: upstream may rewrite an expression (a new inline helper) that VC6
+  compiles the same but clang does not. So: build both, `port.py gate`, then every scenario but `boot`, state on both builds
+  and `--draws --sound` on x87. First sync (2026-12-21): `GetAxis` in the steering product regrouped a float
+  multiplication and drifted race at frame 1212.
+- Renames: look in `tools/rename_applied.tsv`'s new lines and grep `hook/`, `platform/`, `gfx/` and `tools/port*.py` for old names.
+
 ## The PORT: list
 
 Every changed line of game code has a `// PORT:` comment (`grep -rn "PORT:" src third_party`). Most are arithmetic: "grouped as the

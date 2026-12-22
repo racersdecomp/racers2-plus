@@ -80,6 +80,7 @@
 0x416b80 ?Initialise@cDial@@UAEXPAUcFont@@@Z FOLDED   # 11 members
 0x41c3f0 ?GetObjectSize@cBonusAIObject@@UAEHXZ FOLDED   # 2 members
 0x41c400 ??_EcMenuManager@@UAEPAXI@Z FOLDED   # 2 members
+0x423a00 ?End@cMessageBox@@QAEXXZ FOLDED   # 2 members
 0x427070 ??_EcSecondaryManager@@UAEPAXI@Z FOLDED   # 2 members
 0x42a330 ??_EcDirectionalLight@@UAEPAXI@Z FOLDED   # 6 members
 0x42b200 ?IsControllerActive@cSecondaryControls@@QAEHH@Z FOLDED   # 2 members
@@ -228,13 +229,15 @@
 0x4f0f20 ?IsPlaying@cSound3D@@UAEHPAUIDirectSoundBuffer@@@Z FOLDED   # 3 members
 0x4f0f50 ?SetFrequency@cSoundMono@@UAEHPAUIDirectSoundBuffer@@H@Z FOLDED   # 2 members
 0x4f0fb0 ?Rewind@cSound3D@@UAEHPAUIDirectSoundBuffer@@@Z FOLDED   # 3 members
-0x4f5da0 ??_EcPS2PlatformSpecificAccelerator@@UAEPAXI@Z FOLDED   # 4 members
+0x4f5da0 ??_EcPCPlatformSpecificAccelerator@@UAEPAXI@Z FOLDED   # 4 members
 0x4f71c0 ??_EcWaterSheet@@UAEPAXI@Z FOLDED   # 2 members
 0x5000e0 ??_EcModelAndSpotLight@@UAEPAXI@Z FOLDED   # 2 members
 0x5028d0 ?Reset@vzTrianglePack@@QAEXHPAGH@Z FOLDED   # 2 members
+0x5029f0 ??0vzTrianglePack@@QAE@XZ FOLDED   # 2 members
 0x502a10 ?SetBuffer@vzTrianglePack@@QAEXPAVcPrimitiveBuffer@@@Z FOLDED   # 3 members
 0x5075d0 ?EndPauseMode@cPauseModeController@@UAEXXZ FOLDED   # 2 members
 0x5078b0 ?GetHeadPositionI@CBaseList@@QBEPAU__POSITION@@XZ FOLDED   # 2 members
 0x507c20 ?CanCollide@scXSpanList@@QAEHPAUscNodePtr@@0@Z FOLDED   # 2 members
 0x507ca0 ?Remove@scXSpanList@@QAEHPAUscNodePtr@@@Z FOLDED   # 2 members
+0x507d00 ?GetInfoTag@scXSpanList@@QAEHPAUscNodePtr@@@Z FOLDED   # 2 members
 # END foldpins

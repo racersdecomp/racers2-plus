@@ -312,7 +312,7 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 				racer->NearestCPDist = sqrtf(bestDist);
 				Vector& dir = racer->NearestCPDir; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				dir = m_CheckPoints[best - 1]->m_Gate.m_Centre;
-				Vector* pos = racer->pObject->GetPos();
+				Vector* pos = racer->pObject->GetPosition();
 				dir.x -= pos->x;
 				dir.y -= pos->y;
 				dir.z -= pos->z;
@@ -375,7 +375,7 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 	cCheckPointObjectInfo* r = m_Racers;
 	for (int k = 0; k < m_RacerCount; k++, r++) {
 		if (r->pObject) {
-			r->ObjWorldPos = *r->pObject->GetPos();
+			r->ObjWorldPos = *r->pObject->GetPosition();
 		}
 	}
 
@@ -441,6 +441,26 @@ void cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile* p_old, cGener
 		racer->pObject = p_new;
 		if (p_new) {
 			racer->FUN_inline_UpdatePos();
+		}
+	}
+}
+
+// STAND-IN, size fitted: PS2 cCheckPointSupervisor::UnRegisterObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (160 bytes, 9 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cCheckPointSupervisor::UnRegisterObject(cGeneralMobile* p_racer)
+{
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand();
+
+	for (int i = 0; i < m_RacerCount; i++) {
+		if (m_Racers[i].pObject == p_racer) {
+			m_RacerCount--;
+			for (int j = i; j < m_RacerCount; j++) {
+				m_Racers[j] = m_Racers[j + 1];
+			}
+
+			return;
 		}
 	}
 }
@@ -525,13 +545,13 @@ void cCheckPointSupervisor::VisualiseCPLinks()
 
 		for (int i = 1; i <= m_Count; i++) {
 			cCheckPoint* cp = m_CheckPoints[i - 1];
-			Vector from = *cp->cObject::pPhysicsObject->GetPos();
+			Vector from = *cp->cObject::pPhysicsObject->GetPosition();
 			from += Vector(0.0f, 3.0f, 0.0f);
 
 			int* next = cp->m_Next;
 			for (int j = 4; j != 0; j--, next++) {
 				if (*next && *next <= m_Count) {
-					Vector to = *m_CheckPoints[*next - 1]->cObject::pPhysicsObject->GetPos();
+					Vector to = *m_CheckPoints[*next - 1]->cObject::pPhysicsObject->GetPosition();
 					to += Vector(0.0f, 3.0f, 0.0f);
 
 					Vector a = from;
@@ -558,24 +578,6 @@ cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile* p_racer, int p_chec
 {
 	if (p_racer && pObject) {
 		FUN_inline_UpdatePos();
-	}
-}
-
-// STAND-IN: PS2 cCheckPointSupervisor::UnRegisterObject is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cCheckPointSupervisor::UnRegisterObject(cGeneralMobile* p_racer)
-{
-	for (int i = 0; i < m_RacerCount; i++) {
-		if (m_Racers[i].pObject == p_racer) {
-			m_RacerCount--;
-			for (int j = i; j < m_RacerCount; j++) {
-				m_Racers[j] = m_Racers[j + 1];
-			}
-
-			return;
-		}
 	}
 }
 

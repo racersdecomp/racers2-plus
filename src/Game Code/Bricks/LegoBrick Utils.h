@@ -15,11 +15,10 @@ class cLegoBrickObject;
 // right after CreateALegoBrick (0x404100 - 0x404260), and other units call them too.
 
 // sObjectDesc::m_flags: cObjectControl (Object Flags.h; constructor 0x404150 in LegoBrick Utils.cpp).
-void DestroyALegoBrick(cObject* p_object);
 class cLegoBrickUtils {
 public:
 	static cLegoBrickObject* CreateALegoBrick(); // 0x403fd0 (PS2 cLegoBrickUtils::CreateALegoBrick)
-	void DestroyALegoBrick(cLegoBrickObject*); // PS2 (no PC body; return type assumed)
+	static void DestroyALegoBrick(cLegoBrickObject* p_object); // 0x4042a0
 };
 
 

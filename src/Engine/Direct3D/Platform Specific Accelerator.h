@@ -14,12 +14,13 @@ public:
 	virtual int SkeletalPreRender(cRenderSkin*) { return 0; } // 0x403900
 };
 
+// UNSURE-NAME: cPS2PlatformSpecificAccelerator on PS2; the .bss place of the instance rules that name out here.
 // VTABLE: LEGORACERS2 0x53709c
-class cPS2PlatformSpecificAccelerator : public cPlatformSpecificAccelerator {
+class cPCPlatformSpecificAccelerator : public cPlatformSpecificAccelerator {
 public:
 	// Declared in-class (the PS2 map has it multidef): the original emits ??_G (0x4f5da0) before the atexit
 	// function of the local static in GetPlatformSpecificAccelerator (0x4f5dc0); the implicit one comes after it.
-	~cPS2PlatformSpecificAccelerator() {}
+	~cPCPlatformSpecificAccelerator() {}
 
 	virtual int SkeletalPreRender(cRenderSkin* p_skin); // 0x4f5dd0: skin the vertices and copy them into the meshes
 };

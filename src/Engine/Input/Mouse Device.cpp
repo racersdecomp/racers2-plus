@@ -22,6 +22,12 @@ int cMouseDevice::IsButtonDown(unsigned int p_button)
 	return m_State.m_Buttons[p_button] != 0;
 }
 
+// FUNCTION: LEGORACERS2 0x4ee050 FOLDED
+float cMouseDevice::GetButton(int p_button)
+{
+	return IsButtonDown(p_button) == 1 ? 1.0f : 0.0f;
+}
+
 // FUNCTION: LEGORACERS2 0x4ec500
 float cMouseDevice::GetAxisPosition(int p_axis)
 {

@@ -76,9 +76,9 @@ void cBonusPickup::InitialiseObject()
 		m_pPickupModel = child;
 		child->GetControl().SetNoAutoDelete(1);
 
-		Vector tmp = *GetPos();
+		Vector tmp = *GetPosition();
 		tmp.y += 0.5f;
-		SetPos(tmp);
+		SetPosition(tmp);
 	}
 
 	m_pPickupModel->InitialiseObject();
@@ -141,7 +141,7 @@ void cBonusPickup::StateActive(float p_time)
 
 	Vector pos = Pos;
 	pos.y = sinf(((s_bobFrequency * g_pi) * m_BobTime) * 2.0f) * k_unk0x534484 + pos.y;
-	m_pPickupModel->SetPos(pos);
+	m_pPickupModel->SetPosition(pos);
 }
 
 // FUNCTION: LEGORACERS2 0x495ff0
@@ -151,7 +151,7 @@ void cBonusPickup::StateInAir(float p_time)
 
 	if (m_FlightTime > k_unk0x534488) {
 		SetState(tBonusPickupStateHidden, 0, 0);
-		gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateHotFragments(*m_pPickupModel->GetPos(), 0.75f, 3.0f, 0x50, 0xffff00, 1.0f);
+		gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateHotFragments(*m_pPickupModel->GetPosition(), 0.75f, 3.0f, 0x50, 0xffff00, 1.0f);
 		return;
 	}
 
@@ -163,7 +163,7 @@ void cBonusPickup::StateInAir(float p_time)
 	vel.z = vel.z * t;
 	vel.y = sinf(t * g_pi) * k_unk0x53448c + vel.y;
 	pos += vel;
-	m_pPickupModel->SetPos(pos);
+	m_pPickupModel->SetPosition(pos);
 }
 
 // Inline, defined after its one caller (0x495ff0), so that caller keeps the call and the body is a

@@ -71,6 +71,20 @@ float cWorldSnow::GetRandomPos()
 	return (r - 0.5f) * 50.0f;
 }
 
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cWorldSnow::SetupParticle is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cWorldSnow::SetupParticle(cParticle*)
+{
+	volatile int fill;
+
+	ForceGameObjectLinking(); ForceGameObjectLinking(); ForceGameObjectLinking();
+	ForceGameObjectLinking();
+	fill++;
+}
+
 // FUNCTION: LEGORACERS2 0x46da20
 void cWorldSnow::Initialise()
 {
@@ -239,14 +253,14 @@ int cWorldSnow::Update()
 	}
 
 	if (m_pOwner != 0) {
-		Vector delta = *m_pOwner->GetPos();
+		Vector delta = *m_pOwner->GetPosition();
 		delta -= m_PrevPos;
-		m_PrevPos = *m_pOwner->GetPos();
+		m_PrevPos = *m_pOwner->GetPosition();
 		float dx = delta.x;
 		float dy = delta.y;
 		float dz = delta.z;
 		float speed = sqrtf(delta.DotXYZ(delta)); // PORT: grouped as the original
-		Matrix m = *m_pOwner->GetMatrix();
+		Matrix m = *m_pOwner->GetRotationMat();
 		Vector fwd = m.GetColumn(2);
 
 		if (speed > 0.005f) {
@@ -324,28 +338,15 @@ void cWorldSnow::Render()
 	}
 }
 
-// STAND-IN: PS2 cWorldSnow::SetupParticle is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cWorldSnow::SetupParticle(cParticle* p_flake)
-{
-	p_flake->Position.x = m_Pos.x + GetRandomPos();
-	p_flake->Position.y = m_Pos.y + GetRandomPos();
-	p_flake->Position.z = m_Pos.z + GetRandomPos();
-	GetRandomVelocity(&p_flake->Velocity);
-}
-
 // FUNCTION: LEGORACERS2 0x46e3a0
 void cWorldSnow::RenderDirectly(void* p_a)
 {
 	if (0 < m_numFlakes) {
 		int i;
-		Matrix* matrix = m_pOwner->GetMatrix();
+		Matrix* matrix = m_pOwner->GetRotationMat();
 		Vector ahead(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 		ahead *= 25.0f;
-		Vector center = *m_pOwner->GetPos();
+		Vector center = *m_pOwner->GetPosition();
 		center += ahead;
 		Vector moved = m_Pos;
 		m_Pos = center;

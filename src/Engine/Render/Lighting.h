@@ -68,7 +68,7 @@ public:
 	}
 	// The front end's lights are built from an init block (inlined at 0x4297d0).
 	cLight(const struct sLightInit* p_init);
-	~cLight(); // 0x4bed00
+	~cLight() { DeleteLight(); }
 
 	void CreateLight();
 	void SwitchLight(int p_enable);
@@ -80,7 +80,7 @@ public:
 	int Pertinent;    // 0x34 PS2 cLight::Pertinent
 	int InternalID;   // 0x38 PS2 cLight::InternalID (unsigned int on PS2)
 public: // PS2 method names
-	void DeleteLight(); // PS2 cLight::DeleteLight(): void (the PS2 body returns no value); no PC body identified
+	void DeleteLight(); // 0x4bed00
 };
 
 struct _D3DLIGHT8;

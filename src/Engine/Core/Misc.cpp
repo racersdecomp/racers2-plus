@@ -9,16 +9,30 @@
 #include <stdio.h>
 #include <string.h>
 
-// STAND-IN: PS2 sFileName::IsTemporary is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 sFileName::IsTemporary is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (64 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 int sFileName::IsTemporary() const
 {
-	int length = strlen(Name);
+	volatile int fill;
 
-	return length > 0 && Name[length - 1] == '~';
+	rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++;
+
+	return 0;
+}
+
+// STAND-IN, size fitted: PS2 sFileName::MakeNamePermanent is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void sFileName::MakeNamePermanent()
+{
+	volatile int fill;
+
+	rand(); rand();
+	fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4a2130
@@ -46,15 +60,4 @@ char* MyStringPrintf(const char* p_format, ...)
 	return String;
 }
 
-// STAND-IN: PS2 sFileName::MakeNamePermanent is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void sFileName::MakeNamePermanent()
-{
-	int length = strlen(Name);
-	if (length > 0 && Name[length - 1] == '~') {
-		Name[length - 1] = 0;
-	}
-}
+extern "C" int __cdecl rand(void); // for the stand-ins

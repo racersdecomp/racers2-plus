@@ -11,6 +11,8 @@
 // initialiser of TriList (calls the constructor, then registers the destructor with atexit
 // via 0x508e00). Not annotated.
 
+extern "C" int __cdecl rand(void); // for the stand-ins
+
 // STAND-IN: an external constant read by nothing; the code that did was discarded. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5375ec
 extern const float g_unk0x5375ec = 0.001f;
@@ -160,4 +162,12 @@ void scAABBtree::GetSubdivisionInfo()
 		m_Corners[7] = Vector(h.x, h.y, h.z);
 		break;
 	}
+}
+
+// STAND-IN, size fitted: PS2 scAABBtree::SubdivideBox is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void scAABBtree::SubdivideBox(const scAABBox& p_box, scAABBox* p_out) const
+{
+	rand(); rand();
 }

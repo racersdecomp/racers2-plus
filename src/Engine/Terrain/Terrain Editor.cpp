@@ -12,6 +12,48 @@
 #include "Engine/Core/Memory.h"
 #include "Engine/Core/Misc.h"
 
+// STAND-IN, size fitted: PS2 cTerrain2::eGetClosestPoint is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (176 bytes, 10 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cTerrain2::eGetClosestPoint(const Vector& p_pos, int& p_x, int& p_z)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+
+	p_x = (int) ((p_pos.x - m_Origin.x) * m_invScale.x + 0.5f);
+	p_z = (int) ((p_pos.z - m_Origin.z) * m_invScale.z + 0.5f);
+}
+
+// STAND-IN, size fitted: PS2 cTerrain2::eGetHeight is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cTerrain2::eGetHeight(int p_x, int p_z, unsigned short& p_height)
+{
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
+
+	p_height = m_pPoints[p_z * m_Width + p_x].m_Height;
+}
+
+// STAND-IN, size fitted: PS2 cTerrain2::eSetHeight is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cTerrain2::eSetHeight(int p_x, int p_z, const unsigned short& p_height)
+{
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
+
+	m_pPoints[p_z * m_Width + p_x].m_Height = p_height;
+}
+
 // Keep the terrain heights as they were before the mod data is applied: height minus the mod
 // offset, clamped to 16 bits (editor only).
 // FUNCTION: LEGORACERS2 0x4f6df0
@@ -36,15 +78,12 @@ void cTerrain2::eInitEditorData()
 	}
 }
 
-// STAND-IN: PS2 cTerrain2::eGetClosestPoint is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cTerrain2::eGetClosestPoint(const Vector& p_pos, int& p_x, int& p_z)
+// STAND-IN, size fitted: PS2 cTerrain2::eSetOffset is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 6 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cTerrain2::eSetOffset(int p_x, int p_z, short p_offset)
 {
-	p_x = (int) ((p_pos.x - m_Origin.x) * m_invScale.x + 0.5f);
-	p_z = (int) ((p_pos.z - m_Origin.z) * m_invScale.z + 0.5f);
+	rand(); rand(); rand(); rand(); rand(); rand();
 }
 
 // Write the terrain mod data (ModData.hmd) to disk (editor only).
@@ -66,79 +105,50 @@ void cTerrain2::eWriteDataToDisk(int p_a)
 	file.Write(m_pHeightMods, size);
 }
 
-// STAND-IN: PS2 cTerrain2::eGetHeight is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cTerrain2::eGetHeight(int p_x, int p_z, unsigned short& p_height)
-{
-	p_height = m_pPoints[p_z * m_Width + p_x].m_Height;
-}
-
-// STAND-IN: PS2 cTerrain2::eSetHeight is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cTerrain2::eSetHeight(int p_x, int p_z, const unsigned short& p_height)
-{
-	m_pPoints[p_z * m_Width + p_x].m_Height = p_height;
-}
-
-// STAND-IN: PS2 cTerrain2::eGetVertPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 cTerrain2::eGetVertPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 7 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cTerrain2::eGetVertPosition(int p_x, int p_z, Vector& p_pos)
 {
-	p_pos.x = p_x * m_Scale.x + m_Origin.x;
-	p_pos.y = m_pPoints[p_z * m_Width + p_x].m_Height * m_Scale.y + m_Origin.y;
-	p_pos.z = p_z * m_Scale.z + m_Origin.z;
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand();
+	fill++; fill++; fill++;
 }
 
-// STAND-IN: PS2 cTerrain2::eSetOffset is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cTerrain2::eSetOffset(int p_x, int p_z, short p_offset)
-{
-	if (m_pHeightMods) {
-		m_pHeightMods[p_z * m_Width + p_x] = p_offset;
-	}
-}
-
-// STAND-IN: PS2 cTerrain2::eResetOffsetFlags is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 cTerrain2::eResetOffsetFlags is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cTerrain2::eResetOffsetFlags()
 {
-	for (int i = 0; i < m_Width * m_Height; i++) {
-		m_pHeightMods[i] = 0;
-	}
+	volatile int fill;
+
+	rand(); rand(); rand(); rand();
+	fill++; fill++;
 }
 
-// STAND-IN: PS2 cTerrain2::eSetVertPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 cTerrain2::eSetVertPosition is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (144 bytes, 7 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
 void cTerrain2::eSetVertPosition(int p_x, int p_z, const Vector& p_pos)
 {
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++;
+
 	unsigned short height = (unsigned short) ((p_pos.y - m_Origin.y) * m_invScale.y);
 	eSetHeight(p_x, p_z, height);
 }
 
-// STAND-IN: PS2 cTerrain2::eCreateOcclusion is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none. PS2's body owns one literal of unknown use that this one lacks.
+// STAND-IN, size fitted: PS2 cTerrain2::eCreateOcclusion is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (48 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cTerrain2::eCreateOcclusion()
 {
-	eResetOffsetFlags();
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand();
+	fill++;
 }

@@ -137,18 +137,24 @@ def download(name, spec, dest):
     if ctype.startswith('text/html'):
         sys.exit('STOP: %s returned an HTML page (%s), not a file; refusing to continue' % (spec['url'], ctype))
     md5, sha = hashlib.md5(), hashlib.sha256()
-    with open(dest, 'wb') as out:
+    part, size = dest + '.part', 0  # dest (kept by --cache) appears only when complete and verified
+    with open(part, 'wb') as out:
         while True:
             b = r.read(1 << 20)
             if not b:
                 break
             out.write(b)
+            size += len(b)
             md5.update(b)
             sha.update(b)
+    want = r.headers.get('Content-Length')
+    if want and size != int(want):
+        sys.exit('STOP: %s is cut short (%d of %s bytes); run again' % (name, size, want))
     if 'md5' in spec and md5.hexdigest() != spec['md5']:
         sys.exit('STOP: %s md5 %s != expected %s' % (name, md5.hexdigest(), spec['md5']))
     if 'sha256' in spec and sha.hexdigest() != spec['sha256']:
         sys.exit('STOP: %s sha256 %s != expected %s' % (name, sha.hexdigest(), spec['sha256']))
+    os.replace(part, dest)
 
 
 def run7z(args):

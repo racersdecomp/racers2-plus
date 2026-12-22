@@ -32,8 +32,8 @@ void cMaterialPoint::Initialise(sInitMaterialPoint* p_attach)
 	if (p_attach) {
 		InitialiseWR(p_attach, 0);
 		if (m_Static) {
-			m_Local *= *m_pBody->GetMatrix();
-			m_Local += *m_pBody->GetPos();
+			m_Local *= *m_pBody->GetRotationMat();
+			m_Local += *m_pBody->GetPosition();
 		}
 	}
 }
@@ -47,7 +47,7 @@ void cMaterialPoint::GetWorldPos(Vector& p_out)
 	}
 
 	p_out = m_WorldRelPos;
-	p_out += *m_pBody->GetPos();
+	p_out += *m_pBody->GetPosition();
 }
 
 // FUNCTION: LEGORACERS2 0x4cdec0
@@ -59,7 +59,7 @@ void cMaterialPoint::CacheWorldRelPos()
 	}
 
 	m_WorldRelPos = m_Local;
-	m_WorldRelPos *= *m_pBody->GetMatrix();
+	m_WorldRelPos *= *m_pBody->GetRotationMat();
 }
 
 // FUNCTION: LEGORACERS2 0x4cdf10

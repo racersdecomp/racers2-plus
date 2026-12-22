@@ -91,7 +91,7 @@ void cWalkerSkeleton::MoveWalkerSkeleton(float p_time, int p_a)
 {
 	Vector v = m_Velocity;
 	Matrix mat;
-	mat = *GetRot();
+	mat = *GetQuaternion();
 	v *= mat;
 	m_ContactFlags &= 0xfffffff7;
 	const Vector& self = v; // UNSURE-REF: reference local reproduces the original x87 term order (100); author intent unverified
@@ -150,7 +150,7 @@ void cWalkerSkeleton::MoveWalkerSkeleton(float p_time, int p_a)
 		zero.z = 0.0f;
 		Quaternion q;
 		q.CreateLineOfSightOri(m_ForwardDir, zero, m_UpDir, 0);
-		SetRot(q);
+		SetOrientation(q);
 	}
 
 	m_NoDriveTimer -= cMobilePhysics::DeltaTime;
@@ -210,7 +210,7 @@ int cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo* p_contact)
 		sPhysicalSurfaceProps* record = &m_pRacer->m_Surface;
 		gTheGameManager.Tools.pScreenPrinter->PrintSpec(0, "");
 		if (other == gpRaceData->m_pBaseTerrain) {
-			Vector pos = *GetPos();
+			Vector pos = *GetPosition();
 			Vector out;
 			Vector scratch;
 			gpRaceData->m_pBaseTerrain->GetSupportPoint(pos, scratch, out);
@@ -237,7 +237,7 @@ int cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo* p_contact)
 			}
 		}
 	}
-	m_LastGroundContact = *GetPos();
+	m_LastGroundContact = *GetPosition();
 	Vector up;
 	up.x = 0.0f;
 	up.y = 1.0f;
@@ -346,7 +346,7 @@ void cWalkerSkeleton::ProcessFootsteps(int p_index)
 		sSkelStep* entry = &m_Footsteps.m_Steps[m_Footsteps.m_Next];
 		FloatToInt(frameTime);
 		if (!(frameTime < entry->m_Frame) && m_Footsteps.m_Wrapped == 0) {
-			GetPos();
+			GetPosition();
 			m_Footsteps.m_Next++;
 			if (m_Footsteps.m_Next >= m_Footsteps.m_numSteps) {
 				m_Footsteps.m_Next = 0;
@@ -361,4 +361,16 @@ void cWalkerSkeleton::ProcessFootsteps(int p_index)
 			}
 		}
 	}
+}
+
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cWalkerSkeleton::SteerWalkerSkeleton is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cWalkerSkeleton::SteerWalkerSkeleton(Quaternion&)
+{
+	volatile int fill;
+
+	fill++; fill++;
 }

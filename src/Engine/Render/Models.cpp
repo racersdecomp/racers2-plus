@@ -194,11 +194,11 @@ void cModel::RenderDirectly(cRenderObject& p_obj) const
 		for (; mesh < end; mesh++) {
 			mesh->SetNoClipping(!visible);
 
-			if (!p_obj.Bit4) {
+			if (!p_obj.RenderProperties) {
 				gpRenderer->ProcessAndRenderGeometry(*mesh);
 			}
 			else {
-				if (p_obj.Bit5 == 1) {
+				if (p_obj.OverrideType == 1) {
 					gpRenderer->ProcessAndRenderGeometry(*mesh);
 				}
 
@@ -1253,4 +1253,48 @@ void cModelResources::SetTexture(int p_index, int p_id)
 void cModelResources::SetMaterial(int p_index, int p_id)
 {
 	pIndices[NumTextureIndices + p_index] = (short) p_id;
+}
+
+// STAND-IN: PS2 class that no PC code uses; only its discarded functions are declared.
+class cModelTracker {
+public:
+	void DeleteAllModels();
+};
+
+// STAND-IN, size fitted: PS2 cModelTracker::DeleteAllModels is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cModelTracker::DeleteAllModels()
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cModel::CalculateBoundingBox is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cModel::CalculateBoundingBox(Vector& p_min, Vector& p_max, Vector& p_centre, float& p_radius)
+{
+	volatile int fill;
+
+	rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++;
+}
+
+// STAND-IN, size fitted: PS2 cModel::FindSupportVertex is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cModel::FindSupportVertex(const Vector& p_dir, Vector& p_out) const
+{
+	rand(); rand();
+}
+
+// STAND-IN, size fitted: PS2 cRenderGroup::FindSupportVertex is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cRenderGroup::FindSupportVertex(const Vector& p_dir, Vector& p_out, float& p_dot) const
+{
+	rand();
 }

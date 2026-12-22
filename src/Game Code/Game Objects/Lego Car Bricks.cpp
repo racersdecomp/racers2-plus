@@ -480,6 +480,12 @@ void cLegoCarBrick::ShutDownObject()
 	cGeneralMobile::ShutDownObject();
 }
 
+// match-only GUARD-PAD (rules D35, D37): 2 unused class-static declarations; they give the next once-guard its number.
+// The original has 2 more counted declarations between these two guards. What they are is unknown.
+struct sGuardPadUpdate {
+	static int s_pad00, s_pad01;
+};
+
 // FUNCTION: LEGORACERS2 0x43f9b0
 int cLegoCarBrick::UpdateObject(float p_time)
 {
@@ -531,20 +537,18 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		};
 		cLegoCar* car = m_pManager->m_pCar;
 		cLegoRacer* params = car->m_pRacer;
-		Vector base = *car->GetPos();
+		Vector base = *car->GetPosition();
 		base += params->m_PositionOffset;
-		Quaternion rot = *car->GetRot();
+		Quaternion rot = *car->GetQuaternion();
 		rot *= params->FUN_inline_GetTilt();
 		params = m_pManager->m_pCar->m_pRacer;
 		if (m_State & 1) {
 			if (params != 0) {
 				m_FadeValue = params->FUN_inline_GetFadeValue();
 				if (params->CanHaveShield() == 1) {
-					cRenderObject* model = pRenderObject;
-					model->MaterialIndex = (short) params->m_ForcedMaterial;
-					model->UpdateMaterialFlag();
+					pRenderObject->SetForcedMaterial(params->m_ForcedMaterial);
 					pRenderObject->SetForcedTexture(params->m_ForcedTexture);
-					pRenderObject->Flags |= 0x20;
+					pRenderObject->SetOverrideType(1);
 					if (params->m_ShieldDuration > 0.0f) {
 						gTheGameManager.SetShieldAnimator(pRenderObject, params->FUN_inline_GetShieldFade());
 					}
@@ -552,15 +556,8 @@ int cLegoCarBrick::UpdateObject(float p_time)
 			}
 		}
 		else {
-			cRenderObject* inst = pRenderObject;
 			m_FadeValue = 0;
-			inst->MaterialIndex = -1;
-			if (inst->TextureBlend.Effect == -1) {
-				inst->Flags &= ~0x10;
-			}
-			else {
-				inst->Flags |= 0x10;
-			}
+			pRenderObject->SetForcedMaterial(-1);
 			pRenderObject->TextureBlend.Effect = -1;
 		}
 		if (params != 0) {
@@ -586,8 +583,8 @@ int cLegoCarBrick::UpdateObject(float p_time)
 			rot *= BrickRots[m_pInitPosition->UniqueRotation];
 		}
 		if (m_State & 1) {
-			SetPos(pos);
-			SetRot(rot);
+			SetPosition(pos);
+			SetOrientation(rot);
 			return 1;
 		}
 
@@ -611,22 +608,11 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		pos.z = pz + offset.z;
 		spin *= rot;
 		rot = spin;
-		SetPos(pos);
-		SetRot(rot);
+		SetPosition(pos);
+		SetOrientation(rot);
 		gTheGameManager.pEffectsManager->m_pFXSparkles->StartSparkle(pos);
 	}
 	return 1;
-}
-
-// FUNCTION: LEGORACERS2 0x43ff70
-void cRenderObject::UpdateMaterialFlag()
-{
-	if (MaterialIndex == -1 && TextureBlend.Effect == -1) {
-		Flags &= ~0x10;
-	}
-	else {
-		Flags |= 0x10;
-	}
 }
 
 // 0x43ffb0 is the empty destructor registered for BrickRots of 0x43f9b0 (compiler-generated).
@@ -654,8 +640,14 @@ Vector* cLegoCarBrick::GetInitPosition() const
 	return &m_pInitPosition->Position;
 }
 
+// match-only GUARD-PAD (rules D35, D37): 2 unused class-static declarations; they give the next once-guard its number.
+// The original has 2 more counted declarations between these two guards. What they are is unknown.
+struct sGuardPadOrientation {
+	static int s_pad00, s_pad01;
+};
+
 // FUNCTION: LEGORACERS2 0x440070
-const Quaternion& cLegoCarBrick::GetInitOrientation() const
+Quaternion& cLegoCarBrick::GetInitOrientation() const
 {
 	static const Quaternion R[4] = { // PS2 name; const there (.rodata R$2640)
 		Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f),
@@ -665,9 +657,9 @@ const Quaternion& cLegoCarBrick::GetInitOrientation() const
 	};
 	int index = m_pInitPosition->UniqueRotation;
 	if (index < 0 || index >= 4) {
-		return R[0];
+		return (Quaternion&) R[0];
 	}
-	return R[index];
+	return (Quaternion&) R[index];
 }
 
 // 0x4401d0 is the empty destructor registered for R of 0x440070 (compiler-generated).
@@ -704,7 +696,7 @@ void cLegoCarBrick::CollisionEffectCallBack(cCollisionInfo* p_contact)
 	cMobilePhysics* mine = contact->m_pMobileA;
 	cMobilePhysics* other = contact->m_pMobileB;
 	Vector point = contact->m_RelPos;
-	Vector* pos = mine->GetPos();
+	Vector* pos = mine->GetPosition();
 	point.x = point.x + pos->x;
 	point.y = point.y + pos->y;
 	point.z = point.z + pos->z;

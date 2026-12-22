@@ -118,7 +118,7 @@ int cSplineLinker::UpdateObject(float p_time)
 inline void AimVelocity(cGeneralMobile* p_body, Vector& p_velocity, const Vector& p_pos, float p_time)
 {
 	Vector delta = p_pos;
-	delta -= *p_body->GetPos();
+	delta -= *p_body->GetPosition();
 	delta *= 1.0f / p_time;
 	p_velocity = delta;
 }
@@ -193,14 +193,14 @@ void cSplineLinker::FollowSpline(cSplineObject* p_spline, cGeneralMobile* p_targ
 
 	AimVelocity(p_target, p_target->GetVel(), pos, p_time);
 
-	p_target->SetPos(pos);
+	p_target->SetPosition(pos);
 	if (m_Flags & 4) {
-		p_target->SetRot(rot);
+		p_target->SetOrientation(rot);
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x4d7260
-void cSplineLinker::SetDistOffsetReal(float p_speed)
+void cSplineLinker::SetVelocity(float p_speed)
 {
 	m_DistOffsetReal = p_speed;
 }

@@ -42,7 +42,7 @@ public:
 inline Vector* FUN_inline_CameraPos()
 {
 	cCamera* camera = gpCurrentCamera;
-	return (*camera).GetPos(); // cCamera derives cMobilePhysics (+0x58)
+	return (*camera).GetPosition(); // cCamera derives cMobilePhysics (+0x58)
 }
 
 // One cloud.

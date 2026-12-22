@@ -75,13 +75,6 @@ cWeaponIcespikes::cWeaponIcespikes(sInitLegoWeapon* p_desc) : cWeapon(p_desc)
 	cWeaponIcespikes::m_PositionsSet = 0;
 }
 
-// FUNCTION: LEGORACERS2 0x485d00
-sIceShardHead::sIceShardHead(int p_type)
-{
-	m_Type = p_type;
-	m_Flags = 0;
-}
-
 // FUNCTION: LEGORACERS2 0x485d40
 void cWeaponIcespikes::InitialiseObject()
 {
@@ -314,7 +307,7 @@ int cWeaponIcespikes::UpdateObject(float p_time)
 			break;
 		}
 
-		SetPos(m_SpikePosition);
+		SetPosition(m_SpikePosition);
 		result = 1;
 	}
 
@@ -359,14 +352,14 @@ int cWeaponIcespikes::DropASpike()
 	m_BasePosition = spikePos;
 	m_BasePosition.y = m_BasePosition.y - (cWeaponIcespikes::m_MaxHeight + cWeaponIcespikes::m_FudgeVertical);
 	m_HeightOffset = 0.0f;
-	SetPos(m_BasePosition);
+	SetPosition(m_BasePosition);
 
 	static const Vector Empty(0.0f, 0.0f, 0.0f);
 	static const Vector ForwardDir(0.0f, 0.0f, 1.0f);
 
 	Quaternion rot;
 	rot.CreateLineOfSightOri(ForwardDir, Empty, direction, 0);
-	SetRot(rot);
+	SetOrientation(rot);
 	return 1;
 }
 

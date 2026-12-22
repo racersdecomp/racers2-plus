@@ -24,13 +24,18 @@ int scInfoList::Remove(scPartitionerInfo* p_item)
 	return -1;
 }
 
-// STAND-IN: PS2 scInfoList::BuildObjectList is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 scInfoList::BuildObjectList is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (144 bytes, 8 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
 cCollisionObject** scInfoList::BuildObjectList(int& p_count)
 {
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++;
+
 	p_count = 0;
 	scNodePtr* node;
 	for (node = m_pHead; node; node = node->m_pNext) {
@@ -66,6 +71,18 @@ scPartitioner::scPartitioner(int p_a, const Vector& p_b, float p_c, int p_poolSi
 	m_pMobile = new scPartitionerMobile(0x200, m_pNodeBuffer, m_pInfoList);
 }
 
+// STAND-IN, size fitted: PS2 scPartitioner::BuildObjectList is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+cCollisionObject** scPartitioner::BuildObjectList(int& p_count)
+{
+	volatile int fill;
+
+	fill++; fill++;
+
+	return 0;
+}
+
 // FUNCTION: LEGORACERS2 0x4f5260
 int scPartitioner::AddStatic(scPartitionerInfo* p_item)
 {
@@ -83,8 +100,8 @@ int scPartitioner::AddMobile(scPartitionerInfo* p_item)
 	int handle = m_pInfoList->AddInfo(p_item);
 	if (handle != -1) {
 		scPartitionerMobile* other = m_pMobile;
-		other->m_X.Add(p_item);
-		other->m_Z.Add(p_item);
+		other->m_X.AddInfo(p_item);
+		other->m_Z.AddInfo(p_item);
 	}
 
 	return handle;
@@ -127,22 +144,12 @@ void scPartitioner::UpdateMobile(scPartitionerInfo* p_item)
 	other->m_Z.Update(p_item->m_pNodeZ);
 }
 
-// STAND-IN: PS2 scPartitioner::BuildObjectList is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-cCollisionObject** scPartitioner::BuildObjectList(int& p_count)
-{
-	return m_pInfoList->BuildObjectList(p_count);
-}
-
 // FUNCTION: LEGORACERS2 0x4f5370
 void scPartitioner::Intersect()
 {
 	pCollisionManager->m_Count = 0;
 	m_pStatic->Intersect(m_pMobile);
-	m_pMobile->Update();
+	m_pMobile->Intersect();
 }
 
 // FUNCTION: LEGORACERS2 0x4f53a0

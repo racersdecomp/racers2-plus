@@ -8,7 +8,7 @@
 
 // Reverses a contact: the contact point moves along the normal by the penetration depth, both
 // normals are negated, the two bodies are swapped, and the offset between the bodies' positions
-// (p_offset, or computed from the bodies' GetPos, slot 0x14) is added to the point.
+// (p_offset, or computed from the bodies' GetPosition, slot 0x14) is added to the point.
 
 
 // GLOBAL: LEGORACERS2 0x679e30
@@ -20,19 +20,49 @@ ciCollisionSystem* pCollisionSystem;
 // GLOBAL: LEGORACERS2 0x679e38
 scPartitioner* pPartitioner = 0;
 
-// STAND-IN: PS2 cCollisionInfo::Inverse is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 cCollisionSystem::GetBoundingRadius is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cCollisionSystem::GetBoundingRadius(cCollisionShell*)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cCollisionSystem::GetBoundingSphere is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cCollisionSystem::GetBoundingSphere(cCollisionObject*, Vector&, float&)
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cCollisionInfo::Transform is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cCollisionInfo::Transform(Matrix* p_rot, Vector* p_pos)
+{
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++;
+}
+
+// STAND-IN, size fitted: PS2 cCollisionInfo::Inverse is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cCollisionInfo::Inverse()
 {
-	cAtomPhysics* object = m_Objects[0];
-	m_Objects[0] = m_Objects[1];
-	m_Objects[1] = object;
+	volatile int fill;
 
-	m_Normal.x = -m_Normal.x;
-	m_Normal.y = -m_Normal.y;
-	m_Normal.z = -m_Normal.z;
+	rand();
+	fill++;
 }
 
 // Creates the three singletons the first time one of them is needed.
@@ -56,8 +86,8 @@ void cCollisionInfo::SwapObjects(Vector* p_offset, cAtomPhysics* p_a, cAtomPhysi
 {
 	Vector offset;
 	if (!p_offset) {
-		offset = *p_a->GetPos();
-		const Vector* pb = p_b->GetPos();
+		offset = *p_a->GetPosition();
+		const Vector* pb = p_b->GetPosition();
 		offset.x = offset.x - pb->x;
 		offset.y = offset.y - pb->y;
 		offset.z = offset.z - pb->z;

@@ -188,7 +188,7 @@ cCinematicCamera* cCinematicDirectorImp::FindCameraForShot(sCinematicShot* p_ent
 	cAtomPhysics* target = p_entry->m_pFollowTarget;
 
 	for (int i = 0; i < m_CameraCount; i++) {
-		Vector pos = *target->GetPos();
+		Vector pos = *target->GetPosition();
 		cCinematicCamera* camera = m_Cameras[i];
 		if (!camera->CanFilmPosition(pos)) {
 			continue;

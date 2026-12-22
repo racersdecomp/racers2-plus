@@ -1,4 +1,5 @@
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 
 #include "Game Code/Load World.h"
 #include "Engine/Core/maths.h"
@@ -1778,11 +1779,4 @@ inline sD3DVertexBuffer::~sD3DVertexBuffer()
 inline cD3DVertexBuffer::~cD3DVertexBuffer()
 {
 	Delete();
-}
-
-
-// Empty on PC; the render pass (0x4e2160) calls it before reading a state value.
-// FUNCTION: LEGORACERS2 0x479030 FOLDED
-void cDisplay::FUN_00479030()
-{
 }

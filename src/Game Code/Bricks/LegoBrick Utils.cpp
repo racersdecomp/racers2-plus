@@ -22,7 +22,7 @@ cLegoBrickObject* cLegoBrickUtils::CreateALegoBrick()
 }
 
 // FUNCTION: LEGORACERS2 0x4042a0
-void DestroyALegoBrick(cObject* p_object)
+void cLegoBrickUtils::DestroyALegoBrick(cLegoBrickObject* p_object)
 {
 	p_object->ShutDownObject();
 	delete p_object;

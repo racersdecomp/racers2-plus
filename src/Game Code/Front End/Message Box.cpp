@@ -35,7 +35,7 @@ void cMessageBox::Initialise()
 {
 }
 
-// FUNCTION: LEGORACERS2 0x423a00
+// FUNCTION: LEGORACERS2 0x423a00 FOLDED
 void cMessageBox::ShutDown()
 {
 	cTextString** text = &m_Texts[1];

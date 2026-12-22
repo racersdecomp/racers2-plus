@@ -59,17 +59,6 @@ cLapTimer::cLapTimer(sInitLapTimer* p_desc)
 
 // 0x4c18c0: cLapTimer's scalar deleting destructor (compiler-generated).
 
-// STAND-IN: PS2 cLapTimerManager::FreeLapTimer is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cLapTimerManager::FreeLapTimer(cLapTimer* p_timer)
-{
-	FreeLapTimesMemStore(p_timer);
-	p_timer->GetControl().SetUpdateSleep(1);
-}
-
 // FUNCTION: LEGORACERS2 0x4c18e0
 void cLapTimer::InitialiseObject()
 {
@@ -88,24 +77,24 @@ void cLapTimer::InitialiseObject()
 // SYNTHETIC: LEGORACERS2 0x4c18c0
 // cLapTimer::`scalar deleting destructor'
 
-// STAND-IN: PS2 cLapTimerManager::FreeLapTimesMemStore is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cLapTimerManager::FreeLapTimesMemStore(cLapTimer* p_timer)
-{
-	m_PoolUsed -= p_timer->MaxLapTimesToStore;
-	m_PoolUsed -= p_timer->MaxBestLapTimesToStore;
-	p_timer->pLapTimes = 0;
-	p_timer->pBestLapTimes = 0;
-	p_timer->MaxLapTimesToStore = 0;
-	p_timer->MaxBestLapTimesToStore = 0;
-}
-
 // FUNCTION: LEGORACERS2 0x4c1920
 cLapTimer::~cLapTimer()
 {
+}
+
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cLapTimerManager::FreeLapTimer is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (96 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cLapTimerManager::FreeLapTimer(cLapTimer* p_timer)
+{
+	volatile int fill;
+
+	fill++; fill++; fill++; fill++; fill++; fill++;
+
+	FreeLapTimesMemStore(p_timer);
+	p_timer->GetControl().SetUpdateSleep(1);
 }
 
 // FUNCTION: LEGORACERS2 0x4c1930
@@ -180,6 +169,25 @@ void cLapTimerManager::InitialiseObject()
 	for (int i = 0; i < 8; i++) {
 		m_Timers[i]->InitialiseObject();
 	}
+}
+
+// STAND-IN, size fitted: PS2 cLapTimerManager::FreeLapTimesMemStore is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (160 bytes, 12 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cLapTimerManager::FreeLapTimesMemStore(cLapTimer* p_timer)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++;
+
+	m_PoolUsed -= p_timer->MaxLapTimesToStore;
+	m_PoolUsed -= p_timer->MaxBestLapTimesToStore;
+	p_timer->pLapTimes = 0;
+	p_timer->pBestLapTimes = 0;
+	p_timer->MaxLapTimesToStore = 0;
+	p_timer->MaxBestLapTimesToStore = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4c1b80

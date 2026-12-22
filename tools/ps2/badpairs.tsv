@@ -67,3 +67,5 @@
 0x43a2f0	PS2 pair is cReverbAreaManager ctor; PC row stores vtable 0x530e54 = cFoyerManager constructor (PS2 foyer.cpp) (op192)	cReverbAreaManager::cReverbAreaManager	cFoyerManager::cFoyerManager
 0x4ba130	different class: a 7-byte folded getter (cLegoWeapon::GetTotalWeaponEffectTime); PS2 cApplication::GetVersionNumber is another folded getter, ICF fold collision (son303)
 0x403920	folded `return 1` getter (ICF) vs cRegisterSea::GetVersionNum: the fold has many PC owners (S1-MEDIUM row 46, son304)
+0x4b4a80	PS2 function returns the racer's pad device; the PC function reads the text after a command-line switch (op325)	cLegoRacer::GetForceFeedbackDevice
+0x45dfd0	the PC body appends, PS2 PreCatString prepends (op325)	cAsciiParser::PreCatString	cAsciiParser::PostCatString

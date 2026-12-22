@@ -222,23 +222,23 @@ int cSkeleton::UpdatePhysics()
 
 	if (!(m_SkeletonDisplayOff & 0x10000)) {
 		m_SkeletonDisplayOff |= 0x10000;
-		Vector* bodyPos = cObject::pPhysicsObject->GetPos();
+		Vector* bodyPos = cObject::pPhysicsObject->GetPosition();
 		m_unk0x298 = *bodyPos;
 		m_unk0x294 = 0;
 	}
 
 	cMobilePhysics* body = FUN_inline_MobileBody();
-	Vector pos = *body->GetPos();
+	Vector pos = *body->GetPosition();
 	Vector vel = m_Velocity;
 	Matrix matrix;
-	matrix = *body->GetRot();
+	matrix = *body->GetQuaternion();
 	vel *= matrix;
 	float scale = cMobilePhysics::DeltaTime;
 	vel *= scale;
 	pos.x += vel.x;
 	pos.y += vel.y;
 	pos.z += vel.z;
-	cObject::pPhysicsObject->SetPos(pos);
+	cObject::pPhysicsObject->SetPosition(pos);
 	return 1;
 }
 
@@ -284,9 +284,9 @@ void cSkeleton::CalculateHeadPoint(float p_time)
 	cBone* parent = &m_pBones[root->m_ParentIndex];
 
 	Vector target = m_HeadTarget;
-	target -= *GetPos();
+	target -= *GetPosition();
 
-	Quaternion inv = *GetRot();
+	Quaternion inv = *GetQuaternion();
 	inv.V.x = -inv.V.x;
 	inv.V.y = -inv.V.y;
 	inv.V.z = -inv.V.z;
@@ -351,7 +351,7 @@ void cSkeleton::CalculateHeadPoint(float p_time)
 void cSkeleton::GetHeadPosAndOrient(Vector& p_pos, Quaternion& p_rot)
 {
 
-	Quaternion bodyRot = *GetRot();
+	Quaternion bodyRot = *GetQuaternion();
 	cBone* root = &m_pBones[m_HeadBoneIndex];
 	Quaternion boneRot = root->m_WorldRot;
 	Quaternion combined = bodyRot;
@@ -361,7 +361,7 @@ void cSkeleton::GetHeadPosAndOrient(Vector& p_pos, Quaternion& p_rot)
 	Matrix matrix;
 	matrix = bodyRot;
 	offset *= matrix;
-	Vector* pos = GetPos();
+	Vector* pos = GetPosition();
 	offset.x += pos->x;
 	offset.y += pos->y;
 	offset.z += pos->z;

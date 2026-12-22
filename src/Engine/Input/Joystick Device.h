@@ -90,8 +90,7 @@ public:
 
 	virtual int UpdateFromHardware(int p_flag);
 	virtual int IsButtonDown(unsigned int p_button);
-	// FUNCTION: LEGORACERS2 0x4ee050 FOLDED
-	virtual float GetButton(int p_button) { return IsButtonDown(p_button) == 1 ? 1.0f : 0.0f; } // inline: folds with the mouse and keyboard copies
+	virtual float GetButton(int p_button);
 	virtual float GetAxisPosition(int p_axis);
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual int GetButtonsNum() { return 0; }

@@ -178,7 +178,7 @@ int cGoldenBrick::UpdateObject(float p_time)
 				offset.y = (cosf(theta) * -1.5f);
 				offset.z = (cosf(phi) * sinTheta) * 1.5f;
 
-				offset += *GetPos();
+				offset += *GetPosition();
 
 				node->XSize = 0.25f;
 				node->YSize = 0.25f;
@@ -243,7 +243,7 @@ void cGoldenBrick::Render()
 
 			pRenderObject->Render();
 
-			Vector base = *GetPos();
+			Vector base = *GetPosition();
 			base.y = cGoldenBrick::m_ShardOffsetY + base.y;
 			Vector offset(0.0f, 0.0f, cGoldenBrick::m_ShardRadius);
 
@@ -275,7 +275,7 @@ void cGoldenBrick::Render()
 				i++;
 			} while (i < m_NumShards);
 
-			int group = gpRenderer->GetZOrder(GetPos());
+			int group = gpRenderer->GetZOrder(GetPosition());
 			cRenderer::Instance()->Caches[0]->Add(tGenericObject, 0, this, group);
 		}
 	}

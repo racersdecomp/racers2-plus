@@ -132,14 +132,14 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 	case tRacerModeOnFoot: {
 		cLegoSkeleton* mover = m_pMiniFig->m_pBody;
 		Vector* dst = &m_Position;
-		Vector* pos = mover->GetPos();
+		Vector* pos = mover->GetPosition();
 		*dst = *pos;
 		dst->x = m_PositionOffset.x + dst->x;
 		dst->y = m_PositionOffset.y + dst->y;
 		dst->z = m_PositionOffset.z + dst->z;
 		mover = m_pMiniFig->m_pBody;
 		Quaternion* dstRot = &m_Orientation;
-		Quaternion* rot = mover->GetRot();
+		Quaternion* rot = mover->GetQuaternion();
 		*dstRot = *rot;
 		*dstRot *= m_Tilt;
 		break;
@@ -147,14 +147,14 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 	default: {
 		cLegoCar* mover = m_pCar;
 		Vector* dst = &m_Position;
-		Vector* pos = mover->GetPos();
+		Vector* pos = mover->GetPosition();
 		*dst = *pos;
 		dst->x = m_PositionOffset.x + dst->x;
 		dst->y = m_PositionOffset.y + dst->y;
 		dst->z = m_PositionOffset.z + dst->z;
 		mover = m_pCar;
 		Quaternion* dstRot = &m_Orientation;
-		Quaternion* rot = mover->GetRot();
+		Quaternion* rot = mover->GetQuaternion();
 		*dstRot = *rot;
 		*dstRot *= m_Tilt;
 		break;
@@ -165,7 +165,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 			cLegoAIObject* driver = (cLegoAIObject*) m_pAiSupervisor->GetAIObject(GetCurrentMobile());
 			cKillSphereSupervisor* world = gTheGameManager.pKillSphereSupervisor;
 			if (world) {
-				Vector* pos = m_pCurrentMobile->GetPos();
+				Vector* pos = m_pCurrentMobile->GetPosition();
 				if (world->TestPosition(*pos)) {
 					driver->PinkMe();
 				}
@@ -176,7 +176,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 				int zMin;
 				int xMax;
 				int zMax;
-				if (!terrain->GetTerrainCoverage(*(m_pCurrentMobile->GetPos()), 6.0f, xMin, zMin, xMax, zMax)) {
+				if (!terrain->GetTerrainCoverage(*(m_pCurrentMobile->GetPosition()), 6.0f, xMin, zMin, xMax, zMax)) {
 					driver->PinkMe();
 				}
 			}
@@ -284,11 +284,11 @@ void cLegoNormalRacer::SetModeStanding()
 // FUNCTION: LEGORACERS2 0x447a40
 void cLegoNormalRacer::SetPosition(const Vector& p_pos, int p_b)
 {
-	m_pCar->SetPos(p_pos);
+	m_pCar->SetPosition(p_pos);
 	m_pMiniFig->ForceMinifigPosition(p_pos);
 	if (p_b) {
 		Vector* dst = &m_Position;
-		Vector* pos = m_pCar->GetPos();
+		Vector* pos = m_pCar->GetPosition();
 		*dst = *pos;
 		dst->x = m_PositionOffset.x + dst->x;
 		dst->y = m_PositionOffset.y + dst->y;
@@ -299,10 +299,10 @@ void cLegoNormalRacer::SetPosition(const Vector& p_pos, int p_b)
 // FUNCTION: LEGORACERS2 0x447ac0
 void cLegoNormalRacer::SetOrientation(const Quaternion& p_rot, int p_b)
 {
-	m_pCar->SetRot(p_rot);
+	m_pCar->SetOrientation(p_rot);
 	if (p_b) {
 		Quaternion* dst = &m_Orientation;
-		Quaternion* rot = m_pCar->GetRot();
+		Quaternion* rot = m_pCar->GetQuaternion();
 		*dst = *rot;
 		*dst *= m_Tilt;
 	}
@@ -389,7 +389,7 @@ void cLegoNormalRacer::UpdateWheelie(float p_dt)
 {
 	cLegoCar* car = m_pCar;
 	Vector offset = car->m_RenderOffset;
-	offset *= *car->GetMatrix();
+	offset *= *car->GetRotationMat();
 	m_PositionOffset = offset;
 	if (m_WheelieAmount != 0.0f || m_WheelieTime != 0.0f) {
 		float amount = cLegoNormalRacer::m_WheelieInvUpTime * p_dt;
@@ -538,4 +538,14 @@ void cLegoNormalRacer::SetWeaponFiredTimer()
 		m_WeaponFiredTimer = 0.0f;
 		return;
 	}
+}
+
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cLegoNormalRacer::DumpCarPhysics is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cLegoNormalRacer::DumpCarPhysics()
+{
+	ForceGameObjectLinking(); ForceGameObjectLinking();
 }

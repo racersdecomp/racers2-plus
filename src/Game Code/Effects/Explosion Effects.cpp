@@ -537,7 +537,7 @@ int cExplosionSmokingDebris::Update()
 	float b;
 	if (m_pHost->m_HasCollided == 0) {
 		if (m_NewParticle != 0) {
-			Vector pos = *m_pHost->GetPos();
+			Vector pos = *m_pHost->GetPosition();
 			a = pos.x - m_LastSpawnPos.x;
 			b = pos.y - m_LastSpawnPos.y;
 			float dz = pos.z - m_LastSpawnPos.z;
@@ -742,7 +742,7 @@ void cExplosionSmokingDebris::Initiate(const Vector& p_pos, cModel* p_model, flo
 	dir.y = rnd.y + dir.y;
 	dir.z = rnd.z + dir.z;
 	LaunchDebris(this, dir, 10.0f);
-	m_pHost->SetPos(p_pos);
+	m_pHost->SetPosition(p_pos);
 	m_pHost->pRenderObject->pModel = p_model;
 	m_pHost->cObject::Radius = m_pHost->pRenderObject->pModel->GetRadius();
 	ToggleDebrisObject(1);
@@ -937,7 +937,7 @@ void cExplosionScreenFlash::Render()
 			return;
 		}
 
-		Vector* from = camera->GetPos();
+		Vector* from = camera->GetPosition();
 		Vector delta = *from;
 		delta -= m_Pos;
 		float length;

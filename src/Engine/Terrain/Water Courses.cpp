@@ -22,16 +22,6 @@
 
 // Four floats built as one temporary and copied (the description's colours).
 
-// STAND-IN: PS2 cWaterCourse::GetObjectSize is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: one plain access or constant; it cannot leave the smallest (16-byte) section.
-int cWaterCourse::GetObjectSize()
-{
-	return sizeof(*this);
-}
-
 // FUNCTION: LEGORACERS2 0x500290
 sInitWaterCourse::sInitWaterCourse()
 	: sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), &String24("NoName"), &String24("")), m_Origin(0.0f, 0.0f, 0.0f)
@@ -64,6 +54,14 @@ sInitWaterCourse::sInitWaterCourse()
 	m_Texture1.Name[0] = 0;
 	m_Detail = 1;
 	m_Reverse = 0;
+}
+
+// STAND-IN, size fitted: PS2 cWaterCourse::GetObjectSize is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
+int cWaterCourse::GetObjectSize()
+{
+	return sizeof(*this);
 }
 
 // FUNCTION: LEGORACERS2 0x5004e0
@@ -588,4 +586,3 @@ cRegisterWaterCourse gRegisterWaterCourse = cRegisterWaterCourse("cWaterCourse")
 
 // GLOBAL: LEGORACERS2 0x54ba5c
 cObjectFactory* pRegisterWaterCourse = &gRegisterWaterCourse;
-

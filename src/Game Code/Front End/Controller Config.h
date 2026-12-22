@@ -123,8 +123,6 @@ public:
 	virtual int Update(int& p_out, const sEdgeControlData& p_input);                    // 0x415ae0 slot 4
 	virtual void SetClipWindow(const sPoint& p_a, const sPoint& p_b);                    // 0x416090 slot 5
 
-	// PS2: a member that ignores this; called on the Game Manager's +0x78 object (0x438ac0).
-	const wchar_t* GetButtonText(sLegoControllerMappings* p_config, int p_index); // text of button p_index in the chosen device's mapping. UNSURE-NAME
 	void Begin(int p_id, const sPoint& p_pos, int p_index, const sLegoControllerMappings& p_config, const sLegoControllerMappings* p_other,
 	                  int p_wrap);
 	void SetUpOptions();

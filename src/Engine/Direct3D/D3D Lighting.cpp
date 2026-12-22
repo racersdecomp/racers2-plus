@@ -1,4 +1,5 @@
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 #include "Engine/Render/Lighting.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Direct3D/D3D Render States.h"
@@ -31,7 +32,7 @@ void cLight::CreateLight()
 }
 
 // FUNCTION: LEGORACERS2 0x4bed00
-cLight::~cLight()
+void cLight::DeleteLight()
 {
 	if (InternalID != -1 && g_display.m_pDevice) {
 		GetDisplay()->FreeLight(InternalID);

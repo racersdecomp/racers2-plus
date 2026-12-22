@@ -19,7 +19,7 @@ public:
 	virtual void CanBePutToSleep() = 0;
 	virtual void GetSurfacePropsAtPos() = 0;
 	virtual void CollisionEffectCallBack() = 0;
-	virtual Vector* GetPos() = 0;
+	virtual Vector* GetPosition() = 0;
 };
 
 // Static initialisers: 0x46ebb0 (2 pi, from maths.h), 0x46f6d0 (the factory).
@@ -198,7 +198,7 @@ void cSunFlare::Render()
 			float edge = 1.0f - max(AbsBits(screen.x), AbsBits(screen.y)) * 0.5f;
 			if (edge > 0.0f) {
 				if (gpRenderer->SunIsVisibleAt(screen.x, screen.y, &m_Visible) == 0) {
-					Vector* camPos = gpCurrentCamera->GetPos();
+					Vector* camPos = gpCurrentCamera->GetPosition();
 					m_Visible = pCollisionSystem->RayIntersect(*camPos, dir, hit) != 1;
 				}
 				if (occlusion && occlusion->m_Hidden == 1) {

@@ -6,35 +6,35 @@
 // initialisers (not annotated; each is a 5-byte jmp thunk followed by the body):
 //   0x4f8e00 / 0x4f8e10  this unit's copy of TWOPI (0x6f0940), from maths.h
 //   0x4f8e20 - 0x4f8f10  eight globals whose constructors do nothing (bodies are a single ret)
-//   0x4f8f20 / 0x4f8f30  g_unitCube, the eight corners of a cube of half-size 1
-//   0x4f9040             g_zeroVector = (0, 0, 0)
-//   0x4f9070             g_identityVec4 = (0, 0, 0, 1)
+//   0x4f8f20 / 0x4f8f30  g_cubeCorners, the eight corners of a cube of half-size 1
+//   0x4f9040             g_physicsZeroVector = (0, 0, 0)
+//   0x4f9070             g_physicsIdentityQuaternion = (0, 0, 0, 1)
 
 // Object with a constructor that does nothing, so that its global gets a dynamic initialiser. A class with a
 // constructor is 8-aligned here, so each 0x9004 hole is 4 bytes of padding plus a 3072 x 12 object.
-// Layout fit (UNVERIFIED): eight arrays reproduce the original .bss (0x6e4ed0..0x6f9964,
-// size 0x14a94) and the eight ret-only initialisers.
+// The eight arrays reproduce the original .bss (0x6e4ed0..0x6f9964) and the eight ret-only initialisers. How the
+// bytes split over them is UNVERIFIED, and the names here are NAME-FIT: chosen for the original order only.
 struct sUnk0x4f8e30 {
 	sUnk0x4f8e30() {}
 	float m_x, m_y, m_z;
 };
 
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool0[256];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool1[256];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool2[3072];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool3[128];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool4[128];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool5[128];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool6[3072];
-// UNSURE-NAME
-sUnk0x4f8e30 g_physicsPool7[1];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsMediumArray[256];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsMediumBlock[256];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsLargeArray[3072];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsSmallStore0[128];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsSmallStore1[128];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsSmallStore2[128];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsLargePool[3072];
+// UNSURE-NAME (NAME-FIT)
+sUnk0x4f8e30 g_physicsUnusedVector[1];
 
 // SIZE 0x60
 struct sUnk0x4f8f30 {
@@ -53,9 +53,9 @@ struct sUnk0x4f8f30 {
 	float m_corners[8][3]; // 0x00
 };
 
-// UNSURE-NAME
+// UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x6ef6e0
-sUnk0x4f8f30 g_unitCube;
+sUnk0x4f8f30 g_cubeCorners;
 
 
 
@@ -70,7 +70,7 @@ struct sVec4Init {
 	float m_w; // 0x0c
 };
 
-// The twelve edges of g_unitCube as corner pairs, for drawing it as lines.
+// The twelve edges of g_cubeCorners as corner pairs, for drawing it as lines.
 // STAND-IN: read by nothing; the code that did was discarded. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53716c
 extern const int g_unitCubeEdges[24] = {
@@ -79,10 +79,10 @@ extern const int g_unitCubeEdges[24] = {
 	4, 0, 5, 1, 7, 3, 6, 2
 };
 
-// UNSURE-NAME
+// UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x6e66d0
-Vector g_zeroVector(0.0f, 0.0f, 0.0f);
+Vector g_physicsZeroVector(0.0f, 0.0f, 0.0f);
 
-// UNSURE-NAME
+// UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x6f9948
-sVec4Init g_identityVec4 = sVec4Init(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+sVec4Init g_physicsIdentityQuaternion = sVec4Init(Vector(0.0f, 0.0f, 0.0f), 1.0f);

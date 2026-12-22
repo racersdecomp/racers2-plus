@@ -237,6 +237,11 @@ public:
 	float FUN_inline_GetFadeValue() { return m_FadeValue; }
 	Quaternion& FUN_inline_GetTilt() { return m_Tilt; } // wheelie tilt
 	float FUN_inline_GetShieldFade() { return m_ShieldFade; }
+	float FUN_inline_GetRageBoost() { return m_RageBoost; }
+	float FUN_inline_GetTorqueScale() { return m_TorqueScale; }
+	int FUN_inline_IgnoresController() { return m_RacerFlags & 1; }
+	int FUN_inline_IsOnMagnaTrack() { return m_RacerFlags & 4; }
+	cRacerGhostCar* FUN_inline_GetGhostCar() { return m_pGhostCar; }
 	// Ticks one countdown timer: returns 1 when it ran out.
 	int FUN_inline_CountDown(float& p_timer, float p_dt)
 	{

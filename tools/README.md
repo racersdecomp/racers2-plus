@@ -226,7 +226,8 @@ reaches them (KEEP set of 2026-12-11). Grouped by the question they answer.
 - `x87why.py` - one verdict per x87 residue site: which settled rule explains it and what the lever is.
 
 
-### layout / frame / statics  (8)
+### layout / frame / statics  (9)
+- `deadfit/deadfit.py` - the discarded functions as a constraint problem on top of `icfsurv.py`: model, solver (`solve.c`), evidence checks of the live population. `deadfit/land.py` writes a fit into src/, `deadfit/reland.py` moves a landed fit to another one, `popcmp.py` compares its population with the built objects, `remodel.py` corrects the model from a link. - notes: workers/op317.md, op318.md, op320.md; layout_rules.md [DF-13 ff.]
 - `foldpins.py` - pin identical-code fold groups to a stable alias name (`--write`); `--check` (precheck "foldpins") fails on a pin whose symbol is gone or moved.
 - `foldsyms.py` - annotate ICF-folded library bodies from the link's PDB.
 - `framescan.py` - list non-exact functions whose stack FRAME differs from the original's.
@@ -235,7 +236,7 @@ reaches them (KEEP set of 2026-12-11). Grouped by the question they answer.
 - `ordercheck.py` - did a statement move carry a memory load/store across a call in a different direction than the original?
 - `staticorder.py` - predict / verify the order of static objects from their decorated names (bucket shown); `obj` and `all` check it against real object offsets. `globals BUILD --rename a=b` predicts whether global renames change a unit's .bss order (D10; replaces attic/globalorder.py, op187). `types BUILD PAIRS UNIT.obj --type Old=New --block A,B`: wrapper-type test on function-local statics (pair orders under another type name / scope numbers; I184).
 - `libpull.py` - LINK library pull-order simulation: command-line objects, then each library walks the undefined list (BFS); `--diff` vs current order, `--why` pull triggers (op203: the original linked the engine side from libraries).
-- `liblink.py` - link wrapper (RULE_LAUNCH_LINK, full builds): objects up to app.obj on the command line, then strmbase.lib (renbase..mtype) and engine.lib (the rest) built by LIB.EXE, as the original (op203); strips the libs' `lib:` prefixes from the map (raw map: LEGORacers2.map.lib). `--after LIB` places them behind that library (strmiids.lib); `--nodebug BUILD` relinks without /debug for exe_score.py. Links with the private old-MSVCRT linker (`oldlink.py`; `LR2_OLDLINK=0` = normal one). `-DLR2_LIBLINK=OFF` = old all-objects link.
+- `liblink.py` - link wrapper (RULE_LAUNCH_LINK, full builds): objects up to app.obj on the command line, then strmbase.lib (renbase..mtype) and engine.lib (the rest) built by LIB.EXE, as the original (op203); strips the libs' `lib:` prefixes from the map (raw map: LEGORacers2.map.lib). `--after LIB` places them behind that library (strmiids.lib); `--nodebug BUILD` relinks without /debug into BUILD/nodebug/ and sets the original link timestamp: the byte-identical exe (also what exe_score.py measures). Links with the private old-MSVCRT linker (`oldlink.py`; `LR2_OLDLINK=0` = normal one). `-DLR2_LIBLINK=OFF` = old all-objects link.
 - `oldlink.py` - builds the private copy of LINK / LIB / CVTRES / MSPDB60 (`--compiler`: also CL, C1, C1XX, C2) that runs on the Visual Studio service pack's MSVCRT: LINK orders folded functions and import slots with that DLL's qsort, and today's Windows sorts differently (op286). `fetch_toolchain.py` installs that DLL (vs6sp6/cabs/os/system/msvcrt.dll); if it is missing the build FAILS (no silent fallback); `LR2_OLDLINK=0` is the explicit opt-out for experiments.
 - `staticpairs.py` - pair the anonymous "function-local static" operands of matched functions (installed into reccmp by `pysite/sitecustomize.py`).
 
@@ -380,6 +381,7 @@ reaches them (KEEP set of 2026-12-11). Grouped by the question they answer.
 - `link_order.txt` - unit link order, paths below `src/` (see `linkorder.py`).
 - `lint_baseline.txt` - lint gate baseline.
 - `orig_sizes.csv` - original function sizes for reccmp.
+- `initpairs_sizes.csv` - address and size of the original compiler-generated functions `initpairs.py` pairs.
 - `reccmp_const_imm.txt` - reccmp false-drop waivers.
 - `rename_applied.tsv`
 - `repair_ledger.tsv`
@@ -457,7 +459,6 @@ to `tools/attic/`. Data files that went with them are at the end.
 - `hierscan.py` - class hierarchy evidence from the ORIGINAL's constructors / destructors vs our class model. - notes: hierscan.md; queue.md; scratch_keep/hv2/scratch-hv2/h3.md
 - `hook_check_unredirected.py` - independent cross-check of `hook_gen.py`: absolute references the table does not redirect. - notes: hook_harness.md
 - `icfsurv.py` - which member of an ICF fold group survives in LINK 6.00 (predictor). - notes: endgame_plan.md; layout_rules.md; queue.md
-- `deadfit/deadfit.py` - the discarded functions as a constraint problem on top of `icfsurv.py`: model, solver (`solve.c`), placing of the stand-in bodies, evidence checks of the live population. - notes: workers/op317.md; workers/op318.md; layout_rules.md [DF-13 ff.]
 - `icfwhatif.py` - what-if for the ICF survivor: which fold groups change their kept copy when objects are added. - notes: layout_rules.md; research_backlog.md [lay23, lay24]; state_of_the_art.md [lay10]
 - `idiomscan.py` - signature detector for repeatable source idioms. - notes: workers/pat1.md
 - `idxfold_scan.py` - sub-100 functions whose diff shows the IDX-FOLD signature. - notes: matching_rules.md; state_of_the_art.md; scratch_keep/al1/scratch-al1/sota_head.md

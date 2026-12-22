@@ -352,15 +352,15 @@ sButtonString g_axisLookupNames[2] = {
 // sKeyChar::`default constructor closure'
 
 // FUNCTION: LEGORACERS2 0x415570
-const wchar_t* cControllerConfig::GetButtonText(sLegoControllerMappings* p_config, int p_index)
+const wchar_t* cSecondaryManager::GetButtonString(const sLegoControllerMappings& p_mappings, int p_button)
 {
-	sMapping* pairs;
-	if (p_config->m_ChosenDevice == tJoystick) {
-		pairs = p_config->m_JoystickButtonMappings;
+	const sMapping* pairs;
+	if (p_mappings.m_ChosenDevice == tJoystick) {
+		pairs = p_mappings.m_JoystickButtonMappings;
 	} else {
-		pairs = p_config->m_KeyboardButtonMappings;
+		pairs = p_mappings.m_KeyboardButtonMappings;
 	}
-	return cControllerConfig::GetUnicodeStringFromMapping(p_config->m_ChosenDevice, *(pairs + p_index));
+	return cControllerConfig::GetUnicodeStringFromMapping(p_mappings.m_ChosenDevice, *(pairs + p_button));
 }
 
 // The text of entry p_index of a key-name table: the entry's own text, or its localised string; pad buttons of

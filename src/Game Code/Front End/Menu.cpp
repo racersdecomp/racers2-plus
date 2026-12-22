@@ -1017,16 +1017,6 @@ void cMenuManager::RestartMenu(eMenuControllers p_flag, eMenuType p_screen)
 	MenuHasStarted = 0;
 }
 
-// STAND-IN: PS2 cMenuManager::GetMenuPos is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: one plain access or constant; it cannot leave the smallest (16-byte) section.
-int cMenuManager::GetMenuPos()
-{
-	return MouseActiveItem;
-}
-
 // FUNCTION: LEGORACERS2 0x41de40
 int cMenuManager::CanCancelMenu()
 {
@@ -2631,7 +2621,7 @@ int cMenuManager::SelectMenuItem()
 			}
 			break;
 		case 5:
-			FE_NET->SendPingResponse();
+			FE_NET->StopClient();
 			PopMenu(1, 1);
 			break;
 		default:
@@ -2683,9 +2673,9 @@ int cMenuManager::SelectMenuItem()
 			break;
 		case eLobbyItem_Back:
 			if (FE_NET->m_Mode == eNetControlModeServer) {
-				FE_NET->StartTheRace();
+				FE_NET->StopServer();
 			} else {
-				FE_NET->SendPingResponse();
+				FE_NET->StopClient();
 			}
 			PopMenu(1, 1);
 			break;
@@ -3801,6 +3791,14 @@ int cMenuManager::GetGrannyMenuType()
 		return -1;
 	}
 	return Level(depth - 2).m_Screen;
+}
+
+// STAND-IN, size fitted: PS2 cMenuManager::GetMenuPos is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
+int cMenuManager::GetMenuPos()
+{
+	return MouseActiveItem;
 }
 
 // FUNCTION: LEGORACERS2 0x423230

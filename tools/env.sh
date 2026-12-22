@@ -5,7 +5,10 @@
 # LR2_MSVC selects the toolchain directory under tools/ (default: msvc600-sp5 if present, else msvc600).
 _root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 _common="$(git -C "$_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"
-if [ -n "$_common" ] && [ -d "$_common/../tools/msvc600" ]; then
+# (this tree first: git answers with the real path when the tree is reached through a subst drive, tools/build.py)
+if [ -d "$_root/tools/msvc600" ]; then
+  LR2_SHARED="$_root"
+elif [ -n "$_common" ] && [ -d "$_common/../tools/msvc600" ]; then
   LR2_SHARED="$(cd "$_common/.." && pwd)"
 else
   LR2_SHARED="$_root"

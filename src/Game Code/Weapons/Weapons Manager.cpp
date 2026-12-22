@@ -456,6 +456,26 @@ void cWeaponsManager::DeActivateAllWeapons()
 
 // The band's layer list constructor (0x479490) is called out of line here: the accessor calls below use up its inline share.
 
+// STAND-IN, size fitted: PS2 cWeaponsManager::RemoveWeaponFromActiveList is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (160 bytes, 12 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cWeaponsManager::RemoveWeaponFromActiveList(cLegoWeapon* p_weapon)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++;
+
+	for (int i = 0; i < m_PairCount; i++) {
+		if (m_Pairs[i].m_pItem == p_weapon) {
+			m_PairCount--;
+			m_Pairs[i] = m_Pairs[m_PairCount];
+			return;
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x490830
 void cWeaponPickupBandRenderer::Initialise()
 {
@@ -611,12 +631,12 @@ void cWeaponPickupBandRenderer::RenderDirectly(void* p_object)
 	sColour colour = m_ShellColour;
 	colour *= intensity * m_ShellBrightness;
 	m_pShellMaterial->m_Emissive = colour;
-	gpRenderer->SetWorldMatrix(&m_ShellMatrix, mobile.GetPos());
+	gpRenderer->SetWorldMatrix(&m_ShellMatrix, mobile.GetPosition());
 	gpRenderer->ProcessAndRenderGeometry(*m_pShellGroup);
 	colour = m_BandColour;
 	colour *= intensity * m_BandBrightness;
 	m_pShellMaterial->m_Emissive = colour;
-	gpRenderer->SetWorldMatrix(&m_BandMatrix, mobile.GetPos());
+	gpRenderer->SetWorldMatrix(&m_BandMatrix, mobile.GetPosition());
 	gpRenderer->ProcessAndRenderGeometry(*m_pShellGroup);
 	m_pBandMaterial->m_Transparency = fade;
 	gpRenderer->ProcessAndRenderGeometry(*m_pBandGroup);
@@ -625,7 +645,7 @@ void cWeaponPickupBandRenderer::RenderDirectly(void* p_object)
 // FUNCTION: LEGORACERS2 0x4911e0
 void cWeaponsManager::RenderPickupBand(cWeaponPickup* p_object)
 {
-	int light = gpRenderer->GetZOrder(p_object->GetPos());
+	int light = gpRenderer->GetZOrder(p_object->GetPosition());
 	gpRenderer->Caches[0]->Add(tEffectRenderer, p_object, &m_PickupBandFx, light);
 }
 
@@ -713,21 +733,6 @@ int cBonusPickupRenderer::Update()
 
 // A material colour with the scaling operator the fade code uses.
 
-// STAND-IN: PS2 cWeaponsManager::RemoveWeaponFromActiveList is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place in this file is only fitted to the ICF
-// fold survivors, which is not evidence (layout rules section 12).
-// Size evidence: none.
-void cWeaponsManager::RemoveWeaponFromActiveList(cLegoWeapon* p_weapon)
-{
-	for (int i = 0; i < m_PairCount; i++) {
-		if (m_Pairs[i].m_pItem == p_weapon) {
-			m_PairCount--;
-			m_Pairs[i] = m_Pairs[m_PairCount];
-			return;
-		}
-	}
-}
-
 // FUNCTION: LEGORACERS2 0x491650
 void cBonusPickupRenderer::RenderDirectly(void* p_object)
 {
@@ -737,18 +742,18 @@ void cBonusPickupRenderer::RenderDirectly(void* p_object)
 	colour *= intensity;
 	m_pMaterial->m_Emissive = colour;
 	cGeneralMobile* mobile = (cGeneralMobile*) p_object;
-	gpRenderer->SetWorldMatrix(&m_MatrixA, mobile->GetPos());
+	gpRenderer->SetWorldMatrix(&m_MatrixA, mobile->GetPosition());
 	gpRenderer->ProcessAndRenderGeometry(*m_pGroup);
 	colour = m_ColourB;
 	colour *= intensity;
 	m_pMaterial->m_Emissive = colour;
-	gpRenderer->SetWorldMatrix(&m_MatrixB, mobile->GetPos());
+	gpRenderer->SetWorldMatrix(&m_MatrixB, mobile->GetPosition());
 	gpRenderer->ProcessAndRenderGeometry(*m_pGroup);
 }
 
 // FUNCTION: LEGORACERS2 0x4917c0
 void cWeaponsManager::RenderBonusPickup(cBonusPickup* p_object)
 {
-	int light = gpRenderer->GetZOrder(p_object->GetPos());
+	int light = gpRenderer->GetZOrder(p_object->GetPosition());
 	gpRenderer->Caches[0]->Add(tEffectRenderer, p_object, &m_BonusPickupFx, light);
 }

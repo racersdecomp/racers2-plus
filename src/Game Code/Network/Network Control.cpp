@@ -42,6 +42,25 @@ static const float k_unk0x5342b8 = 2.0f;
 
 // FloatToInt (hand-written fistp): maths.h.
 
+// STAND-IN, size fitted: PS2 cNetworkControl::MessageHandler is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::MessageHandler(void* p_data, int p_type, int p_from)
+{
+	volatile int fill;
+
+	rand();
+	fill++;
+}
+
+// STAND-IN, size fitted: PS2 cNetworkControl::ReceiveCarData is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::ReceiveCarData(int p_from, sPacket_CarData* p_packet)
+{
+	rand();
+}
+
 int cLegoRacer2Application::WantsTextInput()
 {
 	return FUN_inline_Session() != 0 &&
@@ -92,6 +111,17 @@ void cNetworkControl::ClearNetPlayerData()
 	}
 }
 
+// STAND-IN, size fitted: PS2 cNetworkControl::ReceiveName is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::ReceiveName(int p_from, sPacket_NameData* p_packet)
+{
+	volatile int fill;
+
+	rand();
+	fill++;
+}
+
 // FUNCTION: LEGORACERS2 0x493740
 void DeadPlayerCallbackPassthrough(int p_id, unsigned int p_frames)
 {
@@ -110,6 +140,17 @@ void cNetworkControl::DeadPlayerCallback(int p_id, unsigned int p_frames)
 	msg.m_Frame = gpControlInterface->m_FrameOffset + p_frames;
 	msg.m_Id = p_id;
 	gpNetworkManager->TransmitMessage(&msg, 0xc, 0x4b, 0, m_Pool.GetTracker());
+}
+
+// STAND-IN, size fitted: PS2 cNetworkControl::ReceiveMinifigData is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (64 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::ReceiveMinifigData(int p_from, sPacket_MinifigData* p_packet)
+{
+	volatile int fill;
+
+	rand();
+	fill++; fill++; fill++; fill++; fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x4937f0
@@ -133,7 +174,7 @@ int cNetworkControl::StartServer()
 }
 
 // FUNCTION: LEGORACERS2 0x4938b0
-void cNetworkControl::StartTheRace()
+void cNetworkControl::StopServer()
 {
 	gpNetworkManager->CloseServer();
 	gpNetworkManager->SetDeadPlayerCallback(0);
@@ -154,7 +195,7 @@ int cNetworkControl::StartClient()
 }
 
 // FUNCTION: LEGORACERS2 0x493930
-void cNetworkControl::SendPingResponse()
+void cNetworkControl::StopClient()
 {
 	if (m_ClientState == eNetClientStateEnumerating) {
 		gpNetworkManager->CancelSessionEnumeration();
@@ -178,19 +219,6 @@ void cNetworkControl::UpdateServerList()
 {
 	m_maxSessions = 5;
 	gpNetworkManager->GetSessions(m_Sessions, &m_maxSessions);
-}
-
-// STAND-IN: PS2 cNetworkControl::RequestCarData is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cNetworkControl::RequestCarData(int p_to)
-{
-	sNetMessage29 msg;
-	msg.m_Type = 0x29;
-	msg.m_Value = 5;
-	gpNetworkManager->TransmitMessage(&msg, 8, 2, p_to, &p_to);
 }
 
 // FUNCTION: LEGORACERS2 0x4939c0
@@ -359,7 +387,7 @@ void cNetworkControl::ProcessClient(float p_time)
 				m_Timer = 5.0f;
 			}
 
-			SendPingResponse();
+			StopClient();
 			gTheGameManager.pMenuManager->PopMenu(1, 1);
 			return;
 		}
@@ -405,7 +433,7 @@ void cNetworkControl::ProcessClient(float p_time)
 				gTheGameManager.pRaceManager->QuitRace(1);
 			}
 
-			SendPingResponse();
+			StopClient();
 			gTheGameManager.pMenuManager->PopMenu(1, 1);
 			break;
 		}
@@ -478,19 +506,6 @@ void cNetworkControl::SendRaceInfo(int p_to)
 	sNetMessage29 msg;
 	msg.m_Type = 0x29;
 	msg.m_Value = 2;
-	gpNetworkManager->TransmitMessage(&msg, 8, 2, p_to, &p_to);
-}
-
-// STAND-IN: PS2 cNetworkControl::RequestMinifigData is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cNetworkControl::RequestMinifigData(int p_to)
-{
-	sNetMessage29 msg;
-	msg.m_Type = 0x29;
-	msg.m_Value = 6;
 	gpNetworkManager->TransmitMessage(&msg, 8, 2, p_to, &p_to);
 }
 
@@ -612,7 +627,7 @@ void cNetworkControl::MaintainPlayerData(float p_time)
 				if ((player->m_MissingTime = p_time + player->m_MissingTime) > k_unk0x5342b8) {
 					if (id == gpNetworkManager->GetHostPlayerGameID() && m_Mode == eNetControlModeClient) {
 						if (m_ClientState == eNetClientStateLobby) {
-							SendPingResponse();
+							StopClient();
 							gTheGameManager.pMenuManager->PopMenu(1, 1);
 							sPoint pos(0.5f, 0.5f);
 							FUN_inline_SecondaryManager()->pMessageBox->Begin(0x10c, pos, 0.8f);
@@ -783,6 +798,16 @@ void cNetworkControl::NetworkRacerFinished(int p_id)
 	}
 }
 
+// STAND-IN, size fitted: PS2 cNetworkControl::RequestCarData is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::RequestCarData(int p_to)
+{
+	volatile int fill;
+
+	fill++; fill++;
+}
+
 // FUNCTION: LEGORACERS2 0x494d80
 int cNetworkControl::CanEndRace()
 {
@@ -821,6 +846,16 @@ void cNetworkControl::LetsGoNextRaceDriverTypePeople()
 	msg.m_Type = 0x1c;
 	msg.m_Value = 1;
 	gpNetworkManager->TransmitMessage(&msg, 8, 0xb, 0, m_Pool.GetTracker());
+}
+
+// STAND-IN, size fitted: PS2 cNetworkControl::RequestMinifigData is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cNetworkControl::RequestMinifigData(int p_to)
+{
+	volatile int fill;
+
+	fill++; fill++;
 }
 
 // FUNCTION: LEGORACERS2 0x494e60

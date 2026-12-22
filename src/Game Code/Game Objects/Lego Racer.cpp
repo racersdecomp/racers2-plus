@@ -255,7 +255,7 @@ void cLegoRacer::InitialiseObject()
 			sprintf(name, "Guard Pos %i", m_RacerID);
 		}
 		if (HasCommandLineSwitch("/startpos") != 0) {
-			GetForceFeedbackDevice("/startpos", name, 0x17);
+			GetCommandLineSwitchString("/startpos", name, 0x17);
 		}
 		cRaceStartPos* start = (cRaceStartPos*) cObject::GetcObject(String24(name), 1, 0);
 		Vector position = start->m_Pos;
@@ -441,16 +441,16 @@ int cLegoRacer::UpdateObject(float p_time)
 		// UNSURE-FORM: one pointer per call, both read after GetAIObject.
 		cGeneralMobile* car = GetCurrentMobile();
 		cGeneralMobile* body = GetCurrentMobile();
-		Quaternion* rotation = car->GetRot();
-		Vector* position = body->GetPos();
+		Quaternion* rotation = car->GetQuaternion();
+		Vector* position = body->GetPosition();
 		ai->m_SavedPos2 = *position;
 		ai->m_SavedRot2 = *rotation;
 		cAISection** track = &ai->m_pSection;
 		if (*track != 0) {
 			ai->m_pLastSection = *track;
 			ai->m_LastQuad = ai->m_Quad;
-			ai->m_pSupervisor->FindWhereIAm(track, &ai->m_Quad, *ai->m_pCar->GetPos());
-			Matrix* matrix = ai->m_pCar->GetMatrix();
+			ai->m_pSupervisor->FindWhereIAm(track, &ai->m_Quad, *ai->m_pCar->GetPosition());
+			Matrix* matrix = ai->m_pCar->GetRotationMat();
 			int index = ai->m_Quad;
 			cAISection* t = *track;
 			Vector forward = Vector(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
@@ -559,7 +559,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	float raise;		// also the sideways offset below: one variable in the original
 	// The car (m_currentMobile) is re-read at every use in the original.
 	if ((FUN_inline_ActiveCheats() & (1 << tLegoCheatTopDown)) != 0) {
-		Vector position = *((cGeneralMobile*) m_pCurrentMobile)->GetPos();
+		Vector position = *((cGeneralMobile*) m_pCurrentMobile)->GetPosition();
 		cReverbAreaManager* reverb = gTheGameManager.pReverbAreaManager;
 		int blocked = (int) reverb->GetReverbArea(position);
 		int cond = 0 == blocked && 0 == (m_RacerFlags & 4);
@@ -596,7 +596,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 			}
 			target.y = target.y + p_distance;
 			p_camera->PointAtThereFromHere(target, position, dir);
-			Matrix* matrix = ((cGeneralMobile*) m_pCurrentMobile)->GetMatrix();
+			Matrix* matrix = ((cGeneralMobile*) m_pCurrentMobile)->GetRotationMat();
 			Vector right;
 			right.Set(matrix->m[0][0], matrix->m[1][0], matrix->m[2][0]);
 			raise = (right.z * p_distance) * 0.5f;
@@ -621,10 +621,10 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 				m_FollowCamera.m_Eye *= 0.9f;
 				target += m_FollowCamera.m_Eye;
 			}
-			p_camera->SetPos(target);
+			p_camera->SetPosition(target);
 			Vector* prev = &m_FollowCamera.m_Eye;
 			*prev = target;
-			const Vector* eye = p_camera->GetPos();
+			const Vector* eye = p_camera->GetPosition();
 			prev->x = eye->x;
 			prev->y = eye->y;
 			prev->z = eye->z;
@@ -652,8 +652,8 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 		}
 		break;
 	}
-	Vector pos = *((cGeneralMobile*) m_pCurrentMobile)->GetPos();
-	Matrix* matrix = ((cGeneralMobile*) m_pCurrentMobile)->GetMatrix();
+	Vector pos = *((cGeneralMobile*) m_pCurrentMobile)->GetPosition();
+	Matrix* matrix = ((cGeneralMobile*) m_pCurrentMobile)->GetRotationMat();
 	Vector forward;
 	forward.Set(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 	Vector up;
@@ -721,7 +721,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	}
 	want = current;
 	p_camera->PointAtThereFromHere(want, pos, lift);
-	*prev = *p_camera->GetPos();
+	*prev = *p_camera->GetPosition();
 	if ((m_RacerFlags & 0x100) != 0) {
 		// the original overwrites want with the eye and pos with the look-at point, and the final
 		// offset below is taken from the overwritten values
@@ -1262,3 +1262,16 @@ int cLegoRacer::IsStealthy()
 }
 
 // 90.0f that Bonusgame AI.cpp reads from memory (0x531938, this unit's .rdata; defined after any use here).
+
+// STAND-IN, size fitted: PS2 cLegoRacer::HasAIReachedTarget is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cLegoRacer::HasAIReachedTarget()
+{
+	volatile int fill;
+
+	ForceGameObjectLinking();
+	fill++;
+
+	return 0;
+}

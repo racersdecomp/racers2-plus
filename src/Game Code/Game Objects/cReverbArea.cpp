@@ -8,24 +8,6 @@
 #include "Engine/Terrain/Terrain.h"
 #include "Game Code/Game Control/Game Data.h"
 
-// One bit, or all bits for 0xfc. PS2 multidef (cReverbArea.cpp); the call in cReverbGateway's constructor is a refused inline.
-// FUNCTION: LEGORACERS2 0x43d260
-inline cLayerMask::cLayerMask(unsigned char p_layer)
-{
-	unsigned int fill = 0;
-	if (p_layer == 0xfc) {
-		fill = 0xffffffff;
-	}
-
-	for (int i = 0; i < 8; i++) {
-		Bits[i] = fill;
-	}
-
-	if (p_layer != 0xfc) {
-		FlipLayer(p_layer);
-	}
-}
-
 // The quad set-up is written in the constructor (PS2 inlines the constructor into MakeGameObj with no helper).
 // The original inlines the three column Sets and both half-size scalings, and calls the normal's `*=` and every corner
 // operator after it.
@@ -328,7 +310,7 @@ int cReverbAreaManager::UpdateObject(float p_time)
 	int count = cObjectList::GetpObjList()->GetNumWorldCameras();
 	for (int i = 0; i < count; i++) {
 		cCamera* listener = cObjectList::GetpObjList()->GetWorldCamera(i);
-		const Vector* src = listener->GetPos();
+		const Vector* src = listener->GetPosition();
 		Vector pos = *src;
 		if (m_ListenerCut == 0 && CameraHasJumped(i, *src) == 0) {
 			Vector movement = pos;

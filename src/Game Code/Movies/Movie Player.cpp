@@ -3,6 +3,7 @@
 #include "Game Code/Overlay/hud.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Render/Models.h"
 #include "Game Code/Movies/Movie Renderer.h"
@@ -11,7 +12,7 @@
 // display and the memory manager put into the state the movie renderer needs. Unit
 // 0x49a390 - 0x49a470; the static's atexit function 0x49a3d0 is a bare ret (the class has no destructor).
 
-// STAND-IN: 8 bytes nothing refers to (0x578630), after the 4 bytes of D3D Renderer Setup.h's unused static (0x57862c).
+// STAND-IN: 8 bytes nothing refers to (0x578630), after the 4 bytes of D3D Display Unused.h's static (0x57862c).
 // UNSURE-NAME, UNSURE-TYPE.
 double g_unk0x578630 = 0.0;
 

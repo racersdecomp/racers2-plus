@@ -15,7 +15,10 @@ objtag={}
 for t in last: objtag[objn(t)]=t
 EXCL=set('''cModelTracker::GetLoadedModelPointer cModelTracker::StoreNewModel cModelTracker::AddNewReference cModelFileInfo::StoreNewRecord
 sStoryData::SetCharacter sStoryData::SetCarCreationData cEventList::GetObject cScreenSnow::GetRandomPos cScreenSnow::Regenerate cScreenRain::Regenerate
+cFile::IsCatFile cCollisionObject::GetRadius cTGABitmap::GetBitmapData
 scTest::Reset scTest::GetObj0 scTest::GetObj1 scTest::GetTest scTestList::AddNewTest scTestList::GetInfo'''.split())
+# op320: IsCatFile, GetRadius and GetBitmapData are live inline members on PC; the next five have no declaration in our headers
+EXCL|=set('cChatHandler::Initialise cChatHandler::Shutdown cGoldenBrickAwards::AwardAll cStoryManager::NewStoryWorldAvailable cObjectControl::SetSleepingRender'.split())
 PS2ONLY=('cSif::','cPS2','sPS2','sDstVert')
 fake=[]; un=collections.Counter()
 for f,l in dead.items():

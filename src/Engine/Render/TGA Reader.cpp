@@ -268,3 +268,14 @@ sTgaRgba cTGABitmap::GetPixelRGBA(int p_x, int p_y)
 	sTgaRgba colour = ((sTgaRgba*) m_pPalette)[GetPixelColor(p_x, p_y)];
 	return colour;
 }
+
+// STAND-IN, size fitted: PS2 cTGABitmap::SaveFile is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (80 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cTGABitmap::SaveFile(const char* p_name)
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++;
+}

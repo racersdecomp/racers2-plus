@@ -155,7 +155,7 @@ void cCinematicOperator::InitShotObjectObject()
 void cCinematicOperator::InitShotPathObject()
 {
 	if (m_Entry.m_pCamera->HasTrackSpline()) {
-		m_PathDist = m_Entry.m_pCamera->GetTrackPosition(m_Entry.m_pFollowTarget->GetPos());
+		m_PathDist = m_Entry.m_pCamera->GetTrackPosition(m_Entry.m_pFollowTarget->GetPosition());
 		m_PathLength = m_Entry.m_pSpline->GetLength();
 		m_PathTargetDist = m_PathDist = m_PathLength * m_PathDist;
 	}
@@ -412,7 +412,7 @@ int cCinematicOperator::UpdateShotObjectObject(float p_dt)
 // FUNCTION: LEGORACERS2 0x45d160
 int cCinematicOperator::UpdateShotObjectPath(float p_dt)
 {
-	Vector eye = *m_Entry.m_pLookAtTarget->GetPos();
+	Vector eye = *m_Entry.m_pLookAtTarget->GetPosition();
 	Vector target = *m_Entry.m_pLookAtSpline->GetPoint(m_invMaxDuration * m_Time);
 	Vector dir = target;
 	dir -= eye;
@@ -443,7 +443,7 @@ int cCinematicOperator::UpdateShotPathObject(float p_dt)
 		param = param + param + m_PathDist;
 		m_PathDist = param;
 		int unused;
-		m_Entry.m_pSpline->GetDirection(&pos, param, &unused);
+		m_Entry.m_pSpline->GetPointAtDistance(pos, param, unused);
 	}
 	else {
 		Vector* point = m_Entry.m_pSpline->GetPoint(m_invMaxDuration * m_Time);
@@ -480,7 +480,7 @@ float cCinematicOperator::GetBoundingRadius(const cAtomPhysics* p_target)
 void cCinematicOperator::UpdateCamTargetPosition(float p_dt)
 {
 	cAtomPhysics* target = m_Entry.m_pFollowTarget;
-	Vector* targetPos = target->GetPos();
+	Vector* targetPos = target->GetPosition();
 	m_FollowPos = *targetPos;
 	Vector* smooth = &m_SmoothPos;
 	Vector delta = *targetPos;
@@ -492,7 +492,7 @@ void cCinematicOperator::UpdateCamTargetPosition(float p_dt)
 	smooth->z = delta.z * p_dt + smooth->z;
 	if (m_HasOffset != 0) {
 		Vector offset = m_Entry.m_Offset;
-		offset *= *target->GetMatrix();
+		offset *= *target->GetRotationMat();
 		m_LookAtPos = *smooth;
 		m_LookAtPos += offset;
 	}
@@ -505,7 +505,7 @@ void cCinematicOperator::UpdateCamTargetPosition(float p_dt)
 void cCinematicOperator::InitializeCamTargetPosition()
 {
 	if (m_Entry.m_pFollowTarget != 0) {
-		m_SmoothPos = *m_Entry.m_pFollowTarget->GetPos();
+		m_SmoothPos = *m_Entry.m_pFollowTarget->GetPosition();
 		m_SmoothRate = m_Entry.m_TrackingRate;
 		m_HasOffset = m_Entry.m_Offset != Vector(0.0f, 0.0f, 0.0f);
 	}
@@ -514,8 +514,8 @@ void cCinematicOperator::InitializeCamTargetPosition()
 // FUNCTION: LEGORACERS2 0x45d690
 void cCinematicOperator::GetObjectBoundCameraPosition(Vector& p_out, float p_dt)
 {
-	p_out = *m_Entry.m_pLookAtTarget->GetPos();
-	Matrix* m = m_Entry.m_pLookAtTarget->GetMatrix();
+	p_out = *m_Entry.m_pLookAtTarget->GetPosition();
+	Matrix* m = m_Entry.m_pLookAtTarget->GetRotationMat();
 	Vector fwd(m->Get(2), m->Get(5), m->Get(8));
 	if (fwd.y < 0.8f) {
 		m_TargetForward = fwd;
@@ -563,8 +563,8 @@ void cCinematicOperator::DoFirstPersonView()
 	else {
 		len = 2.0f;
 	}
-	Vector eye = *target->GetPos();
-	Matrix* mat = m_Entry.m_pLookAtTarget->GetMatrix();
+	Vector eye = *target->GetPosition();
+	Matrix* mat = m_Entry.m_pLookAtTarget->GetRotationMat();
 	Vector fwd(mat->m[0][2], mat->m[1][2], mat->m[2][2]);
 	Vector up(mat->m[0][1], mat->m[1][1], mat->m[2][1]);
 	eye.x = up.x * 3.0f + eye.x;
@@ -586,7 +586,7 @@ void cCinematicOperator::DoFirstPersonView()
 // FUNCTION: LEGORACERS2 0x45da90
 int cCinematicOperator::ObjectStaticRayCast(Vector& p_pos)
 {
-	Vector end = *m_Entry.m_pFollowTarget->GetPos();
+	Vector end = *m_Entry.m_pFollowTarget->GetPosition();
 	cCollisionInfo hit;
 	ciCollisionSystem* collision = pCollisionSystem;
 	if (collision->RayIntersect(p_pos, end, hit) != 0) {

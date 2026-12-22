@@ -128,3 +128,7 @@ else touch "$bdir/reccmp.start"; reccmp-reccmp --target LEGORACERS2 --json "$bdi
 fi
 _lap reccmp
 echo "cmp.sh timing:$_times total $(( $(date +%s) - _t0 ))s"
+# CMake takes the resources from this file only (not from the path in reccmp-user.yml) and links without them if absent.
+if [ -z "$LR2_ONLY" ] && [ ! -f "$LR2_SHARED/iso/install/LEGO Racers 2.exe" ] && [ ! -f "$root/iso/install/LEGO Racers 2.exe" ]; then
+  echo "cmp.sh: WARNING: iso/install/LEGO Racers 2.exe is missing. The build has no resources (icons, /options dialog) and will NOT be identical to the original." >&2
+fi

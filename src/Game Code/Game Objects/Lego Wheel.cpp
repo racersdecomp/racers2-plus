@@ -180,10 +180,10 @@ int cLegoWheel::UpdatePhysics()
 
 	Vector force(0.0f, 0.0f, 0.0f);
 	cMobilePhysics* body = (cMobilePhysics*) pParent->pPhysicsObject;
-	Matrix* bodyMatrix = body->GetMatrix();
+	Matrix* bodyMatrix = body->GetRotationMat();
 	Vector axis = m_SuspensionAxis;
 	axis *= *bodyMatrix;
-	Vector carPos = *car->GetPos();
+	Vector carPos = *car->GetPosition();
 	unsigned int other = 0;
 	if (m_Ends[0].m_pBody == body) {
 		other = 1;
@@ -583,7 +583,7 @@ void cLegoWheel::CollisionEffectCallBack(cCollisionInfo* p_contact_arg)
 		cCollisionInfo* contact = p_contact_arg;
 		cMobilePhysics* body = (cMobilePhysics*) contact->m_Objects[0];
 		Vector worldPos = contact->m_PointA;
-		Vector* pos = body->GetPos();
+		Vector* pos = body->GetPosition();
 		worldPos.x = worldPos.x + pos->x;
 		worldPos.y = worldPos.y + pos->y;
 		worldPos.z = worldPos.z + pos->z;

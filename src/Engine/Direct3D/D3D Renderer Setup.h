@@ -587,8 +587,8 @@ public:
 	void SetUntexturedStages();
 	int ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int p_flag);
 	int SupportsDotProduct3();
-	int FUN_004dff90();
 	void FUN_00479030(); // empty on PC (FOLDED; the render pass calls it)
+	int FUN_004dff90();
 	unsigned int FUN_004dffa0();
 	void RefreshSkyBoxTextures();
 	int EnumTextureFormats();
@@ -740,12 +740,5 @@ extern gfx::Surface* g_savedRenderTarget;
 extern D3DVIEWPORT8* g_savedViewport;
 extern HRESULT g_createDeviceResult;
 extern HRESULT g_createCubeTextureResult;
-
-// STAND-IN: every unit that works with the Direct3D display has 4 zero bytes nothing refers to at the start of its
-// `= 0` variables (window, screenshot, lightdata, displayrender, displaytexture, d3dbuffer, unk4ea420, terrainrender,
-// movierenderer, movieplayer, unk4fb7d0, display), and no unit that only uses the renderer or the settings has them:
-// a header variable with an explicit 0, which VC6 emits into each includer. Name and type cannot be recovered.
-// UNSURE-NAME, UNSURE-TYPE
-static int g_displayHeaderUnused = 0;
 
 #endif // DISPLAY_H

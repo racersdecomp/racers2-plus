@@ -38,8 +38,8 @@ cCamera::cCamera(sInitCamera* p_desc)
 	ZClip = 0.1f;
 	ZBackClip = 8192.0f;
 	WindowCoords = p_desc->m_Viewport;
-	SetPos(p_desc->m_Pos);
-	SetRot(p_desc->m_Rot);
+	SetPosition(p_desc->m_Pos);
+	SetOrientation(p_desc->m_Rot);
 	StoreOldPQ();
 	CameraIsActive = 1;
 	Perspective = p_desc->m_Bits.m_b7;
@@ -135,7 +135,7 @@ void cCamera::Use()
 // FUNCTION: LEGORACERS2 0x4ba370
 float cCamera::GetZOrder(const Vector* p_point)
 {
-	const Vector* pos = GetPos();
+	const Vector* pos = GetPosition();
 	return (p_point->z - pos->z) * ZDirection.z + (p_point->y - pos->y) * ZDirection.y +
 		   (p_point->x - pos->x) * ZDirection.x;
 }
@@ -286,15 +286,15 @@ int cCamera::LookFromObjectCentre(cAtomPhysics* p_target)
 	Quaternion rot;
 
 	if (other) {
-		rot = *GetRot();
+		rot = *GetQuaternion();
 		rot.LinearInterpolatation(*other, rot, GetRequiredQuatInterpolant());
 	}
 	else {
-		rot = *p_target->GetRot();
+		rot = *p_target->GetQuaternion();
 	}
 
-	SetRot(rot);
-	SetPos(*p_target->GetPos());
+	SetOrientation(rot);
+	SetPosition(*p_target->GetPosition());
 	return 1;
 }
 
@@ -308,7 +308,7 @@ void cCamera::GetPoleParams(float* p_back, float* p_up)
 // FUNCTION: LEGORACERS2 0x4bab60
 int cCamera::CameraOnPole(cAtomPhysics* p_target)
 {
-	Matrix* matrix = p_target->GetMatrix();
+	Matrix* matrix = p_target->GetRotationMat();
 	Vector dir(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 	Vector up(matrix->m[0][1], matrix->m[1][1], matrix->m[2][1]);
 
@@ -325,9 +325,9 @@ int cCamera::CameraOnPole(cAtomPhysics* p_target)
 	pos.x += up.x * height;
 	pos.y += up.y * height;
 	pos.z += up.z * height;
-	pos += *p_target->GetPos();
-	SetPos(pos);
-	SetRot(*p_target->GetRot());
+	pos += *p_target->GetPosition();
+	SetPosition(pos);
+	SetOrientation(*p_target->GetQuaternion());
 	return 1;
 }
 
@@ -342,7 +342,7 @@ void cCamera::GetBackAndAboveParams(float* p_back, float* p_up)
 // FUNCTION: LEGORACERS2 0x4bac80
 int cCamera::CameraBackAbove(cAtomPhysics* p_target)
 {
-	Matrix* matrix = p_target->GetMatrix();
+	Matrix* matrix = p_target->GetRotationMat();
 	Vector dir(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
 
 	float back;
@@ -354,15 +354,15 @@ int cCamera::CameraBackAbove(cAtomPhysics* p_target)
 	pos.y = dir.y * back;
 	pos.z = dir.z * back;
 	pos.AddScaled(Vector(0.0f, 1.0f, 0.0f), height);
-	pos += *p_target->GetPos();
-	SetPos(pos);
+	pos += *p_target->GetPosition();
+	SetPosition(pos);
 
-	Vector look = *p_target->GetPos();
+	Vector look = *p_target->GetPosition();
 	look.y += 0.8f;
-	const Quaternion& current = *GetRot(); // UNSURE-REF: reference local reproduces original order; author intent unverified
+	const Quaternion& current = *GetQuaternion(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	Quaternion rot = current;
-	rot.CreateLineOfSightOri(look, *GetPos(), Vector(0.0f, 1.0f, 0.0f), 0);
-	SetRot(rot);
+	rot.CreateLineOfSightOri(look, *GetPosition(), Vector(0.0f, 1.0f, 0.0f), 0);
+	SetOrientation(rot);
 	return 1;
 }
 
@@ -377,7 +377,7 @@ int cCamera::FlyCamera()
 	int forward = input.GetLowButton(0);
 	int backward = input.GetLowButton(1);
 
-	Matrix* matrix = GetMatrix();
+	Matrix* matrix = GetRotationMat();
 	Vector dir = matrix->GetColumn(2);
 
 	float speed = 0.0f;
@@ -397,9 +397,9 @@ int cCamera::FlyCamera()
 
 	speed *= MotionSpeed;
 
-	Vector pos = *GetPos();
+	Vector pos = *GetPosition();
 	pos.AddScaled(dir, speed);
-	SetPos(pos);
+	SetPosition(pos);
 
 	RotAngles.y -= yaw;
 	RotAngles.x += pitch;
@@ -410,45 +410,45 @@ int cCamera::FlyCamera()
 	transposed.Transpose(euler);
 	Quaternion rot;
 	rot = transposed;
-	SetRot(rot);
+	SetOrientation(rot);
 	return 1;
 }
 
 // FUNCTION: LEGORACERS2 0x4baf90
 int cCamera::PointAtObjectFromHost(cAtomPhysics* p_other, cAtomPhysics* p_target)
 {
-	Vector pos = *p_other->GetPos();
-	((cMobilePhysics*) pHost->pPhysicsObject)->GetPos();
+	Vector pos = *p_other->GetPosition();
+	((cMobilePhysics*) pHost->pPhysicsObject)->GetPosition();
 
 	if (p_other != (cMobilePhysics*) this) {
 		Vector offset = HostOffset;
 		Matrix matrix;
-		matrix = *p_other->GetRot();
+		matrix = *p_other->GetQuaternion();
 		offset *= matrix;
 		pos.x = pos.x + offset.x;
 		pos.y += offset.y;
 		pos.z += offset.z;
 	}
 
-	SetPos(pos);
+	SetPosition(pos);
 
-	Vector look = *p_target->GetPos();
-	Quaternion rot = *GetRot();
-	Quaternion current = *GetRot();
+	Vector look = *p_target->GetPosition();
+	Quaternion rot = *GetQuaternion();
+	Quaternion current = *GetQuaternion();
 	rot.CreateLineOfSightOri(look, pos, Vector(0.0f, 1.0f, 0.0f), 0);
 	float t = GetTargetInterpolant();
 	rot.LinearInterpolatation(rot, current, t);
-	SetRot(rot);
+	SetOrientation(rot);
 	return 1;
 }
 
 // FUNCTION: LEGORACERS2 0x4bb120
 int cCamera::PointAtThereFromHere(const Vector& p_a, const Vector& p_b, const Vector& p_c)
 {
-	SetPos(p_a);
-	Quaternion rot = *GetRot();
+	SetPosition(p_a);
+	Quaternion rot = *GetQuaternion();
 	rot.CreateLineOfSightOri(p_b, p_a, p_c, 0);
-	SetRot(rot);
+	SetOrientation(rot);
 	return 1;
 }
 

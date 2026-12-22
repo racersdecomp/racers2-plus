@@ -231,8 +231,8 @@ void cSea::FlushVertexBatch()
 		m_pVertexBuffer->Close(1);
 		m_pRenderGroup->FUN_inline_SetNumVertices(m_numBatchVertices);
 		m_pRenderGroup->FUN_inline_SetNumPrims(m_numBatchIndices - 3);
-		Matrix* matrix = m_pTerrain->cObject::pPhysicsObject->GetMatrix();
-		gpRenderer->SetWorldMatrix(matrix, m_pTerrain->GetPos());
+		Matrix* matrix = m_pTerrain->cObject::pPhysicsObject->GetRotationMat();
+		gpRenderer->SetWorldMatrix(matrix, m_pTerrain->GetPosition());
 		gpRenderer->ProcessAndRenderGeometry(*m_pRenderGroup);
 		m_pVertexBuffer->Open(0, 0, 1, 0);
 		m_pIndexBuffer->Open(0, 0, 1);
@@ -433,7 +433,7 @@ void cSea::CreateRequiredGrids()
 			unsigned int* list =
 				(unsigned int*) cMemorySystem::GetMemorySys()->GetMemoryHigh(tilesY * tilesX * 4, "Sea level testing");
 			sTerrainFreed* shell = m_pTerrain->m_pOcclusion;
-			float seaTop = top + m_pTerrain->GetPos()->y;
+			float seaTop = top + m_pTerrain->GetPosition()->y;
 			sTerrainTile* tile;
 			m_TerrainHeightScale = m_pTerrain->m_Scale.y;
 

@@ -3,11 +3,11 @@
 
 // High resolution timer (0x4b2940 - 0x4b2d00) on the platform layer's clock; the original read the CPU's time stamp
 // counter. The only instance is the function-local static returned by gpTimer. The name cMDTimer is a guess.
-// The members are only 4-byte aligned in the original (m_depth at 0x04, not 0x08).
+// The members are only 4-byte aligned in the original (m_Depth at 0x04, not 0x08).
 #pragma pack(push, 4)
 
 // VTABLE: LEGORACERS2 0x535c74
-// SIZE 0x74
+// SIZE 0x78
 class cMDTimer {
 public:
 	cMDTimer(); // no destructor: the atexit thunk 0x4b29a0 is an empty function
@@ -31,6 +31,7 @@ public:
 	__int64 m_Start;      // 0x60
 	__int64 m_Last;       // 0x68
 	int m_Speed;          // 0x70 CPU rating, at most 10000
+	int m_unk0x74;        // 0x74 not used by any function; the instance takes 0x78 bytes in the original
 };
 
 #pragma pack(pop)

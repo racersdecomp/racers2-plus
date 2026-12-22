@@ -15,10 +15,10 @@
 #include "Engine/Core/Vec2.h"
 #include "Engine/Direct3D/D3D Buffers.h"
 
-// match-only GUARD-PAD (rules D35, D37): 9 unused class-static declarations move the guard of this unit to the original
+// match-only GUARD-PAD (rules D35, D37): 4 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
 struct sGuardPad {
-	static int s_pad00, s_pad01, s_pad02, s_pad03, s_pad04, s_pad05, s_pad06, s_pad07, s_pad08;
+	static int s_pad00, s_pad01, s_pad02, s_pad03;
 };
 
 // Static initialisers: 0x4d2c90/0x4d2ca0 (2 pi, from maths.h). 0x4d60c0/0x4d60d0 is a thunk to an
@@ -84,9 +84,9 @@ cOcclusionDeterminer::cOcclusionDeterminer(char* p_file, cTerrain2& p_terrain, i
 	m_ViewerExtraHeight = 5.0f;
 
 	// The terrain's position and rotation (slots 5 and 6 of its cAtomPhysics part).
-	Vector* pos = p_terrain.pPhysicsObject->GetPosition();
+	Vector* pos = p_terrain.pPhysicsObject->FUN_inline_GetPosition();
 	m_Origin = *pos;
-	Matrix* rot = p_terrain.pPhysicsObject->GetRotationMat();
+	Matrix* rot = p_terrain.pPhysicsObject->FUN_inline_GetRotationMat();
 	m_Rot = *rot;
 
 	m_Width = p_terrain.m_TilesX;
@@ -264,6 +264,27 @@ cOcclusionDeterminer::~cOcclusionDeterminer()
 	cOcclusionDeterminer::pOcclusionDeter = 0;
 }
 
+// STAND-IN, size fitted: PS2 cOcclusionDeterminer::CalculateStatistics is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (128 bytes, 9 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void cOcclusionDeterminer::CalculateStatistics()
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand();
+	fill++; fill++;
+
+	int visible = 0;
+	for (int i = 0; i < m_VisSize; i++) {
+		if (m_pVisData[i]) {
+			visible++;
+		}
+	}
+
+	m_Hidden = visible == 0;
+}
+
 // Builds the boxes: the bounds of every terrain tile, then each level from the one below.
 // FUNCTION: LEGORACERS2 0x4d3590
 void cOcclusionDeterminer::SetupGridInformation(cTerrain2& p_terrain)
@@ -429,23 +450,6 @@ int cOcclusionDeterminer::SetViewpoint(cCamera& p_camera)
 	}
 	CreateViewingFrustumInformation(p_camera);
 	return 0;
-}
-
-// STAND-IN: PS2 cOcclusionDeterminer::CalculateStatistics is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void cOcclusionDeterminer::CalculateStatistics()
-{
-	int visible = 0;
-	for (int i = 0; i < m_VisSize; i++) {
-		if (m_pVisData[i]) {
-			visible++;
-		}
-	}
-
-	m_Hidden = visible == 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4d3e10
@@ -649,7 +653,7 @@ unsigned int cOcclusionDeterminer::GetTerrainGridVisibility(int p_x, int p_y)
 // Tests a box against the five planes. Returns 4 if it is outside, 0 if completely inside, 8 if
 // it needs the next level (8 = intersects).
 // FUNCTION: LEGORACERS2 0x4d4520
-int cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo* p_info)
+eGridVisibility cOcclusionDeterminer::CompareGridToFrustum(cOcclusionGridInfo* p_info)
 {
 	cCullingPlanes* frustum = &m_Frustum;
 	float negRadius = -p_info->m_Radius;
@@ -869,6 +873,18 @@ void cOcclusionDeterminer::CreateStaticInformation(cTerrain2& p_terrain)
 
 	delete m_pVbA;
 	delete m_pVbB;
+}
+
+// STAND-IN, size fitted: PS2 cTerrain2::RayOccludedWorld is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int cTerrain2::RayOccludedWorld(const Vector& p_from, const Vector& p_to, float& p_t, Vector& p_point, Vector& p_normal)
+{
+	volatile int fill;
+
+	fill++; fill++;
+
+	return 0;
 }
 
 // Hit test of one of the quads against a point; see CreateStaticInformation2.
@@ -1211,6 +1227,17 @@ void cOcclusionDeterminer::SaveInformation(char* p_file)
 		width = width >> 1;
 		height = height >> 1;
 	}
+}
+
+// STAND-IN, size fitted: PS2 cOcclusionDeterminer::DrawBoundingBoxes is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cOcclusionDeterminer::DrawBoundingBoxes()
+{
+	volatile int fill;
+
+	rand();
+	fill++;
 }
 
 // Loads the map; returns 0 if the file is missing or does not match.

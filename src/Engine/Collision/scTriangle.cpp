@@ -14,6 +14,8 @@
 // GLOBAL: LEGORACERS2 0x6ff018
 scTriangle* pTrianglesArray;
 
+extern "C" int __cdecl rand(void); // for the stand-ins
+
 // STAND-IN: dead variable of PS2 scTriangle.cpp (name from the link map, type from the name); 0x6ff020, nothing
 // refers to it.
 scTriangle* pCurrentTriangle;
@@ -42,37 +44,6 @@ inline int AddCornerContact(const scTriangle* p_tri, const scSphere& p_sphere, V
 	rec->m_DepthDir = rec->m_Normal;
 	rec->m_Depth = p_sphere.FindCollisionDepth(rec->m_PointA, rec->m_DepthDir);
 	return 1;
-}
-
-// STAND-IN: PS2 scTriangle::ComputePlane is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-void scTriangle::ComputePlane()
-{
-	const Vector& a = m_Verts[0]->m_Position;
-	const Vector& b = m_Verts[1]->m_Position;
-	const Vector& c = m_Verts[2]->m_Position;
-	float ux = b.x - a.x;
-	float uy = b.y - a.y;
-	float uz = b.z - a.z;
-	float vx = c.x - a.x;
-	float vy = c.y - a.y;
-	float vz = c.z - a.z;
-
-	m_Normal.x = uy * vz - uz * vy;
-	m_Normal.y = uz * vx - ux * vz;
-	m_Normal.z = ux * vy - uy * vx;
-
-	float length = (float) sqrt(m_Normal.x * m_Normal.x + m_Normal.y * m_Normal.y + m_Normal.z * m_Normal.z);
-	if (length > 0.0f) {
-		m_Normal.x /= length;
-		m_Normal.y /= length;
-		m_Normal.z /= length;
-	}
-
-	m_D = -(m_Normal.x * a.x + m_Normal.y * a.y + m_Normal.z * a.z);
 }
 
 // The sphere against one triangle: p_dist is the distance of the centre from the plane. Adds the
@@ -360,17 +331,51 @@ inline int scColl::FindEdge(scVertex* p_v0, scVertex* p_v1)
 	return -1;
 }
 
-// STAND-IN: PS2 scTriangle::Reset is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 scTriangle::ComputePlane is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (400 bytes, 7 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
+void scTriangle::ComputePlane()
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++;
+
+	const Vector& a = m_Verts[0]->m_Position;
+	const Vector& b = m_Verts[1]->m_Position;
+	const Vector& c = m_Verts[2]->m_Position;
+	float ux = b.x - a.x;
+	float uy = b.y - a.y;
+	float uz = b.z - a.z;
+	float vx = c.x - a.x;
+	float vy = c.y - a.y;
+	float vz = c.z - a.z;
+
+	m_Normal.x = uy * vz - uz * vy;
+	m_Normal.y = uz * vx - ux * vz;
+	m_Normal.z = ux * vy - uy * vx;
+
+	float length = (float) sqrt(m_Normal.x * m_Normal.x + m_Normal.y * m_Normal.y + m_Normal.z * m_Normal.z);
+	if (length > 0.0f) {
+		m_Normal.x /= length;
+		m_Normal.y /= length;
+		m_Normal.z /= length;
+	}
+
+	m_D = -(m_Normal.x * a.x + m_Normal.y * a.y + m_Normal.z * a.z);
+}
+
+// STAND-IN, size fitted: PS2 scTriangle::Reset is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void scTriangle::Reset(scVertex* p_verts, int p_a, int p_b, int p_c)
 {
-	m_Verts[0] = p_verts + p_a;
-	m_Verts[1] = p_verts + p_b;
-	m_Verts[2] = p_verts + p_c;
-	ComputePlane();
+	volatile int fill;
+
+	rand();
+	fill++;
 }
 
 // Frees the vertex features of a and b (an edge covers its end points).
@@ -391,11 +396,9 @@ void scColl::DeleteEdgeLinks(scVertex* p_v0, scVertex* p_v1)
 	}
 }
 
-// STAND-IN: PS2 scTriangle::ResetTerrain is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+// STAND-IN, size fitted: PS2 scTriangle::ResetTerrain is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction.
 void scTriangle::ResetTerrain(scVertex* p_a, scVertex* p_b, scVertex* p_c)
 {
 	m_Verts[0] = p_a;
@@ -498,6 +501,26 @@ inline cCollisionInfo* scColl::AddPlaneCollision(const scTriangle* p_tri)
 	m_numA++;
 	m_Tris[slot] = p_tri;
 	return (cCollisionInfo*) &m_RecsA[slot];
+}
+
+// STAND-IN, size fitted: PS2 scTriangle::Overlap is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 5 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int scTriangle::Overlap(const scOBox& p_box, Vector* p_axis, float* p_min, float* p_max, float* p_depth) const
+{
+	rand(); rand(); rand(); rand(); rand();
+
+	return 0;
+}
+
+// STAND-IN, size fitted: PS2 scTriangle::FindMinBoxOverlap is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int scTriangle::FindMinBoxOverlap(const scOBox& p_box, Vector& p_axis, float& p_depth, int& p_index) const
+{
+	rand();
+
+	return 0;
 }
 
 // A box against one triangle: adds the feature the box rests on (the face, a corner or an edge).

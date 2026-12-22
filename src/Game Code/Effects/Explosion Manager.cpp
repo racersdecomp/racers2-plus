@@ -425,3 +425,13 @@ void cExplosionManager::Initiate(const Vector& p_pos, float p_scale, int p_type)
 }
 // (0x474280, the out-of-line copy of the inline cBGRA(int) the calls above convert 0xffff00 / 0 with, follows here:
 // BGRA.h.)
+
+void ForceGameObjectLinking(); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 cExplosionManager::AddToList is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+void cExplosionManager::AddToList(sFxPool* p_list)
+{
+	ForceGameObjectLinking();
+}

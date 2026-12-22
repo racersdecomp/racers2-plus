@@ -254,7 +254,7 @@ scPartitionerMobile::scPartitionerMobile(int p_capacity, scNodeBuffer* p_pool, s
 }
 
 // FUNCTION: LEGORACERS2 0x507d60
-void scPartitionerMobile::Update()
+void scPartitionerMobile::Intersect()
 {
 	m_X.Intersect(&m_PairsX);
 	m_Z.Intersect(&m_PairsZ);
@@ -297,9 +297,9 @@ int MergeMatchingValues(
 int scPartitionerMobile::GetMobilesInArea(scPartitionerInfo* p_box, cAtomPhysics** p_buf)
 {
 	int max = (int) *p_buf;
-	int countX = m_X.Query(p_box, p_buf, max);
+	int countX = m_X.Intersect(p_box, p_buf, max);
 	cAtomPhysics** rest = p_buf + countX;
-	int countZ = m_Z.Query(p_box, rest, max - countX);
+	int countZ = m_Z.Intersect(p_box, rest, max - countX);
 	return MergeMatchingValues(p_buf, p_buf, rest, rest, rest + countZ);
 }
 
@@ -418,7 +418,7 @@ void scZSpanList::Update(scNodePtr* p_node)
 }
 
 // FUNCTION: LEGORACERS2 0x5081f0
-int scZSpanList::Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max)
+int scZSpanList::Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max)
 {
 	cAtomPhysics** out = p_out;
 	cAtomPhysics** end = p_out + p_max;
@@ -444,7 +444,7 @@ int scZSpanList::Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max
 }
 
 // FUNCTION: LEGORACERS2 0x508290
-int scXSpanList::Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max)
+int scXSpanList::Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max)
 {
 	cAtomPhysics** out = p_out;
 	cAtomPhysics** end = p_out + p_max;
@@ -470,7 +470,7 @@ int scXSpanList::Query(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p_max
 }
 
 // FUNCTION: LEGORACERS2 0x508330
-scNodePtr* scXSpanList::Add(scPartitionerInfo* p_entry)
+scNodePtr* scXSpanList::AddInfo(scPartitionerInfo* p_entry)
 {
 	scNodePtr* node;
 	if (!m_pHead) {
@@ -499,7 +499,7 @@ scNodePtr* scXSpanList::Add(scPartitionerInfo* p_entry)
 }
 
 // FUNCTION: LEGORACERS2 0x5083e0
-scNodePtr* scZSpanList::Add(scPartitionerInfo* p_entry)
+scNodePtr* scZSpanList::AddInfo(scPartitionerInfo* p_entry)
 {
 	scNodePtr* node;
 	if (!m_pHead) {

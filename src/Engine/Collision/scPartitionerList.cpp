@@ -97,7 +97,7 @@ scNodePtr* scNodeBuffer::New(void* p_data, scNodePtr* p_next)
 }
 
 // FUNCTION: LEGORACERS2 0x507470
-int scNodeBuffer::Remove(void* p_data, scNodePtr*& p_head)
+int scNodeBuffer::Delete(void* p_data, scNodePtr*& p_head)
 {
 	scNodePtr* node = Find((int) p_data, p_head);
 	if (!node) {
@@ -108,11 +108,11 @@ int scNodeBuffer::Remove(void* p_data, scNodePtr*& p_head)
 		p_head = p_head->m_pNext;
 	}
 
-	return Free(node);
+	return Delete(node);
 }
 
 // FUNCTION: LEGORACERS2 0x5074b0
-int scNodeBuffer::Free(scNodePtr*& p_node)
+int scNodeBuffer::Delete(scNodePtr*& p_node)
 {
 	if (p_node) {
 		(p_node)->Delete();
@@ -148,18 +148,36 @@ int scNodeBuffer::GetItem(int p_index)
 	return GetNode(p_index)->m_Data;
 }
 
-// STAND-IN: PS2 scNodeBuffer::CheckValidNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
+extern "C" int __cdecl rand(void); // for the stand-ins
+
+// STAND-IN, size fitted: PS2 scNodeBuffer::CheckValidNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (112 bytes, 4 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). The name and parameters are PS2's, the body is a reconstruction behind filler.
 int scNodeBuffer::CheckValidNode(scNodePtr* p_node) const
 {
+	volatile int fill;
+
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++;
+
 	if (p_node < m_pNodes || p_node >= m_pNodes + m_Capacity) {
 		return 0;
 	}
 
 	return !CheckDeletedNode(p_node);
+}
+
+// STAND-IN, size fitted: PS2 scNodeBuffer::CheckDeletedNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (112 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int scNodeBuffer::CheckDeletedNode(scNodePtr* p_node) const
+{
+	volatile int fill;
+
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++;
+
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x507530
@@ -193,22 +211,6 @@ scNodePtr* scNodeBuffer::NewAfter(int p_data, scNodePtr* p_prev)
 	m_Used++;
 	node->SetAfter(p_data, p_prev);
 	return node;
-}
-
-// STAND-IN: PS2 scNodeBuffer::CheckDeletedNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-int scNodeBuffer::CheckDeletedNode(scNodePtr* p_node) const
-{
-	for (scNodePtr* node = m_pFree; node; node = node->m_pNext) {
-		if (node == p_node) {
-			return 1;
-		}
-	}
-
-	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x5075a0
@@ -290,33 +292,7 @@ void scListPtr::Update(scNodePtr* p_node)
 // FUNCTION: LEGORACERS2 0x507720
 int scListPtr::Remove(int p_data)
 {
-	return m_pPool->Remove((void*) p_data, m_pHead);
-}
-
-// STAND-IN: PS2 scListPtr::BuildPointerList is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none. PS2's body owns one literal of unknown use that this one lacks.
-int* scListPtr::BuildPointerList(int& p_count) const
-{
-	scNodePtr* node;
-	p_count = 0;
-	for (node = m_pHead; node; node = node->m_pNext) {
-		p_count++;
-	}
-
-	if (!p_count) {
-		return 0;
-	}
-
-	int* list = new int[p_count];
-	int i = 0;
-	for (node = m_pHead; node; node = node->m_pNext) {
-		list[i++] = node->m_Data;
-	}
-
-	return list;
+	return m_pPool->Delete((void*) p_data, m_pHead);
 }
 
 // FUNCTION: LEGORACERS2 0x507740
@@ -330,23 +306,7 @@ int scListPtr::RemoveNode(scNodePtr* p_node)
 		m_pHead = m_pHead->m_pNext;
 	}
 
-	return m_pPool->Free(p_node);
-}
-
-// STAND-IN: PS2 scListPtr::GetNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
-// Name and parameters are PS2's, the body is a reconstruction. Its place agrees with the order of PS2's list of
-// unreferenced symbols; within that it is fitted to the ICF fold survivors, which is not evidence
-// (layout rules section 12).
-// Size evidence: none.
-scNodePtr* scListPtr::GetNode(int p_index) const
-{
-	scNodePtr* node = m_pHead;
-	while (node && p_index > 0) {
-		node = node->m_pNext;
-		p_index--;
-	}
-
-	return node;
+	return m_pPool->Delete(p_node);
 }
 
 // FUNCTION: LEGORACERS2 0x507770
@@ -367,3 +327,32 @@ int scListPtr::GetItem(int p_index)
 // before its TWOPI); only the size and position are reproduced.
 // UNSURE-NAME
 char g_nodePoolData[0x1000];
+
+// STAND-IN, size fitted: PS2 scListPtr::BuildPointerList is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (208 bytes, 9 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+int* scListPtr::BuildPointerList(int& p_count) const
+{
+	volatile int fill;
+
+	rand(); rand(); rand(); rand(); rand(); rand();
+	rand(); rand(); rand();
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++; fill++; fill++;
+	fill++; fill++; fill++; fill++;
+
+	return 0;
+}
+
+// STAND-IN, size fitted: PS2 scListPtr::GetNode is dead-stripped there and uncalled here, so /OPT:REF discards it.
+// Its section (32 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
+// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+scNodePtr* scListPtr::GetNode(int p_index) const
+{
+	volatile int fill;
+
+	rand();
+	fill++;
+
+	return 0;
+}

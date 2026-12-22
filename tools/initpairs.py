@@ -12,7 +12,8 @@ How: candidates of both sides that are still unmatched are reduced to a shape ke
 immediates; addresses, branch targets masked) and aligned in address order (difflib). A pair is kept when the shapes
 are equal and its position agrees with the neighbouring already-matched functions (so a unit we have not written can
 not donate its initialisers to the next unit). Pairs become ordinary matched functions, scored by reccmp itself.
-Everything is derived on every run; nothing is committed. LR2_NOINITPAIRS=1 turns it off, LR2_INITPAIRS_VERBOSE=1 logs.
+The pairs are derived on every run. The one committed input is tools/initpairs_sizes.csv (address and size of the
+original functions): a function missing from it is not paired. LR2_NOINITPAIRS=1 turns it off, LR2_INITPAIRS_VERBOSE=1 logs.
 """
 import bisect
 import csv
@@ -34,17 +35,11 @@ def _log(msg):
         sys.stderr.write('initpairs: %s\n' % msg)
 
 
-def _ghidra_sizes():
-    shared = os.environ.get('LR2_SHARED') or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    p = os.path.join(shared, 'ghidra_out2', 'functions.csv')
-    if not os.path.exists(p):
-        return None
-    out = {}
-    for r in csv.DictReader(open(p)):
-        a = int(r['address'], 16)
-        if 0x401000 <= a < GAME_END and r['thunk'] != 'true':
-            out[a] = int(r['size'])
-    return out
+def _orig_sizes():
+    """{address: size} of the original functions that can be paired here (tools/initpairs_sizes.csv)"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'initpairs_sizes.csv')
+    with open(p, newline='') as fh:
+        return {int(r['address'], 16): int(r['size']) for r in csv.DictReader(fh)}
 
 
 def _map_objs(binpath):
@@ -122,10 +117,7 @@ def run(cmp, decode):
     from reccmp.types import EntityType, ImageId
 
     db = cmp._db
-    sizes = _ghidra_sizes()
-    if not sizes:
-        _log('no Ghidra function list, skipped')
-        return
+    sizes = _orig_sizes()
     groups = orig_groups(cmp.orig_bin, sizes)
     _log('orig candidates: %s' % {k: len(v) for k, v in groups.items()})
 

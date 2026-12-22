@@ -218,7 +218,7 @@ int cLegoStomperMech::UpdateObject(float p_time)
 		(void) whole;
 		sStomperStep* step = &m_Steps[m_StepIndex];
 		if (animTime >= step->m_Time && !m_Wrapped) {
-			Vector pos = *GetPos();
+			Vector pos = *GetPosition();
 			m_StepIndex++;
 			if (m_StepIndex >= m_StepCount) {
 				m_StepIndex = 0;

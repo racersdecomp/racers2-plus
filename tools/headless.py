@@ -39,7 +39,7 @@ ROOT = lr2paths.SHARED
 STATE = os.environ.get("LR2_HEADLESS_STATE") or os.path.join(ROOT, "notes", "headless")   # override: selftest
 OCRUN = os.environ.get("LR2_OCRUN") or os.path.join(ROOT, "notes", "headless", "qtools", "ocrun.sh")
 GATE_POLL = float(os.environ.get("LR2_GATE_POLL") or 60)
-MODELS = {"opus": "claude-opus-5-5", "sonnet": "claude-sonnet-5-5", "fable": "claude-fable-5-2", "haiku": "claude-haiku-5-5",
+MODELS = {"opus": "claude-opus-5-6", "sonnet": "claude-sonnet-5-6", "fable": "claude-fable-5-2", "haiku": "claude-haiku-5-5",
           "neon": "gemini-4-neon-high", "neon-x": "gemini-4-neon-xhigh", "neon-m": "gemini-4-neon-medium",
           "agy-opus": "agy:claude-opus-5-5-high",
           "qwen": "pi:qwenlocal/Qwen3.6-35B-A3B-Q4_K_M",

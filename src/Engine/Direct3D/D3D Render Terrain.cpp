@@ -6,6 +6,7 @@
 #include "Engine/Render/Camera.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Direct3D/D3D Renderer Setup.h"
+#include "Engine/Direct3D/D3D Display Unused.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Render/Models.h"
 #include "Engine/Terrain/Terrain Generic.h"
@@ -201,8 +202,8 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 	diffuse[1] = (float) p_terrain->m_Material.m_Diffuse.Green * 0.003921569f;
 	diffuse[2] = (float) p_terrain->m_Material.m_Diffuse.Blue * 0.003921569f;
 
-	Vector* pos = p_terrain->cObject::pPhysicsObject->GetPos();
-	Matrix* rot = p_terrain->cObject::pPhysicsObject->GetMatrix();
+	Vector* pos = p_terrain->cObject::pPhysicsObject->GetPosition();
+	Matrix* rot = p_terrain->cObject::pPhysicsObject->GetRotationMat();
 	SetWorldMatrix(rot, pos);
 	CalculateMatrices();
 	ApplyMaterial(m_TerrainMaterial);
@@ -222,7 +223,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 	}
 
 	cCamera* camera = gpCurrentCamera;
-	Vector* eye = camera->GetPos();
+	Vector* eye = camera->GetPosition();
 	SetupLights(eye, 1000.0f, 0, light);
 
 	if (UsingHardwareTransformation() == 0) {
@@ -855,7 +856,7 @@ void cDisplay::WriteTerrainTile(char** p_cursor, sMapGrid* p_mip, int p_level, i
 static inline void TerrainLocal(cTerrain2* p_terrain, Vector& p_v)
 {
 	if (p_terrain->m_Rotated == 1) {
-		Vector* pos = p_terrain->cObject::pPhysicsObject->GetPos();
+		Vector* pos = p_terrain->cObject::pPhysicsObject->GetPosition();
 
 		p_v -= *pos;
 		p_v *= p_terrain->m_Matrix;

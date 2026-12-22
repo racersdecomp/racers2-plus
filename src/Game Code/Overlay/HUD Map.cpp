@@ -188,7 +188,7 @@ void cHUD::UpdateMap()
 				dot->SetVisibility(1);
 				if (i >= 0 && i < supervisor->m_RacerCount && &supervisor->m_Racers[i] != 0) {
 					cCheckPointObjectInfo* racer = &supervisor->m_Racers[i];
-					Vector pos = *racer->pObject->GetPos();
+					Vector pos = *racer->pObject->GetPosition();
 					sPoint screen;
 					m_manager->CalcMapPosition(pos, screen);
 					screen += *m_manager->GetHUDPosition(0xe);

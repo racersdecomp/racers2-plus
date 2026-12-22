@@ -87,7 +87,7 @@ public:
 	virtual void CanBePutToSleep() = 0;
 	virtual void GetSurfacePropsAtPos() = 0;
 	virtual void CollisionEffectCallBack() = 0;
-	virtual const Vector* GetPos() = 0;
+	virtual const Vector* GetPosition() = 0;
 };
 
 struct sInitCObject;

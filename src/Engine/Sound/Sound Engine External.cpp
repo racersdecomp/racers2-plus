@@ -28,7 +28,7 @@ int cSoundInterface::ObjectHasPhysics(cObject* p_object)
 void cSoundInterface::ObjectGetPositionVector(cObject* p_object, Vector* p_out)
 {
 	if (ObjectHasPhysics(p_object)) {
-		Vector pos = *p_object->pPhysicsObject->GetPos();
+		Vector pos = *p_object->pPhysicsObject->GetPosition();
 		p_out->x = pos.x;
 		p_out->y = pos.y;
 		p_out->z = pos.z;
@@ -52,7 +52,7 @@ void cSoundInterface::ObjectGetVelocityVector(cObject* p_object, Vector* p_out)
 void cSoundInterface::ObjectGetOrientMat(cObject* p_object, Vector* p_x, Vector* p_y, Vector* p_z)
 {
 	if (p_object) {
-		Matrix m = *p_object->pPhysicsObject->GetMatrix();
+		Matrix m = *p_object->pPhysicsObject->GetRotationMat();
 		p_x->x = m.Get(0);
 		p_x->y = m.Get(3);
 		p_x->z = m.Get(6);
