@@ -1648,7 +1648,6 @@ _SCENARIO_ENV["giveweapons"] = {"LR2HOOK_AUTOSTEER": str(Path(__file__).resolve(
                                 "LR2HOOK_FIXEDSTEP": "33333"}  # (cov2)
 _SCENARIO_ENV["demoweapons"] = {"LR2HOOK_ACTIONS": str(Path(__file__).resolve().parent / "steer" / "demoweapons_act.txt")}  # (cov2)
 _SCENARIO_ENV["fullrace_end"] = dict(_SCENARIO_ENV["fullrace"])  # (cov2)
-_SCENARIO_ENV["resolution"] = {"LR2HOOK_HIDDEN_DESKTOP": "1"}
 _SCENARIO_ENV["cheats"] = {"LR2_SAVES": "continue1"}  # (cov2)
 _SCENARIO_ENV["advcheats"] = {"LR2_SAVES": "continue1", "LR2HOOK_FIXEDSTEP": "33333"}
 # (cov1) the same with the track list moved down: race_<world>_t<k> = the k-th track below the first (snow, night sky ...)

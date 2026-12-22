@@ -91,6 +91,6 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Test windows (owner 12-21)
 
-- Harness runs open visible game windows over the owner's screen. Keep them hidden or off screen (both exes) unless a run needs the real display (shots, full screen), without weakening the checks.
-  A way (son448): `LR2HOOK_HIDDEN_DESKTOP=1` puts a headless run on a desktop of its own; only scenario `resolution`
-  sets it. Not tried: setting it for every headless run.
+- Done (son449): every headless run of both exes is on a desktop of its own (`port.py` sets `LR2HOOK_HIDDEN_DESKTOP`;
+  `=0` shows them). `shots` and `--real-display` stay visible. Checked: all scenarios but boot, x87 `--draws --sound`, and
+  the originals' logs equal the earlier visible ones (racer heap addresses aside).

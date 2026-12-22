@@ -548,8 +548,8 @@ int main(int argc, char** argv)
 	PROCESS_INFORMATION pi;
 	memset(&si, 0, sizeof(si));
 	si.cb = sizeof(si);
-	// A full-screen run: the game gets a desktop of its own, so its topmost window neither covers the user's screen nor
-	// takes the mouse. This thread moves there too, to find the window for --close.
+	// A test run off the screen: the game gets a desktop of its own, so its window (full screen: topmost) neither covers
+	// the user's screen nor takes the mouse or the focus. This thread moves there too, to find the window for --close.
 	// Only with the null Direct3D: the real one cannot go full screen there.
 	char hidden[8];
 	char headless[8];

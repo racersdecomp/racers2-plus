@@ -61,7 +61,8 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 
-`check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (no window), writes the game state after every
+`check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
+desktop of its own, so nothing shows; `LR2HOOK_HIDDEN_DESKTOP=0` shows it), writes the game state after every
 frame and compares it with the original's, **bit for bit**. It stops at the first different frame, so a failure costs a few
 seconds. The original's traces are cached in `build-ref/` of the main checkout and recorded again only when the harness
 changes. Exit codes: 0 pass, 1 different or crashed, 2 could not check (also when the original never got to the game mode the
@@ -97,7 +98,7 @@ Windows lists 16-bit display modes to a program on its first run only, or with i
 `DWM8And16BitMitigation`; the retail exe usually has that registered, a new exe or a copy does not. The default mode is
 640 x 480 x 16, so ours falls back to 32-bit (`cDisplay::Init`). To compare full screen on the real display
 (`port.py shots resolution`), set `__COMPAT_LAYER=DWM8And16BitMitigation`, else the original quits at once. The headless
-`resolution` scenario needs neither: it replays the recorded mode list, on a desktop of its own.
+`resolution` scenario needs neither: it replays the recorded mode list.
 
 ## Movies
 

@@ -238,6 +238,9 @@ class Run:
         rt.set_headless(not a.real_display)
         self.timeout = rt.scenario_env(scenario)
         self.env = dict(os.environ)
+        # Headless runs keep their windows off the screen: a desktop of their own (LR2HOOK_HIDDEN_DESKTOP=0 to see them).
+        if not a.real_display:
+            self.env["LR2HOOK_HIDDEN_DESKTOP"] = saved.get("LR2HOOK_HIDDEN_DESKTOP", "1")
         self.saves = rt.saves_fixture()  # a saved game to continue from (local-only), or None
         self.args = list(rt.GAME_ARGS)
         self.frames = a.frames or FRAMES.get(scenario) or self.timeout * 30
