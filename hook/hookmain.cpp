@@ -1273,6 +1273,203 @@ void CallsFrame(DWORD p_frame)
 	FlushInstructionCache(GetCurrentProcess(), 0, 0);
 }
 
+// --- state trace, the objects (son462; tools/rtobjects.py): LR2HOOK_OBJECTS=<table with this exe's addresses>. Every
+// traced frame the main object list is walked; an object whose vtable is one of the table's classes adds the class's
+// dwords to that class's hash. Appended to the trace line: (count, hash) per class in the table's order, then the
+// number of objects of no class. A pointer counts as the pointee's place in the list (+1), 0 when null, ffffffff else.
+// LR2HOOK_OBJDUMP=<frame> LR2HOOK_OBJDUMPOUT=<file>: that frame's dwords as "class# ordinal offset value" lines.
+struct sObjWord {
+	DWORD off, mask;
+	bool pointer;
+};
+struct sObjClass {
+	DWORD vtable;
+	int first, n;				// its words in g_objWords
+	int nFollow;
+	DWORD followOff[2], followN[2];
+	char followName[2][48];
+	int follow[2];				// class index
+	char name[48];
+	DWORD count, hash;
+};
+const int OBJ_CLASSES = 256, OBJ_WORDS = 1 << 18, OBJ_MAP = 1 << 15;
+sObjClass g_objClass[OBJ_CLASSES];
+sObjWord g_objWords[OBJ_WORDS];
+int g_nObjClass = 0, g_nObjWords = 0;
+DWORD g_objList = 0, g_objCount = 0, g_objDumpFrame = 0;
+DWORD g_objKey[OBJ_MAP], g_objPos[OBJ_MAP]; // object address -> place in the list
+HANDLE g_objDump = INVALID_HANDLE_VALUE;
+
+const char* HexAt(const char* p, DWORD* p_out)
+{
+	DWORD v = 0;
+	for (;; p++) {
+		char c = *p;
+		if (c >= '0' && c <= '9') v = v * 16 + c - '0';
+		else if (c >= 'a' && c <= 'f') v = v * 16 + c - 'a' + 10;
+		else break;
+	}
+	*p_out = v;
+	return p;
+}
+
+void ParseObjects()
+{
+	char path[MAX_PATH], out[MAX_PATH], buf[16];
+	if (!GetEnvironmentVariableA("LR2HOOK_OBJECTS", path, sizeof(path)))
+		return;
+	const char* p = ReadWholeFile(path);
+	for (; p && *p; p = NextLine(p)) {
+		char key[16], tok[64];
+		const char* q = Token(p, key, sizeof(key));
+		if (!lstrcmpA(key, "list")) {
+			q = Token(q, tok, sizeof(tok));
+			ParseHex(tok, &g_objList);
+			Token(q, tok, sizeof(tok));
+			ParseHex(tok, &g_objCount);
+		}
+		else if (!lstrcmpA(key, "class") && g_nObjClass < OBJ_CLASSES) {
+			sObjClass* c = &g_objClass[g_nObjClass++];
+			q = Token(q, c->name, sizeof(c->name));
+			Token(q, tok, sizeof(tok));
+			ParseHex(tok, &c->vtable);
+			c->first = g_nObjWords;
+		}
+		else if (!lstrcmpA(key, "d") && g_nObjClass) {
+			while (*q == ' ') {
+				q++;
+				bool pointer = *q == '*';
+				if (pointer)
+					q++;
+				DWORD off, last, mask = 0xffffffff;
+				q = HexAt(q, &off);
+				last = off;
+				if (*q == '-')
+					q = HexAt(q + 1, &last);
+				else if (*q == ':')
+					q = HexAt(q + 1, &mask);
+				for (; off <= last && g_nObjWords < OBJ_WORDS; off += 4) {
+					sObjWord* w = &g_objWords[g_nObjWords++];
+					w->off = off;
+					w->mask = mask;
+					w->pointer = pointer;
+					g_objClass[g_nObjClass - 1].n++;
+				}
+			}
+		}
+		else if (!lstrcmpA(key, "follow") && g_nObjClass) {
+			sObjClass* c = &g_objClass[g_nObjClass - 1];
+			if (c->nFollow < 2) {
+				q = Token(q, tok, sizeof(tok));
+				ParseHex(tok, &c->followOff[c->nFollow]);
+				q = Token(q, tok, sizeof(tok));
+				ParseHex(tok, &c->followN[c->nFollow]);
+				Token(q, c->followName[c->nFollow], sizeof(c->followName[0]));
+				c->nFollow++;
+			}
+		}
+	}
+	for (int i = 0; i < g_nObjClass; i++)
+		for (int k = 0; k < g_objClass[i].nFollow; k++) {
+			g_objClass[i].follow[k] = -1;
+			for (int j = 0; j < g_nObjClass; j++)
+				if (!lstrcmpA(g_objClass[j].name, g_objClass[i].followName[k]))
+					g_objClass[i].follow[k] = j;
+		}
+	if (GetEnvironmentVariableA("LR2HOOK_OBJDUMP", buf, sizeof(buf)) &&
+		GetEnvironmentVariableA("LR2HOOK_OBJDUMPOUT", out, sizeof(out))) {
+		g_objDumpFrame = ParseMs(buf) / 1000;
+		g_objDump = CreateFileA(out, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
+	}
+	Log("OBJECTS %d classes, %d words", g_nObjClass, g_nObjWords);
+}
+
+DWORD ObjPlace(DWORD p_addr)
+{
+	if (!p_addr)
+		return 0;
+	for (DWORD i = (p_addr >> 3) & (OBJ_MAP - 1); g_objKey[i]; i = (i + 1) & (OBJ_MAP - 1))
+		if (g_objKey[i] == p_addr)
+			return g_objPos[i] + 1;
+	return 0xffffffff;
+}
+
+void HashObject(sObjClass* c, DWORD p_obj, bool p_dump, DWORD p_frame)
+{
+	DWORD h = c->count ? c->hash : 0x811c9dc5;
+	const sObjWord* w = &g_objWords[c->first];
+	for (int i = 0; i < c->n; i++) {
+		DWORD v = 0xbad0bad0;
+		if (Readable(p_obj + w[i].off, 4)) {
+			v = *(DWORD*) (p_obj + w[i].off);
+			v = w[i].pointer ? ObjPlace(v) : v & w[i].mask;
+		}
+		h = (h ^ v) * 0x01000193;
+		if (p_dump) {
+			char line[96];
+			DWORD done;
+			int len = wsprintfA(line, "%lu %d %lu %lx %lx\n", p_frame, (int) (c - g_objClass), c->count, w[i].off, v);
+			WriteFile(g_objDump, line, len, &done, 0);
+		}
+	}
+	c->hash = h;
+	c->count++;
+	for (int k = 0; k < c->nFollow; k++) {
+		if (c->follow[k] < 0)
+			continue;
+		for (DWORD j = 0; j < c->followN[k]; j++) {
+			DWORD at = p_obj + c->followOff[k] + j * 4;
+			if (Readable(at, 4) && *(DWORD*) at && Readable(*(DWORD*) at, 4))
+				HashObject(&g_objClass[c->follow[k]], *(DWORD*) at, p_dump, p_frame);
+		}
+	}
+}
+
+char* ObjectsFrame(char* o, DWORD p_frame)
+{
+	if (!g_nObjClass)
+		return o;
+	for (int i = 0; i < g_nObjClass; i++)
+		g_objClass[i].count = g_objClass[i].hash = 0;
+	DWORD list = 0, n = 0, other = 0;
+	if (Readable(g_objList, 4) && Readable(g_objCount, 4)) {
+		list = *(DWORD*) g_objList;
+		n = *(DWORD*) g_objCount;
+	}
+	if (n > OBJ_MAP / 2 || (n && !Readable(list, n * 4)))
+		n = 0;
+	for (int i = 0; i < OBJ_MAP; i++)
+		g_objKey[i] = 0;
+	for (DWORD k = 0; k < n; k++) {
+		DWORD a = ((DWORD*) list)[k], i = (a >> 3) & (OBJ_MAP - 1);
+		if (!a)
+			continue;
+		while (g_objKey[i] && g_objKey[i] != a)
+			i = (i + 1) & (OBJ_MAP - 1);
+		g_objKey[i] = a;
+		g_objPos[i] = k;
+	}
+	bool dump = g_objDump != INVALID_HANDLE_VALUE && p_frame == g_objDumpFrame;
+	for (DWORD k = 0; k < n; k++) {
+		DWORD a = ((DWORD*) list)[k];
+		sObjClass* c = 0;
+		if (a && Readable(a, 4)) {
+			DWORD vt = *(DWORD*) a;
+			for (int i = 0; i < g_nObjClass && !c; i++)
+				if (g_objClass[i].vtable == vt)
+					c = &g_objClass[i];
+		}
+		if (c)
+			HashObject(c, a, dump, p_frame);
+		else
+			other++;
+	}
+	for (int i = 0; i < g_nObjClass; i++)
+		o += wsprintfA(o, " %lx %lx", g_objClass[i].count, g_objClass[i].hash);
+	o += wsprintfA(o, " %lx", other);
+	return o;
+}
+
 void StateTraceFrame()
 {
 	g_stFrame++;
@@ -1281,7 +1478,7 @@ void StateTraceFrame()
 		return;
 	if (g_rt && g_rt->stopFrame && g_rt->frames > g_rt->stopFrame) // (perfA) past the frame-count stop: every
 		return; // run's trace ends at the same frame, whatever the launcher's reaction time
-	static char line[96 * 64 * 9 + 64];
+	static char line[96 * 64 * 9 + 64 + 256 * 18];
 	char* o = line + wsprintfA(line, "%lu %lu", g_stFrame, KeyClockMs());
 	for (int i = 0; i < g_nTrace; i++) {
 		sStateItem* t = &g_stItems[i];
@@ -1303,6 +1500,7 @@ void StateTraceFrame()
 			}
 		}
 	}
+	o = ObjectsFrame(o, g_stFrame);
 	*o++ = '\n';
 	DWORD w;
 	WriteFile(g_traceOut, line, (DWORD) (o - line), &w, 0);
@@ -3627,6 +3825,7 @@ void InstallTaps()
 		n += s;
 	}
 	ParseStateTrace(); // rt4 state trace
+	ParseObjects();
 	ParseAutosteer();  // rt7
 	ParseActions();    // rt10
 	char kc[16];

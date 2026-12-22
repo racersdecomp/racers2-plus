@@ -97,6 +97,8 @@ def our_args(saves):
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
+# cObjectList::ppMainpObjectList and NumOfWorldObjects, for the object part of the trace (tools/rtobjects.py).
+OBJECT_LIST = [(0x5499b0, "__ZN11cObjectList17ppMainpObjectListE"), (0x578bf8, "__ZN11cObjectList17NumOfWorldObjectsE")]
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
 GATE_PICTURES = ("menu", "builder", "options", "highsound", "resolution")
@@ -242,6 +244,22 @@ def cmd_addr(a):
     return 0
 
 
+def object_spec(syms):
+    """The hook's object table with one exe's addresses: the original's (syms None) or ours."""
+    import rtobjects
+    lines = ["list " + " ".join(f"{a if syms is None else syms[s]:x}" for a, s in OBJECT_LIST)]
+    for l in rtobjects.TABLE.read_text().splitlines():
+        p = l.split()
+        if p and p[0] == "class":
+            vt = int(p[2], 16)
+            if vt and syms is not None:
+                v = syms.get(rtobjects.mangled(p[1]))  # a class the linker dropped has no objects either
+                vt = v + 8 if v else 0
+            l = f"class {p[1]} {vt:x}"
+        lines.append(l)
+    return "\n".join(lines) + "\n"
+
+
 class Run:
     """One scripted launch of the original (ours=False) or our exe, with the state trace read while it runs."""
 
@@ -260,7 +278,8 @@ class Run:
         self.frames = a.frames or FRAMES.get(scenario) or self.timeout * 30
         import rtstate
         self.rs = rtstate
-        self.fields = rtstate.race_fields()
+        import rtobjects
+        self.fields = rtstate.race_fields() + rtstate.object_fields()
         os.environ.clear()
         os.environ.update(saved)
         spec = rtstate.spec_text(self.fields)
@@ -273,6 +292,7 @@ class Run:
             h.update(b"nullsound")  # see start()
         keys = {k: v for k, v in self.env.items() if k.startswith("LR2HOOK_") and k != "LR2HOOK_D3DDATA"}
         h.update(f"{sorted(keys.items())}|{self.args}|{spec}|{a.every}|{a.real_display}".encode())
+        h.update(rtobjects.TABLE.read_bytes())
         self.logs = [k for k in LOGS if getattr(a, k, False)]  # queue 24: draw hashes, sound calls
         if self.logs:
             h.update(" ".join(self.logs).encode())
@@ -307,14 +327,18 @@ class Run:
             else:
                 die(f"{s} is not in the map: fix TAPS in tools/port.py")
         (self.dir / "trace.spec").write_text(spec)
+        (self.dir / "objects.spec").write_text(object_spec(syms if self.ours else None))
         (self.dir / "taps.txt").write_text("\n".join(taps) + "\n")
         env = dict(self.env, LR2HOOK_LOG=str(self.dir / "tap.log"), LR2TAP_SYMS=str(self.dir / "taps.txt"),
                    LR2HOOK_TRACE=str(self.dir / "trace.spec"), LR2HOOK_TRACEOUT=str(self.dir / "trace.txt"),
-                   LR2HOOK_TRACE_EVERY=str(self.a.every), LR2HOOK_STOPFRAME=str(self.frames), LR2HOOK_DOCS=str(self.docs))
+                   LR2HOOK_TRACE_EVERY=str(self.a.every),
+                   LR2HOOK_OBJECTS=str(self.dir / "objects.spec"), LR2HOOK_STOPFRAME=str(self.frames), LR2HOOK_DOCS=str(self.docs))
         for k in self.logs:
             env[LOGS[k]] = str(self.dir / f"{k}.txt")
         if not self.a.real_display:  # always the silent stand-in for DirectSound, also without --sound: with the
             env[LOGS["sound"]] = str(self.dir / "sound.txt")  # real device some draws vary from run to run (bonus: water)
+        if getattr(self.a, "object_frame", None):
+            env.update(LR2HOOK_OBJDUMP=str(self.a.object_frame), LR2HOOK_OBJDUMPOUT=str(self.dir / "objects.txt"))
         if getattr(self.a, "trace_frame", None):
             env.update(LR2HOOK_TRACE_DIR=str(self.dir), LR2HOOK_TRACE_FRAMES=str(self.a.trace_frame - 1))
         if getattr(self.a, "shot_times", None):
@@ -981,6 +1005,59 @@ def cmd_draws(a):
     return 1 if diff else 0
 
 
+def cmd_state(a):
+    """The object dwords of one frame from both exes (tools/rtobjects.py), and the members that differ."""
+    import rtobjects
+    rt = harness(a)
+    a.object_frame, a.frames = a.frame, a.frame + 1
+    runs = [Run(rt, a.scenario, ours, a) for ours in (False, True)]
+    got = []
+    for r in runs:
+        r.key += "-state"
+        r.start()
+    for r in runs:
+        for _ in r.rows():
+            pass
+        r.finish()
+        f = r.dir / "objects.txt"
+        if not f.exists():
+            die(f"no objects from the {'portable' if r.ours else 'original'} run: see {r.dir}")
+        words = {}
+        for l in f.read_text().splitlines():
+            _, c, k, off, v = l.split()
+            words[int(c), int(k), int(off, 16)] = int(v, 16)
+        got.append(words)
+    x, y = got
+    bad = sorted(k for k in x.keys() | y.keys() if x.get(k) != y.get(k))
+    classes = [c["name"] for c in rtobjects.load()]
+    print(f"frame {a.frame}: {len(x)} dwords in the original, {len(y)} in ours, {len(bad)} differ")
+    if not bad:
+        return 0
+    cache = BUILD / "rtnames.json"  # the layouts take 40 s: kept until a header or the table changes
+    stamp = max(p.stat().st_mtime for p in [rtobjects.TABLE, *(ROOT / "src").rglob("*.h")])
+    want = sorted({classes[c] for c, _, _ in bad})
+    names = json.loads(cache.read_text()) if cache.exists() and cache.stat().st_mtime > stamp else {}
+    if set(want) - names.keys():
+        names.update(json.loads(json.dumps(rtobjects.names(sorted(set(want) - names.keys())))))
+        cache.write_text(json.dumps(names))
+    groups = {}  # by class and member (array indices left out): one line per member with an example
+    for c, k, off in bad:
+        members = names[classes[c]].get(str(off), [])
+        what = " ".join(m[2] for m in members)
+        groups.setdefault((classes[c], re.sub(r"\[\d+\]", "[]", what)), []).append((c, k, off, what, members))
+    for (name, _), found in list(groups.items())[:a.max]:
+        c, k, off, what, members = found[0]
+        text = []
+        for v in (x.get((c, k, off)), y.get((c, k, off))):
+            text.append("-" if v is None else f"{v:08x}"
+                        + (f" ({struct.unpack('<f', struct.pack('<I', v))[0]:.9g})" if any(m[0] == "f" for m in members)
+                           else ""))
+        print(f"  {len(found):5d} x {name}#{k} +{off:#x} {what}: original {text[0]}, ours {text[1]}")
+    if len(groups) > a.max:
+        print(f"  {len(groups) - a.max} more members")
+    return 1
+
+
 def cmd_shots(a):
     """Screenshots of both exes on the real display at the same game times, and how many pixels differ."""
     import rtvisual
@@ -1156,6 +1233,11 @@ def main():
     c.add_argument("--only", default="", help="only functions whose source path contains one of these (comma separated)")
     c.add_argument("--max", type=int, default=12, help="calls to list (default 12)")
     c.set_defaults(every=1, real_display=False)
+    c = sp.add_parser("state")
+    c.add_argument("scenario", nargs="?", default="race")
+    c.add_argument("--frame", type=int, required=True)
+    c.add_argument("--max", type=int, default=60, help="members to print (default 60)")
+    c.set_defaults(every=1, real_display=False)
     c = sp.add_parser("draws")
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)
@@ -1182,7 +1264,7 @@ def main():
         return build(a.args)
     if X64 and a.cmd not in ("setup", "addr"):
         die("--x64 only builds; tools/port_replay.py runs the 64-bit exe (under a memory limit)")
-    return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "frames": cmd_frames, "calls": cmd_calls, "setup": cmd_setup, "addr": cmd_addr}[a.cmd](a)
+    return {"gate": cmd_gate, "check": cmd_check, "draws": cmd_draws, "shots": cmd_shots, "frames": cmd_frames, "calls": cmd_calls, "setup": cmd_setup, "state": cmd_state, "addr": cmd_addr}[a.cmd](a)
 
 
 if __name__ == "__main__":

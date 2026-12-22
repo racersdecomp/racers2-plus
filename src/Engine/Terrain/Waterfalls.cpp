@@ -288,7 +288,8 @@ void cWaterFall::FindWaterfallEdges(int p_unused)
 			Vector ext = max;
 			m_Centre = min;
 			ext += Vector(2.0f, 4.0f, 2.0f);
-			m_Radius = ext.GetLength();
+			// PORT: summed x, z, y as the original (the radius differed by one bit)
+			m_Radius = sqrtf(ext.x * ext.x + ext.z * ext.z + ext.y * ext.y);
 			m_Centre += max;
 			vertices->Close(0);
 		}

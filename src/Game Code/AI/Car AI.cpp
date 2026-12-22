@@ -801,7 +801,12 @@ void cCarAIObject::UpdateDesiredPathOffset()
 		}
 	}
 
-	m_PathOffset -= (m_PathOffset - m_TargetPathOffset) * k_unk0x53205c;
+	// PORT: the offset decays to about 1e-37, where this step is below the smallest normal float. x87 keeps its 24
+	// bits (wider exponent) and rounds again on the store: both roundings done scaled up, as there.
+	float diffNow = m_PathOffset - m_TargetPathOffset;
+	double step = (double) (float) ((double) diffNow * k_unk0x53205c * 0x1p64) * 0x1p-64;
+	double eased = (double) (float) (((double) m_PathOffset - step) * 0x1p64) * 0x1p-64;
+	m_PathOffset = (float) eased;
 }
 
 // FUNCTION: LEGORACERS2 0x457430

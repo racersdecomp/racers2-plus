@@ -60,8 +60,15 @@ def race_fields(racers=8):
     return f
 
 
+def object_fields():
+    """The trace columns the objects add (tools/rtobjects.py): count and hash per class, and the unclassified count.
+    No expression, so not in spec_text: the hook gets them from the table (LR2HOOK_OBJECTS)."""
+    import rtobjects
+    return [(f"o.{c['name']}", None, 2, "ii") for c in rtobjects.load()] + [("o.other", None, 1, "i")]
+
+
 def spec_text(fields):
-    return "".join(f"{name} {expr} {n}\n" for name, expr, n, _ in fields)
+    return "".join(f"{name} {expr} {n}\n" for name, expr, n, _ in fields if expr)
 
 
 def columns(fields):
@@ -74,7 +81,7 @@ def columns(fields):
         elif n == 1:
             cols.append((name, t[0]))
         else:
-            sub = "xyzw" if n <= 4 else None
+            sub = ["n", "hash"] if expr is None else "xyzw" if n <= 4 else None
             cols += [(f"{name}.{sub[k] if sub else k}", t[0] if len(t) == 1 else t[k]) for k in range(n)]
     return cols
 
