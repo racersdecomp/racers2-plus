@@ -1561,15 +1561,16 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	SetVertexStream(0, sizeof(sSpriteVertex), 0x1c4);
 	g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sSpriteVertex));
 
-	// PLUS: widescreen. The colours at an edge sprite's outer edge, drawn on to the side of the screen.
+	// PLUS: widescreen. The colours near an edge sprite's outer edge, drawn on to the side of the screen. The loading art
+	// fades over its last few texels, so they are taken from just inside those, and the band covers them.
 	for (int side = 0; side < 2; side++) { // 0: left, 1: right
 		if (!(side ? holdRight : holdLeft)) {
 			continue;
 		}
-		float inner = vertices[side].m_X;
+		const float inset = 0.012f; // of the sprite's width
+		float inner = vertices[side].m_X + (vertices[side ^ 1].m_X - vertices[side].m_X) * inset;
 		float outerX = side ? m_View.m_Pos.m_X + m_View.m_Size.m_X : m_View.m_Pos.m_X;
-		// Just inside the edge: at the very edge, filtering would mix in the texture's other side.
-		float u = vertices[side].m_U + (vertices[side ^ 1].m_U - vertices[side].m_U) * 0.002f;
+		float u = vertices[side].m_U + (vertices[side ^ 1].m_U - vertices[side].m_U) * inset;
 		sSpriteVertex band[4];
 		for (int i = 0; i < 4; i++) {
 			band[i] = vertices[(i & 2) | side];
