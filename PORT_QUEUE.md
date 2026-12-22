@@ -153,3 +153,13 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 61. Kept (son469; FIXES.md). The original reads the deleted car too and its camera moves by it: clearing the camera's
     target makes `o.cCamera` differ (`bossmars` frame 2375). Right only while the freed block keeps its contents, so another
     heap must not be put under the game before this is dealt with.
+
+## Full verification before racers2-plus (son471, 2026-12-22; STATUS.md)
+
+62. Web build: in `demo` and `demoweapons` the cosmetic random stream `rng1` leaves the native one at frame 4898 (the
+    second attract race's countdown; 1103 frames differ to the end), and the sound state differs for a while: `demo`
+    frames 5677-5712 and 5731-5786, `demoweapons` 5619-5648. Game state is equal, x64 equals x86 in every column, and a
+    second run of web `demo` failed at the same frame. Cause not looked for. `port_replay.compare` skips `rng1`, so only
+    the sound shows it. `python tools/web_replay.py demo`.
+63. `web_replay.py resolution` / `resolutionw` fail (sound from frame 617, the picture at frame 800): the browser build
+    offers no SCREEN RESOLUTION slider, so the scripted keys go elsewhere (WEB.md). Make the script fit, or refuse the two.

@@ -51,7 +51,7 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 
 ## Open
 
-- **Not tried**: the other worlds (beyond the attract demo), split screen, battle and bonus games, the folder picker and
+- **Not tried**: the other worlds (beyond the attract demo), battle and bonus games, the folder picker and
   drag and drop, gamepads, a visible (not headless) window.
 - **Not checked**: sound and music by ear (the mixer's state equals the native one's; nobody has listened), the
   movies' sound.
@@ -65,6 +65,8 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 - Always windowed (the canvas), and no `/options` dialog.
 - The music's refill runs from the frame's event pump, not from a thread.
 - Indexed triangle strips are drawn as lists (below).
+- GAME OPTIONS > GRAPHICS has no SCREEN RESOLUTION slider (three rows, the native build has four), so the `resolution` and
+  `resolutionw` replays take another path through the menu and are not comparable (queue 63).
 
 ## Traps
 

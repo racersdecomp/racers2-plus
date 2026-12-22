@@ -155,17 +155,17 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 ### Results
 
+2026-12-22, both builds: state, draw calls and sound calls equal in every frame of all 40 scenarios, `boot` included
+([STATUS.md](STATUS.md)).
+
 x87 build (`--x87`), 2026-12-21:
 
-- State, draw calls and sound calls equal in every frame: every scenario but `boot` (not run).
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
 
 - race also with the real Direct3D (`--real-display`, 1200 frames).
-- Not run: `boot` (queue 18).
 
-SSE2 build (the default), 2026-12-21: state, draw calls and sound calls equal in every frame of every scenario but `boot`
-(not run). Equal in what the scenarios run, not proven equal: see "Floating point".
+Equal in what the scenarios run, not proven equal: see "Floating point".
 
 ### Sound quality HIGH is quieter (as in the original)
 
