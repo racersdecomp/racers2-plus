@@ -4,9 +4,9 @@
 // with the state they were drawn with. At present the arena is uploaded once and the list is replayed into an offscreen
 // colour and depth-stencil target, which keeps its contents from frame to frame and is then blitted to the window.
 //
-// So far (step 6): screen-space (XYZRHW) and transformed vertices, lighting and materials, texture coordinate generation
-// and transforms, two texture stages, 2D and cube textures, blends, depth and stencil state, culling, viewports, clears.
-// Not yet (step 7): depth bias; the stencil, wireframe and skybox paths are written but not compared.
+// So far (step 7): screen-space (XYZRHW) and transformed vertices, lighting and materials, texture coordinate generation
+// and transforms, two texture stages, 2D and cube textures, blends, depth and stencil state, depth bias, culling,
+// wireframe, viewports, clears.
 //
 // The environment: LR2_GFX_DEBUG=1 (the GPU API's debug mode), LR2_GFX_LOG=<file>, LR2_FRAMEDUMP /
 // LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames), LR2_GFX_UNLIT=1 (both backends: no lighting, specular or
@@ -253,6 +253,7 @@ struct sPipelineState {
 	unsigned int m_stencil, m_stencilFunc, m_fail, m_zfail, m_pass, m_readMask, m_writeMask;
 	unsigned int m_colourWrite;
 	unsigned int m_depthClip; // transformed geometry: clipped at the near and far planes, not clamped
+	unsigned int m_zBias;     // D3DRS_ZBIAS, 0 to 16
 
 	unsigned long long Key() const
 	{
@@ -260,7 +261,7 @@ struct sPipelineState {
 		const unsigned int fields[][2] = {{m_primitive, 3}, {m_blend, 1}, {m_srcBlend, 4}, {m_dstBlend, 4},
 			{m_zTest, 1}, {m_zWrite, 1}, {m_zFunc, 4}, {m_cull, 2}, {m_wireframe, 1}, {m_stencil, 1},
 			{m_stencilFunc, 4}, {m_fail, 4}, {m_zfail, 4}, {m_pass, 4}, {m_readMask, 8}, {m_writeMask, 8},
-			{m_colourWrite, 1}, {m_depthClip, 1}};
+			{m_colourWrite, 1}, {m_depthClip, 1}, {m_zBias, 5}};
 		for (unsigned int i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
 			key = key << fields[i][1] | (fields[i][0] & ((1u << fields[i][1]) - 1));
 		}
@@ -1315,6 +1316,13 @@ private:
 		return sampler;
 	}
 
+	// One ZBIAS step in the depth format's smallest differences (tools: LR2_GFX_ZBIAS).
+	static float DepthBiasUnits()
+	{
+		const char* value = getenv("LR2_GFX_ZBIAS");
+		return value ? (float) atof(value) : 84.0f; // 0.000005 of a 24-bit depth range, as d3d8to9 takes it
+	}
+
 	SDL_GPUGraphicsPipeline* Pipeline(const sPipelineState& p_state)
 	{
 		unsigned long long key = p_state.Key();
@@ -1370,6 +1378,11 @@ private:
 										  : p_state.m_cull == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT
 																		 : SDL_GPU_CULLMODE_NONE;
 		info.rasterizer_state.enable_depth_clip = p_state.m_depthClip != 0;
+		// Direct3D 8's ZBIAS has no defined scale: each level is a step of DepthBiasUnits towards the viewer.
+		if (p_state.m_zBias) {
+			info.rasterizer_state.enable_depth_bias = true;
+			info.rasterizer_state.depth_bias_constant_factor = -(float) p_state.m_zBias * DepthBiasUnits();
+		}
 		info.depth_stencil_state.enable_depth_test = p_state.m_zTest != 0;
 		info.depth_stencil_state.enable_depth_write = p_state.m_zWrite != 0;
 		info.depth_stencil_state.compare_op = (SDL_GPUCompareOp) p_state.m_zFunc;
@@ -1412,6 +1425,7 @@ private:
 			state.m_zTest = 1;
 			state.m_zWrite = m_states[D3DRS_ZWRITEENABLE] != 0;
 			state.m_zFunc = m_states[D3DRS_ZFUNC];
+			state.m_zBias = m_states[D3DRS_ZBIAS] <= 16 ? m_states[D3DRS_ZBIAS] : 16;
 		}
 		state.m_cull = m_states[D3DRS_CULLMODE];
 		state.m_wireframe = m_states[D3DRS_FILLMODE] == D3DFILL_WIREFRAME;
