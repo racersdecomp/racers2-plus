@@ -209,3 +209,66 @@ deterministic (fixed step, seeded critical stream, no new clock dependence), whi
 
 The alternative is a "restored" tier between the two: finish LAN play with the original menus, as the game evidently
 intended. It costs the missing half plus a transport and has no original behaviour to test against.
+
+## Plus: rollback netplay
+
+`port/netplay.cpp`. Two players, peer to peer, no server. Both machines run the same split-screen race; only the 4-byte
+controls of each tick travel, over UDP. A tick whose remote controls are missing runs with the last ones that arrived; a
+wrong guess puts the memory back and runs the ticks again, at most 8 behind (beyond that the side that is ahead waits).
+Every datagram repeats all controls not yet acknowledged, so a lost one costs nothing more than lateness. Each confirmed
+tick's hash (random generators, racers, physical objects) is compared; a difference ends the link with a message.
+
+```powershell
+LEGORacers2.exe /windowed /host                      # player 1; UDP 47624, /host <port> for another
+LEGORacers2.exe /windowed /join 192.168.1.20         # player 2; /join host:port
+python tools/netplay_test.py --lag 80 --jitter 20 --loss 3     # two instances on this computer, loopback only
+```
+
+Host's choices: `/netmap world track`, `/netlaps n`, `/netdelay n` (ticks of input delay, default 2). Either side:
+`/netcar n`, `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`.
+
+### What was measured (two instances on one PC, simulated link, lag = each way)
+
+| Link | Ticks | Rollbacks (deepest) | Result |
+| --- | --- | --- | --- |
+| none | 900 | 0 | hashes equal |
+| 10% loss | 900 | 0 (input delay covers it) | hashes equal |
+| 80 ms, delay 5 | 900 | 0 to 1 | hashes equal |
+| 60 ms, 15 ms jitter, 2% loss, one whole lap | 3730 | about 400 (3) | hashes equal, same finish tick and state |
+| 80 ms, 20 ms jitter, 3% loss | 900 | 112 (4) | hashes equal |
+| 150 ms, 40 ms jitter, 5% loss | 900 | 111 to 113 (8), the host waited at times | hashes equal |
+| joiner killed | 300 | | host says "lost the connection" after 5 s and races on against the computer |
+
+A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. The nine buffers are about 180 MB.
+
+### Internet play without a server of our own
+
+`/host` and `/join` send plain IPv4 UDP. As they stand they work on one network, and over the internet when the host has a
+public address or forwards the port (Windows will ask to let the game through its firewall). Nothing else is written.
+What it would take, without running a server:
+
+1. **The public address and port** of each side. A public STUN server tells them (an outside service, one datagram each
+   way); or the game asks the player's own router to open a port (UPnP / NAT-PMP / PCP: no outside service, but often off
+   and useless behind a second NAT).
+2. **Codes pasted between the players.** Each game shows a short code (public address and port, local address, a random
+   token); both paste the other's code; both then send to every address in it until one answers (hole punching). This
+   needs a screen or a command-line flow, and the token in every datagram.
+3. **IPv6** sockets: with it there is usually no address translation, only the router's firewall, which sending from both
+   sides normally opens.
+
+Which pairs still fail (mapping: does the router keep one public port for all destinations; filtering: whom it lets in):
+
+| One side \ other | Keeps the port, lets in any port of a known address | Keeps the port, lets in only the exact address and port | New port per destination ("symmetric") |
+| --- | --- | --- | --- |
+| Keeps the port, known address | works | works | works |
+| Keeps the port, exact address and port | works | works | **fails** |
+| Symmetric | works | **fails** | **fails** |
+
+Symmetric mapping is mostly found on mobile and carrier-grade NAT and on some company networks. Two players behind the
+same carrier NAT also fail if it does not loop back to itself. Networks that block UDP fail always. The failing pairs need
+a relay (TURN), which is a server somebody has to run; without one the game can only say so and suggest port forwarding
+or a virtual LAN.
+
+Not protected: nothing is encrypted or authenticated. The first caller with the same build becomes player 2; afterwards
+datagrams from other addresses are ignored.
+

@@ -27,7 +27,7 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   build needs WebRTC and a signalling step. Decide then; prefer zero server, say plainly who that leaves out.
 - Cost grows with players (each extra player is another source of mispredictions): test at 2, then up to 8.
 - Needs save / restore / re-run of the whole simulation first: the simulation re-runs identically with `/netsim`; what
-  netplay still needs is in [ROLLBACK.md](ROLLBACK.md).
+  netplay does with it is in [NETWORKING.md](NETWORKING.md) "Plus: rollback netplay".
 
 ## Open questions
 - Which house is the postman's house?
@@ -78,3 +78,21 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - The cards last for the tour only and are not saved; a tour in progress is not saved either. The adventure save is not
   read or written by any of it.
 - The other drivers get no cards. Catch-up is off in a tour (it would hide what the cards do).
+
+## Netplay, first version (v1 item 2): decided, review
+
+- Command line only (`/host`, `/join address`); no menu yet. How and what was measured: [NETWORKING.md](NETWORKING.md).
+- Two players, an arcade race, four computer drivers. No battle, league, tour, adventure or `/playas`.
+- **Both screens show the split screen**, the own player in their half of it (host top racer 1, joiner racer 2). One
+  full-screen view each needs the camera and HUD split apart from the simulation: not done.
+- Both players use player one's keys and devices.
+- Input delay 2 ticks (67 ms), rollback window 8 ticks. The host's track, laps, delay and graphics detail level apply.
+- Cheats and catch-up are off. Force feedback only for the own car.
+- No pause while both are racing. After the finish, or once the other is gone, each game goes on alone.
+- The other player leaving or lost (5 s without a datagram): a message, and the computer drives that car. A desync ends the
+  link the same way; there is no resynchronisation.
+- Both need the same build (the exe and `netplay_ranges.txt` are hashed). Windows x86 build only.
+- A rollback restores the heap and the game units' globals except the Direct3D ones; re-run ticks start no sounds, music,
+  commentary or force feedback, and afterwards the playing voices are matched to what the corrected ticks made.
+- While netplay is on, the game's heap hands out zeroed memory.
+

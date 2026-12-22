@@ -54,7 +54,7 @@ plain `--netsim` run compares it and fails.
 | `race_xalax` | 2341 slizer polygons | equal |
 | `bossmars`, `bossarctic` | 3551 / 3011 `cBonusVortex` funnel and cone, sun flare | equal |
 | `bossdino`, `bosscc` | 3671 bloodhound quads / 4331 slizer polygons | equal |
-| `giveweapons` | 1501 sun flare; see below | fails |
+| `giveweapons` | 1501 sun flare; see below | differs |
 | `adventure`, `bonus` | no window was taken (not a race): **not tested** | |
 
 Longer re-runs, behind: `race` and `fullfire` with 150 ticks, `fullrace` 90, `demo` 300 — equal. Two runs of the same ticks
@@ -69,10 +69,9 @@ contents. Not traced further; it shows in no compared field.
   code (not done).
 - `cSunFlare::m_Fade` steps in the tick from `m_Visible`, which `Render` sets by looking from the camera. Only the flare
   reads it.
-- `giveweapons` hands out weapons from the harness, outside any tick, so a re-run does not get them (the first member that
-  differs is a nemesis that was never activated). The re-run run then crashes at frame 2222 in
-  `cWeaponBloodhound::CheckForTargettingChange` at the next such grant. It is deterministic (30- and 60-tick windows) and
-  `--cont a` passes; why the diverged state crashes there was **not traced**.
+- `giveweapons` hands out weapons from the harness, outside any tick, so a re-run does not get them and 248 fields differ.
+  The crash it ended in (son479) was the harness's: it gave the weapon to the car body instead of the racer. Fixed; the
+  re-run now ends without a crash.
 
 ## Costs (desktop PC, null Direct3D, stand-in sound)
 
@@ -89,6 +88,10 @@ contents. Not traced further; it shows in no compared field.
 Restore, re-run 8 ticks and save once is about 8 to 12 ms of a 33 ms tick on this PC. Slower targets were not measured.
 
 ## What netplay still needs
+
+Since this list was written, two-player netplay exists (NETWORKING.md "Plus: rollback netplay"): items 1, 2, 3, 8 and 10
+are done in `port/netplay.cpp`, 4 in part (re-run ticks start no sounds or force feedback; no event queue). The sizes and
+texts below are as estimated before it.
 
 1. **Input** (M): the other players' controls, predicted, put in the existing per-controller history, and a rollback when
    the real ones differ. No live device reads in a tick (controller records with `DoesNotReplay`). Only re-runs with the

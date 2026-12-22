@@ -1036,7 +1036,7 @@ void Alone(const char* p_why, int p_tell)
 			s_clockStart = Ms();
 		}
 		s_phase = eFree;
-		s_over = s_next;
+		s_over = s_next > 1 ? s_next - 1 : 1;
 		int other = s_isHost ? 1 : 0;
 		if (Racer(other) && Racer(other)->m_RacerControl == tRacerControlHuman) {
 			gTheGameManager.SetHumanInputRecorded(Racer(other), 0);
@@ -1148,7 +1148,9 @@ void Receive()
 			SendWelcome();
 			break;
 		case eWelcome:
-			if (!s_isHost && s_phase == eLobby && !s_welcomed) {
+			if (!s_isHost && s_phase == eLobby && !s_welcomed && packet.welcome.world >= 0 && packet.welcome.world <= 4 &&
+				packet.welcome.track >= 1 && packet.welcome.track <= 4 && packet.welcome.delay >= 0 &&
+				packet.welcome.delay <= 16 && packet.welcome.laps >= 0 && packet.welcome.laps < 100) {
 				s_seed = packet.welcome.seed;
 				s_world = packet.welcome.world;
 				s_track = packet.welcome.track;
@@ -1228,6 +1230,13 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_rollback = (unsigned int) -1;
 	s_finish = s_over = 0;
 	MakeRecord();
+	// Touch every snapshot buffer now: its first use costs tens of milliseconds, which would be a hitch in the race.
+	for (int k = 0; k <= c_window; k++) {
+		Save(s_first + k);
+		s_slots[(s_first + k) % (c_window + 1)].tick = 0;
+	}
+	s_saveMs = 0;
+	s_saves = 0;
 	s_phase = eSync;
 	s_lastHeard = (unsigned int) Ms();
 	s_lastSent = 0;
@@ -1493,7 +1502,8 @@ public:
 		return HoldPointer(p_unknown);
 	}
 
-	int Active() { return s_phase > eOff; }
+	// No pause while two machines run one race; once this one runs it alone, the pause menu is the way out.
+	int Active() { return s_phase > eOff && s_phase != eFree; }
 } s_netplay;
 
 struct cRegister {
