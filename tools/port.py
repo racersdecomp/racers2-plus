@@ -52,6 +52,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
+import port_resources
 
 TOOLS = tc.DEST
 if "--x87" in sys.argv:  # the x87 build (bit-exact with the original) instead of the SSE2 one
@@ -219,6 +220,14 @@ def sdl():
 
 
 def build(args=()):
+    args = list(args)
+    sources = [a for a in args if port_resources.is_source(a)]  # PORT: your copy of the game
+    if sources:
+        args = [a for a in args if a not in sources]
+        port_resources.extract(sources[0])
+        if any(not tc.installed(n) for n in tc.TOOLS):  # a first build does the fetching too
+            if subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "fetch_portable_toolchain.py")]).returncode:
+                return 1
     missing = [n for n in tc.TOOLS if not tc.installed(n)]
     if missing:
         die(f"toolchain incomplete ({', '.join(missing)}): python -I tools/fetch_portable_toolchain.py")
@@ -226,7 +235,9 @@ def build(args=()):
     if not lib:
         return 1
     cache = BUILD / "CMakeCache.txt"
-    if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
+    if port_resources.write(config()["game"], BUILD):
+        cache.unlink(missing_ok=True)
+    if not (BUILD / "build.ninja").exists() or not cache.exists() or lib.as_posix() not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
         p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
                   f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}")

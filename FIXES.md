@@ -102,6 +102,9 @@ Harness only (the game was right, the check was not)
   carried items go out to the edge (they followed the map).
 - Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
+- Plus: the adventure autosaves after races and bonus games and whenever progress changes, with a brick icon; the
+  replaced save is kept as `GameSave.bak` once a run (`/noautosave` turns it off).
+- The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one

@@ -10,11 +10,12 @@ Fixes, differences and kept quirks: [FIXES.md](FIXES.md) (add a line with every 
 python -I tools/fetch_portable_toolchain.py          # once: llvm-mingw, CMake, Ninja, SDL3's source into toolchain/ (pinned, SHA-256 checked)
 python tools/port.py setup --shared DIR --game EXE   # once: DIR has build-hook/d3d8_capture.txt; EXE = the original
 python tools/port.py build                           # incremental; build-port/LEGORacers2.exe (SSE2). The first time also SDL3 (1-2 minutes)
+python tools/port.py build "path/to/LEGO Racers 2.iso" # with your copy of the game (iso, drive or exe): also its icon and dialog
 python tools/port.py build --x87                     # the x87 build, build-port-x87/; --x87 works on check and calls too
 ```
 
 Run the exe with the installed game's directory as the current directory (`/windowed` for a window, `/skipintro` to start without
-the three boot videos). No game data is copied.
+the three boot videos). No game data goes into the repository: the retail exe taken from your disc stays in iso/, which git ignores.
 
 ## Linux (cross-build and check under Wine)
 
