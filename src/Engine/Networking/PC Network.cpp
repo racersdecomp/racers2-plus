@@ -444,7 +444,7 @@ void cNetworkManager::EnumerateSessions()
 	desc.guidApplication = g_appGuid;
 	m_EnumCounter++;
 	m_numSessions = 0;
-	m_pPeer->EnumHosts(&desc, m_pHostAddress, m_pDeviceAddress, NULL, 0, -1, 0, -1, (void*) m_EnumCounter, &m_EnumHandle, 0);
+	m_pPeer->EnumHosts(&desc, m_pHostAddress, m_pDeviceAddress, NULL, 0, -1, 0, -1, (void*) (uintptr_t) m_EnumCounter, &m_EnumHandle, 0);
 }
 
 // Stops the session enumeration.
@@ -773,7 +773,7 @@ int cNetworkManager::GetLocalPlayerGameID()
 	if (player != 0) {
 		return player->m_PlayerId;
 	}
-	return (int) player;
+	return (int) (intptr_t) player;
 }
 
 // Local player's DirectPlay id.

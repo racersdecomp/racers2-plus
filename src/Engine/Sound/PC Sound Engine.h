@@ -143,7 +143,7 @@ public:
 	cSoundSample* m_pSample;      // 0xbc
 	LPDIRECTSOUNDBUFFER m_Buffer; // 0xc0
 	IDirectSound3DBuffer* m_pBuffer3D; // 0xc4 QueryInterface of m_buffer
-	int m_unk0xc8;               // 0xc8
+	intptr_t m_unk0xc8;          // 0xc8 PORT: holds an interface pointer
 	int m_Frequency;             // 0xcc
 	cSoundVoice* m_pNext;         // 0xd0
 	float m_Distance;            // 0xd4
@@ -250,7 +250,7 @@ public:
 	virtual void StreamingSFXShutDown() = 0;
 	// FUNCTION: LEGORACERS2 0x4038d0 FOLDED
 	virtual void StreamingSFXMainLoop() {} // vtable+0x98
-	virtual void MediaStreamInit(int p_format) = 0;
+	virtual void MediaStreamInit(intptr_t p_format) = 0; // PORT: a WAVEFORMATEX*
 	virtual void MediaStreamShutdown() = 0;
 	virtual void MediaStreamSample(const void* p_data, int p_size, int p_unused) = 0;
 	// The sound code's view of the game objects (Sound Engine External.cpp; PS2 Sound Engine External.cpp, same order). Static:
@@ -315,7 +315,7 @@ public:
 	void StreamingSFXPlay(int p_a, int p_b);                                    // vtable+0x8c queue a sample
 	void StreamingSFXStop(int p_flush);                                         // vtable+0x90 stop
 	void StreamingSFXShutDown();                                                    // vtable+0x94 end commentary
-	void MediaStreamInit(int p_format);                                        // vtable+0x9c create stream buffer
+	void MediaStreamInit(intptr_t p_format);                                        // vtable+0x9c create stream buffer
 	void MediaStreamShutdown();                                                    // vtable+0xa0 release stream buffer
 	void MediaStreamSample(const void* p_data, int p_size, int p_unused);        // vtable+0xa4 stream data
 

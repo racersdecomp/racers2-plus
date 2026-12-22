@@ -680,11 +680,11 @@ int cEventList::IsRunning() const
 }
 
 // FUNCTION: LEGORACERS2 0x4801e0
-unsigned int cEventList::GetTriggerObject()
+uintptr_t cEventList::GetTriggerObject()
 {
-	unsigned int index = m_ValidTriggerObject;
+	uintptr_t index = m_ValidTriggerObject;
 	if (index <= 12) {
-		return (unsigned int) m_pActors[index].m_pOwner;
+		return (uintptr_t) m_pActors[index].m_pOwner;
 	}
 
 	return index;

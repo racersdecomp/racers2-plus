@@ -203,7 +203,7 @@ int cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo* p_contact)
 		side = p_contact->m_Objects[1];
 	}
 	cObject* other = side->pOwner;
-	m_ContactObject = (int) other;
+	m_ContactObject = (intptr_t) other; // PORT
 	m_ContactFlags |= 1;
 	m_SurfaceNormal = Vector(0.0f, 1.0f, 0.0f);
 	if (m_pRacer) {

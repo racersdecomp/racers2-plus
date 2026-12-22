@@ -41,7 +41,8 @@ unsigned int g_commentaryWriteCursor = 0x1000; // IDirectSoundBuffer::Lock offse
 int g_unk0x54b72c = 1;
 
 // FUNCTION: LEGORACERS2 0x4f2110
-cCommentaryPlayer::cCommentaryPlayer(int p_file, LPDIRECTSOUND p_dsound, int p_rate, int p_channels)
+cCommentaryPlayer::cCommentaryPlayer(intptr_t p_file, // PORT: it is the name
+	 LPDIRECTSOUND p_dsound, int p_rate, int p_channels)
 {
 	m_ClipActive = 0;
 	m_ClipOffset = 0;

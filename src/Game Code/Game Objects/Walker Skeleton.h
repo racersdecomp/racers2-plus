@@ -74,7 +74,7 @@ public:
 	float m_Traction;              // 0x2f4 up . surface normal: scales the movement force
 	float m_NoDriveTimer;          // 0x2f8 no force while it runs
 	int m_ContactTimer;            // 0x2fc frames left in which footstep sounds play
-	int m_ContactObject;           // 0x300 object of the last contact, stored as its address
+	intptr_t m_ContactObject;      // 0x300 PORT: object of the last contact, stored as its address
 	sSkelFootsteps m_Footsteps;    // 0x304
 	void SteerWalkerSkeleton(Quaternion&); // PS2 (no PC body; return type assumed)
 };

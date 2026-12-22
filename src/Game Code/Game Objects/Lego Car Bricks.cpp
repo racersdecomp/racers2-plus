@@ -118,7 +118,7 @@ void cCarBrickManager::InitialiseObject()
 	if (!GetControl().GetMemAlloced()) {
 		m_numBricks = 0;
 		cMemorySystem* mm = cMemorySystem::GetMemorySys();
-		m_ppBricks = (cLegoCarBrick**) mm->GetMemory(m_pLayout->ActiveBricks * 4, "array of GM ptrs for carbricks");
+		m_ppBricks = (cLegoCarBrick**) mm->GetMemory(m_pLayout->ActiveBricks * sizeof(cLegoCarBrick*), /* PORT */ "array of GM ptrs for carbricks");
 		cLegoCarBrick** bricks = m_ppBricks;
 		cLegoUniqueBlocks* unique = gTheGameManager.pUniqueBlocksManager;
 		int count = m_pLayout->ActiveBricks;
@@ -133,7 +133,7 @@ void cCarBrickManager::InitialiseObject()
 					cRenderObject* inst = m_pCar->pRenderObject;
 					int length = strlen(name->Name);
 					char* shadow = 0;
-					m_CarModel = (int) inst->pModel;
+					m_CarModel = (intptr_t) inst->pModel; // PORT
 					inst->pModel = model;
 					int index;
 					for (index = length; index >= 0; index--) {

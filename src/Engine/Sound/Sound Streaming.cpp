@@ -129,7 +129,8 @@ int cPS2SoundInterface::PlayNextCommentary()
 }
 
 // FUNCTION: LEGORACERS2 0x4ee9b0
-void cPS2SoundInterface::MediaStreamInit(int p_format)
+void cPS2SoundInterface::MediaStreamInit(intptr_t p_format) // PORT
+
 {
 	m_StreamBufferSize = 0x15888;
 	m_StreamWritePos = 0;

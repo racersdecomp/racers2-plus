@@ -42,7 +42,7 @@ struct sFlameTrail {
 	float m_U;                    // 0x208 texture U at the first point. PS2 U
 	float m_StartIntensity;       // 0x20c rises along the trail from here. PS2 StartIntensity
 	float m_EndIntensity;         // 0x210 falls along the trail from here. PS2 EndIntensity
-	int m_Id;                     // 0x214
+	intptr_t m_Id;                // 0x214 PORT: the owner's address
 	sFlameTrail* m_pPrev;      // 0x218
 	sFlameTrail* m_pNext;      // 0x21c
 

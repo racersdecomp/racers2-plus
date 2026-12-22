@@ -243,7 +243,7 @@ cObjectFactory* pRegisterSplineLinker = &RegisterSplineLinker;
 // FUNCTION: LEGORACERS2 0x4d7390
 int cRegisterSplineLinker::ConvertInitDataToNewFormat(void* p_aV, unsigned int& p_bV, int p_command, unsigned int p_dV)
 {
-	int p_a = (int) p_aV;
+	intptr_t p_a = (intptr_t) p_aV; // PORT
 	int p_d = (int) p_dV;
 	sInitSplineLinker* desc = (sInitSplineLinker*) p_a;
 	switch (p_command) {

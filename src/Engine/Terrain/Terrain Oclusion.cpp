@@ -116,7 +116,7 @@ cOcclusionDeterminer::cOcclusionDeterminer(char* p_file, cTerrain2& p_terrain, i
 
 	if (m_InvisibleCount > 0) {
 		{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_pInvisible = (sOcclusionGrid*) mm->GetMemory(m_InvisibleCount << 4, "List of invisible terrain grids"); }
-		{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_ppVisibleList = (sOcclusionRow**) mm->GetMemory(m_InvisibleCount << 2, "List of invisible terrain grids"); }
+		{ cMemorySystem* mm = cMemorySystem::GetMemorySys(); m_ppVisibleList = (sOcclusionRow**) mm->GetMemory(m_InvisibleCount * sizeof(sOcclusionRow*), /* PORT */ "List of invisible terrain grids"); }
 
 		int y = 0;
 		int count = 0;

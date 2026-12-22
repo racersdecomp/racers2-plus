@@ -102,7 +102,7 @@ int scTriangle::Intersect(const scSphere& p_sphere, float p_dist, scColl& p_coll
 
 inline void FreeVertex(scColl* p_h, int p_i)
 {
-	p_h->m_Verts[p_i] = (scVertex*) p_h->m_FreeHeads[1];
+	p_h->m_Verts[p_i] = (scVertex*) (intptr_t) p_h->m_FreeHeads[1]; // PORT: slots hold pointers or free indices
 	p_h->m_FreeHeads[1] = p_i;
 	p_h->m_numB--;
 }
@@ -128,7 +128,7 @@ inline cCollisionInfo* scColl::AddPointCollision(const scVertex* p_v)
 	int slot = n;
 	if (m_FreeHeads[1] >= 0) {
 		slot = m_FreeHeads[1];
-		m_FreeHeads[1] = (int) m_Verts[slot];
+		m_FreeHeads[1] = (int) (intptr_t) m_Verts[slot];
 	}
 	m_numB = n + 1;
 	m_Verts[slot] = p_v;
@@ -187,8 +187,8 @@ inline int scColl::FindPoint(const scVertex* p_v) const
 // FUNCTION: LEGORACERS2 0x50bc30
 inline void scColl::FreeEdge(int p_i)
 {
-	m_Edges[p_i].m_pA = (scVertex*) m_FreeHeads[0];
-	m_Edges[p_i].m_pB = (scVertex*) m_FreeHeads[0];
+	m_Edges[p_i].m_pA = (scVertex*) (intptr_t) m_FreeHeads[0];
+	m_Edges[p_i].m_pB = (scVertex*) (intptr_t) m_FreeHeads[0];
 	m_FreeHeads[0] = p_i;
 	m_numC--;
 }
@@ -197,7 +197,7 @@ inline void scColl::FreeEdge(int p_i)
 // the original calls it, so it is a function here.
 inline void scColl::FreeEdgeCollision(cCollisionInfo* p_rec)
 {
-	FreeEdge(p_rec - (cCollisionInfo*) m_RecsC);
+	FreeEdge((int) (p_rec - (cCollisionInfo*) m_RecsC));
 }
 
 // PS2 scColl::AddEdgeCollision(const scVertex*, const scVertex*, const scTriangle*) (multidef in scTriangle.cpp =
@@ -220,7 +220,7 @@ inline cCollisionInfo* scColl::AddEdgeCollision(scVertex* p_a, scVertex* p_b, co
 		int idx = n;
 		if (m_FreeHeads[0] >= 0) {
 			idx = m_FreeHeads[0];
-			m_FreeHeads[0] = (int) m_Edges[idx].m_pA;
+			m_FreeHeads[0] = (int) (intptr_t) m_Edges[idx].m_pA;
 		}
 		m_numC = n + 1;
 		m_Edges[idx].m_pA = p_a;
@@ -242,7 +242,7 @@ inline cCollisionInfo* scColl::AddEdgeCollision(scVertex* p_a, scVertex* p_b, co
 	int idx = n;
 	if (m_FreeHeads[0] >= 0) {
 		idx = m_FreeHeads[0];
-		m_FreeHeads[0] = (int) m_Edges[idx].m_pA;
+		m_FreeHeads[0] = (int) (intptr_t) m_Edges[idx].m_pA;
 	}
 	m_numC = n + 1;
 	m_Edges[idx].m_pA = p_a;
@@ -384,13 +384,13 @@ void scColl::DeleteEdgeLinks(scVertex* p_v0, scVertex* p_v1)
 {
 	int i = FindPoint(p_v0);
 	if (i >= 0) {
-		m_Verts[i] = (scVertex*) m_FreeHeads[1];
+		m_Verts[i] = (scVertex*) (intptr_t) m_FreeHeads[1];
 		m_FreeHeads[1] = i;
 		m_numB--;
 	}
 	i = FindPoint(p_v1);
 	if (i >= 0) {
-		m_Verts[i] = (scVertex*) m_FreeHeads[1];
+		m_Verts[i] = (scVertex*) (intptr_t) m_FreeHeads[1];
 		m_FreeHeads[1] = i;
 		m_numB--;
 	}
@@ -496,7 +496,7 @@ inline cCollisionInfo* scColl::AddPlaneCollision(const scTriangle* p_tri)
 	int slot = m_numA;
 	if (m_FreeHeads[2] >= 0) {
 		slot = m_FreeHeads[2];
-		m_FreeHeads[2] = (int) m_Tris[slot];
+		m_FreeHeads[2] = (int) (intptr_t) m_Tris[slot];
 	}
 	m_numA++;
 	m_Tris[slot] = p_tri;

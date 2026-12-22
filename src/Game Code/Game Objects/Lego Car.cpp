@@ -915,7 +915,7 @@ void cLegoCar::CalcWheeliePosOffset(Vector& p_out, Quaternion& p_rot)
 // FUNCTION: LEGORACERS2 0x4439f0
 void cLegoCar::ProcessMessage(String24& p_name, void* p_data)
 {
-	int p_value = (int) p_data;
+	intptr_t p_value = (intptr_t) p_data; // PORT
 	String24* name = &p_name;
 	if (*name == LRMSG_HitPickup) {
 		m_pRacer->ProcessMessage(LRMSG_HitPickup, (void*) p_value);
@@ -1425,7 +1425,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 // FUNCTION: LEGORACERS2 0x444d30
 int cLegoCar::PreventCollisionImpulse(cCollisionInfo* p_contact)
 {
-	int params = (int) m_pRacer;
+	intptr_t params = (intptr_t) m_pRacer; // PORT
 	cObject* other = p_contact->m_Objects[0]->pOwner;
 	if (this == other) {
 		other = p_contact->m_Objects[1]->pOwner;
@@ -1586,7 +1586,7 @@ void cCarShellManager::ShutDownObject()
 void cCarShellManager::SetBricks(cLegoShellBrick** p_bricks, int p_count)
 {
 	m_Count = p_count + 1;
-	m_ppItems = (cCollisionObject**) operator new(m_Count * 4);
+	m_ppItems = (cCollisionObject**) operator new(m_Count * sizeof(cCollisionObject*)); // PORT
 	m_ppItems[p_count] = m_pChassisCollObject;
 	for (int i = 0; i < p_count; i++) {
 		Matrix rotMat;

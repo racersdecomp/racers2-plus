@@ -11,7 +11,7 @@
 #include "Engine/Core/Memory.h"
 
 #define ENTRY(p_node) ((scPartitionerInfo*) (p_node)->m_Data)
-inline void XorSwap(int& p_a, int& p_b)
+inline void XorSwap(intptr_t& p_a, intptr_t& p_b) // PORT: was int
 {
 	p_a ^= p_b;
 	p_b ^= p_a;
@@ -290,13 +290,13 @@ int MergeMatchingValues(
 		}
 	}
 
-	return out - p_out;
+	return (int) (out - p_out);
 }
 
 // FUNCTION: LEGORACERS2 0x507e10
 int scPartitionerMobile::GetMobilesInArea(scPartitionerInfo* p_box, cAtomPhysics** p_buf)
 {
-	int max = (int) *p_buf;
+	int max = (int) (intptr_t) *p_buf; // PORT
 	int countX = m_X.Intersect(p_box, p_buf, max);
 	cAtomPhysics** rest = p_buf + countX;
 	int countZ = m_Z.Intersect(p_box, rest, max - countX);
@@ -368,7 +368,7 @@ void scXSpanList::Update(scNodePtr* p_node)
 	if (next && ENTRY(p_node)->m_minX > ENTRY(next)->m_minX) {
 		do {
 			XorSwap(p_node->m_Data, next->m_Data);
-			XorSwap((int&) ENTRY(p_node)->m_pNodeX, (int&) ENTRY(next)->m_pNodeX);
+			XorSwap((intptr_t&) ENTRY(p_node)->m_pNodeX, (intptr_t&) ENTRY(next)->m_pNodeX);
 			p_node = next;
 			next = next->m_pNext;
 		} while (next && ENTRY(p_node)->m_minX > ENTRY(next)->m_minX);
@@ -379,7 +379,7 @@ void scXSpanList::Update(scNodePtr* p_node)
 	if (prev && ENTRY(prev)->m_minX > ENTRY(p_node)->m_minX) {
 		do {
 			XorSwap(prev->m_Data, p_node->m_Data);
-			XorSwap((int&) ENTRY(prev)->m_pNodeX, (int&) ENTRY(p_node)->m_pNodeX);
+			XorSwap((intptr_t&) ENTRY(prev)->m_pNodeX, (intptr_t&) ENTRY(p_node)->m_pNodeX);
 			p_node = prev;
 			prev = prev->m_pPrev;
 			if (!prev) {
@@ -396,7 +396,7 @@ void scZSpanList::Update(scNodePtr* p_node)
 	if (next && ENTRY(p_node)->m_minZ > ENTRY(next)->m_minZ) {
 		do {
 			XorSwap(p_node->m_Data, next->m_Data);
-			XorSwap((int&) ENTRY(p_node)->m_pNodeZ, (int&) ENTRY(next)->m_pNodeZ);
+			XorSwap((intptr_t&) ENTRY(p_node)->m_pNodeZ, (intptr_t&) ENTRY(next)->m_pNodeZ);
 			p_node = next;
 			next = next->m_pNext;
 		} while (next && ENTRY(p_node)->m_minZ > ENTRY(next)->m_minZ);
@@ -407,7 +407,7 @@ void scZSpanList::Update(scNodePtr* p_node)
 	if (prev && ENTRY(prev)->m_minZ > ENTRY(p_node)->m_minZ) {
 		do {
 			XorSwap(prev->m_Data, p_node->m_Data);
-			XorSwap((int&) ENTRY(prev)->m_pNodeZ, (int&) ENTRY(p_node)->m_pNodeZ);
+			XorSwap((intptr_t&) ENTRY(prev)->m_pNodeZ, (intptr_t&) ENTRY(p_node)->m_pNodeZ);
 			p_node = prev;
 			prev = prev->m_pPrev;
 			if (!prev) {
@@ -440,7 +440,7 @@ int scZSpanList::Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p
 		}
 	}
 
-	return out - p_out;
+	return (int) (out - p_out);
 }
 
 // FUNCTION: LEGORACERS2 0x508290
@@ -466,7 +466,7 @@ int scXSpanList::Intersect(scPartitionerInfo* p_box, cAtomPhysics** p_out, int p
 		}
 	}
 
-	return out - p_out;
+	return (int) (out - p_out);
 }
 
 // FUNCTION: LEGORACERS2 0x508330
@@ -484,7 +484,7 @@ scNodePtr* scXSpanList::AddInfo(scPartitionerInfo* p_entry)
 		if (ENTRY(next)->m_minX <= ENTRY(node)->m_minX) {
 			do {
 				XorSwap(next->m_Data, node->m_Data);
-				XorSwap((int&) ENTRY(next)->m_pNodeX, (int&) ENTRY(node)->m_pNodeX);
+				XorSwap((intptr_t&) ENTRY(next)->m_pNodeX, (intptr_t&) ENTRY(node)->m_pNodeX);
 				if (!next->m_pNext) {
 					break;
 				}
@@ -513,7 +513,7 @@ scNodePtr* scZSpanList::AddInfo(scPartitionerInfo* p_entry)
 		if (ENTRY(next)->m_minZ <= ENTRY(node)->m_minZ) {
 			do {
 				XorSwap(next->m_Data, node->m_Data);
-				XorSwap((int&) ENTRY(next)->m_pNodeZ, (int&) ENTRY(node)->m_pNodeZ);
+				XorSwap((intptr_t&) ENTRY(next)->m_pNodeZ, (intptr_t&) ENTRY(node)->m_pNodeZ);
 				if (!next->m_pNext) {
 					break;
 				}

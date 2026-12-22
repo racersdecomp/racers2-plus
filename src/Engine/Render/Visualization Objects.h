@@ -39,8 +39,8 @@ struct sVisTarget {
 };
 
 int vizEnabled();
-void vizSetVertexPack(int p_data, int p_count, int p_stride); // PS2 vizSetVertexPack(Vector*,int,int)
-void vizSetTrianglePack(int p_data, int p_count, int p_stride); // PS2 vizSetTrianglePack(unsigned short*,int,int)
+void vizSetVertexPack(intptr_t p_data, int p_count, int p_stride); // PS2 vizSetVertexPack(Vector*,int,int)
+void vizSetTrianglePack(intptr_t p_data, int p_count, int p_stride); // PS2 vizSetTrianglePack(unsigned short*,int,int)
 void vizAddMesh(const Vector& p_pos, const Matrix& p_rot, const Vector& p_scale, int p_unused);
 void vizReset();
 void AddMesh(const Vector* p_pos, const Matrix* p_rot, const Vector* p_scale, void* p_vertices, int p_vertexCount, void* p_indices, int p_indexCount, int p_unused); // PS2 AddMesh: the same eight parameters

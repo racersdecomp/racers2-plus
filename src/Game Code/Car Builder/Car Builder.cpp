@@ -336,7 +336,7 @@ inline cBrickManager::~cBrickManager()
 // FUNCTION: LEGORACERS2 0x467de0
 void cCarBuilderManager::LoadWheelModels()
 {
-	m_ppWheelModels = (cModel**) cMemorySystem::GetMemorySys()->GetMemory(0x38, "Stored wheel models for car builder");
+	m_ppWheelModels = (cModel**) cMemorySystem::GetMemorySys()->GetMemory(14 * sizeof(cModel*), "Stored wheel models for car builder") /* PORT: was 0x38 */;
 	for (int i = 0; i < 14; i++) {
 		if (g_unk0x56d998[i][0]) {
 			m_ppWheelModels[i] = cModel::Read(g_unk0x56d998[i], 0, 0, 0);
@@ -1157,7 +1157,7 @@ void cCarBuilderManager::MakePreBuiltCarMenuItem(int p_index, int p_car, sBrickC
 	p_desc.m_TextId = -1;
 	p_desc.m_pTexture = 0;
 	p_desc.m_pModel = 0;
-	p_desc.m_Creation = (int) p_bricks;
+	p_desc.m_Creation = (intptr_t) p_bricks; // PORT
 	p_desc.m_Type = eScrollingMenuItemType_CarDisplay;
 	p_desc.m_Size = CarDisplayInfo[p_car * 2];
 	p_desc.m_Rotation = 0xe1;
@@ -1175,7 +1175,7 @@ void cCarBuilderManager::MakeGarageCarMenuItem(int p_index, sBrickCreationWrappe
 	p_desc.m_TextId = -1;
 	p_desc.m_pTexture = 0;
 	p_desc.m_pModel = 0;
-	p_desc.m_Creation = (int) p_bricks;
+	p_desc.m_Creation = (intptr_t) p_bricks; // PORT
 	p_desc.m_Type = eScrollingMenuItemType_CarDisplay;
 	p_desc.m_Size = CarDisplayInfo[74];
 	p_desc.m_Rotation = 0xe1;
@@ -1666,7 +1666,7 @@ int cCarBuilderManager::GetChassisIndexFromChassisName(char* p_name)
 		else {
 			return i;
 		}
-	} while ((int) entry < (int) &ChassisNames[41]);
+	} while ((intptr_t) entry < (intptr_t) &ChassisNames[41]); // PORT
 	return -1;
 }
 

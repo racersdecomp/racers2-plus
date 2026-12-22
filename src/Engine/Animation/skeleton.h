@@ -127,7 +127,7 @@ public:
 	// FUNCTION: LEGORACERS2 0x4c2dc0
 	int ConvertInitDataToNewFormat(void* p_aV, unsigned int& p_bV, int p_c, unsigned int p_dV)
 	{
-		int p_a = (int) p_aV;
+		intptr_t p_a = (intptr_t) p_aV; // PORT
 		int p_d = (int) p_dV;
 		if (p_c == 0) {
 			if (p_bV == 0x1f8) {

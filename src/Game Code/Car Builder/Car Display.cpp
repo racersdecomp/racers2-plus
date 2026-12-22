@@ -21,7 +21,7 @@
 // FUNCTION: LEGORACERS2 0x46a2e0
 void cCarDisplay::Initialise()
 {
-	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(0x90, "lego brick array in Car Display in car builder");
+	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(36 * sizeof(cObject*), /* PORT: was 0x90 */ "lego brick array in Car Display in car builder");
 	for (int i = 0; i < 36; i++) {
 		m_ppBricks[i] = (cObject*) cLegoBrickUtils::CreateALegoBrick();
 	}

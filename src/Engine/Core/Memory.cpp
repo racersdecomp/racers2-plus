@@ -563,7 +563,7 @@ int cMemorySystem::FreeSpaceRemaining()
 		}
 	}
 
-	return (int) p;
+	return (int) (intptr_t) p; // PORT
 }
 
 // Makes this list a copy of p_other with storage of its own. Nothing calls it, so the link drops the

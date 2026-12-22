@@ -893,7 +893,7 @@ int cScrollingMenu::GetCurrentSelection(sScrollingMenuItem& p_out)
 	p_out.m_Link = m_pCurrent->m_Link;
 	p_out.m_Row = m_Row;
 	p_out.m_Texture = m_pCurrent->m_Texture;
-	p_out.m_unk0x10 = (int) m_pCurrent->m_pModel;
+	p_out.m_unk0x10 = (intptr_t) m_pCurrent->m_pModel; // PORT
 	p_out.m_Creation = m_pCurrent->m_Creation;
 	p_out.m_Scale = m_pCurrent->m_Scale;
 	return 1;

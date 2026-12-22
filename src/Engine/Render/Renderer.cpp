@@ -30,9 +30,9 @@ void cRenderCache::Initialise(int p_tableSize, int p_capacity, int p_shift, int 
 	m_pEntries = new cRenderLink[p_capacity];
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
-	m_ppOrder = (cRenderLink**) mm->GetMemory((m_TableSize + 1) * 4, "Render group cache order table");
+	m_ppOrder = (cRenderLink**) mm->GetMemory((m_TableSize + 1) * sizeof(cRenderLink*), "Render group cache order table") /* PORT */;
 	mm = cMemorySystem::GetMemorySys();
-	m_ppLookup = (cRenderLink**) mm->GetMemory((m_TableSize + 1) * 4, "Render group cache lookup table");
+	m_ppLookup = (cRenderLink**) mm->GetMemory((m_TableSize + 1) * sizeof(cRenderLink*), "Render group cache lookup table") /* PORT */;
 
 	fmemclear(m_ppOrder, (m_TableSize + 1) * 4);
 	fmemclear(m_ppLookup, (m_TableSize + 1) * 4);

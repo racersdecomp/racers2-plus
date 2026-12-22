@@ -85,8 +85,8 @@ struct sInitCinematicEvent : public sInitScriptedEvent {
 	int m_Kind;          // 0x08 eShotKind
 	int m_ZoomMode;      // 0x0c eEventZoom
 	float m_ZoomValue;   // 0x10
-	int m_FirstObject;   // 0x14 actor index (< 0xc) or object pointer
-	int m_SecondObject;  // 0x18 actor index (< 0xc) or object pointer
+	intptr_t m_FirstObject;  // 0x14 PORT: actor index (< 0xc) or object pointer
+	intptr_t m_SecondObject; // 0x18 PORT: actor index (< 0xc) or object pointer
 	float m_maxDuration; // 0x1c
 	int m_StartMode;     // 0x20 eShotStart
 	Vector m_StartOffset; // 0x24
@@ -232,8 +232,8 @@ public:
 	cEventBuffer* MakePath(cObject* p_a);
 
 	sCinematicShot m_Shot; // 0x10
-	unsigned int m_FirstObject; // 0x6c // UNSURE-NAME
-	unsigned int m_SecondObject; // 0x70 // UNSURE-NAME
+	uintptr_t m_FirstObject;  // 0x6c PORT: // UNSURE-NAME
+	uintptr_t m_SecondObject; // 0x70 PORT: // UNSURE-NAME
 	int m_OwnsFirstPath;     // 0x74 // UNSURE-NAME
 	int m_OwnsSecond;     // 0x78 // UNSURE-NAME
 };

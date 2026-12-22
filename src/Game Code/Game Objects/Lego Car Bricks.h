@@ -105,7 +105,7 @@ public:
 	sBrickCreationWrapper* m_pLayout; // 0x5c UNSURE-NAME: the last brick is the car body
 	int m_numBricks; // 0x60 UNSURE-NAME: the car body is not counted
 	cLegoCarBrick** m_ppBricks; // 0x64 UNSURE-NAME: one slot per layout entry
-	int m_CarModel; // 0x68 UNSURE-NAME: the car's own model while the shell model is in use
+	intptr_t m_CarModel; // 0x68 PORT: a cModel* UNSURE-NAME: the car's own model while the shell model is in use
 	int m_unk0x6c;              // 0x6c
 	int m_numBricksOnCar; // 0x70 UNSURE-NAME
 	int m_unk0x74;              // 0x74

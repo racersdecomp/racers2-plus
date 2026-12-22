@@ -121,8 +121,8 @@ struct sScrollingMenuItem {
 	int m_Link;       // 0x04 UNSURE-NAME
 	int m_Id;         // 0x08
 	int m_Texture;    // 0x0c UNSURE-NAME
-	int m_unk0x10;    // 0x10 the item's model
-	int m_Creation;   // 0x14 UNSURE-NAME
+	intptr_t m_unk0x10; // 0x10 PORT: pointer-sized the item's model
+	intptr_t m_Creation; // 0x14 UNSURE-NAME PORT
 	float m_Scale;    // 0x18
 };
 
@@ -145,7 +145,7 @@ public:
 		int m_Id;               // 0x08
 		const char* m_pTexture;  // 0x0c
 		const char* m_pModel;    // 0x10
-		int m_Creation;         // 0x14 UNSURE-NAME
+		intptr_t m_Creation;    // 0x14 UNSURE-NAME PORT
 		int m_Type;             // 0x18 UNSURE-NAME
 		int m_TextId;           // 0x1c UNSURE-NAME
 		int m_ChassisIndex;     // 0x20 UNSURE-NAME
@@ -175,7 +175,7 @@ public:
 		sMenuItemInternal* m_Next[5]; // 0x14
 		int m_Texture;        // 0x28 icon texture page, -1: none; UNSURE-NAME
 		cModel* m_pModel;      // 0x2c
-		int m_Creation;       // 0x30 sBrickCreationWrapper* of a car item, else 0; UNSURE-NAME
+		intptr_t m_Creation;  // 0x30 PORT: sBrickCreationWrapper* of a car item, else 0; UNSURE-NAME
 		int m_Type;           // 0x34 eScrollingMenuItemType; UNSURE-NAME
 		int m_TextId;         // 0x38 label string, -1: use the row's; UNSURE-NAME
 		int m_Id;             // 0x3c

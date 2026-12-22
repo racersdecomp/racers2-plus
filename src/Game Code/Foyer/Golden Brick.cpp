@@ -95,7 +95,7 @@ void cGoldenBrick::InitialiseObject()
 		m_Head = 0;
 		m_Count = 0x55;
 		cMemorySystem* mm = cMemorySystem::GetMemorySys();
-		m_ppNodes = (cParticle**) mm->GetMemory(m_Count * 4, "Golden brick dust particles");
+		m_ppNodes = (cParticle**) mm->GetMemory(m_Count * sizeof(cParticle*), /* PORT */ "Golden brick dust particles");
 		int j;
 		for (j = 0; j < m_Count; j++) {
 			m_ppNodes[j] = 0;

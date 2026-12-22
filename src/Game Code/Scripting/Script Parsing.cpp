@@ -273,14 +273,14 @@ void cEventList::KeywordCinematic()
 		switch (ValueForKey(tEventTableKeyword)) {
 		case tEventKeywordShot: {
 			desc.m_Kind = GetValue(tEventTableShot);
-			int firstActor = (int) GetObject(0);
+			intptr_t firstActor = (intptr_t) GetObject(0); // PORT
 			if (!firstActor) {
 				firstActor = GetActor();
 			}
 			desc.m_FirstObject = firstActor;
 
 			if (desc.m_Kind != tShotObjectStatic) {
-				int secondActor = (int) GetObject(0);
+				intptr_t secondActor = (intptr_t) GetObject(0);
 				if (!secondActor) {
 					secondActor = GetActor();
 				}
@@ -383,7 +383,7 @@ void cEventList::KeywordGlobal()
 			m_CanCancel = 0;
 			break;
 		case tEventKeywordTrigger:
-			m_ValidTriggerObject = (int) GetObject(0);
+			m_ValidTriggerObject = (intptr_t) GetObject(0); // PORT
 			if (!m_ValidTriggerObject) {
 				m_ValidTriggerObject = GetActor();
 			}

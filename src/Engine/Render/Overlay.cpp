@@ -556,8 +556,9 @@ void cTextString::SetText(int p_id, int p_flags, float p_speed)
 	}
 
 	cLocalisationStringsManager* localisation = gOverlayManager.pLocalisationManager;
-	if (localisation->GetString(p_id, *((wchar_t**) &p_id))) {
-		SetText((wchar_t*) p_id, p_flags, p_speed);
+	wchar_t* text; // PORT: the original writes the pointer into p_id's slot
+	if (localisation->GetString(p_id, text)) {
+		SetText(text, p_flags, p_speed);
 	}
 }
 

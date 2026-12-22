@@ -755,7 +755,7 @@ void cSteamPoint::InitialiseObject()
 	cObject::InitialiseObject();
 	m_Texture = cRenderer::Instance()->LoadTexture("game data\\common\\effects\\common\\textures\\smoke1.tga", tMapTypeBase, -1, 1, 1);
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
-	m_ppParticles = (cParticle**) mm->GetMemory(m_numParticles << 2, "Steam point particles");
+	m_ppParticles = (cParticle**) mm->GetMemory(m_numParticles * sizeof(cParticle*), /* PORT */ "Steam point particles");
 	int i = 0;
 	cParticle** particle = m_ppParticles;
 	for (; i < m_numParticles; i++, particle++) {

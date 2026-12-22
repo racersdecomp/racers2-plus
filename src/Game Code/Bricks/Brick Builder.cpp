@@ -85,7 +85,7 @@ void cBrickManager::InitialiseObject()
 	m_pCurrentBrick = 0;
 	m_Held = -1;
 	m_pHeldBrick = 0;
-	m_ppBricks = (cLegoBrickObject**) cMemorySystem::GetMemorySys()->GetMemory(0x90, "lego brick array in brickmanager");
+	m_ppBricks = (cLegoBrickObject**) cMemorySystem::GetMemorySys()->GetMemory(36 * sizeof(cLegoBrickObject*), /* PORT: was 0x90 */ "lego brick array in brickmanager");
 	m_unk0x1a4 = 0;
 	int n = 0x24;
 	do {

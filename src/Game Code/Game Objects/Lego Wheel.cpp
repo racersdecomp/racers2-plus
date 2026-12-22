@@ -407,7 +407,7 @@ void cLegoWheel::ProcessMessage(String24& p_name, void* p_data)
 	if (!car) {
 		return;
 	}
-	int p_value = (int) p_data;
+	intptr_t p_value = (intptr_t) p_data; // PORT
 	String24* name = &p_name;
 	if (*name == LRMSG_HitPickup) {
 		car->m_pRacer->ProcessMessage(LRMSG_HitPickup, (void*) p_value);

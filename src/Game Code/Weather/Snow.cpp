@@ -104,7 +104,7 @@ void cWorldSnow::Initialise()
 	m_Tex2 = cRenderer::Instance()->LoadTexture("game data\\arctic\\textures\\snowflakes\\snowflake2.tga", tMapTypeBase, -1, 1, 1);
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
-	m_ppFlakes = (cParticle**) mm->GetMemory(m_numFlakes * 4, "Snow particles");
+	m_ppFlakes = (cParticle**) mm->GetMemory(m_numFlakes * sizeof(cParticle*), /* PORT */ "Snow particles");
 
 	// Take the flakes from the pool; an odd number is trimmed so that both halves are equal.
 	int got;

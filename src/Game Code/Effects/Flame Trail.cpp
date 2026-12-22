@@ -342,7 +342,7 @@ void cEffectFlameTrails::DropTrail(Vector& p_pos, Vector& p_dir, cAtomPhysics* p
 	UpdateIntensities = 1;
 	sFlameTrail* trail = m_Trails;
 	for (; i < m_Active; i++, trail++) {
-		if (trail->m_Status == eFTS_Open && trail->m_Id == (int) p_owner) {
+		if (trail->m_Status == eFTS_Open && trail->m_Id == (intptr_t) p_owner) {
 			Vector delta = p_pos;
 			short count = trail->m_Count;
 			delta -= trail->m_Points[count - 1].m_Pos;
@@ -379,7 +379,7 @@ void cEffectFlameTrails::StartANewTrail(Vector& p_pos, Vector& p_dir, cAtomPhysi
 	sRageFlamePoint* point = trail->m_Points;
 	trail->m_Status = eFTS_Open;
 	trail->m_TrailSize = (p_flag != 1) + 1;
-	trail->m_Id = (int) p_owner;
+	trail->m_Id = (intptr_t) p_owner; // PORT
 	trail->m_U = 0.0f;
 	trail->m_StartIntensity = 0.0f;
 	trail->m_EndIntensity = 0.0f;

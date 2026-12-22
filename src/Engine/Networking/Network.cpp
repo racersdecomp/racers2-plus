@@ -242,8 +242,8 @@ HRESULT cNetworkManager::ProcessMessage(sNetEvent* p_event)
 	}
 	case DPN_MSGID_SEND_COMPLETE: {
 		DPNMSG_SEND_COMPLETE* message = (DPNMSG_SEND_COMPLETE*) p_event->m_pMessage;
-		m_Sends.CompleteSend((short) (int) message->pvUserContext, message->hResultCode);
-		m_Pool.FreePacket((short) (int) message->pvUserContext, 1);
+		m_Sends.CompleteSend((short) (intptr_t) message->pvUserContext, message->hResultCode);
+		m_Pool.FreePacket((short) (intptr_t) message->pvUserContext, 1);
 		return 0;
 	}
 	case DPN_MSGID_RECEIVE: {
@@ -365,7 +365,7 @@ int cNetworkManager::TransmitMessage(void* p_data, int p_size, int p_flags, int 
 	unsigned int id = ((sNetPacketHeader*) packet)->m_id;
 	*p_out = id;
 
-	HRESULT result = m_pPeer->SendTo(dpnid, &desc, 1, m_Timeout, (void*) id, handle, sendFlags);
+	HRESULT result = m_pPeer->SendTo(dpnid, &desc, 1, m_Timeout, (void*) (uintptr_t) id, handle, sendFlags);
 	if (result != 0 && result != DPNSUCCESS_PENDING) {
 		return tSendFailed;
 	}
@@ -803,8 +803,8 @@ int cNetQueue::Push(sNetEvent* p_event)
 		total += extraSize;
 	}
 
-	if ((unsigned int) (write + 4) > (unsigned int) m_pEnd) {
-		if (!Reserve(m_pEnd - write, &used)) {
+	if ((uintptr_t) (write + 4) > (uintptr_t) m_pEnd) { // PORT: pointer-sized
+		if (!Reserve((int) (m_pEnd - write), &used)) {
 			m_Lock = 0;
 			return 0;
 		}
@@ -817,8 +817,8 @@ int cNetQueue::Push(sNetEvent* p_event)
 
 	*(int*) write = total;
 	write += 4;
-	if ((unsigned int) (write + total) > (unsigned int) m_pEnd) {
-		if (!Reserve(m_pEnd - write, &used)) {
+	if ((uintptr_t) (write + total) > (uintptr_t) m_pEnd) {
+		if (!Reserve((int) (m_pEnd - write), &used)) {
 			m_Lock = 0;
 			return 0;
 		}
@@ -829,9 +829,9 @@ int cNetQueue::Push(sNetEvent* p_event)
 		return 0;
 	}
 
-	char* body = write + 0x14;
+	char* body = write + sizeof(sNetEvent); // PORT: was 0x14
 	p_event->m_pMessage = body;
-	COPY_VARS(write, p_event, 0x14, copy0);
+	COPY_VARS(write, p_event, sizeof(sNetEvent), copy0);
 	write = body;
 	COPY_VARS(write, message, msgSize, copy1);
 	body += msgSize;
@@ -858,16 +858,16 @@ int cNetQueue::Pop(sNetEvent** p_event)
 	char* buffer = m_pBuffer;
 	m_Used -= m_Skipped;
 	m_Skipped = 0;
-	int read;
-	if (buffer == 0 || (read = (int) m_pRead) == (int) m_pWrite) {
+	uintptr_t read; // PORT: pointer-sized
+	if (buffer == 0 || (read = (uintptr_t) m_pRead) == (uintptr_t) m_pWrite) {
 		m_Lock = 0;
 		return 0;
 	}
 
-	unsigned int end = (unsigned int) m_pEnd;
+	uintptr_t end = (uintptr_t) m_pEnd;
 	if (read + 4U > end) {
 		m_pRead = buffer;
-		m_Skipped = end - read;
+		m_Skipped = (int) (end - read);
 	}
 
 	int length = *(int*) m_pRead;
@@ -875,9 +875,9 @@ int cNetQueue::Pop(sNetEvent** p_event)
 	int skipped = m_Skipped + 4;
 	m_pRead = (char*) next;
 	m_Skipped = skipped;
-	if ((unsigned int) next + length > end) {
+	if ((uintptr_t) next + length > end) {
 		m_pRead = buffer;
-		m_Skipped = (skipped - (int) next) + end;
+		m_Skipped = (int) ((skipped - (uintptr_t) next) + end);
 	}
 
 	*p_event = (sNetEvent*) m_pRead;

@@ -439,7 +439,7 @@ cMaterial* cRenderer::GetMaterial(unsigned char* p_name)
 	}
 	return 0;
 found:
-	return (cMaterial*) ((int) pMaterials + i * 0x5c);
+	return (cMaterial*) ((intptr_t) pMaterials + i * (int) sizeof(cMaterial)); // PORT: was 0x5c
 }
 
 // Returns the id of the new (or, with p_shared == 1, an identical shared) material; 0 when all

@@ -561,7 +561,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	if ((FUN_inline_ActiveCheats() & (1 << tLegoCheatTopDown)) != 0) {
 		Vector position = *((cGeneralMobile*) m_pCurrentMobile)->GetPosition();
 		cReverbAreaManager* reverb = gTheGameManager.pReverbAreaManager;
-		int blocked = (int) reverb->GetReverbArea(position);
+		intptr_t blocked = (intptr_t) reverb->GetReverbArea(position); // PORT
 		int cond = 0 == blocked && 0 == (m_RacerFlags & 4);
 		if (cond != m_TopDownView) {
 			if (++m_TopDownSwitchCount >= 5) {
@@ -980,9 +980,9 @@ void cRacerGhostCar::GhostLapChecker(int p_save)
 			cCompressedQuat* packed = &m_Entries[m_EntryIndex].m_Rot;
 			*packed = m_Rot;
 			if (p_save == 1) {
-				p_save = (int) &m_Entries;
+				intptr_t source = (intptr_t) &m_Entries; // PORT: the original reuses p_save
 				copyDestination = (char*) &target->m_Entries;
-				COPY_VARS(copyDestination, p_save, 0x46500, copyReplay);
+				COPY_VARS(copyDestination, source, 0x46500, copyReplay);
 				target->m_numRecorded = m_numRecorded;
 				target->m_LastStep = m_LastStep;
 			}

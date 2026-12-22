@@ -20,7 +20,7 @@ int scInfoList::AddInfo(scPartitionerInfo* p_item)
 // FUNCTION: LEGORACERS2 0x4f5180
 int scInfoList::Remove(scPartitionerInfo* p_item)
 {
-	scListPtr::Remove((int) p_item);
+	scListPtr::Remove((intptr_t) p_item);
 	return -1;
 }
 

@@ -137,7 +137,7 @@ public:
 	void StartSplineLinker(int p_i, cGeneralMobile* p_a, cSpline* p_b, int p_c, float p_f);
 	cObject* GetActorSkeleton(int p_i) const;
 	int IsRunning() const;
-	unsigned int GetTriggerObject();
+	uintptr_t GetTriggerObject(); // PORT: pointer-sized
 	int HasValidTriggerObject() const;
 	void PushEvents(float p_after, float p_delta);
 	void StretchEvents(float p_from, float p_to, float p_new);
@@ -180,7 +180,7 @@ public:
 	int m_ViewportState;                    // 0x5c the racer's viewport state before the cutscene, restored after. UNSURE-NAME
 	cLegoRacer* m_pRacer;            // 0x60 the racer the cutscene is activated on. UNSURE-NAME
 	int m_RacerMode;                    // 0x64 that racer's mode on activation. UNSURE-NAME
-	int m_ValidTriggerObject;                    // 0x68 an object (by name), else an actor index
+	intptr_t m_ValidTriggerObject;               // 0x68 PORT: an object (by name), else an actor index
 	cScriptActor* m_pActors;           // 0x6c array of 12
 	int m_ActorCount;                 // 0x70
 	sCutsceneSlot m_Sounds[8];        // 0x74

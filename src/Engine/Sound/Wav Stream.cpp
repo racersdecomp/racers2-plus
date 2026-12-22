@@ -98,18 +98,18 @@ int cWavStream::Open(const char* p_name, int p_loop, IDirectSound* p_ds)
 
 	m_FilePos = 0;
 	ReadBytes(&p_name, 4);
-	if ((DWORD) p_name != eRiffId_Riff) {
+	if ((DWORD) (uintptr_t) p_name != eRiffId_Riff) {
 		return 0;
 	}
 
 	ReadBytes(&riffSize, 4);
 	ReadBytes(&p_name, 4);
-	if ((DWORD) p_name != eRiffId_Wave) {
+	if ((DWORD) (uintptr_t) p_name != eRiffId_Wave) {
 		return 0;
 	}
 
 	while (ReadBytes(&p_name, 4)) {
-		switch ((DWORD) p_name) {
+		switch ((DWORD) (uintptr_t) p_name) {
 		case eRiffId_Fact:
 			ReadBytes(&chunkSize, 4);
 			if (chunkSize == 4) {

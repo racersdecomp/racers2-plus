@@ -18,7 +18,7 @@
 // SIZE 0x42f8
 class cCommentaryPlayer {
 public:
-	cCommentaryPlayer(int p_file, LPDIRECTSOUND p_dsound, int p_rate, int p_channels); // 0x4f2110
+	cCommentaryPlayer(intptr_t p_file, LPDIRECTSOUND p_dsound, int p_rate, int p_channels); // 0x4f2110
 	~cCommentaryPlayer();                                                              // 0x4f2250
 
 	void FillBuffer();                  // top up the DirectSound buffer

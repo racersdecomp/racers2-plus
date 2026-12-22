@@ -423,7 +423,7 @@ wchar_t* cControllerConfig::GetUnicodeStringFromMapping(eDeviceType p_type, cons
 
 	int language = gTheGameManager.pSecondaryManager->m_KeyboardLayoutLanguage;
 	sKeyMap* map = g_keyMapsTable;
-	for (int i = 0; (int) map < (int) &g_keyMapsTable[28]; i++, map++) {
+	for (int i = 0; (intptr_t) map < (intptr_t) &g_keyMapsTable[28] /* PORT */; i++, map++) {
 		if (map->m_Key == index) {
 			return &g_keyMapsTable[i].m_Chars[language].m_Ch;
 		}

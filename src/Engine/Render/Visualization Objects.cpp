@@ -102,7 +102,8 @@ int vizEnabled()
 }
 
 // FUNCTION: LEGORACERS2 0x4e86c0
-void vizSetVertexPack(int p_a, int p_b, int p_c)
+void vizSetVertexPack(intptr_t p_a, // PORT: pointer-sized
+	 int p_b, int p_c)
 {
 	if (vizEnabled()) {
 		vizVertexPack.Reset(p_b, (Vector*) p_a, p_c);
@@ -110,7 +111,8 @@ void vizSetVertexPack(int p_a, int p_b, int p_c)
 }
 
 // FUNCTION: LEGORACERS2 0x4e86f0
-void vizSetTrianglePack(int p_a, int p_b, int p_c)
+void vizSetTrianglePack(intptr_t p_a,
+	 int p_b, int p_c)
 {
 	if (vizEnabled()) {
 		vizTrianglePack.Reset(p_b, (unsigned short*) p_a, p_c);
@@ -180,8 +182,8 @@ void vizReset()
 void AddMesh(const Vector* p_pos, const Matrix* p_rot, const Vector* p_scale, void* p_vertices, int p_vertexCount, void* p_indices, int p_indexCount, int p_unused)
 {
 	if (vizEnabled()) {
-		vizSetVertexPack((int) p_vertices, p_vertexCount, 0xc);
-		vizSetTrianglePack((int) p_indices, p_indexCount / 3, 6);
+		vizSetVertexPack((intptr_t) p_vertices, p_vertexCount, 0xc);
+		vizSetTrianglePack((intptr_t) p_indices, p_indexCount / 3, 6);
 		vizAddMesh(*p_pos, *p_rot, *p_scale, p_unused);
 		vizSetVertexPack(0, 0, 0);
 		vizSetTrianglePack(0, 0, 0);
@@ -191,8 +193,8 @@ void AddMesh(const Vector* p_pos, const Matrix* p_rot, const Vector* p_scale, vo
 // FUNCTION: LEGORACERS2 0x4e8900
 void vizAddMesh(Vector* p_dataA, unsigned short* p_dataB, int p_sizeA, int p_sizeB)
 {
-	vizSetVertexPack((int) p_dataA, p_sizeA, 0xc);
-	vizSetTrianglePack((int) p_dataB, p_sizeB, 6);
+	vizSetVertexPack((intptr_t) p_dataA, p_sizeA, 0xc);
+	vizSetTrianglePack((intptr_t) p_dataB, p_sizeB, 6);
 
 	Vector scale;
 	scale.x = 1.0f;

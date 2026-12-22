@@ -283,7 +283,7 @@ static inline void ProcessContacts(scColl& p_hits, const Vector& p_pos)
 
 			if (hits->m_numA != 0) {
 				for (i = 0, added = 0; added < hits->m_numA && i < 0x10; i++) {
-					if ((int) hits->m_Tris[i] > 0x10) {
+					if ((intptr_t) hits->m_Tris[i] > 0x10) {
 						buf->m_Contacts[*count] = *(cCollisionInfo*) &hits->m_RecsA[i];
 						buf->m_Contacts[*count].Side =
 							p_pos.Dot(buf->m_Contacts[*count].m_Normal) >
@@ -295,7 +295,7 @@ static inline void ProcessContacts(scColl& p_hits, const Vector& p_pos)
 			}
 			if (hits->m_numB != 0) {
 				for (i = 0, added = 0; added < hits->m_numB && i < 0x20; i++) {
-					if ((int) hits->m_Verts[i] > 0x20) {
+					if ((intptr_t) hits->m_Verts[i] > 0x20) {
 						buf->m_Contacts[*count] = *(cCollisionInfo*) &hits->m_RecsB[i];
 						buf->m_Contacts[*count].Side =
 							p_pos.Dot(buf->m_Contacts[*count].m_Normal) >
@@ -307,7 +307,7 @@ static inline void ProcessContacts(scColl& p_hits, const Vector& p_pos)
 			}
 			if (hits->m_numC != 0) {
 				for (i = 0, added = 0; added < hits->m_numC && i < 0x20; i++) {
-					if ((int) hits->m_Edges[i].m_pA > 0x20) {
+					if ((intptr_t) hits->m_Edges[i].m_pA > 0x20) {
 						if (hits->m_Edges[i].ComputeDepthAndNormal(hits->m_pBox, (cCollisionInfo*) &hits->m_RecsC[i])) {
 							buf->m_Contacts[*count] = *(cCollisionInfo*) &hits->m_RecsC[i];
 							buf->m_Contacts[*count].Side =

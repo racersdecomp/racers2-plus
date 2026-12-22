@@ -333,14 +333,14 @@ int cEffectSkidmarks::StartSkidmark(float p_life, const Vector& p_pos, const Vec
 	int i;
 	for (i = 0; i < used; i++) {
 		if (WheelTracks[i].InUse == 0) {
-			WheelTracks[i].Open(p_life, &p_pos, (int) &p_dir, &p_colour, this);
+			WheelTracks[i].Open(p_life, &p_pos, (int) (intptr_t) &p_dir, /* PORT: unused */ &p_colour, this);
 			return i;
 		}
 	}
 	if (used >= MaxWheelTracks) {
 		return -1;
 	}
-	WheelTracks[used].Open(p_life, &p_pos, (int) &p_dir, &p_colour, this);
+	WheelTracks[used].Open(p_life, &p_pos, (int) (intptr_t) &p_dir, /* PORT: unused */ &p_colour, this);
 	WheelTracksNum++;
 	return used;
 }
