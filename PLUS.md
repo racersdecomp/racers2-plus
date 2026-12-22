@@ -64,6 +64,8 @@ Connection design (agreed 2026-12-22):
 
 ## Also agreed (owner, 2026-12-22)
 - Online: each player gets a full screen of their own, not split screen.
+- The lobby leader turns computer racers on or off. Rocket Racer (tour finale) races only when they are on (and a
+  place is free: 8 is the limit).
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
 - First-run setup: point at a disc image or installed folder.
