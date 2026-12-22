@@ -52,6 +52,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
+import netplay_build
 import port_resources
 
 TOOLS = tc.DEST
@@ -249,6 +250,7 @@ def build(args=()):
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1
+    netplay_build.write_header(BUILD)
     p = subprocess.run([native("ninja/ninja"), "-C", str(BUILD), *jobs(args), *args], capture_output=True, text=True,
                        errors="replace")
     if p.returncode:
@@ -257,27 +259,10 @@ def build(args=()):
     if p.returncode:
         return 1
     if (BUILD / "LEGORacers2.lldmap").exists():
-        write_ranges()
+        wrong = netplay_build.write_ranges(BUILD, BUILD / "LEGORacers2.lldmap")
+        if wrong:
+            die(wrong)
     return 0
-
-
-def write_ranges():
-    """Where the .data / .bss of the units under src/ are (not the platform layer, netplay, SDL or the C runtime), from
-    lld's map: netplay_ranges.txt beside the exe, what netplay rolls back besides the heap."""
-    root = (ROOT / "src").as_posix().split(":", 1)[-1].lower()  # the object's path holds the source's
-    out = []
-    for line in (BUILD / "LEGORacers2.lldmap").read_text(errors="replace").splitlines():
-        m = re.match(r"([0-9a-f]{8}) ([0-9a-f]{8}) +\d+         (\S.*):\((\.data|\.bss)([^)]*)\)$", line)
-        if not m or root not in m[3].lower():
-            continue
-        if int(m[2], 16):
-            out.append(f"{0x400000 + int(m[1], 16):x} {int(m[2], 16):x} {m[3][m[3].lower().find(root) + len(root) + 1:-4]}")
-    if not out:
-        die("no ranges found in the lld map")
-    text = "\n".join(out) + "\n"
-    path = BUILD / "netplay_ranges.txt"
-    if not path.exists() or path.read_text() != text:
-        path.write_text(text)
 
 
 def our_symbols():

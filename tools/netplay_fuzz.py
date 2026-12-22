@@ -44,8 +44,8 @@ def packet(kind, body=b""):
 
 
 def controls(tick, first, ack, inputs, count=None):
-    head = (tick, first, len(inputs) if count is None else count, ack, 1, 0, 0, 0, 0, 0, 0)
-    return packet(INPUT, struct.pack(f"<11I{len(inputs)}I", *(x & 0xFFFFFFFF for x in head), *inputs))
+    head = (tick, first, len(inputs) if count is None else count, ack, 1, 0, 0, 0, 0, 0, 0, 0)
+    return packet(INPUT, struct.pack(f"<12I{len(inputs)}I", *(x & 0xFFFFFFFF for x in head), *inputs))
 
 
 class Peer:
@@ -123,7 +123,7 @@ def play(peer, rng, seconds, junk, still=False):
     stranger = Peer()
     while time.time() < end:
         for kind, body in peer.read():
-            if kind == INPUT and len(body) >= 44:
+            if kind == INPUT and len(body) >= 48:
                 t, first, count, a = struct.unpack_from("<4I", body)
                 tick, ack = max(tick, t), max(ack, a)
                 seen = max(seen, first + count - 1)

@@ -18,7 +18,7 @@
 //   /netraces n           testing: leave a little after the nth race (with /netend), not at the series' end
 //   /netlag ms /netjitter ms /netloss percent     a simulated link, on what this side sends
 //   /netlog file          default netplay-host.log / netplay-join.log in LR2_USER_DIR or the temp directory
-//   testing: /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
+//   testing: /netstates file (every tick's hashes), /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
 //   or a little after the race), /netvanish ticks (exit without a word), /netunlike n (settings unlike the other side's,
 //   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, both sides),
 //   /netseed n (host), /netcut ticks (both sides: the players' race is over at that tick)
@@ -56,13 +56,18 @@
 #undef protected
 
 #include "lobby.h"
-#include "netplay_socket.h"
+#include "netplay_transport.h"
+#if __has_include("netplay_build.h")
+#include "netplay_build.h" // tools/port.py, tools/linux.py: NETPLAY_BUILD, a hash of the sources
+#else
+#define NETPLAY_BUILD 0u
+#endif
 
 #include <new>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <windows.h>
 
 extern sMemBlock* gpHeaders;
 extern sMemBlock* gpHeapStart;
@@ -75,14 +80,15 @@ namespace
 {
 enum {
 	c_magic = 0x324e524c, // "LRN2"
-	c_protocol = 3,
+	c_protocol = 4,
 	c_port = 47624,
 	c_window = 8,       // ticks run ahead of the last remote controls
 	c_ring = 512,       // ticks of controls and hashes kept
 	c_inputs = 64,      // controls in one datagram
 	c_voices = 0x200,
 	c_held = 16384,
-	c_ranges = 4096
+	c_ranges = 4096,
+	c_hashes = 4
 };
 
 enum eMessage { eHello, eWelcome, eReject, eState, eStart, eLoaded, eGo, eInput, eBye };
@@ -123,12 +129,14 @@ struct sPacket {
 			unsigned int ack;   // the sender has our controls up to this tick
 			unsigned int sendMs, echoMs, echoHeld;
 			unsigned int hashTick;
-			unsigned int hash[3];
+			unsigned int hash[c_hashes];
 			unsigned int inputs[c_inputs];
 		} input;
 	};
 };
-static_assert(sizeof(sPacket) <= 1200, "a datagram (netplay_socket.cpp c_maxSize)");
+_Static_assert(sizeof(sPacket) <= Net::c_maxSize, "a datagram");
+// They go over the wire as they are, between 32 and 64 bits too.
+_Static_assert(sizeof(Lobby::sPlayer) == 824 && sizeof(Lobby::sSeries) == 96 && sizeof(cControlData) == 4, "wire layout");
 
 struct sVoice {
 	IDirectSoundBuffer* buffer;
@@ -154,8 +162,6 @@ struct sRange {
 // --- settings
 ePhase s_phase = eUnread;
 int s_isHost;
-int s_port = c_port;
-char s_joinName[128];
 int s_delay = 2, s_world = 0, s_track = 1, s_laps = 0, s_car = -1, s_detail;
 int s_netLaps; // /netlaps, 0 without
 unsigned int s_cut;
@@ -165,6 +171,8 @@ int s_lag, s_jitter, s_loss, s_speed = 1;
 FILE* s_log;
 
 // --- connection
+Net::cTransport* s_link;
+int s_peer = -1; // the other player's place in it
 int s_welcomed, s_peerLoaded, s_go, s_peerGone, s_rejected;
 unsigned int s_progress; // when the other side last moved on, not only sent something
 unsigned int s_peerRacingAt, s_releaseEnter;
@@ -190,7 +198,9 @@ unsigned int s_checked;  // hashes compared up to this tick
 unsigned int s_over;     // tick the lockstep ended at
 double s_clockStart;     // ms of tick s_first
 unsigned int s_localInput[c_ring], s_remoteInput[c_ring], s_usedInput[c_ring];
-unsigned int s_hash[c_ring][3], s_peerHash[c_ring][3], s_peerHashTick[c_ring];
+unsigned int s_hash[c_ring][c_hashes], s_peerHash[c_ring][c_hashes], s_peerHashTick[c_ring];
+unsigned int s_written; // /netstates: ticks written
+FILE* s_states;
 int s_resim, s_racerId[2];
 unsigned int s_rollbacks, s_rollbackTicks, s_deepest, s_stalls, s_compared, s_snapshotBytes;
 double s_saveMs, s_restoreMs;
@@ -214,14 +224,7 @@ unsigned int s_textUntil;
 
 double Ms()
 {
-	static LARGE_INTEGER frequency, start;
-	LARGE_INTEGER now;
-	QueryPerformanceCounter(&now);
-	if (!frequency.QuadPart) {
-		QueryPerformanceFrequency(&frequency);
-		start = now;
-	}
-	return (now.QuadPart - start.QuadPart) * 1000.0 / frequency.QuadPart + 1000.0;
+	return NetSystem::Ms();
 }
 
 void Log(const char* p_format, ...)
@@ -281,45 +284,43 @@ unsigned int Fnv(unsigned int p_hash, const void* p_data, size_t p_size)
 	return p_hash;
 }
 
-unsigned int FileHash(unsigned int p_hash, const char* p_path)
-{
-	FILE* file = fopen(p_path, "rb");
-	if (file) {
-		static unsigned char buffer[65536];
-		size_t size;
-		while ((size = fread(buffer, 1, sizeof(buffer), file)) > 0) {
-			p_hash = Fnv(p_hash, buffer, size);
-		}
-		fclose(file);
-	}
-	return p_hash;
+#ifdef LR2_X87
+const unsigned int c_build = NETPLAY_BUILD ^ 0x87; // the original's arithmetic: not the same game state
+#else
+const unsigned int c_build = NETPLAY_BUILD;
+#endif
+
+// The mark that shows that netplay_ranges.txt belongs to this very program.
+extern "C" {
+int g_netplayMark = 1;
 }
 
-void BesideExe(char* p_path, size_t p_size, const char* p_name)
-{
-	DWORD length = GetModuleFileNameA(0, p_path, p_size - 64);
-	while (length && p_path[length - 1] != '\\') {
-		length--;
-	}
-	strcpy(p_path + length, p_name);
-}
-
+// netplay_ranges.txt beside the program, from tools/port.py or tools/linux.py: "build <hash> <where g_netplayMark is>",
+// then a line per range: where it starts, counted from where the program is loaded, its size, the unit.
 int ReadRanges()
 {
-	char path[MAX_PATH + 64];
-	BesideExe(path, sizeof(path), "netplay_ranges.txt");
+	char path[1024];
+	NetSystem::BesideProgram(path, sizeof(path), "netplay_ranges.txt");
 	FILE* file = fopen(path, "r");
 	if (!file) {
+		Log("no netplay_ranges.txt beside the program: build with tools/port.py or tools/linux.py");
 		return 0;
 	}
-	unsigned int address, size;
+	unsigned char* base = NetSystem::ImageBase();
+	unsigned int address, size, build = 0;
 	char unit[400];
+	if (fscanf(file, "build %x %x\n", &build, &address) != 2 || build != NETPLAY_BUILD ||
+		base + address != (unsigned char*) &g_netplayMark) {
+		Log("netplay_ranges.txt is not this program's");
+		fclose(file);
+		return 0;
+	}
 	while (s_numRanges < c_ranges && fscanf(file, "%x %x %399[^\n]", &address, &size, unit) == 3) {
 		// The Direct3D units' statics remember what the device was told; the device is not rolled back.
 		if (strstr(unit, "Direct3D")) {
 			continue;
 		}
-		s_ranges[s_numRanges].address = (unsigned char*) address;
+		s_ranges[s_numRanges].address = base + address;
 		s_ranges[s_numRanges].size = size;
 		s_numRanges++;
 	}
@@ -342,27 +343,29 @@ void Configure()
 		return;
 	}
 
-	char path[MAX_PATH + 64];
+	char path[1024];
 	if (!GetCommandLineSwitchString("/netlog", path, sizeof(path))) {
 		const char* dir = getenv("LR2_USER_DIR");
-		char temp[MAX_PATH];
-		if (!dir) {
-			GetTempPathA(sizeof(temp), temp);
-			dir = temp;
+		const char* name = s_isHost ? "netplay-host.log" : "netplay-join.log";
+		if (dir) {
+			snprintf(path, sizeof(path), "%s/%s", dir, name);
 		}
-		snprintf(path, sizeof(path), "%s\\netplay-%s.log", dir, s_isHost ? "host" : "join");
+		else {
+			NetSystem::TempPath(path, sizeof(path), name);
+		}
 	}
 	s_log = fopen(path, "w");
 
+	if (GetCommandLineSwitchString("/netstates", path, sizeof(path))) {
+		s_states = fopen(path, "w");
+	}
+
 	if (!ReadRanges()) {
-		Log("no netplay_ranges.txt beside the exe: build with tools/port.py");
 		return;
 	}
-	char exe[MAX_PATH];
-	GetModuleFileNameA(0, exe, sizeof(exe));
-	BesideExe(path, sizeof(path), "netplay_ranges.txt");
+	// The same sources with the same arithmetic: the program files of two systems differ, what they compute does not.
 	int protocol = c_protocol;
-	s_version = FileHash(FileHash(Fnv(2166136261u, &protocol, sizeof(protocol)), exe), path);
+	s_version = Fnv(Fnv(2166136261u, &protocol, sizeof(protocol)), &c_build, sizeof(c_build));
 
 	s_car = Switch("/netcar", -1);
 	Lobby::sState& lobby = Lobby::State();
@@ -389,7 +392,7 @@ void Configure()
 	char value[128];
 	if (GetCommandLineSwitchString("/netmap", value, sizeof(value))) {
 		// "/netmap w t": the track is the next word
-		const char* line = strstr(GetCommandLineA(), "/netmap");
+		const char* line = strstr(g_appState.m_pCmdLine, "/netmap");
 		if (line && sscanf(line + 7, "%d %d", &s_world, &s_track) != 2) {
 			s_world = 0;
 			s_track = 1;
@@ -404,37 +407,36 @@ void Configure()
 	int mode = Switch("/netmode", 0);
 	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
 
-	char bind[64] = "";
+	char bind[64] = "", from[128], where[160];
 	GetCommandLineSwitchString("/netbind", bind, sizeof(bind));
-	int port = c_port;
+	s_link = Net::UdpTransport();
 	if (s_isHost) {
-		if (GetCommandLineSwitchString("/host", value, sizeof(value)) && atoi(value) > 0) {
-			port = atoi(value);
+		int port = GetCommandLineSwitchString("/host", value, sizeof(value)) ? atoi(value) : 0;
+		if (port <= 0) {
+			port = c_port;
 		}
-		if (!NetSocket::Open(bind, port)) {
+		snprintf(from, sizeof(from), "%s:%d", bind, port);
+		if (!s_link->Host(from)) {
 			Log("cannot listen on port %d", port);
 			return;
 		}
 		Log("hosting on port %d, version %08x", port, s_version);
 	}
 	else {
-		GetCommandLineSwitchString("/join", s_joinName, sizeof(s_joinName));
-		char* colon = strchr(s_joinName, ':');
-		if (colon) {
-			*colon = 0;
-			port = atoi(colon + 1);
-		}
-		if (!NetSocket::Open(bind, 0) || !NetSocket::SetPeer(s_joinName, port)) {
-			Log("cannot reach %s", s_joinName);
+		GetCommandLineSwitchString("/join", value, sizeof(value));
+		snprintf(where, sizeof(where), strchr(value, ':') ? "%s" : "%s:%d", value, (int) c_port);
+		if (!s_link->Join(where, bind)) {
+			Log("cannot reach %s", where);
 			return;
 		}
-		Log("joining %s port %d, version %08x", s_joinName, port, s_version);
+		s_peer = 0;
+		Log("joining %s, version %08x", where, s_version);
 	}
-	NetSocket::Simulate(s_lag, s_jitter, s_loss);
+	s_link->Simulate(s_lag, s_jitter, s_loss);
 	if (s_lag || s_jitter || s_loss) {
 		Log("simulated link: lag %d ms, jitter %d ms, loss %d%%", s_lag, s_jitter, s_loss);
 	}
-	s_seed = (unsigned int) GetTickCount() * 2654435761u + GetCurrentProcessId();
+	s_seed = NetSystem::Seed();
 	if (HasCommandLineSwitch("/netseed")) {
 		s_seed = GetCommandLineSwitchInt("/netseed");
 	}
@@ -449,7 +451,7 @@ void Send(sPacket& p_packet, int p_type, size_t p_size)
 {
 	p_packet.magic = c_magic;
 	p_packet.type = p_type;
-	NetSocket::Send(&p_packet, (int) (8 + p_size));
+	s_link->Send(s_peer, &p_packet, (int) (8 + p_size));
 }
 
 void SendSimple(int p_type)
@@ -501,13 +503,13 @@ void SendInput()
 
 void AtExit()
 {
-	if (s_phase > eOff && !s_peerGone && NetSocket::HasPeer()) {
-		NetSocket::Simulate(0, 0, 0);
+	if (s_phase > eOff && !s_peerGone && s_peer >= 0) {
+		s_link->Simulate(0, 0, 0);
 		for (int i = 0; i < 3; i++) {
 			SendSimple(eBye);
 		}
 	}
-	NetSocket::Close();
+	s_link->Close();
 }
 
 // --- the game's side of a race
@@ -668,8 +670,9 @@ void Unpair()
 	memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
 	memset(lobby.series.points, 0, sizeof(lobby.series.points));
 	s_welcomed = s_peerGone = s_started = 0;
-	if (s_isHost) {
-		NetSocket::Drop();
+	if (s_isHost && s_peer >= 0) {
+		s_link->Drop(s_peer);
+		s_peer = -1;
 	}
 }
 
@@ -978,8 +981,7 @@ void Grow(sSlot& p_slot, size_t p_size)
 {
 	if (p_size > p_slot.capacity) {
 		p_slot.capacity = p_size + p_size / 8;
-		p_slot.buffer = (unsigned char*) (p_slot.buffer ? HeapReAlloc(GetProcessHeap(), 0, p_slot.buffer, p_slot.capacity)
-															 : HeapAlloc(GetProcessHeap(), 0, p_slot.capacity));
+		p_slot.buffer = (unsigned char*) realloc(p_slot.buffer, p_slot.capacity); // the system's, not the game's heap
 	}
 }
 
@@ -1004,16 +1006,22 @@ void Walk(T& p_call)
 	}
 }
 
+// Before each piece of a snapshot.
+struct sPiece {
+	unsigned char* address;
+	size_t size; // 0: the end
+};
+
 struct sWriter {
 	sSlot& slot;
 	size_t at;
 	void operator()(unsigned char* p_address, unsigned int p_size)
 	{
-		Grow(slot, at + 8 + p_size + 8);
-		memcpy(slot.buffer + at, &p_address, 4);
-		memcpy(slot.buffer + at + 4, &p_size, 4);
-		memcpy(slot.buffer + at + 8, p_address, p_size);
-		at += 8 + p_size;
+		sPiece piece = {p_address, p_size};
+		Grow(slot, at + sizeof(piece) + p_size + sizeof(piece));
+		memcpy(slot.buffer + at, &piece, sizeof(piece));
+		memcpy(slot.buffer + at + sizeof(piece), p_address, p_size);
+		at += sizeof(piece) + p_size;
 	}
 };
 
@@ -1023,7 +1031,7 @@ void Save(unsigned int p_tick)
 	sSlot& slot = s_slots[p_tick % (c_window + 1)];
 	sWriter writer = {slot, 0};
 	Walk(writer);
-	memset(slot.buffer + writer.at, 0, 8);
+	memset(slot.buffer + writer.at, 0, sizeof(sPiece));
 	slot.tick = p_tick;
 	s_snapshotBytes = writer.at;
 	s_saveMs += Ms() - start;
@@ -1073,15 +1081,13 @@ int Restore(unsigned int p_tick)
 	LiveStreams(live);
 	const unsigned char* at = slot.buffer;
 	for (;;) {
-		unsigned char* address;
-		unsigned int size;
-		memcpy(&address, at, 4);
-		memcpy(&size, at + 4, 4);
-		if (!size) {
+		sPiece piece;
+		memcpy(&piece, at, sizeof(piece));
+		if (!piece.size) {
 			break;
 		}
-		CopyAround(address, at + 8, size, live, 2);
-		at += 8 + size;
+		CopyAround(piece.address, at + sizeof(piece), (unsigned int) piece.size, live, 2);
+		at += sizeof(piece) + piece.size;
 	}
 	gpControlInterface->m_Frame = frame;
 	if (lock) {
@@ -1092,7 +1098,7 @@ int Restore(unsigned int p_tick)
 	return 1;
 }
 
-// --- the hash two sides compare: the generators, the racers, every physical object but the HUD's arrow
+// --- the hash two sides compare: the generators, the racers, every physical object (place, turn, speed) but the HUD's arrow
 
 // The arrow to the next checkpoint hangs in front of the camera, at a place that depends on the player's own choice of
 // split screen. Nothing in the race reads it.
@@ -1135,11 +1141,17 @@ void Hash(unsigned int* p_out, unsigned int p_tick)
 	cRandom* random = g_pRandomMade;
 	if (random) {
 		h = Fnv(h, &random->m_Float0.ran, 4);
-		h = Fnv(h, &random->m_Float1.ran, 4);
 		h = Fnv(h, &random->m_Int0.m_Seed, 4);
-		h = Fnv(h, &random->m_Int1.m_Seed, 4);
 	}
 	p_out[0] = h;
+
+	// The cosmetic pair too: it places loose bricks and splashes, which are physical objects.
+	h = 2166136261u;
+	if (random) {
+		h = Fnv(h, &random->m_Float1.ran, 4);
+		h = Fnv(h, &random->m_Int1.m_Seed, 4);
+	}
+	p_out[1] = h;
 
 	h = 2166136261u;
 	cRaceManager* race = RaceManager();
@@ -1158,7 +1170,7 @@ void Hash(unsigned int* p_out, unsigned int p_tick)
 		h = Fnv(h, &body->Vel, 12);
 		h = Fnv(h, &body->w, 12);
 	}
-	p_out[1] = h;
+	p_out[2] = h;
 
 	h = 2166136261u;
 	int seen = 0;
@@ -1168,13 +1180,17 @@ void Hash(unsigned int* p_out, unsigned int p_tick)
 			Vector position;
 			cPS2SoundInterface::ObjectGetPositionVector(object, &position);
 			h = Fnv(h, &position, 12);
+			h = Fnv(h, &object->pPhysicsObject->Rot, 16);
+			if (object->pPhysicsObject->IsMobile(0)) {
+				h = Fnv(h, &((cMobilePhysics*) object->pPhysicsObject)->Vel, 12);
+			}
 			if (seen < c_seenObjects) {
 				memcpy(s_seen[p_tick % c_seenTicks][seen].name, &object->Name, 24);
 				s_seen[p_tick % c_seenTicks][seen++].position = position;
 			}
 		}
 	}
-	p_out[2] = h;
+	p_out[3] = h;
 	s_numSeen[p_tick % c_seenTicks] = seen;
 }
 
@@ -1297,9 +1313,20 @@ void Alone(const char* p_why, int p_tell)
 
 // --- receiving
 
+// /netstates file: a line per tick, its hashes, once the tick is final. tools/netplay_test.py compares the two sides' files:
+// every tick, not only those whose hash got through.
+void WriteStates(unsigned int p_until)
+{
+	for (; s_states && s_written < p_until; s_written++) {
+		unsigned int* hash = s_hash[(s_written + 1) % c_ring];
+		fprintf(s_states, "%d %u %08x %08x %08x %08x\n", s_racesDone + 1, s_written + 1 - s_first, hash[0], hash[1], hash[2], hash[3]);
+	}
+}
+
 void CompareHashes()
 {
 	unsigned int confirmed = s_next - 1 < s_remote ? s_next - 1 : s_remote;
+	WriteStates(confirmed);
 	for (unsigned int tick = s_checked + 1; tick <= confirmed; tick++) {
 		if (s_peerHashTick[tick % c_ring] != tick) {
 			continue;
@@ -1308,10 +1335,10 @@ void CompareHashes()
 		unsigned int* b = s_peerHash[tick % c_ring];
 		s_compared++;
 		s_checked = tick;
-		if (memcmp(a, b, 12)) {
+		if (memcmp(a, b, sizeof(s_hash[0]))) {
 			char text[96];
-			Log("DESYNC at tick %u: random %08x/%08x racers %08x/%08x objects %08x/%08x", tick, a[0], b[0], a[1], b[1],
-				a[2], b[2]);
+			Log("DESYNC at tick %u: random %08x/%08x cosmetic %08x/%08x racers %08x/%08x objects %08x/%08x", tick, a[0],
+				b[0], a[1], b[1], a[2], b[2], a[3], b[3]);
 			for (unsigned int k = 4; k-- > 0;) {
 				LogObjects(tick - k);
 			}
@@ -1355,7 +1382,7 @@ void ReceiveInput(const sPacket& p_packet)
 	unsigned int hashTick = p_packet.input.hashTick;
 	if (hashTick > s_checked && hashTick < s_next + c_ring / 2) {
 		s_peerHashTick[hashTick % c_ring] = hashTick;
-		memcpy(s_peerHash[hashTick % c_ring], p_packet.input.hash, 12);
+		memcpy(s_peerHash[hashTick % c_ring], p_packet.input.hash, sizeof(p_packet.input.hash));
 	}
 }
 
@@ -1400,7 +1427,7 @@ void ReceiveState(const sPacket& p_packet)
 		// The joiner is ready and has not seen our start.
 		if (s_isHost && s_started && player.ready && (s_phase == eLoading || s_phase == eSync)) {
 			SendState(); // it may be behind on what the start refers to
-			NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
+			s_link->Send(s_peer, &s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
 		}
 		return;
 	}
@@ -1452,13 +1479,13 @@ void ReceiveStart(const sPacket& p_packet)
 void Receive()
 {
 	sPacket packet;
-	int size;
-	NetSocket::Pump();
-	while ((size = NetSocket::Receive(&packet, sizeof(packet))) > 0) {
-		if (s_peerGone || !Complete(packet, size)) {
-			continue;
+	int size, from;
+	s_link->Pump();
+	while ((size = s_link->Receive(from, &packet, sizeof(packet))) > 0) {
+		if (s_peerGone || !Complete(packet, size) || (s_peer >= 0 && from != s_peer)) {
+			continue; // once there is a second player, nobody else gets in
 		}
-		if (s_isHost && !NetSocket::HasPeer()) {
+		if (s_isHost && s_peer < 0) {
 			if (packet.type != eHello || s_phase != eLobby || !s_menuSince) {
 				continue;
 			}
@@ -1468,12 +1495,13 @@ void Receive()
 				reject.magic = c_magic;
 				reject.type = eReject;
 				snprintf(reject.reject.reason, sizeof(reject.reject.reason), "%s", c_notSame);
-				NetSocket::Reply(&reject, 8 + sizeof(reject.reject));
+				s_link->Refuse(from, &reject, 8 + sizeof(reject.reject));
 				Log("refused: version %08x, ours %08x", packet.hello.version, s_version);
 				continue;
 			}
-			NetSocket::Accept();
-			Log("player 2 at %s", NetSocket::PeerName());
+			s_link->Accept(from);
+			s_peer = from;
+			Log("player 2 at %s", s_link->Name(from));
 		}
 		s_lastHeard = (unsigned int) Ms();
 		switch (packet.type) {
@@ -1586,7 +1614,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	memset(s_remoteInput, 0, sizeof(s_remoteInput));
 	memset(s_peerHashTick, 0, sizeof(s_peerHashTick));
 	s_local = s_remote = s_acked = s_first + s_delay - 1;
-	s_checked = s_first - 1;
+	s_checked = s_written = s_first - 1;
 	s_rollback = (unsigned int) -1;
 	s_finish = s_over = 0;
 	// Nothing of the race before.
@@ -1658,10 +1686,10 @@ void Stats(const char* p_what)
 {
 	unsigned int last = s_over ? s_over : s_next - 1;
 	Log("%s: tick %u remote %u, rollbacks %u (%u ticks, deepest %u), stalls %u, hashes equal %u, rtt %d ms, snapshot "
-		"%u kB, save %.2f ms, restore %.2f ms, hash %08x %08x %08x",
+		"%u kB, save %.2f ms, restore %.2f ms, hash %08x %08x %08x %08x",
 		p_what, s_next, s_remote, s_rollbacks, s_rollbackTicks, s_deepest, s_stalls, s_compared, s_rtt,
 		s_snapshotBytes / 1024, s_saves ? s_saveMs / s_saves : 0.0, s_restores ? s_restoreMs / s_restores : 0.0,
-		s_hash[last % c_ring][0], s_hash[last % c_ring][1], s_hash[last % c_ring][2]);
+		s_hash[last % c_ring][0], s_hash[last % c_ring][1], s_hash[last % c_ring][2], s_hash[last % c_ring][3]);
 }
 
 void Leave()
@@ -1717,7 +1745,7 @@ public:
 		else if (s_phase == eFree && s_inRace && Lobby::State().autoReady) {
 			AutoContinue(now);
 		}
-		if (s_phase > eOff && !s_peerGone && NetSocket::HasPeer()) {
+		if (s_phase > eOff && !s_peerGone && s_peer >= 0) {
 			// Loading stops the main loop, and the first sight of the menu may be far off.
 			unsigned int limit = s_phase == eRace ? 5000 : s_phase == eLoading || s_phase == eSync ? 90000 : 0;
 			if (s_phase == eLobby && s_welcomed) {
@@ -1839,7 +1867,7 @@ public:
 		int carded = lobby.series.mode != ::Lobby::eModeTour || !round || held == round; // theirs is picked
 		if (s_isHost && lobby.me.ready && lobby.peer.ready && lobby.peer.round == round && carded) {
 			::Lobby::StartSeries(lobby.series, s_seed, s_netLaps);
-			unsigned int seed = (unsigned int) GetTickCount() * 2654435761u + s_seed;
+			unsigned int seed = NetSystem::Seed() + s_seed;
 			s_startPacket.magic = c_magic;
 			s_startPacket.type = eStart;
 			s_startPacket.start.seed = seed;
@@ -1856,7 +1884,7 @@ public:
 			memcpy(s_startPacket.start.series, &lobby.series, sizeof(lobby.series));
 			SendState(); // the car and cards the start refers to may not have gone out yet
 			for (int i = 0; i < 3; i++) {
-				NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
+				s_link->Send(s_peer, &s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
 			}
 			s_started = 1;
 			StartRace(seed, s_linkDelay, s_startPacket.start.detail);
@@ -1866,11 +1894,12 @@ public:
 	void Leaving()
 	{
 		Log("left the lobby");
-		for (int i = 0; NetSocket::HasPeer() && i < 3; i++) {
+		for (int i = 0; s_peer >= 0 && i < 3; i++) {
 			SendSimple(eBye);
 		}
-		NetSocket::Pump();
-		NetSocket::Close();
+		s_link->Pump();
+		s_link->Close();
+		s_peer = -1;
 		s_phase = eOff;
 		s_left = 1;
 		g_netZeroHeap = 0;
@@ -1920,9 +1949,10 @@ public:
 				}
 				s_phase = eFree;
 				s_over = s_next - 1;
+				WriteStates(s_over);
 				RecordResult();
-				Log("finish: tick %u hash %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0],
-					s_hash[s_finish % c_ring][1], s_hash[s_finish % c_ring][2]);
+				Log("finish: tick %u hash %08x %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0],
+					s_hash[s_finish % c_ring][1], s_hash[s_finish % c_ring][2], s_hash[s_finish % c_ring][3]);
 				Stats("race over");
 			}
 			if (s_phase == eRace && s_next > s_remote + c_window) {
@@ -1951,7 +1981,7 @@ public:
 			}
 			if (s_vanish && s_next - s_first >= s_vanish) {
 				Log("vanishing at tick %u", s_next);
-				TerminateProcess(GetCurrentProcess(), 0);
+				NetSystem::Vanish();
 			}
 			const ::Lobby::sSeries& series = ::Lobby::State().series;
 			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 240 : 90) &&
@@ -1973,7 +2003,7 @@ public:
 		if (!s_peerGone && (ran || (unsigned int) now - s_lastSent > 30)) {
 			SendInput();
 		}
-		NetSocket::Pump();
+		s_link->Pump();
 
 		double elapsed = (Ms() - s_clockStart) / perTick;
 		float dt = (float) ((s_next - s_first) - elapsed);

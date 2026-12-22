@@ -23,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
+import netplay_build
 import port
 
 TOOLS = tc.DEST
@@ -104,7 +105,11 @@ def build(args=()):
     if not (BUILD / "build.ninja").exists() or not cache.exists() or str(lib) not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
         configure(ROOT / "port", BUILD, f"-DSDL3_LIB={lib}")
+    netplay_build.write_header(BUILD)
     run(["ninja", "-C", BUILD, *port.jobs(args), *args], "the build")
+    wrong = netplay_build.write_ranges(BUILD, BUILD / "LEGORacers2.map")
+    if wrong:
+        port.die(wrong)
 
 
 def test():
@@ -133,6 +138,7 @@ def package():
     needs = glibc_needed(out / "LEGORacers2")
     if not (2, 0) < needs <= (2, 31):
         port.die(f"the program asks for glibc {needs}: more than the Steam Runtime's 2.31")
+    shutil.copy2(BUILD / "netplay_ranges.txt", out)  # stripping moves nothing
     shutil.copy2(ROOT / "port/linux/lr2.sh", out)
     shutil.copy2(ROOT / "port/linux/README.txt", out)
     commit = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"], capture_output=True, text=True)

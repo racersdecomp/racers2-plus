@@ -229,7 +229,8 @@ def main():
         rest.append("--full")
     if port.build():
         return 1
-    shutil.copy2(port.BUILD / "netplay_ranges.txt", port.BUILD / "rollback_ranges.txt")
+    ranges = [l.split(" ", 1) for l in (port.BUILD / "netplay_ranges.txt").read_text().splitlines()[1:]]
+    (port.BUILD / "rollback_ranges.txt").write_text("".join(f"{0x400000 + int(at, 16):x} {rest}\n" for at, rest in ranges))
     out = port.BUILD / "out" / f"{a.scenario}-n{a.n}-{a.set}-{a.cont}{'-dry' if a.dry else ''}{''.join('-no' + re.sub(r'[^A-Za-z]', '', s) for s in a.skip)}"
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True)
