@@ -222,6 +222,8 @@ tick's hash (random generators, racers, physical objects) is compared; a differe
 LEGORacers2.exe /windowed /host                      # player 1; UDP 47624, /host <port> for another
 LEGORacers2.exe /windowed /join 192.168.1.20         # player 2; /join host:port
 python tools/netplay_test.py --lag 80 --jitter 20 --loss 3     # two instances on this computer, loopback only
+python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiner's settings and window differ
+python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host
 ```
 
 Host's choices: `/netmap world track`, `/netlaps n`, `/netdelay n` (ticks of input delay, default 2). Either side:
@@ -270,5 +272,9 @@ a relay (TURN), which is a server somebody has to run; without one the game can 
 or a virtual LAN.
 
 Not protected: nothing is encrypted or authenticated. The first caller with the same build becomes player 2; afterwards
-datagrams from other addresses are ignored.
+datagrams from other addresses are ignored, but whoever can forge the peer's address can end or spoil the race. What
+does hold (`tools/netplay_fuzz.py`): damaged, cut, absurd or oversized datagrams, floods, another build, a peer that goes
+silent or sends no controls. The rest is in [REVIEW.md](REVIEW.md) "racers2-plus".
 
+The table above was measured between two copies with the same settings, and before `/netlaps` worked: "one whole lap" is
+two laps.
