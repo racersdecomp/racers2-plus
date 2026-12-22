@@ -18,7 +18,9 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 # -fshort-wchar: the game's text and its localisation files are UTF-16 (port/web/include/web_compat.h).
 # -mnontrapping-fptoint: a float out of an int's range must not trap (x86 gives 0x80000000; this saturates).
 set(FP_FLAGS -ffp-contract=off -fno-math-errno -mnontrapping-fptoint)
-set(PORT_FLAGS ${FP_FLAGS} -fshort-wchar -fms-extensions -fno-strict-aliasing -fwrapv -ferror-limit=0 -Wno-address-of-temporary -Wno-c++11-narrowing
+# -fno-builtin-wcslen: clang turns the game's own length loops into calls of the C library's wcslen, which counts
+# 4-byte characters here.
+set(PORT_FLAGS ${FP_FLAGS} -fshort-wchar -fno-builtin-wcslen -fms-extensions -fno-strict-aliasing -fwrapv -ferror-limit=0 -Wno-address-of-temporary -Wno-c++11-narrowing
   -fno-delete-null-pointer-checks -fno-exceptions -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> -w)
 
 include("${ROOT}/cmake/lr2_sources.cmake")
