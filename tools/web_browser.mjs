@@ -26,13 +26,12 @@ const exe = process.env.LR2_BROWSER || (process.platform !== 'win32' ? pinned()
   : edge ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
   : 'C:/Program Files/Google/Chrome/Application/chrome.exe');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const debugPort = 9300 + process.pid % 500;
 const profile = mkdtempSync(path.join(tmpdir(), 'lr2web-'));
 // Linux: headless Chrome gives no WebGPU adapter by itself. With these it draws with its own software Vulkan (SwiftShader),
 // the page's compositor too: otherwise there is no image for the canvas and the device is lost at the first frame.
 const gpu = process.platform === 'linux' ? ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader',
   '--use-vulkan=swiftshader', '--enable-unsafe-swiftshader'] : [];
-const proc = spawn(exe, [`--user-data-dir=${profile}`, `--remote-debugging-port=${debugPort}`, '--no-first-run',
+const proc = spawn(exe, [`--user-data-dir=${profile}`, '--remote-debugging-port=0', '--no-first-run',
   '--no-default-browser-check', '--window-size=900,800', ...(headed ? [] : ['--headless=new']), ...gpu, 'about:blank'],
   { stdio: 'ignore' });
 
@@ -44,7 +43,11 @@ try {
   let page;
   for (let i = 0; !page; i++) {
     await sleep(500);
-    try { page = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page'); }
+    // the browser picks a free port and writes it into its profile: two runs side by side never meet
+    try {
+      const debugPort = readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
+      page = (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find(t => t.type === 'page');
+    }
     catch (e) { if (i > 40) throw e; }
   }
   const ws = new WebSocket(page.webSocketDebuggerUrl);
