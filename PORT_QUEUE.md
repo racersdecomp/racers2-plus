@@ -65,7 +65,12 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
 20. Music (the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared
     (24). Measured only (son439): the real game puts out a steady signal in the menu through our mixer.
-21. Function-local statics whose constructor reaches the same function again (as `cApplication::GetApp` did): read the other singletons (`grep "static c.*;"`).
+21. Done (son495): function-local statics whose constructor reaches the same function again. All guarded statics of the
+    x87 objects (66 owner functions), searched by direct calls and address references; `GetTimeBar` and
+    `GetLoopTimeController` (inlined everywhere) read by hand; virtual calls not followed. One more besides `GetApp`:
+    `GetMemorySys` -> `GetApp` -> `LoadConfigFile` with a saved `LR2.cfg` -> `GetMemorySys`. It needs the heap to be asked
+    for before `GetApp`, which today's order does not do; `GetMemorySys` now builds the application first. Forced both
+    ways with temporary code (without the fix the heap was built twice).
 
 ## Tools
 
