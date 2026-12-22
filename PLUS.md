@@ -132,6 +132,8 @@ Connection design (agreed 2026-12-22):
 - A player who drops mid-race: their car is removed (no computer takes it over).
 - Joining a room with a race running is allowed: the newcomer spectates it, then joins the lobby.
 - Finish limit stays 30 s after the winner.
+- Grid: random for the first race, then the last result, winner first.
+- Catch-up (tour): the bottom third (rounded down, at least one) takes an extra upgrade card.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
