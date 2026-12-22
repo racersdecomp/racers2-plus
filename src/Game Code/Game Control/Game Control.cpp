@@ -1540,21 +1540,21 @@ int cGameManager::CheckCD()
 // FUNCTION: LEGORACERS2 0x40a760
 void cGameManager::SetUpLR2Path()
 {
-	sFileName path;
-	GetUserDataPath(path.Name, 1);
-	strcat(path.Name, "\\Photos");
-	SetScreenShotDirectory(&path);
+	char path[1024]; // PORT: was an sFileName
+	GetUserDataPath(path, 1, sizeof(path));
+	strcat(path, "\\Photos");
+	SetScreenShotDirectory(path);
 }
 
 // Writes "<My Documents>\Games\LEGO Racers 2" to p_path, creating the two directories when p_create
 // is set. 0x8005 is CSIDL_PERSONAL | CSIDL_FLAG_CREATE.
 // FUNCTION: LEGORACERS2 0x40a7d0
-void cGameManager::GetUserDataPath(char* p_path, int p_create)
+void cGameManager::GetUserDataPath(char* p_path, int p_create, int p_size)
 {
-	// PORT: was SHGetFolderPathA. Callers pass an sFileName (0x80 bytes), and at most 41 characters follow, here and
-	// there ("\\Games\\LEGO Racers 2\\Saved Games\\GameSave"): a longer directory is cut and saving fails, instead of
-	// writing past the name.
-	Platform::UserPath(p_path, 0x80 - 41);
+	// PORT: was SHGetFolderPathA. At most 41 characters follow, here and at the callers
+	// ("\\Games\\LEGO Racers 2\\Saved Games\\GameSave"). The callers' buffers are no sFileName (0x80 bytes) as the
+	// original's: a long Documents folder was cut and had no saves.
+	Platform::UserPath(p_path, p_size - 41);
 	strcat(p_path, "\\Games");
 	if (p_create) {
 		Platform::MakeDirectory(p_path);

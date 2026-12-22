@@ -590,15 +590,15 @@ void cLegoRacer2Application::LoadConfigFile()
 
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
-	sFileName path;
-	gTheGameManager.GetUserDataPath(path.Name, 0);
-	strcat(path.Name, "\\");
-	strcat(path.Name, cLegoRacer2Application::m_pConfigFileDirName);
-	strcat(path.Name, "\\");
-	strcat(path.Name, cLegoRacer2Application::m_pConfigFileName);
+	char path[1024];
+	gTheGameManager.GetUserDataPath(path, 0, sizeof(path));
+	strcat(path, "\\");
+	strcat(path, cLegoRacer2Application::m_pConfigFileDirName);
+	strcat(path, "\\");
+	strcat(path, cLegoRacer2Application::m_pConfigFileName);
 
-	if (cFile::FileExists(path.Name)) {
-		cFile file(path.Name, tFileRead, 0);
+	if (cFile::FileExists(path)) {
+		cFile file(path, tFileRead, 0);
 
 		int size = file.Size();
 		if (size == 0x10) {
@@ -621,19 +621,19 @@ void cLegoRacer2Application::SaveConfigFile()
 {
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
-	sFileName path;
-	gTheGameManager.GetUserDataPath(path.Name, 0);
-	strcat(path.Name, "\\");
-	strcat(path.Name, cLegoRacer2Application::m_pConfigFileDirName);
-	Platform::MakeDirectory(path.Name);
-	strcat(path.Name, "\\");
-	strcat(path.Name, cLegoRacer2Application::m_pConfigFileName);
+	char path[1024];
+	gTheGameManager.GetUserDataPath(path, 0, sizeof(path));
+	strcat(path, "\\");
+	strcat(path, cLegoRacer2Application::m_pConfigFileDirName);
+	Platform::MakeDirectory(path);
+	strcat(path, "\\");
+	strcat(path, cLegoRacer2Application::m_pConfigFileName);
 
 	static sAppSettingsRecord s_record;
 	s_record.m_magic = m_ConfigMagicNumber;
 	s_record.m_mode = m_Mode;
 
-	Platform::SaveFile(path.Name, &s_record, 0x10); // PORT: not written over the old file (Platform.h)
+	Platform::SaveFile(path, &s_record, 0x10); // PORT: not written over the old file (Platform.h)
 
 	cFileCat::GetFileCat()->SetFlags(1, 0);
 }

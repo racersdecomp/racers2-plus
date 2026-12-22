@@ -870,15 +870,15 @@ void cSecondaryManager::UpdateLoadSave(float p_time)
 		}
 		else {
 			CopyDataToSaveToBuffer();
-			sFileName path;
-			GfSave()->GetUserDataPath(path.Name, 0);
-			strcat(path.Name, "\\");
-			strcat(path.Name, g_savedGamesDir);
-			Platform::MakeDirectory(path.Name);
-			strcat(path.Name, "\\");
-			strcat(path.Name, g_saveFileName);
+			char path[1024];
+			GfSave()->GetUserDataPath(path, 0, sizeof(path));
+			strcat(path, "\\");
+			strcat(path, g_savedGamesDir);
+			Platform::MakeDirectory(path);
+			strcat(path, "\\");
+			strcat(path, g_saveFileName);
 			// PORT: was written over the old save, which a crash or a full disk then lost too.
-			m_LoadSaveSuccess = Platform::SaveFile(path.Name, &LoadSaveDataBuffer, 0x9df0);
+			m_LoadSaveSuccess = Platform::SaveFile(path, &LoadSaveDataBuffer, 0x9df0);
 			cApplication::GetApp()->SetGraphicsSettings(cApplication::GetApp()->GetGraphicsSettings(), 1);
 			LoadSaveState = tSecLSFinish;
 			message = m_LoadSaveSuccess ? 0x118 : 0x119;
@@ -1508,14 +1508,14 @@ int cSecondaryManager::ReadSaveGameFile()
 	int result = 0;
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
-	sFileName path;
-	GfSave()->GetUserDataPath(path.Name, 0);
-	strcat(path.Name, "\\");
-	strcat(path.Name, g_savedGamesDir);
-	strcat(path.Name, "\\");
-	strcat(path.Name, g_saveFileName);
-	if (cFile::FileExists(path.Name)) {
-		cFile file(path.Name, tFileRead, 0);
+	char path[1024];
+	GfSave()->GetUserDataPath(path, 0, sizeof(path));
+	strcat(path, "\\");
+	strcat(path, g_savedGamesDir);
+	strcat(path, "\\");
+	strcat(path, g_saveFileName);
+	if (cFile::FileExists(path)) {
+		cFile file(path, tFileRead, 0);
 		int size = file.Size();
 		if (size == 0x9df0) {
 			result = file.Read(&LoadSaveDataBuffer, size, 1);

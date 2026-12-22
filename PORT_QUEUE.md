@@ -131,7 +131,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     backends by hand.
 52. Done (son469): saves and `LR2.cfg` are written as `<name>.new`, flushed and renamed over the old file
     (`Platform::SaveFile`). Not forced: a real crash or power cut; on other systems the directory is not flushed.
-53. Paths to saves are cut at 128 bytes less the longest name appended (`sFileName`); a deep `Documents` folder has no saves.
+53. Done (son469): the save, `LR2.cfg` and screen shot paths are 1024 bytes. Forced with a 150 character user folder
+    (`port_replay.py bossmars`, TEMP long): before, the saved game was not found. Still Windows' 260 characters, unless
+    long paths are switched on.
 54. Gamepads are looked for once, at the first `GamepadCount`: one plugged in later is not seen.
 55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.
 56. `cWavStream`: the destructor waits for ever if `Open` failed part way (`m_Busy` stays 1), or if its thread has no message

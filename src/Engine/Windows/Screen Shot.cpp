@@ -17,7 +17,7 @@
 // Directory the screenshots are written to.
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x679ef8
-sFileName g_screenShotDir;
+char g_screenShotDir[1024]; // PORT: was an sFileName
 
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x679f80
@@ -25,9 +25,9 @@ int g_screenShotPending = 0;
 
 
 // FUNCTION: LEGORACERS2 0x4bb1f0
-void SetScreenShotDirectory(const sFileName* p_dir)
+void SetScreenShotDirectory(const char* p_dir)
 {
-	g_screenShotDir = *p_dir;
+	strncpy(g_screenShotDir, p_dir, sizeof(g_screenShotDir) - 1);
 	g_screenShotPending = 1;
 }
 
@@ -130,14 +130,14 @@ void TakeScreenShot()
 	infoHeader.biClrUsed = 0;
 	infoHeader.biClrImportant = 0;
 
-	Platform::MakeDirectory(g_screenShotDir.Name);
+	Platform::MakeDirectory(g_screenShotDir);
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
 	int found = 0;
-	char path[0x80];
+	char path[1024 + 0x20];
 	char name[0x20];
 	for (; number < 1000;) {
-		strcpy(path, g_screenShotDir.Name);
+		strcpy(path, g_screenShotDir);
 		sprintf(name, "\\Photo%03d.bmp", number++);
 		strcat(path, name);
 

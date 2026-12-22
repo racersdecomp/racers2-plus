@@ -451,7 +451,7 @@ public:
 	int LanguageSetting(int p_set, int* p_language); // read (p_set 0) or store the language in the registry. UNSURE-NAME
 	int GetLR2DirectoryPath(char** p_path, int p_cd);
 	void SetUpLR2Path(); // PS2 name (empty there): screenshots go to <user data>\Photos
-	void GetUserDataPath(char* p_path, int p_create); // My Documents\Games\LEGO Racers 2, created when p_create. UNSURE-NAME
+	void GetUserDataPath(char* p_path, int p_create, int p_size); // My Documents\Games\LEGO Racers 2, created when p_create. UNSURE-NAME
 	void LoadFoyer();
 	void LoadTrack();
 	void CreateInGameManagers(float p_a, float p_b);
