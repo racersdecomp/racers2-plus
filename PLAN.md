@@ -93,6 +93,10 @@
 - A later step may rewrite rendering and the core loop if that ends up cleaner: the original is the oracle. A rewritten
   renderer is judged by game state and pictures, no longer by draw calls.
 
+## Movies (owner 2026-12-21)
+- The seven movies are MPEG-1 (.mpg). Decode with pl_mpeg (single C file; confirm its license when fetched and that the
+  audio is MP2), behind one interface, after the SDL3 audio mixer. No FFmpeg.
+
 ## Portable and Plus (owner 2026-12-21)
 - Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the
   network code stays in the source, switched off.

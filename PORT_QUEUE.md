@@ -85,3 +85,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     another symptom (frame 141). Not looked at.
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".
+
+## Movies (after the SDL3 audio mixer)
+
+- Replace the DirectShow movie playback with pl_mpeg behind one interface (PLAN.md "Movies"): video through the renderer, audio through the mixer.
