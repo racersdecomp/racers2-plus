@@ -44,6 +44,7 @@ sKey s_keys[128];
 int s_numKeys;
 sTimer s_timers[8];
 void (*s_writer)(FILE*);
+unsigned int s_held;
 
 unsigned int KeyMs()
 {
@@ -235,6 +236,12 @@ void ReadKeyboard(unsigned char* p_keys)
 			p_keys[s_keys[i].m_dik] = 0x80;
 		}
 	}
+	const unsigned char dik[4] = {0xc8, 0xcb, 0xcd, 0xd0};
+	for (int i = 0; i < 4; i++) {
+		if (s_held & (1 << i)) {
+			p_keys[dik[i]] = 0x80;
+		}
+	}
 }
 
 int KeyHit(int p_key)
@@ -249,6 +256,16 @@ int KeyHit(int p_key)
 		}
 	}
 	return hit;
+}
+
+unsigned int KeyTime()
+{
+	return KeyMs();
+}
+
+void HoldKeys(unsigned int p_bits)
+{
+	s_held = p_bits;
 }
 
 void SetStateWriter(void (*p_writer)(FILE*))

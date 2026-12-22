@@ -272,7 +272,7 @@ int cWaterCourse::UpdateObject(float p_time)
 {
 	m_Frame++;
 	for (int i = 0; i < m_Desc.m_numPoints; i++) {
-		cWaterCourseGrid* seg = (cWaterCourseGrid*) ((char*) m_pSegments + i * 0x3c);
+		cWaterCourseGrid* seg = (cWaterCourseGrid*) ((char*) m_pSegments + i * sizeof(cWaterCourseGrid)); // PORT: was * 0x3c (x86_64: larger)
 		float scroll = m_Desc.m_ScrollSpeed0 * 0.001f;
 		if (m_Desc.m_Reverse == 0) {
 			seg->m_Uv0.V = scroll + seg->m_Uv0.V;

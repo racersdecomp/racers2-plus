@@ -8,6 +8,8 @@
 //   LR2_REPLAY=<file>      turns it on; the state of every frame goes there
 //   LR2_REPLAY_KEYS=...    "6:ENTER/D,42:UP/D:20000": seconds : key [: hold ms]; /D keyboard state, /A key hits only
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
+//   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)
+//   LR2_REPLAY_ACTIONS=<file> teleports and weapons, as LR2HOOK_ACTIONS (tools/steer/*_act.txt)
 
 #include <stdio.h>
 
@@ -25,6 +27,11 @@ void ReadKeyboard(unsigned char* p_keys); // 256, by DIK number
 int KeyHit(int p_key);                    // DIK number
 
 void Frame(); // once per presented frame
+
+// For the driver in port/replay_state.cpp: the key clock, and keys it holds on top of the script (1 UP, 2 LEFT,
+// 4 RIGHT, 8 DOWN; keyboard state only).
+unsigned int KeyTime();
+void HoldKeys(unsigned int p_bits);
 
 // The game's state for frame p_frame as one line, without the newline (port/replay_state.cpp).
 void SetStateWriter(void (*p_writer)(FILE* p_file));
