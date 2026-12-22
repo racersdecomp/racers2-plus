@@ -66,6 +66,10 @@ sMovie* MovieOpen(const char* p_path)
 	}
 
 	sMovie* movie = (sMovie*) SDL_calloc(1, sizeof(sMovie));
+	if (!movie) {
+		SDL_free(bytes);
+		return NULL;
+	}
 	movie->m_Bytes = bytes;
 	movie->m_Video = plm_create_with_memory(bytes, (size_t) size, 0);
 	movie->m_Audio = plm_create_with_memory(bytes, (size_t) size, 0);
