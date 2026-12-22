@@ -42,7 +42,7 @@ typedef char sMapGridRestSize[offsetof(sMapGrid, m_Flags) + sizeof(sTerrainEdgeF
 inline void ReadTerrainTiles(cFile* p_file, sTerrainTile* p_tiles, int p_count, char* const* p_levels, char* const* p_edges, int p_numLevels)
 {
 	for (int t = 0; t < p_count; t++) {
-		sTerrainTileFile data;
+		sTerrainTileFile data = {}; // PORT: zeros after a short read, not stack junk
 		p_file->Read(&data, sizeof(data), 1);
 		sTerrainTile& tile = p_tiles[t];
 		memcpy(&tile.m_Centre, data.m_Centre, sizeof(data.m_Centre));
@@ -72,9 +72,10 @@ inline void ReadTerrainTiles(cFile* p_file, sTerrainTile* p_tiles, int p_count, 
 inline void ReadTerrainOrder(cFile* p_file, sTerrainTile** p_order, sTerrainTile* p_tiles, int p_count)
 {
 	for (int i = 0; i < p_count; i++) {
-		unsigned int offset;
+		unsigned int offset = 0;
 		p_file->Read(&offset, 4, 1);
-		p_order[i] = p_tiles + offset / sizeof(sTerrainTileFile);
+		unsigned int tile = offset / sizeof(sTerrainTileFile);
+		p_order[i] = p_tiles + (tile < (unsigned int) p_count ? tile : 0); // PORT: a damaged file points outside
 	}
 }
 

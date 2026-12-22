@@ -63,7 +63,7 @@ typedef char cTextureBlendsFileSize[sizeof(cTextureBlends) == sizeof(((sRenderGr
 // pPositions comes out nonzero (not a usable pointer) if the positions follow.
 inline void ReadModelGroup(cFile* p_file, sModelGroup& p_group)
 {
-	sModelGroupFile data;
+	sModelGroupFile data = {}; // PORT: zeros after a short read, not stack junk
 	p_file->Read(&data, sizeof(data), 1);
 	p_group.Type = (eGeometryDetail) data.m_Type;
 	p_group.MaxEdgeLength = data.m_MaxEdgeLength;
@@ -74,7 +74,7 @@ inline void ReadModelGroup(cFile* p_file, sModelGroup& p_group)
 
 inline void ReadRenderGroup(cFile* p_file, cRenderGroup& p_group)
 {
-	sRenderGroupFile data;
+	sRenderGroupFile data = {}; // PORT: zeros after a short read, not stack junk
 	p_file->Read(&data, sizeof(data), 1);
 	p_group.NumFaces = data.m_NumFaces;
 	p_group.NumVertices = data.m_NumVertices;
@@ -88,7 +88,7 @@ inline void ReadRenderGroup(cFile* p_file, cRenderGroup& p_group)
 
 inline void ReadSourceVertexBuffer(cFile* p_file, cSourceVertexBuffer& p_buffer)
 {
-	sSourceVertexBufferFile data;
+	sSourceVertexBufferFile data = {}; // PORT: zeros after a short read, not stack junk
 	p_file->Read(&data, sizeof(data), 1);
 	p_buffer.m_PositionOffset = data.m_PositionOffset;
 	p_buffer.m_NormalOffset = data.m_NormalOffset;
@@ -106,7 +106,7 @@ inline void ReadSourceVertexBuffer(cFile* p_file, cSourceVertexBuffer& p_buffer)
 
 inline void ReadMaterialProps(cFile* p_file, cMaterialProps& p_material)
 {
-	sMaterialPropsFile data;
+	sMaterialPropsFile data = {}; // PORT: zeros after a short read, not stack junk
 	p_file->Read(&data, sizeof(data), 1);
 	memcpy(&p_material.m_Diffuse, data.m_Colours, sizeof(data.m_Colours));
 	p_material.m_Power = data.m_Power;

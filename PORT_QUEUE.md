@@ -140,8 +140,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     given.
 56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
     message queue was not.
-57. Level files are trusted: the readers in `Model File.h` and `Terrain File.h` ignore a short read, and `ReadTerrainOrder` /
-    `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
+57. Partly (son469): the model and terrain tile readers give zeros after a short read, and a texture order entry outside the
+    tile table is refused (forced: crashed before). Level files are otherwise still trusted: counts, sizes, the tiles' mip
+    offsets and every other reader; the same for pl_mpeg. Only matters for files that are not the game's own.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
 59. Done (son469): with no menu open, `Selected` names the member the original reads (`cObject`'s radius) and the three
     switches on the open screen (`Screen`) take no case, as before.
