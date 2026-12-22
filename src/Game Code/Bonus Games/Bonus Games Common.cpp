@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Bonus Games/Bonus Games Common.h"
@@ -506,6 +507,7 @@ int cBonusGameManager::StateEndPause(float p_time)
 
 	m_pScript = 0;
 	if (gpRaceData->AdventureMode != 0) {
+		AutoSave::Request(); // PLUS
 		if (m_bSuccess != 0) {
 			m_bBonusAwarded = gTheGameManager.pStoryManager->NotifyBonusGameWon();
 			if (m_bBonusAwarded != 0) {

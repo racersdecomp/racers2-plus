@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Story Control.h"
@@ -352,6 +353,7 @@ void cStoryManager::ShutDown()
 // FUNCTION: LEGORACERS2 0x4110e0
 void cStoryManager::StartAdventure()
 {
+	AutoSave::NewBaseline(1); // PLUS
 	SetDefaultValues();
 	m_RaceBits.UnlockWorld(0);
 	m_RaceBits.UnlockTrack(0, 1);
@@ -582,6 +584,7 @@ void cStoryManager::ResetStoryData()
 // FUNCTION: LEGORACERS2 0x411690
 void cStoryManager::StartLoadedAdventure()
 {
+	AutoSave::NewBaseline(0); // PLUS
 	sSaveData* save = this;
 	*save = m_Backup;
 	for (int i = 0; i < m_numPlayers; i++) {

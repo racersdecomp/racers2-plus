@@ -6,6 +6,7 @@ extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, 
 #include "Engine/Core/Text Case.h" // PLUS
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
 #include "Engine/Windows/Window Setup.h"
@@ -2058,6 +2059,7 @@ cLegoRacer* cSecondaryManager::InformRaceHasFinished()
 		break;
 	case tRaceTypeAdventureRace:
 		gTheGameManager.pStoryManager->InformRaceResult(result);
+		AutoSave::Request(); // PLUS
 		return result;
 	}
 

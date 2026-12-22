@@ -1,4 +1,5 @@
 #include "Engine/Core/Net Play.h"
+#include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "platform/Platform.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/Description Init.h"
@@ -455,6 +456,8 @@ int cGameManager::UpdateObject(float p_time)
 	if (!m_InitialisedOK) {
 		return 0;
 	}
+
+	AutoSave::Update(); // PLUS
 
 	switch (GameState) {
 	case tGSSecondaries:

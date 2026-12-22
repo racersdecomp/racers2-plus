@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
 #include "Engine/Core/Localisation Strings.h"
@@ -460,6 +461,9 @@ void cOverlayManager::RenderOverlay(int p_front)
 	}
 
 	ScreenShape::Side() = 0;
+	if (!p_front && viewport == tOverlayCameraFull) {
+		AutoSave::Draw(); // PLUS
+	}
 	cRenderer::Instance()->SetRenderPipeline(tUndoOverlayRendering);
 	cRenderer::Instance()->SetZBuffer(1);
 }

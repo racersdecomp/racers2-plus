@@ -146,3 +146,11 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   The player with more points wins the tour; unlike the one-player tour it need not be decided by beating Rocket Racer.
   His points are shown.
 - Driver and car may be changed between races once the card is taken.
+
+## Autosave: decided, review
+
+- Writes the game's own `GameSave` (story and settings) in adventure mode: after a race or bonus game, and whenever the
+  progress changes (golden bricks, unlocks, bonus rewards, a new world, a new car). Never between worlds, before the new
+  world's car is built. Single races and settings changes on their own do not write.
+- `GameSave.bak`: the file before this run's first autosave. `GameSave.previous`: the adventure a new game replaced, kept
+  until another new game replaces one. `/noautosave` turns it off.
