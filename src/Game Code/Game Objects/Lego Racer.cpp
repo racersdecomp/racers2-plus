@@ -37,6 +37,7 @@
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Game Objects/Lego Object Messages.h"
+#include "Game Code/Bonus Games/Bonus Games Common.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 
 // match-only GUARD-PAD (rules D35, D37): 1 unused class-static declaration moves the guard of this unit to the original
@@ -815,7 +816,8 @@ void cLegoRacer::ProcessMessage(String24& p_name, void* p_data)
 	}
 	if (*name == LRMSG_HitRacer) {
 		if (gTheGameManager.GetGameState() == tGSBonus) {
-			FUN_inline_AIOverlay()->VTable0x6c();
+			// PORT: called by name. A slot number counted in the original's table is one short in clang's.
+			gTheGameManager.pBonusGameManager->DropAllPickups();
 			return;
 		}
 		cLegoWeapon* entity = FUN_inline_AIEvents()->DoesRacerHaveAWeapon(this);
@@ -851,7 +853,7 @@ void cLegoRacer::ProcessMessage(String24& p_name, void* p_data)
 	}
 	if (*name == LRMSG_HitBonusPickup) {
 		if (m_RacerControl == tRacerControlHuman) {
-			FUN_inline_AIOverlay()->VTable0x68((void*) p_data);
+			gTheGameManager.pBonusGameManager->ProcessPickup((void*) p_data);
 		}
 	}
 }

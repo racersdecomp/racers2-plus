@@ -24,6 +24,8 @@ Pictures
 - Car builder frame edges rounded twice; the original computes them at 53 bits.
 - Pickup band vertices rounded a cosine before scaling it.
 - Cloud positions drew their random numbers in another order (cosmetic).
+- Bonus games: picking up an item freed the HUD textures and crashed, and being hit called the pickup handler with junk
+  instead of dropping the items. A stand-in class called by slot number; clang's tables have two destructor slots.
 
 Randomness and argument order (VC6 evaluates arguments right to left, with exceptions in inlined code)
 
