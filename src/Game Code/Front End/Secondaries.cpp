@@ -1553,10 +1553,7 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
 // FUNCTION: LEGORACERS2 0x429620
 int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 {
-	if (gpDisplayChars->m_Fullscreen == 0) {
-		return 0;
-	}
-
+	// PORT: the original returned 0 here in a window (Fullscreen == 0).
 	int unit = -1;
 	if (m_FrontEndStarted) {
 		unit = gTheGameManager.pOverlayTextureManager->GetTextureRect(0xb2)->Page;
@@ -1573,6 +1570,10 @@ int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 	old.m_Width = mode.m_Width;
 	old.m_Height = mode.m_Height;
 	old.m_Bpp = mode.m_Bpp;
+	if (gpDisplayChars->m_Fullscreen == 0) { // PORT: a window's size need not be the saved one (/width, /height)
+		old.m_Width = gpDisplayChars->m_Width;
+		old.m_Height = gpDisplayChars->m_Height;
+	}
 	display = gpRenderer;
 	int ok = display->SetScreenResolution(p_mode.m_Width, p_mode.m_Height, p_mode.m_Bpp, 0);
 	// The exit path shares the final `return ok` (L15 tail duplication copies it back): an early `return`

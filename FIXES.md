@@ -93,6 +93,9 @@ Harness only (the game was right, the check was not)
 - DXT compression is our own, so compressed textures differ slightly in their texels.
 - Static constructors are forced into the original's order; files are found whatever their case or slash.
 - Full screen starts when Windows lists no 16-bit modes (32-bit is tried next); the original quits at once.
+- SCREEN RESOLUTION works in a window too: moving the slider and confirming resizes it (the original does nothing). The
+  colour depth stays the desktop's; the choice is saved as in full screen, when a game is saved. Scenario `resolutionw`
+  equals the original only up to the confirmation where the slider is shown (it needs more than one listed mode).
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
@@ -122,7 +125,6 @@ Harness only (the game was right, the check was not)
 
 Player-visible
 
-- Screen resolution can only be changed in full screen; in a window the slider moves and nothing happens.
 - The chosen resolution is written to `LR2.cfg` only when a game is saved.
 - Sound quality HIGH makes much of the game quieter (steeper volume curve, every sound a 3D source).
 - At a HIGH race's start the engine loops are under 1 ms apart, so DirectSound's own loudness there differs by up to 4 dB
