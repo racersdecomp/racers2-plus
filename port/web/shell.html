@@ -13,7 +13,7 @@ canvas { display: block; margin: 0 auto; }
 </div>
 <canvas id="canvas" width="640" height="480" tabindex="0" oncontextmenu="return false"></canvas>
 <script>
-// ?args=/width,640 : command line. ?movies : copy the movies too (they crash the page at present: WEB.md). ?asyncify : not the JSPI build.
+// ?args=/width,640 : command line. ?nomovies : leave the movies out (the game skips them). ?asyncify : not the JSPI build.
 // ?pick : the folder picker even where a dev server has the files. ?env=NAME=value : an environment variable (repeatable);
 // with LR2_GFX_LOG=/gfx.log the file is printed when the game returns.
 const query = new URLSearchParams(location.search);
@@ -43,7 +43,7 @@ function put(path, bytes) {
 }
 
 // Without its .mpg files the game skips the movies.
-const wanted = path => !/\.(exe|dll)$/i.test(path) && (query.has('movies') || !/\.mpg$/i.test(path));
+const wanted = path => !/\.(exe|dll)$/i.test(path) && (!query.has('nomovies') || !/\.mpg$/i.test(path));
 
 async function fromServer() {
   if (query.has('pick')) return false;

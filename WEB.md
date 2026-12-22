@@ -18,13 +18,14 @@ the installed game that `toolchain/local.json` names (about 430 MB, all read int
 because its static constructors already read them). Without the server, or with `?pick`, the page asks for the
 installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB.
 
-Query parameters: `?asyncify`, `?pick`, `?movies`, `?args=/width,640` (command line), `?env=NAME=value`.
+Query parameters: `?asyncify`, `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
 ## How far it gets
 
 | Step | State |
 |---|---|
 | compile and link | both programs (`lr2.wasm` 4.0 MB Asyncify, `lr2-jspi.wasm` 2.8 MB JSPI) |
+| movies | the intro movies play, then the menu and the attract demo |
 | menus | main menu, name entry, character builder, car builder |
 | race | arcade, Sandy Bay: loads, renders, the car drives, the HUD runs |
 
@@ -32,10 +33,6 @@ Seen in screenshots: Chrome (JSPI and Asyncify) and Edge (JSPI), headless.
 
 ## Open
 
-- **The movies crash the page**, so their files are left out and the game skips them. With `?movies`: "memory access
-  out of bounds" in `SDL_free` <- `WEBGPU_INTERNAL_ReleaseTexture` <- `HandlePendingDestroys`, at a Present inside
-  `cGmMoviePlayer::PlayVideo`. An AddressSanitizer build did not reach it: it stops earlier at the game's own
-  over-reads (`cBodypartManager` and `cSecondaryManager::InitialiseObject`, harmless in a plain build).
 - **Not tried**: a whole race to the results screen, the other worlds, the adventure world, split screen, battle and
   bonus games, saving and loading, the folder picker and drag and drop, gamepads, a visible (not headless) window.
 - **Not checked**: sound and music (nobody has listened), frame rate, the picture against the native build's (no
@@ -53,6 +50,9 @@ Seen in screenshots: Chrome (JSPI and Asyncify) and Edge (JSPI), headless.
 
 ## Traps
 
+- emdawnwebgpu (the WebGPU C++ library) allocates through the game's global `operator new`. A movie switches the game's
+  new to `malloc` (`m_UseCrt`), so the library's blocks were freed into the other heap: "memory access out of bounds"
+  releasing a texture. On wasm `FreeMemory` now gives a block back to the heap its address is in.
 - clang turns a loop that measures 16-bit text into a call of `wcslen`, and Emscripten's counts 4-byte characters.
   `-fno-builtin-wcslen`. It crashed New Game's name entry.
 - The game's heap must stay the game's: sending its allocations to `malloc` made the menu crash (its overruns then hit

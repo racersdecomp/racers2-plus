@@ -185,10 +185,18 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 // FUNCTION: LEGORACERS2 0x4a4150
 void cMemorySystem::FreeMemory(void* p_ptr)
 {
+#ifdef __EMSCRIPTEN__ // PORT: the WebGPU library's C++ allocates through the game's new too, at any time: a block goes back to
+	// the heap it came from, whatever m_UseCrt says now (movies set it while the library creates and frees)
+	if ((char*) p_ptr < (char*) m_pHeap || (char*) p_ptr >= m_pHeapEnd) {
+		free(p_ptr);
+		return;
+	}
+#else
 	if (USE_CRT) {
 		free(p_ptr);
 		return;
 	}
+#endif
 
 	EnterFunction();
 	InternalFree(p_ptr);
