@@ -95,7 +95,8 @@ void cWeaponThunderBall::InitialiseObject()
 		material.m_Ambient = m_Color1;
 		material.m_Specular = sColour(0.0f, 0.0f, 0.0f, 0.0f);
 		material.m_Emissive = sColour(0.0f, 0.0f, 0.0f, 0.0f);
-		material.m_Power = 0.0f; // original: the opacity (0x44) is left unset
+		material.m_Power = 0.0f;
+		material.m_Transparency = 0.0f; // PORT: unset in the original; zero draws as it does
 		material.m_TransparencyType = tAdditiveColour;
 		m_Material = gpRenderer->LoadMaterial(material, 0);
 

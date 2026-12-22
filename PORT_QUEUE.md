@@ -14,8 +14,12 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     son443's causes: `scAABBtree::Intersect` read an uninitialised `half` (race_mars_t2, race_arctic_t2, bossarctic);
     `cDisplay::GetTerrainGeometry` read an uninitialised `lift`; harness: blank test of compressed textures (demo,
     demoweapons, fullfire), movies (intro), real DirectSound (bonus varied from run to run).
-39. Uninitialised reads in code the scenarios do not run would show the same way (PORTING.md "Finding a difference"):
-    try `-ftrivial-auto-var-init=pattern` or `-Wuninitialized` over `src/` and compare with the original's disassembly.
+39. Done (son449) as far as tools see: clang `-Wconditional-uninitialized` / `-Wsometimes-uninitialized` and `--analyze` over
+    `src/`, warnings read in the source; every scenario but `boot` passes x87 `--draws --sound` with
+    `-ftrivial-auto-var-init=pattern` (five found and fixed: FIXES.md). Left as in the original, value there unknown: the
+    listener position with no listener (three sound drivers, `GetNearestListenerPosition`); `FindPaletteColour`'s `best` when
+    no entry has the alpha; `cHUD::UpdateNetworkRaceResultsText` (network only); `Game Data.cpp` `value` for a mouse.
+    Heap memory and code no scenario runs were not tested dynamically.
 34. Done (son434): every `fsin` / `fcos` / `fptan` / `fpatan` of the original checked against our source (`port_trigsites.py`
     lists them with what consumes each result). Also: the CRT's `acos` rounds its square root at 24 bits and leaves the arc
     tangent unrounded (bonus game steering).

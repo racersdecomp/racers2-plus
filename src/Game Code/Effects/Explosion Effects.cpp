@@ -207,6 +207,7 @@ void cExplosionHotFragments::RenderDirectly(void* p_a)
 	else {
 		float holdEnd = m_Duration * 0.65f;
 		if (holdEnd > m_Time) {
+			scale = 0.0f; // PORT: unset in the original; it only multiplies fade, which is 0 here
 			fade = 0.0f;
 			pulse = 1.0f;
 		}

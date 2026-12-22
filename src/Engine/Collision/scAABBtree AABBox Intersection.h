@@ -240,7 +240,7 @@ inline int scList16::InsertSortedId(int p_id, sTriNode** p_cursor)
 	// m_pool is read at every step: the out-of-line copy reloads it after the cursor store (which may alias it),
 	// the copies expanded with a local cursor do not (0x50a110)
 	sTriNode* node = &((sTriNode*) m_pPool)[(*p_cursor)->m_Next];
-	int last;
+	int last = p_id;
 	if (node != (sTriNode*) m_pEnd) {
 		while (1) {
 			last = node->m_Id;
@@ -256,8 +256,8 @@ inline int scList16::InsertSortedId(int p_id, sTriNode** p_cursor)
 		}
 	}
 
-	// `last` is left unset when the list walk does not start (as in the original: an assignment there
-	// would let c2 thread that edge past this compare, rule UNINIT-JOIN)
+	// PORT: when the list walk does not start, the original compares p_id with itself: `last` shares the
+	// argument's slot (0x50a7a6 loads it from there).
 	if (last == p_id && m_Unique) {
 		return 0;
 	}

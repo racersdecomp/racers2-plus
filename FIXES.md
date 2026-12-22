@@ -46,6 +46,9 @@ Uninitialised memory (ours read other stack junk than the original)
 
 - Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic).
 - Terrain geometry left the height lift unset when no tile is processed.
+- Sea, shooting star and thunder ball materials took their opacity from stack junk (now 0, which draws as the original).
+- A collision list insert compared an unset variable; the original compares the new id with itself there.
+- A hot fragment brightness read an unset scale (multiplied by 0; a junk NaN would have spread).
 - The car hit's direction was passed unset: which crash animation the driver plays now matches the original's.
 
 Harness only (the game was right, the check was not)
@@ -85,6 +88,7 @@ In the code (harmless or nearly so; fix with care, game state may depend on them
 - The car hit passes an unset direction vector; the rider always plays the front crash animation.
 - The collision tree's ray test and the terrain's height lift read unset stack slots.
 - Bump map vertex colours get an alpha byte that is never set.
-- The nearest-listener position is unset when no listener qualifies.
+- The listener position is unset when no listener qualifies (all three sound drivers).
+- A collision list insert from a cursor at the list's end rejects the id.
 - Swapping two nodes in the collision lists writes the wrong neighbour (`scPartitionerList.h`).
 - Objects added or removed while a level loads inside the update loop leave some updated once more or less than others.
