@@ -819,6 +819,9 @@ void cMenuManager::SetUpMenuTab(int p_a, eMenuType p_b, int p_c, const sPoint& p
 			break;
 		}
 		title->SetText(id, 9, 0);
+		if (Tour::Active()) {
+			title->SetText((unsigned char*) "TOUR", 9, 0); // PLUS
+		}
 		title->SetScale(g_menuTabTextScale);
 		title->SetPosition(at, -1);
 		tex = *table->FUN_inline_Entry(0x106 + gpRaceData->WorldID);
