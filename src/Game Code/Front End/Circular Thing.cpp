@@ -261,7 +261,9 @@ void cCircularThing::Update(float p_time)
 			SetUpFadeIcons(m_CurrMenuType);
 			m_PrevNumIconsActive = m_NumIconsActive;
 			m_NumIconsActive = SetUpIconsForMenu(selection);
-			m_CurrAngle = m_IconAngles[idx];
+			// PORT: the original reads [-1], the bits of the pointer before the array: about 0 at a low address, but the loop
+			// below that catches up with it by 2 pi at a time would never end at a high one
+			m_CurrAngle = idx >= 0 ? m_IconAngles[idx] : 0.0f;
 			m_PulseTimer = 0;
 			m_CurrMenuType = selection;
 		}
