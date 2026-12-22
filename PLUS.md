@@ -52,7 +52,10 @@ Connection design (agreed 2026-12-22):
 - No typed names (preset or word-list names) and no public room list, so there is nothing to moderate.
 
 ## Steam Deck (owner, 2026-12-22): Plus is what gets played on the Deck (portable only for compatibility checks)
+- Input auto-detection: keyboard and gamepad both live, at once, with no CONTROLS setting needed; hints follow the
+  last one used. In split screen each device stays with its own player.
 - D-pad works in menus.
+- Start pauses.
 - Menu hints show controller buttons, not keyboard keys.
 - Glyphs for all the major controllers (Xbox, PlayStation, Switch, Steam Deck; keyboard), following the pad in use,
   with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
