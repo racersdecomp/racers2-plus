@@ -2,7 +2,7 @@
 the game state of every frame; this compares the two, bit for bit. The harness (tools/port.py check) cannot drive a
 64-bit exe; the 32-bit build is what it holds to the original.
 
-  python tools/port_replay.py [SCENARIO ...]   menu and race by default; keys and lengths as tools/rt.py's
+  python tools/port_replay.py [SCENARIO ...]   menu, race, adventure and demo by default; keys and lengths as tools/rt.py's
       --frames N     stop after frame N
       --only x64|x86 run one build only (does it run?)
       --shot N,N     dump those frames of each run as BMPs (the SDL backend) into <build>/replay/shots/<scenario>/ and
@@ -92,7 +92,7 @@ def run(arch, scenario, keys, frames, tag, extra, shot=None):
             modes.append(r[1])
     print(f"  {arch}: {len(rows)} frames, game modes {' '.join(modes)}, {time.time() - t0:.1f} s, peak {p.peak_mb} MB"
           + ("" if ok else f": DID NOT FINISH (exit {code if isinstance(code, str) else hex(code & 0xffffffff)})"))
-    if env.get("LR2_REPLAY_ACTIONS") and rows:  # a teleport or weapon that never happened tests nothing
+    if env.get("LR2_REPLAY_ACTIONS") and rows and "P" in rows[-1][:-5]:  # (a crash cuts the last row short)  # a teleport or weapon that never happened tests nothing
         want = sum(l.startswith(("teleport", "weapon")) for l in Path(env["LR2_REPLAY_ACTIONS"]).read_text().splitlines())
         print(f"    scripted actions done: {int(rows[-1][rows[-1].index('P') + 5], 16)} of {want}")
     for l in lines:
@@ -131,7 +131,7 @@ def symbolize(exe, addrs):
         print(f"      {a}  {where}")
 
 
-def compare(a, b, names):
+def compare(a, b, names, goal=None):
     for x, y in zip(a, b):
         if x == y:
             continue
@@ -143,6 +143,10 @@ def compare(a, b, names):
                 print(f"    {column(i, x)}: {names[0]} {x[i] if i < len(x) else '-'}, {names[1]} {y[i] if i < len(y) else '-'}")
             return False
     n = min(len(a), len(b))
+    modes = {int(r[1], 16) for r in a[:n] if len(r) > 1}
+    if not n or goal is not None and goal not in modes:
+        print(f"  NOTHING CHECKED: {n} frames, game mode {goal} never reached (modes {sorted(modes)})")
+        return False
     raced = sum(len(r) > 7 and r[7] != "0" for r in a[:n])
     print(f"  equal: {n} frames ({raced} with racers)" + ("" if len(a) == len(b) else f"; lengths {len(a)} / {len(b)}"))
     return len(a) == len(b)
@@ -159,7 +163,7 @@ def main():
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     worst = 0
-    names = list(rt.SCENARIOS) if a.scenario == ["all"] else a.scenario or ["menu", "race"]
+    names = list(rt.SCENARIOS) if a.scenario == ["all"] else a.scenario or ["menu", "race", "adventure", "demo"]
     for name in names:
         if name not in rt.SCENARIOS:
             port.die(f"unknown scenario {name}")
@@ -170,7 +174,8 @@ def main():
         got = [run(arch, name, keys, frames, tag, rt._SCENARIO_ENV.get(name, {}), a.shot) for arch, tag in sides]
         ok = all(g[1] for g in got)
         if len(got) == 2:
-            ok = compare(got[0][0], got[1][0], [s[0] + s[1] for s in sides]) and ok
+            goal = None if a.frames else port.target_mode(rt, name)
+            ok = compare(got[0][0], got[1][0], [s[0] + s[1] for s in sides], goal) and ok
             if a.shot:
                 ok = compare_shots([shot_dir(arch, name, tag) for arch, tag in sides]) and ok
         worst = max(worst, 0 if ok else 1)
