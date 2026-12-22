@@ -104,6 +104,14 @@ void Window(cCamera* p_camera, const cRect& p_rect);
 void Refit();
 void Forget(cCamera* p_camera);
 
+// Set while a screen is drawn that stays 4:3 as a whole (loading): its background is not widened, but mirrored outwards
+// into the sides.
+inline int& Mirror()
+{
+	static int s_mirror;
+	return s_mirror;
+}
+
 // How often the back buffer has taken another size: what was measured from a viewport before is stale after that.
 inline int& Resizes()
 {

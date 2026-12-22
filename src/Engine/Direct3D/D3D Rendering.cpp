@@ -1457,6 +1457,8 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	// that fades and backgrounds (which are 2 x 2 sprites) fill the screen.
 	sPoint viewPos = m_View.m_Pos;
 	sPoint viewSize = m_View.m_Size;
+	int mirrorLeft = 0;
+	int mirrorRight = 0;
 	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView) {
 		float x = viewPos.m_X;
 		float y = viewPos.m_Y;
@@ -1474,7 +1476,11 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 			clipped = *sprite;
 			sprite = &clipped;
 		}
-		if (clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
+		if (ScreenShape::Mirror() && ScreenShape::Get() > 0 && clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
+			mirrorLeft = clipped.Positions[0].m_X <= 0.001f;
+			mirrorRight = clipped.Positions[1].m_X >= 0.999f;
+		}
+		else if (clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
 			if (clipped.Positions[0].m_X <= 0.001f) {
 				clipped.Positions[0].m_X -= marginX;
 			}
@@ -1553,6 +1559,28 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	}
 	SetVertexStream(0, sizeof(sSpriteVertex), 0x1c4);
 	g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sSpriteVertex));
+
+	// PLUS: widescreen. Copies of an edge sprite outwards, every other one flipped so that the joins do not show.
+	float spriteWidth = vertices[1].m_X - vertices[0].m_X;
+	for (int side = -1; side <= 1; side += 2) {
+		if (!(side < 0 ? mirrorLeft : mirrorRight) || spriteWidth <= 0.0f) {
+			continue;
+		}
+		float inner = side < 0 ? vertices[0].m_X : vertices[1].m_X;
+		for (int copy = 0;; copy++) {
+			float from = inner + (float) (side * copy) * spriteWidth; // the edge of this copy nearer the middle
+			if (side < 0 ? from <= m_View.m_Pos.m_X : from >= m_View.m_Pos.m_X + m_View.m_Size.m_X) {
+				break;
+			}
+			sSpriteVertex outer[4];
+			for (int i = 0; i < 4; i++) {
+				outer[i] = vertices[i];
+				outer[i].m_X = (side < 0 ? from - spriteWidth : from) + ((i & 1) ? spriteWidth : 0.0f);
+				outer[i].m_U = vertices[(copy & 1) ? i : i ^ 1].m_U;
+			}
+			g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, outer, sizeof(sSpriteVertex));
+		}
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x4df6b0

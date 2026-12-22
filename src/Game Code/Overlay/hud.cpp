@@ -521,7 +521,7 @@ int HudSide(const void* p_element, float p_x)
 		else {
 			cOverlay* map = 0;
 			if (manager->HUDMode == HUDModeBonusGame) {
-				if (element >= 34) {
+				if (element >= 41) { // the map's dots; the score and carried items (35-40) go by their own place
 					map = hud->pOverlays[34];
 				}
 			}

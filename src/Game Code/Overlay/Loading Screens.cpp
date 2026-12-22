@@ -10,6 +10,7 @@
 #include "Engine/Core/Random.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Render/Camera.h"
+#include "Engine/Render/Screen Shape.h"
 
 // Static initialisers: 0x4337b0/0x4337c0 (2 pi, from maths.h), 0x4337d0/0x4337e0, 0x433800/0x433810,
 // 0x433830/0x433840, 0x433860/0x433870 and 0x433890/0x4338a0 (the layout constants below).
@@ -135,7 +136,9 @@ void cLoadingScreensManager::Update(int Begin)
 		SetOverlayPositions();
 		if (gpRenderer->BeginRendering() == 1) {
 			gTheGameManager.pSecondaryManager->pCamera->Use();
+			ScreenShape::Mirror() = 1; // PLUS: widescreen
 			gOverlayManager.RenderOverlay(0);
+			ScreenShape::Mirror() = 0;
 			gpRenderer->FinishRendering();
 			gpRenderer->DisplayBackSurface();
 			gpRenderer->EraseBackSurface(7);
