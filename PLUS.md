@@ -136,6 +136,16 @@ Connection design (agreed 2026-12-22):
 - Grid: random for the first race, then the last result, winner first.
 - Catch-up (tour): the bottom third (rounded down, at least one) takes an extra upgrade card. "The tour for several players" below.
 
+## Special vehicles in the main game (owner, 2026-12-22), to build after the multiplayer decisions
+- Walkers, blimp and shuttle are picked in car select and the lobby (not only /playas), and work online and in split screen.
+- Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
+- Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
+  mechs' short shield.
+- Berg AND the mechs shrink with each hit until they pop into a minifig (were-berg style). Popped works like a
+  wrecked car: on foot until the next repair lane, which turns you back. No regrowth between hits; a repair lane
+  restores size as it repairs a car.
+- Faked brick loss for the walkers: not asked for.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
