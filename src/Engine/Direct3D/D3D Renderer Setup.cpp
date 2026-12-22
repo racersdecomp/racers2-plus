@@ -1194,7 +1194,7 @@ int ResizeBackBuffer(int p_width, int p_height)
 // FUNCTION: LEGORACERS2 0x4ad640
 int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_refresh)
 {
-	if (gpDisplayChars->m_Fullscreen == 1) {
+	if (gpDisplayChars->m_Fullscreen == 1 || p_refresh == -1) { // PLUS: -1: a window's reset, with no mode to choose
 		while (p_refresh != -1) {
 			if (FindMode(&p_width, &p_height, &p_bpp, &p_refresh) != 1) {
 				if (p_refresh == 0) {
