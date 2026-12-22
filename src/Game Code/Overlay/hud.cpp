@@ -949,7 +949,8 @@ int cHUD::UpdateObject(float p_time)
 		Timer = p_time + Timer;
 		if (m_manager->HUDMode == HUDModeRace && gTheGameManager.GetGameState() == tGSRace) {
 			int place = UpdateLap();
-			if (place <= gpRaceData->NumberOfLaps) {
+			// PLUS: online the race can end before this player is in
+			if (place <= gpRaceData->NumberOfLaps && !(NetLocalRacer() >= 0 && gTheGameManager.pRaceManager->m_State >= tRaceManagerStateFinishing)) {
 				UpdateRaceTimes();
 				UpdateRacePosition();
 				UpdateSpeedo();

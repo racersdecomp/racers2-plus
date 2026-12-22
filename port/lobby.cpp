@@ -1,6 +1,7 @@
-// PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the other side chose, and the
-// page in the game's menu: mode and track (the host's), the car builder and driver builder, ready, leave, and both
-// players' cars. port/netplay.cpp does the network and starts the races.
+// PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
+// game's menu: the main one (mode and track, the leader's; ready; leave), YOUR RACER (name, driver, car, the builders) and
+// PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
+// port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
 #include "Engine/Render/Camera.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 #include "Game Code/Car Builder/Car Display.h"
@@ -9,10 +10,12 @@
 #include "Game Code/Front End/Select Car.h"
 #include "Game Code/Front End/Select Racer.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Objects/Minifig Bodyparts.h"
 #include "Game Code/Overlay/Font.h"
 
 #include "lobby.h"
+#include "netplay_screen.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -21,33 +24,38 @@ namespace
 {
 using namespace Lobby;
 
-enum eRow { eRowMode, eRowTrack, eRowDriver, eRowCar, eRowReady, eRowLeave };
+enum ePage { ePageMain, ePageRacer, ePagePlayers };
+enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
+enum { eRowName, eRowDriver, eRowBuildDriver, eRowCar, eRowBuildCar, eRowBack }; // YOUR RACER
+enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
 enum eBuilding { eBuildNothing, eBuildDriver, eBuildCar };
+enum { c_drivers = 8, c_cars = 36 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
 sState s_state;
+ePage s_page;
 eBuilding s_building;
+int s_looking = -1; // whose car and driver the page shows, -1: the own
+int s_driver, s_car = -1;
 
-// The page's models: the own car, the other car, the other driver.
-cCarSelect* s_cars[2];
-cMiniFigSelect* s_driver;
-sBrickCreationWrapper s_shown[2];
-int s_shownSet[2];
+// The page's models.
+cCarSelect* s_carView;
+cMiniFigSelect* s_driverView;
+sBrickCreationWrapper s_shownCar;
 sCharacterInfo s_shownDriver;
-int s_shownDriverSet;
-char s_text[11][96]; // the menu keeps the pointers
+int s_shownCarSet, s_shownDriverSet;
+char s_text[9][96]; // the menu keeps the pointers: six rows, the title, the line about the connection and the series'
 
-int Held(const int* p_cards)
-{
-	int sum = 0;
-	for (int i = 0; i < tTourCardCount; i++) {
-		sum += p_cards[i];
-	}
-	return sum;
-}
+const char* const c_first[c_nameWords] = {"TURBO", "LUCKY", "MIGHTY", "SPEEDY", "COSMIC", "ROCKY", "SNEAKY", "BOUNCY", "FROSTY",
+	"GOLDEN", "RAPID", "WILD", "BRAVE", "DIZZY", "SANDY", "JOLLY", "SHINY", "SUPER", "NIFTY", "SILENT", "STORMY", "ZIPPY",
+	"BOLD", "HAPPY"};
+const char* const c_second[c_nameWords] = {"BRICK", "FOX", "COMET", "SHARK", "ROBOT", "PILOT", "DINO", "YETI", "PIRATE", "KNIGHT",
+	"ROCKET", "TIGER", "WIZARD", "TURTLE", "CACTUS", "PENGUIN", "FALCON", "BADGER", "MARTIAN", "DRAGON", "WHEEL", "PARROT",
+	"MAMMOTH", "RACER"};
 
 void Offered(int* p_offered)
 {
-	Tour::NetOffer(s_state.series.seed, s_state.series.round, s_state.host ? 0 : 1, s_state.me.cards, p_offered);
+	// By the cards held, not the round: somebody who came later picks several, one after the other.
+	Tour::NetOffer(s_state.series.seed, Held(Mine().cards) + 1, s_state.me, Mine().cards, p_offered);
 }
 
 const char* const c_worlds[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
@@ -102,19 +110,76 @@ int ValidCharacter(const sCharacterInfo& p_who)
 		p_who.TorsoID < parts->m_TorsoCount && (parts->m_pHeads[p_who.HeadID].m_Flags & 1);
 }
 
-int s_changed; // a text was set again: it lost its size and place
+enum { c_title = 6, c_note = 7, c_result = 8 }; // of s_text
+const int c_strings[9] = {0, 1, 2, 3, 4, 5, 6, 9, 12}; // of the menu's texts
 
-void Set(cMenuManager* p_menu, int p_string, const char* p_text)
+void Set(cMenuManager* p_menu, int p_which, const char* p_text)
 {
-	char* to = s_text[p_string < 6 ? p_string : p_string - 3];
-	if (strcmp(to, p_text) || !p_menu->pStrings[p_string]->Text[0]) {
+	char* to = s_text[p_which];
+	cTextString* text = p_menu->pStrings[c_strings[p_which]];
+	if (strcmp(to, p_text) || (!text->Text[0] && p_text[0])) {
 		snprintf(to, sizeof(s_text[0]), "%s", p_text);
-		p_menu->pStrings[p_string]->SetText((unsigned char*) to, 0, 0);
-		s_changed = 1;
+		text->SetText((unsigned char*) to, 0, 0);
 	}
 }
 
-void Rows(cMenuManager* p_menu)
+int Looking()
+{
+	return s_looking >= 0 && s_state.players[s_looking].present ? s_looking : s_state.me;
+}
+
+void Other(int p_step) // the PLAYERS page: the next one but me
+{
+	int at = s_looking < 0 ? s_state.me : s_looking;
+	for (int i = 0; i < c_players; i++) {
+		at = (at + p_step + c_players) % c_players;
+		if (at != s_state.me && s_state.players[at].present) {
+			s_looking = at;
+			return;
+		}
+	}
+	s_looking = -1;
+}
+
+int SameDriver(const sCharacterInfo& p_a, const sCharacterInfo& p_b)
+{
+	return !memcmp(&p_a, &p_b, sizeof(p_a));
+}
+
+sCharacterInfo ReadyMade(int p_index)
+{
+	const cBodypartManager* parts = gTheGameManager.pBodypartManager;
+	return sCharacterInfo(parts->m_HeadCount - c_drivers + p_index, parts->m_FaceGroupCount - c_drivers + p_index,
+		parts->m_TorsoCount - c_drivers + p_index, parts->m_LegCount - c_drivers + p_index);
+}
+
+int CarNumber(int p_index) // of the prebuilt cars, which are not all beside each other
+{
+	for (int world = 0; world < 5; world++) {
+		if (p_index < NumCarsPerWorld[world]) {
+			return FirstCarsPerWorld[world] + p_index;
+		}
+		p_index -= NumCarsPerWorld[world];
+	}
+	return 0;
+}
+
+void WhichCar(char* p_out, int p_size)
+{
+	int index = s_car;
+	for (int world = 0; index >= 0 && world < 5; world++) {
+		if (index < NumCarsPerWorld[world]) {
+			snprintf(p_out, p_size, "CAR: %s %d", c_worlds[world], index + 1);
+			return;
+		}
+		index -= NumCarsPerWorld[world];
+	}
+	snprintf(p_out, p_size, "CAR: YOUR OWN");
+}
+
+int MayChoose() { return Leads() && !SeriesRunning(s_state.series); }
+
+void MainRows(cMenuManager* p_menu)
 {
 	const sSeries& series = s_state.series;
 	char text[96];
@@ -124,7 +189,7 @@ void Rows(cMenuManager* p_menu)
 	if (SeriesRunning(series)) {
 		const sRace& race = series.races[series.round];
 		if (race.world == tWorldXalax && race.track == 5) {
-			snprintf(text, sizeof(text), "RACE %d OF %d: ROCKET RACER", series.round + 1, series.count);
+			snprintf(text, sizeof(text), "RACE %d OF %d: ROCKET RACER'S TRACK", series.round + 1, series.count);
 		}
 		else {
 			snprintf(text, sizeof(text), "RACE %d OF %d: %s %d", series.round + 1, series.count, c_worlds[race.world],
@@ -147,31 +212,97 @@ void Rows(cMenuManager* p_menu)
 		Set(p_menu, eRowTrack, "PICK AN UPGRADE CARD");
 		for (int i = 0; i < Tour::CardsOffered; i++) {
 			snprintf(text, sizeof(text), "CARD: %s", Tour::CardName(offered[i]));
-			Set(p_menu, eRowDriver + i, text);
+			Set(p_menu, eRowRacer + i, text);
 		}
 	}
 	else {
 		Set(p_menu, eRowTrack, text);
-		Set(p_menu, eRowDriver, "BUILD DRIVER");
-		Set(p_menu, eRowCar, "CHOOSE OR BUILD CAR");
-		Set(p_menu, eRowReady, s_state.me.ready ? "READY - WAITING" : "READY?");
+		Set(p_menu, eRowRacer, "YOUR RACER");
+		Set(p_menu, eRowPlayers, "PLAYERS");
+		Set(p_menu, eRowReady, s_state.locked ? "HERE WE GO" : Mine().ready ? "READY - WAITING" : "READY?");
 	}
 	Set(p_menu, eRowLeave, "LEAVE");
 }
 
-// Rows that only the host may change, and not while a series runs.
+void Rows(cMenuManager* p_menu)
+{
+	char text[96];
+	if (s_page == ePageMain) {
+		Set(p_menu, c_title, "LOBBY");
+		MainRows(p_menu);
+	}
+	else if (s_page == ePageRacer) {
+		Set(p_menu, c_title, "YOUR RACER");
+		snprintf(text, sizeof(text), "NAME: %s", Name(Mine().loadout.name));
+		Set(p_menu, eRowName, text);
+		if (s_driver >= 0) {
+			snprintf(text, sizeof(text), "DRIVER: %d", s_driver + 1);
+		}
+		else {
+			snprintf(text, sizeof(text), "DRIVER: YOUR OWN");
+		}
+		Set(p_menu, eRowDriver, text);
+		Set(p_menu, eRowBuildDriver, "BUILD DRIVER");
+		WhichCar(text, sizeof(text));
+		Set(p_menu, eRowCar, text);
+		Set(p_menu, eRowBuildCar, "BUILD OR LOAD CAR");
+		Set(p_menu, eRowBack, "BACK");
+	}
+	else {
+		Set(p_menu, c_title, "PLAYERS");
+		if (Looking() == s_state.me) {
+			Other(1); // he has gone
+		}
+		if (Looking() != s_state.me) {
+			snprintf(text, sizeof(text), "PLAYER: %s", PlayerName(Looking()));
+		}
+		else {
+			snprintf(text, sizeof(text), "NOBODY ELSE IS HERE");
+		}
+		Set(p_menu, eRowWho, text);
+		Set(p_menu, eRowLead, "MAKE LEADER");
+		Set(p_menu, eRowKick, "REMOVE FROM THE ROOM");
+		Set(p_menu, 3, "");
+		Set(p_menu, 4, "");
+		Set(p_menu, eRowBack, "BACK");
+	}
+}
+
+void Greyed(int* p_grey)
+{
+	memset(p_grey, 0, 5 * sizeof(int));
+	if (s_page == ePageMain) {
+		p_grey[eRowMode] = !MayChoose();
+		p_grey[eRowTrack] = !MayChoose() || s_state.series.mode == eModeTour;
+	}
+	else if (s_page == ePagePlayers) {
+		int nobody = Looking() == s_state.me;
+		p_grey[eRowWho] = nobody;
+		p_grey[eRowLead] = p_grey[eRowKick] = nobody || !Leads();
+	}
+}
+
+// What may not be chosen now, and the selection off it.
 void Grey(cMenuManager* p_menu)
 {
-	int grey = !s_state.host || SeriesRunning(s_state.series);
-	p_menu->GreyedOutOptions[eRowMode] = grey;
-	p_menu->GreyedOutOptions[eRowTrack] = grey || s_state.series.mode == eModeTour;
-	for (int i = eRowMode; i <= eRowTrack; i++) {
-		if (p_menu->GreyedOutOptions[i]) {
+	int grey[5];
+	Greyed(grey);
+	int& selected = p_menu->Selected(p_menu->MenuDepth);
+	for (int i = 0; i < 5; i++) {
+		p_menu->GreyedOutOptions[i] = grey[i];
+		if (grey[i]) {
 			p_menu->pStrings[i]->SetColour(cBGRA(0xff808080u));
 		}
-		else if (p_menu->Selected(p_menu->MenuDepth) != i) {
+		else if (selected != i) {
 			p_menu->pStrings[i]->SetColour(cBGRA(0xffffffffu));
 		}
+	}
+	if (!p_menu->IsOptionValid(selected)) {
+		p_menu->HighlightItem(selected, 0);
+		for (int k = 0; k < 6 && !p_menu->IsOptionValid(selected); k++) {
+			selected = (selected + 1) % 6;
+		}
+		p_menu->HighlightItem(selected, 1);
 	}
 }
 
@@ -179,129 +310,199 @@ void Lines(cMenuManager* p_menu)
 {
 	char text[96];
 	const char* note = s_state.note;
+	int i;
 	if (!note) {
-		note = !s_state.connected ? (s_state.host ? "WAITING FOR PLAYER 2" : "CONNECTING TO THE HOST")
-			: s_state.peer.ready  ? "THE OTHER PLAYER IS READY"
-								  : "CONNECTED";
-	}
-	int row = p_menu->Selected(p_menu->MenuDepth);
-	if (Picking() && !s_state.note && row >= eRowDriver && row <= eRowReady) {
-		int offered[Tour::CardsOffered];
-		Offered(offered);
-		note = Tour::CardText(offered[row - eRowDriver]);
-	}
-	Set(p_menu, 9, note);
-	snprintf(text, sizeof(text), "YOU (%s)", s_state.me.loadout.name);
-	Set(p_menu, 10, text);
-	if (s_state.connected && s_state.peerLoadout) {
-		snprintf(text, sizeof(text), "PLAYER %d (%s): %s", s_state.host ? 2 : 1, s_state.peer.loadout.name,
-			s_state.peer.ready ? "READY" : "NOT READY");
-	}
-	else {
-		snprintf(text, sizeof(text), "-");
-	}
-	Set(p_menu, 11, text);
-	const sSeries& series = s_state.series;
-	if (series.count > 0 && series.round > 0) {
-		int mine = series.points[s_state.host ? 0 : 1], theirs = series.points[s_state.host ? 1 : 0];
-		if (SeriesRunning(series)) {
-			snprintf(text, sizeof(text), "POINTS  YOU %d - %d THEM", mine, theirs);
+		if (!s_state.connected) {
+			note = "CONNECTING...";
+		}
+		else if (Count() < 2) {
+			note = "WAITING FOR OTHER PLAYERS";
 		}
 		else {
-			snprintf(text, sizeof(text), "%s  %d - %d",
-				mine > theirs ? "YOU WIN" : mine < theirs ? "THEY WIN" : "A DRAW", mine, theirs);
-			if (series.mode == eModeTour) {
-				int length = (int) strlen(text);
-				snprintf(text + length, sizeof(text) - length, "  (ROCKET RACER %d)", series.points[c_players]);
+			int waiting = 0, last = 0;
+			for (i = 0; i < c_players; i++) {
+				if (s_state.players[i].present && !s_state.players[i].ready) {
+					waiting++;
+					last = i;
+				}
 			}
+			if (waiting == 1 && last != s_state.me) {
+				snprintf(text, sizeof(text), "WAITING FOR %s", PlayerName(last));
+			}
+			else if (waiting) {
+				snprintf(text, sizeof(text), "%d OF %d ARE READY", Count() - waiting, Count());
+			}
+			else {
+				snprintf(text, sizeof(text), "EVERYBODY IS READY");
+			}
+			note = text;
 		}
 	}
-	else {
-		text[0] = ' ';
-		text[1] = 0;
+	int row = p_menu->Selected(p_menu->MenuDepth);
+	if (s_page == ePageMain && Picking() && !s_state.note && row >= eRowRacer && row <= eRowReady) {
+		int offered[Tour::CardsOffered];
+		Offered(offered);
+		note = Tour::CardText(offered[row - eRowRacer]);
 	}
-	if (series.mode == eModeTour && Held(s_state.me.cards) > 0) {
+	Set(p_menu, c_note, note);
+	const sSeries& series = s_state.series;
+	text[0] = ' ';
+	text[1] = 0;
+	if (series.count > 0 && series.round >= series.count) {
+		int best = -1, draw = 0;
+		for (i = 0; i < c_players; i++) {
+			if (s_state.players[i].present && (best < 0 || series.points[i] >= series.points[best])) {
+				draw = best >= 0 && series.points[i] == series.points[best];
+				best = i;
+			}
+		}
+		if (best >= 0) {
+			snprintf(text, sizeof(text), draw ? "A DRAW" : "%s WINS!", PlayerName(best));
+		}
+	}
+	if (series.mode == eModeTour && Held(Mine().cards) > 0) {
 		int length = (int) strlen(text);
-		length += snprintf(text + length, sizeof(text) - length, "   CARDS:");
-		for (int i = 0; i < tTourCardCount && length < (int) sizeof(text) - 1; i++) {
-			if (s_state.me.cards[i]) {
-				length += snprintf(text + length, sizeof(text) - length, s_state.me.cards[i] > 1 ? " %s X%d" : " %s",
-					Tour::CardName(i), s_state.me.cards[i]);
+		length += snprintf(text + length, sizeof(text) - length, "  YOUR CARDS:");
+		for (i = 0; i < tTourCardCount && length < (int) sizeof(text) - 1; i++) {
+			if (Mine().cards[i]) {
+				length += snprintf(text + length, sizeof(text) - length, Mine().cards[i] > 1 ? " %s X%d" : " %s",
+					Tour::CardName(i), Mine().cards[i]);
 			}
 		}
 	}
-	Set(p_menu, 12, text);
+	Set(p_menu, c_result, text);
 }
 
-void Place(cMenuManager* p_menu, int p_string, float p_x, float p_y, float p_scale)
+void Place(cMenuManager* p_menu, int p_which, float p_x, float p_y, float p_scale, int p_align)
 {
-	cTextString* text = p_menu->pStrings[p_string];
+	cTextString* text = p_menu->pStrings[c_strings[p_which]];
 	text->SetScale(p_scale);
-	text->SetPosition(sPoint(p_x, p_y), 1);
+	text->SetPosition(sPoint(p_x, p_y), p_align);
 	text->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f));
 }
 
 void Arrange(cMenuManager* p_menu)
 {
-	Place(p_menu, 6, 0.5f, 0.07f, 0.9f);
+	Place(p_menu, c_title, 0.5f, 0.06f, 0.9f, 1);
 	for (int i = 0; i < 6; i++) {
-		Place(p_menu, i, 0.5f, 0.18f + 0.052f * (float) i, 0.6f);
+		Place(p_menu, i, 0.07f, 0.17f + 0.052f * (float) i, 0.5f, 0);
 	}
-	Place(p_menu, 9, 0.5f, 0.505f, 0.55f);
-	Place(p_menu, 10, 0.25f, 0.565f, 0.5f);
-	Place(p_menu, 11, 0.7f, 0.565f, 0.5f);
-	Place(p_menu, 12, 0.5f, 0.9f, 0.45f);
-	s_changed = 0;
-}
-
-// The car of a display, away from the other one: both cameras look into the same scene.
-void ShowCar(int p_slot, const sBrickCreationWrapper& p_car)
-{
-	s_shown[p_slot] = p_car;
-	s_shownSet[p_slot] = 1;
-	Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
-	s_cars[p_slot]->m_pView->SetNewCar(&s_shown[p_slot], Vector(100.0f, 0.0f, 200.0f * (float) p_slot), rot, 1);
+	Place(p_menu, c_note, 0.5f, 0.505f, 0.5f, 1);
+	Place(p_menu, c_result, 0.5f, 0.9f, 0.42f, 1);
 }
 
 void Models()
 {
-	if (!s_cars[0]) {
+	if (!s_carView) {
 		return;
 	}
-	if (!s_shownSet[0] || memcmp(&s_shown[0], &s_state.me.loadout.bricks, sizeof(s_shown[0]))) {
-		ShowCar(0, s_state.me.loadout.bricks);
+	const sPlayer& player = s_state.players[Looking()];
+	if (!player.known) {
+		if (s_shownCarSet) {
+			s_carView->m_pView->DestroyCar();
+			s_shownCarSet = 0;
+		}
+		return; // the driver of before stays until this one is here
 	}
-	if (!s_state.connected || !s_state.peerLoadout) {
-		// Nobody there: nothing of theirs on the screen.
-		if (s_shownSet[1]) {
-			s_cars[1]->m_pView->DestroyCar();
-			s_shownSet[1] = 0;
-		}
-		if (s_driver) {
-			s_driver->End();
-			s_driver->ShutDown();
-			delete s_driver;
-			s_driver = 0;
-		}
+	if (!s_shownCarSet || memcmp((const void*) &s_shownCar, (const void*) &player.loadout.bricks, sizeof(s_shownCar))) {
+		s_shownCar = player.loadout.bricks;
+		s_shownCarSet = 1;
+		Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+		s_carView->m_pView->SetNewCar(&s_shownCar, Vector(100.0f, 0.0f, 0.0f), rot, 1);
 	}
-	else {
-		if (!s_shownSet[1] || memcmp(&s_shown[1], &s_state.peer.loadout.bricks, sizeof(s_shown[1]))) {
-			ShowCar(1, s_state.peer.loadout.bricks);
-		}
-		if (!s_driver) {
-			s_driver = new cMiniFigSelect;
-			s_driver->Initialise(gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle]);
-			s_driver->Begin(0, sPoint(0.83f, 0.6f), 0.62f, 1, 0, 0);
-			s_shownDriverSet = 0;
-		}
-		if (!s_shownDriverSet || memcmp(&s_shownDriver, &s_state.peer.loadout.character, sizeof(s_shownDriver))) {
-			s_shownDriver = s_state.peer.loadout.character;
-			s_shownDriverSet = 1;
-			s_driver->m_Count = 0;
-			s_driver->AddMiniFig(s_shownDriver);
-			s_driver->SetCurrMiniFig(0);
-		}
+	if (!s_shownDriverSet || !SameDriver(s_shownDriver, player.loadout.character)) {
+		s_shownDriver = player.loadout.character;
+		s_shownDriverSet = 1;
+		s_driverView->m_Count = 0;
+		s_driverView->AddMiniFig(s_shownDriver);
+		s_driverView->SetCurrMiniFig(0);
 	}
+}
+
+void ToPage(cMenuManager* p_menu, ePage p_page, int p_row)
+{
+	s_page = p_page;
+	s_looking = -1;
+	if (p_page == ePagePlayers) {
+		Other(1);
+	}
+	p_menu->HighlightItem(p_menu->Selected(p_menu->MenuDepth), 0);
+	Rows(p_menu);
+	Grey(p_menu);
+	p_menu->HighlightItem(p_menu->Selected(p_menu->MenuDepth), 0); // Grey may have moved it
+	int row = p_row;
+	for (int k = 0; k < 6 && !p_menu->IsOptionValid(row); k++) {
+		row = (row + 1) % 6;
+	}
+	p_menu->Selected(p_menu->MenuDepth) = row;
+	p_menu->HighlightItem(row, 1);
+}
+
+void SetName(int p_name)
+{
+	Mine().loadout.name = p_name;
+	PlusSettings::Set(PlusSettings::eNetName, p_name);
+}
+
+// A step on a row that is a choice. 1: it was one.
+int Change(int p_item, int p_step)
+{
+	sSeries& series = s_state.series;
+	sLoadout& own = Mine().loadout;
+	if (s_state.locked) {
+		return 0;
+	}
+	if (s_page == ePageMain) {
+		if (!MayChoose() || Picking()) {
+			return 0;
+		}
+		if (p_item == eRowMode) {
+			series.mode = (series.mode + p_step + eModeCount) % eModeCount;
+		}
+		else if (p_item == eRowTrack && series.mode == eModeRace) {
+			int at = (series.world * 4 + series.track - 1 + p_step + 20) % 20;
+			series.world = at / 4;
+			series.track = at % 4 + 1;
+		}
+		else if (p_item == eRowTrack && series.mode == eModeLeague) {
+			series.world = (series.world + p_step + 5) % 5;
+		}
+		else {
+			return 0;
+		}
+		series.count = series.round = 0;
+		Mine().ready = 0;
+		return 1;
+	}
+	if (s_page == ePagePlayers) {
+		if (p_item == eRowWho && Looking() != s_state.me) {
+			Other(p_step);
+			return 1;
+		}
+		return 0;
+	}
+	if (p_item == eRowName) {
+		int second = (own.name % c_nameWords + p_step + c_nameWords) % c_nameWords;
+		SetName(own.name / c_nameWords * c_nameWords + second);
+		return 1;
+	}
+	if (p_item == eRowDriver) {
+		s_driver = s_driver < 0 ? (p_step > 0 ? 0 : c_drivers - 1) : (s_driver + p_step + c_drivers) % c_drivers;
+		own.character = ReadyMade(s_driver);
+		own.male = own.character.FaceID < 5 ? 1 : 0;
+		Mine().ready = 0;
+		return 1;
+	}
+	if (p_item == eRowCar) {
+		s_car = s_car < 0 ? (p_step > 0 ? 0 : c_cars - 1) : (s_car + p_step + c_cars) % c_cars;
+		const sBrickCreationWrapper* car = gTheGameManager.pSecondaryManager->pCarCreationData[CarNumber(s_car)];
+		if (car) {
+			own.bricks = *car;
+		}
+		Mine().ready = 0;
+		return 1;
+	}
+	return 0;
 }
 } // namespace
 
@@ -313,6 +514,78 @@ sState& State()
 	return s_state;
 }
 
+int Leads()
+{
+	return s_state.connected && s_state.leader == s_state.me;
+}
+
+int Count()
+{
+	int count = 0;
+	for (int i = 0; i < c_players; i++) {
+		count += s_state.players[i].present;
+	}
+	return count;
+}
+
+int Held(const int* p_cards)
+{
+	int sum = 0;
+	for (int i = 0; i < tTourCardCount; i++) {
+		sum += p_cards[i];
+	}
+	return sum;
+}
+
+const char* Name(int p_name)
+{
+	static char s_name[32];
+	snprintf(s_name, sizeof(s_name), "%s %s", c_first[p_name / c_nameWords % c_nameWords], c_second[p_name % c_nameWords]);
+	return s_name;
+}
+
+const char* PlayerName(int p_slot)
+{
+	static char s_name[32];
+	const sPlayer& player = s_state.players[p_slot];
+	if (player.known) {
+		return Name(player.loadout.name);
+	}
+	snprintf(s_name, sizeof(s_name), "PLAYER %d", p_slot + 1);
+	return s_name;
+}
+
+void Move(int p_slot)
+{
+	if (p_slot != s_state.me) {
+		memcpy((void*) &s_state.players[p_slot], (const void*) &s_state.players[s_state.me], sizeof(sPlayer));
+		memset((void*) &s_state.players[s_state.me], 0, sizeof(sPlayer));
+		s_state.me = p_slot;
+	}
+	s_state.players[p_slot].present = 1;
+	s_state.kick = s_state.promote = s_looking = -1;
+}
+
+void Come(int p_slot)
+{
+	memset((void*) &s_state.players[p_slot], 0, sizeof(sPlayer));
+	s_state.players[p_slot].present = 1;
+	s_state.series.points[p_slot] = 0;
+}
+
+void Go(int p_slot)
+{
+	memset((void*) &s_state.players[p_slot], 0, sizeof(sPlayer));
+}
+
+void Reset()
+{
+	Mine().ready = 0;
+	memset(Mine().cards, 0, sizeof(Mine().cards));
+	s_state.series.count = s_state.series.round = 0;
+	memset(s_state.series.points, 0, sizeof(s_state.series.points));
+}
+
 int FrontEnd()
 {
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
@@ -322,14 +595,9 @@ int FrontEnd()
 int Valid(const sLoadout& p_loadout)
 {
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
-	if (!menu || !menu->pUniqueBlocksManager || (p_loadout.male != 0 && p_loadout.male != 1) ||
-		p_loadout.name[sizeof(p_loadout.name) - 1]) {
+	if (!menu || !menu->pUniqueBlocksManager || (p_loadout.male != 0 && p_loadout.male != 1) || p_loadout.name < 0 ||
+		p_loadout.name >= c_nameWords * c_nameWords) {
 		return 0;
-	}
-	for (int i = 0; p_loadout.name[i]; i++) {
-		if (p_loadout.name[i] < 0x20 || p_loadout.name[i] > 0x7e || i >= c_nameSize - 1) {
-			return 0;
-		}
 	}
 	return ValidBricks(p_loadout.bricks, menu->pUniqueBlocksManager) && ValidCharacter(p_loadout.character);
 }
@@ -352,12 +620,27 @@ int ValidSeries(const sSeries& p_series)
 			return 0;
 		}
 	}
-	for (int k = 0; k <= c_players; k++) {
+	for (int k = 0; k < c_players; k++) {
 		if (p_series.points[k] < 0 || p_series.points[k] > 1000) {
 			return 0;
 		}
 	}
 	return 1;
+}
+
+void TakeSeries(const sSeries& p_series)
+{
+	const sSeries& own = s_state.series;
+	// Ready was for what was shown: a change takes it back.
+	// (A series that begins is not one.)
+	if (p_series.mode != own.mode || p_series.world != own.world || p_series.track != own.track ||
+		(SeriesRunning(p_series) ? p_series.round : 0) != (SeriesRunning(own) ? own.round : 0)) {
+		Mine().ready = 0;
+	}
+	if (!SeriesRunning(p_series) && !s_state.locked) {
+		memset(Mine().cards, 0, sizeof(Mine().cards));
+	}
+	s_state.series = p_series;
 }
 
 int SeriesRunning(const sSeries& p_series)
@@ -378,7 +661,7 @@ int ValidCards(const int* p_cards)
 int Picking()
 {
 	const sSeries& series = s_state.series;
-	return series.mode == eModeTour && SeriesRunning(series) && Held(s_state.me.cards) < series.round;
+	return series.mode == eModeTour && SeriesRunning(series) && Held(Mine().cards) < series.round;
 }
 
 void Pick(int p_slot)
@@ -386,7 +669,7 @@ void Pick(int p_slot)
 	if (Picking() && p_slot >= 0 && p_slot < Tour::CardsOffered) {
 		int offered[Tour::CardsOffered];
 		Offered(offered);
-		s_state.me.cards[offered[p_slot]]++;
+		Mine().cards[offered[p_slot]]++;
 	}
 }
 
@@ -415,41 +698,39 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
 	}
 }
 
-void Default(sLoadout& p_loadout, int p_place, int p_car)
+void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 {
 	sBrickCreationWrapper** cars = gTheGameManager.pSecondaryManager->pCarCreationData;
+	s_car = -1;
 	if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
-		p_car = p_place;
+		s_car = (int) (p_random % c_cars);
+		p_car = CarNumber(s_car);
 	}
-	memset(&p_loadout, 0, sizeof(p_loadout));
+	memset((void*) &p_loadout, 0, sizeof(p_loadout));
 	p_loadout.bricks = *cars[p_car];
-	p_loadout.character = gpGameData->m_StoredCharacters[p_place];
+	s_driver = -1;
+	p_loadout.character = gpGameData->m_StoredCharacters[0];
 	if (!ValidCharacter(p_loadout.character)) {
-		// None built yet: one of the racer menu's ready-made drivers.
-		const cBodypartManager* parts = gTheGameManager.pBodypartManager;
-		p_loadout.character = sCharacterInfo(parts->m_HeadCount - 8 + p_place, parts->m_FaceGroupCount - 8 + p_place,
-			parts->m_TorsoCount - 8 + p_place, parts->m_LegCount - 8 + p_place);
+		s_driver = (int) (p_random / 64 % c_drivers); // none built yet
+		p_loadout.character = ReadyMade(s_driver);
 	}
 	p_loadout.male = p_loadout.character.FaceID < 5 ? 1 : 0;
-	const wchar_t* name = gpGameData->m_PlayerName[0].Chars;
-	int length = 0;
-	while (length < c_nameSize - 1 && name[length] >= 0x20 && name[length] <= 0x7e && name[length] != '-') {
-		p_loadout.name[length] = (char) name[length];
-		length++;
+	p_loadout.name = PlusSettings::Get(PlusSettings::eNetName);
+	if (p_loadout.name < 0 || p_loadout.name >= c_nameWords * c_nameWords) {
+		p_loadout.name = (int) (p_random / 1024 % (c_nameWords * c_nameWords));
 	}
-	if (!length) {
-		snprintf(p_loadout.name, sizeof(p_loadout.name), "PLAYER %d", p_place + 1);
-	}
+	Mine().known = 1;
 }
 
 void MenuText(cMenuManager* p_menu)
 {
 	memset(s_text, 0, sizeof(s_text));
-	p_menu->pStrings[6]->SetText((unsigned char*) "LOBBY", 0, 0);
+	if (s_building == eBuildNothing) {
+		s_page = ePageMain;
+		s_looking = -1;
+	}
 	Rows(p_menu);
-	int grey = !s_state.host || SeriesRunning(s_state.series);
-	p_menu->GreyedOutOptions[eRowMode] = grey;
-	p_menu->GreyedOutOptions[eRowTrack] = grey || s_state.series.mode == eModeTour;
+	Greyed(p_menu->GreyedOutOptions);
 }
 
 void MenuLayout(cMenuManager* p_menu)
@@ -457,7 +738,7 @@ void MenuLayout(cMenuManager* p_menu)
 	sInitRacerData& racer = gpRaceData->RacerData[0];
 	if (s_building != eBuildNothing) {
 		// Back from a builder: take what it left, if it is a car or a driver.
-		sLoadout built = s_state.me.loadout;
+		sLoadout built = Mine().loadout;
 		if (s_building == eBuildDriver) {
 			built.character = racer.Character;
 			built.male = racer.bMale != 0;
@@ -466,28 +747,35 @@ void MenuLayout(cMenuManager* p_menu)
 			built.bricks = racer.Bricks;
 		}
 		if (Valid(built)) {
-			s_state.me.loadout = built;
+			if (!SameDriver(built.character, Mine().loadout.character)) {
+				s_driver = -1;
+			}
+			if (memcmp((const void*) &built.bricks, (const void*) &Mine().loadout.bricks, sizeof(built.bricks))) {
+				s_car = -1;
+			}
+			Mine().loadout = built;
 		}
 		s_building = eBuildNothing;
 	}
 
 	cFont* font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
+	Rows(p_menu);
 	Lines(p_menu);
 	Arrange(p_menu);
 	p_menu->HighlightItem(p_menu->Selected(p_menu->MenuDepth), 1);
 
 	Close();
-	for (int k = 0; k < 2; k++) {
-		s_cars[k] = new cCarSelect;
-		s_cars[k]->Initialise(font);
-		s_cars[k]->Begin(0, sPoint(k ? 0.6f : 0.25f, 0.6f), 0.62f, 1, k == 0, 0);
-		s_shownSet[k] = 0;
-		cCamera* camera = s_cars[k]->m_pCamera;
-		Vector eye(116.0f, 8.4f, 10.0f + 200.0f * (float) k);
-		Vector target = eye;
-		target += Vector(-16.2f, -6.0f, -10.0f);
-		camera->PointAtThereFromHere(eye, target, Vector(0.0f, 1.0f, 0.0f));
-	}
+	s_carView = new cCarSelect;
+	s_carView->Initialise(font);
+	s_carView->Begin(0, sPoint(0.36f, 0.57f), 0.7f, 1, 1, 0);
+	Vector eye(116.0f, 8.4f, 10.0f);
+	Vector target = eye;
+	target += Vector(-16.2f, -6.0f, -10.0f);
+	s_carView->m_pCamera->PointAtThereFromHere(eye, target, Vector(0.0f, 1.0f, 0.0f));
+	s_driverView = new cMiniFigSelect;
+	s_driverView->Initialise(font);
+	s_driverView->Begin(0, sPoint(0.7f, 0.57f), 0.7f, 1, 0, 0);
+	s_shownCarSet = s_shownDriverSet = 0;
 	Models();
 
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
@@ -496,18 +784,19 @@ void MenuLayout(cMenuManager* p_menu)
 
 void Refresh(cMenuManager* p_menu)
 {
+	if (s_page != ePageMain && Picking()) {
+		ToPage(p_menu, ePageMain, eRowRacer); // the card first
+	}
 	Rows(p_menu);
 	Grey(p_menu);
 	Lines(p_menu);
-	if (s_changed) {
-		Arrange(p_menu);
-	}
+	Arrange(p_menu); // every frame: a text that is set again loses its size and place, and the menu cuts it while it slides in
 	Models();
 }
 
 void Remove(cMenuManager* p_menu)
 {
-	if (s_cars[0]) {
+	if (s_carView) {
 		for (int i = 0; i < 14; i++) {
 			if (i < 6 || i > 8) {
 				p_menu->pStrings[i]->SetScale(1.0f);
@@ -519,79 +808,132 @@ void Remove(cMenuManager* p_menu)
 
 void Close()
 {
-	for (int k = 0; k < 2; k++) {
-		if (s_cars[k]) {
-			s_cars[k]->End();
-			s_cars[k]->ShutDown();
-			delete s_cars[k];
-			s_cars[k] = 0;
-		}
+	if (s_carView) {
+		s_carView->End();
+		s_carView->ShutDown();
+		delete s_carView;
+		s_carView = 0;
 	}
-	if (s_driver) {
-		s_driver->End();
-		s_driver->ShutDown();
-		delete s_driver;
-		s_driver = 0;
+	if (s_driverView) {
+		s_driverView->End();
+		s_driverView->ShutDown();
+		delete s_driverView;
+		s_driverView = 0;
 	}
+}
+
+int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
+{
+	return Change(p_item, p_step);
+}
+
+int MenuBack(cMenuManager* p_menu)
+{
+	if (s_page == ePageMain) {
+		return 0;
+	}
+	ToPage(p_menu, ePageMain, s_page == ePageRacer ? eRowRacer : eRowPlayers);
+	return 1;
 }
 
 int MenuSelect(cMenuManager* p_menu, int p_item)
 {
-	sSeries& series = s_state.series;
-	int own = s_state.host && !SeriesRunning(series);
-	if (Picking() && p_item >= eRowDriver && p_item <= eRowReady) {
-		Pick(p_item - eRowDriver);
+	if (s_state.locked) {
+		return 0;
+	}
+	if (s_page == ePageMain && Picking() && p_item >= eRowRacer && p_item <= eRowReady) {
+		Pick(p_item - eRowRacer);
 		return 1;
+	}
+	if (p_item == eRowBack && s_page != ePageMain) {
+		return MenuBack(p_menu);
+	}
+	if (s_page == ePagePlayers) {
+		int who = Looking();
+		if (p_item == eRowWho) {
+			return Change(p_item, 1);
+		}
+		if (who == s_state.me || !Leads()) {
+			return 0;
+		}
+		(p_item == eRowLead ? s_state.promote : s_state.kick) = who;
+		return 1;
+	}
+	sInitRacerData& racer = gpRaceData->RacerData[0];
+	if (s_page == ePageRacer) {
+		switch (p_item) {
+		case eRowName: {
+			// Another first word; left and right have the second.
+			int name = Mine().loadout.name;
+			SetName((name / c_nameWords + 1) % c_nameWords * c_nameWords + name % c_nameWords);
+			return 1;
+		}
+		case eRowBuildDriver:
+			Mine().ready = 0;
+			racer.Character = Mine().loadout.character;
+			racer.bMale = Mine().loadout.male;
+			s_building = eBuildDriver;
+			p_menu->FinishMenu(0);
+			p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
+			return 1;
+		case eRowBuildCar:
+			Mine().ready = 0;
+			racer.Bricks = Mine().loadout.bricks; // going back changes nothing
+			gpRaceData->RaceType = tRaceTypeInvalid;
+			s_building = eBuildCar;
+			p_menu->PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
+			return 1;
+		}
+		return Change(p_item, 1);
 	}
 	switch (p_item) {
-	case eRowMode:
-		if (!own) {
-			return 0;
-		}
-		series.mode = (series.mode + 1) % eModeCount;
-		series.count = series.round = 0;
-		s_state.me.ready = 0;
+	case eRowRacer:
+		ToPage(p_menu, ePageRacer, eRowName);
 		return 1;
-	case eRowTrack:
-		if (!own || series.mode == eModeTour) {
-			return 0;
-		}
-		if (series.mode == eModeRace && series.track < 4) {
-			series.track++;
-		}
-		else {
-			series.track = 1;
-			series.world = (series.world + 1) % 5;
-		}
-		series.count = series.round = 0;
-		s_state.me.ready = 0;
-		return 1;
-	case eRowDriver: {
-		s_state.me.ready = 0;
-		sInitRacerData& racer = gpRaceData->RacerData[0];
-		racer.Character = s_state.me.loadout.character;
-		racer.bMale = s_state.me.loadout.male;
-		s_building = eBuildDriver;
-		p_menu->FinishMenu(0);
-		p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
-		return 1;
-	}
-	case eRowCar:
-		s_state.me.ready = 0;
-		gpRaceData->RacerData[0].Bricks = s_state.me.loadout.bricks; // going back changes nothing
-		gpRaceData->RaceType = tRaceTypeInvalid;
-		s_building = eBuildCar;
-		p_menu->PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
+	case eRowPlayers:
+		ToPage(p_menu, ePagePlayers, eRowWho);
 		return 1;
 	case eRowReady:
-		s_state.me.ready = !s_state.me.ready;
-		s_state.me.round = series.round < series.count ? series.round : 0;
+		Mine().ready = !Mine().ready;
+		Mine().round = s_state.series.round < s_state.series.count ? s_state.series.round : 0;
 		return 1;
 	case eRowLeave:
 		s_state.leave = 1;
 		return 1;
 	}
-	return 0;
+	return Change(p_item, 1);
+}
+
+// A line for each player: name, who leads, what he does, the connection, the points.
+void Draw()
+{
+	const sSeries& series = s_state.series;
+	int points = series.count > 0 && series.round > 0;
+	float y = 0.17f;
+	for (int i = 0; i < c_players; i++) {
+		const sPlayer& player = s_state.players[i];
+		if (!player.present) {
+			continue;
+		}
+		char text[64];
+		unsigned int colour = i == s_state.me ? 0xffffd820u : 0xffffffffu;
+		if (s_page == ePagePlayers && i == Looking()) {
+			Screen::Box(0.5f, y - 0.004f, 0.945f, y + 0.036f, 0x60ffffffu);
+		}
+		snprintf(text, sizeof(text), i == s_state.leader ? "%d %s *" : "%d %s", i + 1, PlayerName(i));
+		Screen::Text(text, 0.505f, y, 0.34f, colour, Screen::eLeft);
+		const char* what = player.away ? "RACING" : i != s_state.me && !player.linked ? "CONNECTING" : player.ready ? "READY" : "-";
+		Screen::Text(what, 0.825f, y, 0.3f, player.ready ? 0xff60ff60u : 0xffc0c0c0u, Screen::eCentre);
+		if (points) {
+			snprintf(text, sizeof(text), "%d", series.points[i]);
+			Screen::Text(text, 0.94f, y, 0.38f, colour, Screen::eRight);
+		}
+		else if (i != s_state.me && player.rtt > 0) {
+			snprintf(text, sizeof(text), "%d MS", player.rtt);
+			Screen::Text(text, 0.94f, y, 0.28f, player.rtt > 150 ? 0xffff8060u : 0xffc0c0c0u, Screen::eRight);
+		}
+		y += 0.04f;
+	}
 }
 
 } // namespace Lobby

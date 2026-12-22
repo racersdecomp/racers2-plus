@@ -4,6 +4,8 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 typedef int socklen;
+#define RtlGenRandom SystemFunction036
+extern "C" BOOLEAN NTAPI RtlGenRandom(PVOID p_out, ULONG p_size); // advapi32
 #else
 #include <arpa/inet.h>
 #include <errno.h>
@@ -11,6 +13,7 @@ typedef int socklen;
 #include <link.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <sys/random.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -31,7 +34,7 @@ namespace Net
 
 // --- the simulated link
 
-cTransport::cTransport() : m_lag(0), m_jitter(0), m_loss(0), m_random(0x2545f491)
+cTransport::cTransport() : m_sent(0), m_sentBytes(0), m_lag(0), m_jitter(0), m_loss(0), m_random(0x2545f491)
 {
 	memset(m_queue, 0, sizeof(m_queue));
 }
@@ -57,7 +60,12 @@ void cTransport::Simulate(int p_lag, int p_jitter, int p_loss)
 
 void cTransport::Send(int p_peer, const void* p_data, int p_size)
 {
-	if (p_size < 1 || p_size > c_maxSize || (int) Random(100) < m_loss) {
+	if (p_size < 1 || p_size > c_maxSize || State(p_peer) != ePeerOpen) {
+		return;
+	}
+	m_sent++;
+	m_sentBytes += p_size;
+	if ((int) Random(100) < m_loss) {
 		return;
 	}
 	if (!m_lag && !m_jitter) {
@@ -73,6 +81,17 @@ void cTransport::Send(int p_peer, const void* p_data, int p_size)
 			return;
 		}
 	}
+}
+
+void cTransport::Drop(int p_peer)
+{
+	for (int i = 0; i < c_held; i++) {
+		if (m_queue[i].size && m_queue[i].peer == p_peer) {
+			Transmit(p_peer, m_queue[i].data, m_queue[i].size); // the last words
+			m_queue[i].size = 0;
+		}
+	}
+	Forget(p_peer);
 }
 
 void cTransport::Pump()
@@ -91,7 +110,7 @@ void cTransport::Pump()
 
 namespace
 {
-enum { c_budget = 256 }; // datagrams read between two Polls
+enum { c_budget = 1024 }; // datagrams read between two Polls
 
 int LastErrorIsTooBig()
 {
@@ -130,17 +149,12 @@ int Resolve(const char* p_where, sockaddr_in& p_out)
 
 class cUdp : public cTransport {
 public:
-	cUdp() : m_socket(INVALID_SOCKET), m_hosting(0), m_budget(0) { memset(m_peers, 0, sizeof(m_peers)); }
+	cUdp() : m_socket(INVALID_SOCKET), m_budget(0) { memset(m_peers, 0, sizeof(m_peers)); }
 
-	int Host(const char* p_where)
-	{
-		m_hosting = 1;
-		return Open(p_where);
-	}
+	int Host(const char* p_where) { return Open(p_where); }
 
 	int Join(const char* p_where, const char* p_from)
 	{
-		m_hosting = 0;
 		if (!Open(p_from) || !Resolve(p_where, m_peers[0].address)) {
 			return 0;
 		}
@@ -187,11 +201,37 @@ public:
 		}
 	}
 
-	void Drop(int p_peer)
+	void Forget(int p_peer)
 	{
 		if (State(p_peer) != ePeerNone) {
 			m_peers[p_peer].state = ePeerNone;
 		}
+	}
+
+	void Contact(int p_peer, unsigned char* p_out) const
+	{
+		memset(p_out, 0, c_contactSize);
+		if (State(p_peer) != ePeerNone) {
+			memcpy(p_out, &m_peers[p_peer].address.sin_addr, 4);
+			memcpy(p_out + 4, &m_peers[p_peer].address.sin_port, 2);
+		}
+	}
+
+	int Call(const unsigned char* p_contact)
+	{
+		sockaddr_in to;
+		memset(&to, 0, sizeof(to));
+		to.sin_family = AF_INET;
+		memcpy(&to.sin_addr, p_contact, 4);
+		memcpy(&to.sin_port, p_contact + 4, 2);
+		if (!to.sin_port || !to.sin_addr.s_addr) {
+			return -1;
+		}
+		int peer = Find(to);
+		if (peer >= 0) {
+			m_peers[peer].state = ePeerOpen;
+		}
+		return peer;
 	}
 
 	int Receive(int& p_peer, void* p_data, int p_size)
@@ -266,7 +306,7 @@ private:
 	}
 
 	// The sender's place; a stranger gets the one for callers (the first free place, or the last caller's: one at a time),
-	// if there is one. A joiner has no callers.
+	// if there is one.
 	int Find(const sockaddr_in& p_from)
 	{
 		int calling = -1;
@@ -280,7 +320,7 @@ private:
 				calling = i;
 			}
 		}
-		if (!m_hosting || calling < 0) {
+		if (calling < 0) {
 			return -1;
 		}
 		m_peers[calling].state = ePeerCalling;
@@ -296,7 +336,7 @@ private:
 	}
 
 	SOCKET m_socket;
-	int m_hosting, m_budget;
+	int m_budget;
 	sPeer m_peers[c_maxPeers];
 };
 } // namespace
@@ -327,6 +367,11 @@ double Ms()
 unsigned int Seed()
 {
 	return (unsigned int) GetTickCount() * 2654435761u + GetCurrentProcessId();
+}
+
+void Random(void* p_out, int p_size)
+{
+	RtlGenRandom(p_out, p_size);
 }
 
 unsigned char* ImageBase()
@@ -370,6 +415,14 @@ unsigned int Seed()
 	timespec now;
 	clock_gettime(CLOCK_REALTIME, &now);
 	return ((unsigned int) now.tv_sec * 1000u + (unsigned int) (now.tv_nsec / 1000000)) * 2654435761u + (unsigned int) getpid();
+}
+
+void Random(void* p_out, int p_size)
+{
+	if (getrandom(p_out, p_size, 0) != p_size) {
+		unsigned int seed = Seed();
+		memcpy(p_out, &seed, p_size < 4 ? p_size : 4);
+	}
 }
 
 unsigned char* ImageBase()

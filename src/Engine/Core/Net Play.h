@@ -19,11 +19,17 @@ public:
 	virtual int Hold(void* p_unknown) = 0; // 1: netplay keeps this sound buffer, a rolled back tick may want it again
 	virtual int Active() = 0;       // no pause
 	virtual int LocalRacer() = 0;   // in a race of netplay: which racer this machine's player drives; else -1
+	virtual int Racers() = 0;             // how many players race; 0: no race of netplay
+	virtual int GridPlace(int p_racer) = 0; // from 1
+	virtual float FinishLimit() = 0;      // seconds the others have after the first has finished; 0: no limit
+	virtual void Draw() = 0;              // over everything else: messages, the countdown, the emotes
 	// The lobby: a page of the game's menu (port/lobby.cpp).
 	virtual int InLobbyRace() = 0;  // the race was started from the lobby: it goes back there
 	virtual void MenuText(cMenuManager* p_menu) = 0;
 	virtual void MenuLayout(cMenuManager* p_menu) = 0;
 	virtual int MenuSelect(cMenuManager* p_menu, int p_item) = 0;
+	virtual int MenuSide(cMenuManager* p_menu, int p_item, int p_step) = 0; // left (-1) or right (1) on a row; 1: done
+	virtual int MenuBack(cMenuManager* p_menu) = 0;                         // 1: it was a sub-page
 	virtual void MenuRemove(cMenuManager* p_menu) = 0;
 };
 
@@ -40,10 +46,25 @@ inline int NetHold(void* p_unknown)
 }
 
 // Which racer this machine's player drives in a netplay race, else -1. Such a race is of the split screen's type (its rules
-// for two people), but each machine shows only its own player's view: one camera and one HUD, number 0.
+// for people without computer drivers), but each machine shows only its own player's view: one camera and one HUD, number 0.
 inline int NetLocalRacer()
 {
 	return gpNetplay ? gpNetplay->LocalRacer() : -1;
+}
+
+inline int NetRacers()
+{
+	return gpNetplay ? gpNetplay->Racers() : 0;
+}
+
+inline int NetGridPlace(int p_racer)
+{
+	return gpNetplay->GridPlace(p_racer);
+}
+
+inline float NetFinishLimit()
+{
+	return gpNetplay ? gpNetplay->FinishLimit() : 0.0f;
 }
 
 // The racer that "the player" is where the original means racer 0.

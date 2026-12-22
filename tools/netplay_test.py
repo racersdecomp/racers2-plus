@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Two instances of our exe play one netplay race against each other on this computer (port/netplay.cpp).
+"""Two to eight instances of our exe play one netplay race against each other on this computer (port/netplay.cpp).
 
-  python tools/netplay_test.py [--ticks 1800] [--lag MS] [--jitter MS] [--loss PCT] [--delay N] [--map W T] [--laps N]
-                               [--mode 0|1|2] [--vanish TICKS] [--races N] [--keys HOSTFILE JOINFILE]
-                               [--unlike [WHAT]] [--speed N] [--seed N] [--show] [-- extra game switches]
+  python tools/netplay_test.py [--players N] [--sides SIDE,SIDE...] [--ticks 1800] [--lag MS] [--jitter MS] [--loss PCT]
+                               [--delay N] [--map W T] [--laps N] [--mode 0|1|2] [--races N] [--cut TICKS]
+                               [--each K "SWITCHES"]... [--gone K,K...] [--keys FILE FILE...] [--unlike [WHAT]] [--speed N]
+                               [--seed N] [--show] [-- extra game switches]
 
+The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86 or linux; fewer
+names than players are used in turn. All go through the lobby; without --keys they are ready by themselves (/netauto).
+With --keys each plays its script of menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written
+beside its log (the SDL GPU backend, on the hidden desktop). A script ends with QUIT.
 
-Both go through the lobby; without --keys they are ready by themselves (/netauto). With --keys each plays its script of
-menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written beside its log (the SDL GPU
-backend, on the hidden desktop). A script ends with QUIT.
+--each gives one side switches of its own, such as --each 3 "/netvanish 600" (it dies without a word), "/netbye 600" (it
+leaves properly) or "/netdesync 600"; name that side in --gone too: it is not expected to finish.
 
-Both run headless (null Direct3D, silent sound, a desktop of their own) on the real clock, listen on 127.0.0.1 only,
-have their own empty "My Documents", and drive by themselves (/netbot). The logs stay in build-port/runs/net-host and
-net-join. Exit code 0 when both ran to the end without falling out of step."""
+All run headless (null Direct3D, silent sound, a desktop of their own) on the real clock, listen on 127.0.0.1 only,
+have their own empty "My Documents", and drive by themselves (/netbot). The logs stay in build-port/runs/net-host,
+net-join, net-join2 ... Under Wine every Windows side needs a prefix of its own: $WINEPREFIX, $WINEPREFIX-2, ...
+Exit code 0 when all ran to the end without falling out of step."""
 import argparse
 import os
 import re
@@ -31,14 +36,13 @@ TAPS = ("debugwrite", "p_sound", "p_userpath", "p_visible")
 
 
 PROGRAM = {"x86": port.ROOT / "build-port/LEGORacers2.exe", "linux": port.ROOT / "build-linux/LEGORacers2"}
-PREFIX = {"host": "", "join": "-2"}  # Linux: two Windows programs in one Wine prefix would end each other
 
 
 class Run:
     """One side's running game: its process, its folder of logs, its user folder."""
 
-    def __init__(self, proc, d, docs):
-        self.proc, self.d, self.docs = proc, d, docs
+    def __init__(self, proc, d, docs, side):
+        self.proc, self.d, self.docs, self.side = proc, d, docs, side
 
     def log(self):
         file = self.d / "netplay.log"
@@ -57,8 +61,13 @@ class Run:
         self.proc.wait()
 
 
-def start(role, a, rt, game_args):
-    side = a.sides[role == "join"]
+def role_name(index):
+    return "host" if index == 0 else "join" if index == 1 else f"join{index}"
+
+
+def start(index, a, rt, game_args):
+    role = role_name(index)
+    side = a.sides[index]
     windows = side == "x86"
     path = port.win if windows else str  # as the program sees it
     d = port.ROOT / "build-port" / "runs" / f"net-{a.name}{role}"
@@ -76,8 +85,9 @@ def start(role, a, rt, game_args):
         if not a.show:
             env.update(LR2HOOK_HEADLESS="1", LR2HOOK_D3DDATA=path(rt.D3D_CAPTURE), LR2HOOK_HIDDEN_DESKTOP="1")
         env["PATH"] = str(port.BIN) + os.pathsep + env["PATH"]
-        if port.LINUX and a.sides == ["x86", "x86"]:
-            env["WINEPREFIX"] = env["WINEPREFIX"] + PREFIX[role]
+        nth = a.sides[:index].count("x86")
+        if port.LINUX and nth:  # two Windows programs in one Wine prefix would end each other
+            env["WINEPREFIX"] += f"-{nth + 1}"
     else:
         env.update(SDL_AUDIO_DRIVER="dummy", LP_NUM_THREADS="2")
         if not a.show and not a.keys:
@@ -92,10 +102,10 @@ def start(role, a, rt, game_args):
     if a.cut:
         net += ["/netcut", str(a.cut)]
     if a.keys:
-        net += ["/netkeys", path(Path(a.keys[role == "join"]).resolve())]
+        net += ["/netkeys", path(Path(a.keys[index]).resolve())]
         env.update(LR2_GFX="sdl", LR2_FRAMEDUMP_DIR=path(d))
     else:
-        net += ["/netauto"]
+        net += ["/netauto", "/netplayers", str(len(a.sides))]
     for switch, value in (("/netlag", a.lag), ("/netjitter", a.jitter), ("/netloss", a.loss)):
         if value:
             net += [switch, str(value)]
@@ -105,34 +115,39 @@ def start(role, a, rt, game_args):
             net += ["/netseed", str(a.seed)]
         if a.laps:
             net += ["/netlaps", str(a.laps)]
-    elif a.vanish:
-        net += ["/netvanish", str(a.vanish)]
     size = ["/width", "640", "/height", "480"]
-    if a.unlike and role == "join":
+    if a.unlike and index:
         net += ["/netunlike", str(a.unlike)]
         if a.unlike & 32:
             size = ["/width", "1000", "/height", "430"]
-    timeout = a.timeout or 45 + a.ticks // (20 * max(a.speed, 1))
+    for which, switches in a.each:
+        if int(which) == index + 1:
+            net += switches.split()
+    timeout = a.timeout or 60 + a.ticks // (20 * max(a.speed, 1))
     exe, cwd = PROGRAM[side], Path(port.config()["game"]).parent
     cmd = [str(exe), "/windowed", *size, *net, *game_args]
     if windows:
         cmd = port.windows_command([path(BUILD / "lr2launch.exe"), "--timeout", str(timeout), "--result", path(d / "result.txt"),
-                                    "--slots", "8", "--lockwait", "60", "--cwd", path(cwd), "--dll", path(BUILD / "lr2tap.dll"),
+                                    "--slots", "24", "--lockwait", "60", "--cwd", path(cwd), "--dll", path(BUILD / "lr2tap.dll"),
                                     path(exe), *cmd[1:]])
     p = subprocess.Popen(cmd, env=env, stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT, cwd=None if windows else cwd)
     p.limit = time.time() + timeout + 30
-    return Run(p, d, docs)
+    return Run(p, d, docs, side)
 
 
 def compare_states(runs):
-    """Every tick's hashes of the two sides. -> ticks compared, the first line that differs or None"""
-    files = [[l.split() for l in (r.d / "states.txt").read_text().splitlines()] if (r.d / "states.txt").exists() else [] for r in runs]
-    ours, theirs = ({tuple(l[:2]): l[2:] for l in f if len(l) == 6 and len(l[5]) == 8} for f in files)
-    both = [k for k in ours if k in theirs]
-    for k in both:
-        if ours[k] != theirs[k]:
-            return len(both), (k, ours[k], theirs[k])
-    return len(both), None
+    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None"""
+    seen, count, different = {}, {}, None
+    for r in runs:
+        file = r.d / "states.txt"
+        for line in file.read_text().splitlines() if file.exists() else []:
+            f = line.split()
+            if len(f) == 6 and len(f[5]) == 8:
+                key = (int(f[0]), int(f[1]))
+                count[key] = count.get(key, 0) + 1
+                if seen.setdefault(key, f[2:]) != f[2:] and (different is None or key < different[0]):
+                    different = (key, seen[key], f[2:], r.d.name)
+    return sum(c > 1 for c in count.values()), sum(c == len(runs) for c in count.values()), different
 
 
 def main():
@@ -147,15 +162,17 @@ def main():
     p.add_argument("--mode", type=int, default=0, help="0 a race, 1 a league, 2 the tour")
     p.add_argument("--races", type=int, default=0, help="leave after this many races, not at the series' end")
     p.add_argument("--port", type=int, default=PORT)
-    p.add_argument("--keys", nargs=2, metavar=("HOST", "JOIN"), help="menu key scripts")
+    p.add_argument("--keys", nargs="+", help="menu key scripts, one a side")
     p.add_argument("--timeout", type=int, default=0, help="seconds")
-    p.add_argument("--vanish", type=int, default=0, help="the joiner dies after this many ticks")
+    p.add_argument("--players", type=int, default=0, help="default: as many as --sides names")
+    p.add_argument("--each", nargs=2, action="append", default=[], metavar=("K", "SWITCHES"), help="switches for side K, from 1")
+    p.add_argument("--gone", default="", help="sides that do not finish, from 1: 3,4")
     p.add_argument("--unlike", type=int, nargs="?", const=63, default=0,
-                   help="the joiner has other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
+                   help="the joiners have other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
     p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
-    p.add_argument("--sides", default="x86,x86", help="the host's build and the joiner's: x86 or linux (tools/linux.py)")
-    p.add_argument("--steer", default="sandybay.txt", help="the waypoints both drive along, a file of tools/steer")
+    p.add_argument("--sides", default="x86,x86", help="the builds: x86 or linux (tools/linux.py)")
+    p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")
     p.add_argument("--name", default="", help="of the logs' folders, for several tests side by side (another --port each)")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
@@ -163,39 +180,46 @@ def main():
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     a.sides = a.sides.split(",")
+    count = a.players or len(a.sides)
+    a.sides = [a.sides[i % len(a.sides)] for i in range(count)]
+    gone = [int(x) - 1 for x in a.gone.split(",") if x]
     a.name = a.name.lower()  # the game reads its command line in lower case, paths too
-    runs = [start(role, a, rt, [x for x in extra if x != "--"]) for role in ("host", "join")]
+    runs = [start(i, a, rt, [x for x in extra if x != "--"]) for i in range(count)]
     while any(run.proc.poll() is None for run in runs):
-        if any(run.proc.poll() is not None for run in runs):  # once one is gone the other has 30 s to finish
-            for run in runs:
+        if any(run.proc.poll() is not None for i, run in enumerate(runs) if i not in gone):
+            for run in runs:  # once one is through the others have 30 s to finish
                 run.proc.limit = min(run.proc.limit, time.time() + 30)
         for run in runs:
             if run.proc.poll() is None and time.time() > run.proc.limit:
                 run.stop()
         time.sleep(0.2)
     ok = True
-    for role, run in zip(("host", "join"), runs):
+    for i, run in enumerate(runs):
         log = run.log()
-        print(f"== {role} ({a.sides[role == 'join']}): {run.outcome() or 'no result'}")
-        keep = [l for l in log.splitlines() if not re.search(r" race: tick |^object ", l)]
-        print("\n".join(keep[-16:]))
+        print(f"== {role_name(i)} ({run.side}): {run.outcome() or 'no result'}")
+        keep = [l for l in log.splitlines() if not re.search(r" race(?: cost)?: |^object | grid ", l)]
+        print("\n".join(keep[-16 if count < 4 else -9:]))
         end = re.search(r" end: tick (\d+) .*hashes equal (\d+)", log)
-        ended = bool(end) and (a.vanish > 0 or (int(end[2]) > 0 and "LOST THE" not in log and "HAS LEFT" not in log.split(" race over:")[0]
-                                               and (int(end[1]) >= a.ticks or " race over:" in log)))
-        ended = ended or (a.vanish > 0 and role == "join" and "vanishing" in log)
-        ok = ok and ended and "DESYNC" not in log and "ERROR" not in log and run.outcome().startswith("exit") and "-" not in run.outcome()
+        fine = "ERROR" not in log and "crash" not in (run.outcome() or "crash")
+        if i not in gone:
+            fine = (fine and bool(end) and int(end[2]) > 0 and "alone: " not in log.split(" race over:")[0].split(" end: ")[0]
+                    and (int(end[1]) >= a.ticks or " race over:" in log) and run.outcome() == "exit"
+                    and (bool(gone) or "DESYNC" not in log))
+        if not fine:
+            print("^^ not as it should be")
+        ok = ok and fine
         for _ in range(20):
             shutil.rmtree(run.docs, ignore_errors=True)
             if not run.docs.exists():
                 break
             time.sleep(0.1)
-    finishes = [re.findall(r"finish: tick (\d+) hash (.*)", run.log()) for run in runs]
-    if finishes[0] and finishes[1]:
-        same = finishes[0] == finishes[1]
-        print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes}")
+    finishes = [re.findall(r"finish: tick (\d+) hash (.*)", run.log()) for i, run in enumerate(runs) if i not in gone]
+    if any(finishes):
+        same = all(f == finishes[0] for f in finishes)
+        print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes[0] if same else finishes}")
         ok = ok and same
-    ticks, different = compare_states(runs)
-    print(f"{ticks} ticks compared: " + (f"first difference in race and tick {different}" if different else "all equal"))
+    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())])
+    print(f"{ticks} ticks compared ({everybody} on all sides): " + (f"first difference in race and tick {different}" if different else "all equal"))
     ok = ok and ticks > 0 and not different
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1

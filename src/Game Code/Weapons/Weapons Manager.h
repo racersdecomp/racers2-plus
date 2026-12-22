@@ -144,7 +144,8 @@ public:
 	int m_Count;                   // 0x58
 	cLegoWeapon* m_Items[80];      // 0x5c
 	int m_PairCount;               // 0x19c
-	sPickupPair m_Pairs[16];       // 0x1a0
+	enum { c_pairs = 64 };
+	sPickupPair m_Pairs[c_pairs];  // 0x1a0; PLUS: 16 in the original: eight armed cars overran it (42 weapons exist)
 	cWeaponPickupBandRenderer m_PickupBandFx;              // 0x220
 	cBonusPickupRenderer m_BonusPickupFx;              // 0x2f8
 	int m_PickupCount;                // 0x394

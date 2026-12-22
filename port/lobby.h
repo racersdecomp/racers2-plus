@@ -1,6 +1,6 @@
-// PLUS: the multiplayer lobby (port/lobby.cpp): what the two players choose, and its page in the game's menu.
-// port/netplay.cpp sends it to the other side and starts the race from it. Not rolled back: nothing here changes while
-// a race runs.
+// PLUS: the multiplayer lobby (port/lobby.cpp): what the players choose, and its pages in the game's menu.
+// port/netplay_room.cpp sends it to the others, port/netplay.cpp starts the race from it. Not rolled back: nothing here
+// changes while a race runs.
 #ifndef PLUS_LOBBY_H
 #define PLUS_LOBBY_H
 
@@ -13,71 +13,92 @@ class cMenuManager;
 namespace Lobby
 {
 enum eMode { eModeRace, eModeLeague, eModeTour, eModeCount };
-enum { c_maxRaces = 5, c_players = 2, c_nameSize = 9 };
+enum { c_maxRaces = 5, c_players = 8, c_nameWords = 24 };
 
 // A car and its driver. Plain 32-bit data: it goes over the wire as it is, and Valid() is asked of what arrives.
 struct sLoadout {
 	sBrickCreationWrapper bricks;
 	sCharacterInfo character;
 	int male;
-	char name[12];
+	int name; // two words of a fixed list: nothing that a player typed is ever shown to another
 };
 
 // One player's part of the lobby.
 struct sPlayer {
+	int present;
+	int known;   // loadout is his, and Valid() took it
 	sLoadout loadout;
 	int ready;
-	int round; // the series round this player is ready for
+	int round;   // the series round this player is ready for
 	int cards[tTourCardCount]; // tour: the upgrade cards picked in the running series
+	int away;    // still in the last race
+	int linked, rtt;
+	int left;    // he said goodbye
 };
 
 struct sRace {
 	int world, track, laps;
 };
 
-// The host's part: the choice, and the running series.
+// The leader's part: the choice, and the running series. It goes over the wire as it is.
 struct sSeries {
 	int mode, world, track; // the choice; a race uses world and track, a league the world
 	int count, round;       // races of the running series and those done; count 0: none running
 	sRace races[c_maxRaces];
 	unsigned int seed;
-	int points[c_players + 1]; // host, joiner, Rocket Racer
+	int points[c_players];  // by slot
 };
 
 struct sState {
-	sPlayer me, peer;
+	sPlayer players[c_players]; // by slot
+	int me, leader;
 	sSeries series;
-	int host;
-	int connected;  // the other side answers
-	int peerLoadout; // peer.loadout is one that Valid() took
+	int connected;    // in a room
+	int locked;       // a race is about to start: nothing may change
 	const char* note; // a line about the connection, or 0
 	int leave;        // the player chose LEAVE
+	int kick, promote; // the leader chose this slot, or -1
 	int autoReady;    // /netauto
 };
 
 sState& State();
+inline sPlayer& Mine() { return State().players[State().me]; }
+int Leads();
+int Count();
 
 // 1: safe to build a car and a driver from. Needs the front end (the brick list); 0 without it.
 int Valid(const sLoadout& p_loadout);
 int ValidSeries(const sSeries& p_series);
+void TakeSeries(const sSeries& p_series); // the leader's
 int FrontEnd(); // the front end is up
-// The loadout of a player who chose nothing; p_car: a prebuilt car's number, -1 for the place's usual.
-void Default(sLoadout& p_loadout, int p_place, int p_car);
-// The host: the races of a new series from the choice, unless one is running.
+// The loadout of a player who chose nothing; p_car: a prebuilt car's number, -1: one by p_random.
+void Default(sLoadout& p_loadout, int p_car, unsigned int p_random);
+// The leader: the races of a new series from the choice, unless one is running.
 void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
 int SeriesRunning(const sSeries& p_series);
 int ValidCards(const int* p_cards);
+int Held(const int* p_cards);
 // This player has a tour card to pick before the next race.
 int Picking();
 void Pick(int p_slot); // one of the three offered
+
+void Move(int p_slot); // the own player's slot is this one from now on
+void Come(int p_slot);
+void Go(int p_slot);
+void Reset();          // no series, nobody ready
+const char* Name(int p_name);       // "TURBO FOX"
+const char* PlayerName(int p_slot); // his
 
 // The menu page.
 void MenuText(cMenuManager* p_menu);   // the rows, before the menu lays them out
 void MenuLayout(cMenuManager* p_menu); // places them and makes the models
 int MenuSelect(cMenuManager* p_menu, int p_item);
+int MenuSide(cMenuManager* p_menu, int p_item, int p_step);
+int MenuBack(cMenuManager* p_menu);
 void Refresh(cMenuManager* p_menu); // every frame the page is up
 void Remove(cMenuManager* p_menu);  // the page goes: frees the models, text sizes as they were
 void Close();                       // frees the models
+void Draw();                        // the list of players, over the page
 } // namespace Lobby
 
 #endif

@@ -105,7 +105,7 @@ int Tour::Player(cLegoRacer* p_racer)
 	if (!s_Net) {
 		return 0;
 	}
-	for (int i = 0; i < Players; i++) {
+	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		if (gpRaceData->m_pRacer[i] == p_racer) {
 			return i;
 		}

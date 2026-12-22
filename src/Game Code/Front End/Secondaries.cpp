@@ -1046,9 +1046,9 @@ void cSecondaryManager::SetRaceData()
 	}
 
 	if (gpRaceData->GameType == tGameTypeSplitScreen) {
-		// PLUS: in netplay's tour Rocket Racer joins the two for the last race
-		gpRaceData->NumberOfRacers = Tour::Finale() ? 3 : 2;
-		humans = 2;
+		// PLUS: a race of netplay is of this type, with up to eight players
+		gpRaceData->NumberOfRacers = NetRacers() ? NetRacers() : 2;
+		humans = gpRaceData->NumberOfRacers;
 	}
 	else {
 		switch (gpRaceData->RaceType) {
@@ -1083,6 +1083,9 @@ void cSecondaryManager::SetRaceData()
 			humans = 1;
 			if (HasCommandLineSwitch("/racers")) {
 				gpRaceData->NumberOfRacers = GetCommandLineSwitchInt("/racers");
+				if (gpRaceData->NumberOfRacers < 1 || gpRaceData->NumberOfRacers > 8) { // PLUS: the tracks' start places
+					gpRaceData->NumberOfRacers = 8;
+				}
 			}
 			if (Tour::Finale()) {
 				gpRaceData->NumberOfRacers = 2; // PLUS: one against one, as in the adventure
@@ -1270,7 +1273,7 @@ void cSecondaryManager::SetRaceData()
 			gpRaceData->RacerData[i].StartGridPos = 6;
 		}
 		else {
-			gpRaceData->RacerData[i].StartGridPos = i + 1;
+			gpRaceData->RacerData[i].StartGridPos = NetRacers() ? NetGridPlace(i) : i + 1; // PLUS
 		}
 	}
 }

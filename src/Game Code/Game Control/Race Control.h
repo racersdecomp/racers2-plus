@@ -79,6 +79,7 @@ struct cRaceManager : public cObject {
 	cLegoRacer* m_pWinner;          // 0x70 first place, from InformRaceHasFinished (UNSURE-NAME)
 	cEventList* m_pEndOfRaceEvents;                    // 0x74 the end-of-race script (UNSURE-NAME)
 	int m_EndOfRaceScript;                           // 0x78
+	float m_SinceWinner; // PLUS: seconds since the first player finished; -1: nobody has
 };
 
 #endif // RACEMANAGER_H

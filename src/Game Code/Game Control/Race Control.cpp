@@ -66,7 +66,7 @@ inline float GetRaceTime(int p_index)
 
 // FUNCTION: LEGORACERS2 0x40b9c0
 cRaceManager::cRaceManager(sInitRaceManager* p_desc)
-	: cObject(tGeneral, p_desc, 0), m_Time(0), m_IsReplay(0), m_pCheckPointSupervisor(0), m_pStartOfRace(0), m_State(tRaceManagerStateEnded)
+	: cObject(tGeneral, p_desc, 0), m_Time(0), m_IsReplay(0), m_pCheckPointSupervisor(0), m_pStartOfRace(0), m_State(tRaceManagerStateEnded), m_SinceWinner(-1.0f)
 {
 }
 
@@ -123,6 +123,7 @@ int cRaceManager::UpdateObject(float p_time)
 		cps->m_Laps = gs->NumberOfLaps;
 		cps->m_Loop = loop;
 		m_pWinner = 0;
+		m_SinceWinner = -1.0f; // PLUS
 		// The mode as an if/else local: `(m_isReplay != 0) + 1` in the
 		// argument is a local round-robin temp and turns the scratch registers of this block.
 		int mode;
@@ -215,6 +216,9 @@ int cRaceManager::UpdateObject(float p_time)
 					else {
 						gTheGameManager.SetHumanInputRecorded(racer, 0);
 						racer->SetRacerControl(tRacerControlComputer);
+						if (m_SinceWinner < 0.0f) { // PLUS
+							m_SinceWinner = 0.0f;
+						}
 					}
 				}
 				else {
@@ -223,6 +227,19 @@ int cRaceManager::UpdateObject(float p_time)
 			}
 			else if (racer->m_Mode == tRacerModeCutScene) {
 				count++;
+			}
+		}
+
+		// PLUS: online the others have a limited time once the first is in; who is still on the way then keeps his place.
+		if (count != 0 && m_SinceWinner >= 0.0f && NetFinishLimit() > 0.0f) {
+			m_SinceWinner += p_time;
+			if (m_SinceWinner >= NetFinishLimit()) {
+				for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
+					if (gpRaceData->GetRacer(i)->GetRacerControl() == tRacerControlHuman) {
+						gpRaceData->GetRacer(i)->SetRacerControl(tRacerControlComputer);
+					}
+				}
+				count = 0;
 			}
 		}
 

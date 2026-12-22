@@ -28,17 +28,17 @@ const int CardsOffered = 3;
 int Offered(); // /tour was given
 int Active();  // the race data is a tour's
 
-// Netplay (port/netplay.cpp): a tour for two players in one split-screen race, with each one's own cards. The series,
+// Netplay (port/netplay.cpp): a tour for up to eight players, who race alone, with each one's own cards. The series,
 // the points and the picks are the lobby's (port/lobby.cpp); here only what the cards do in the race.
-const int Players = 2;
-void NetStart(const int (*p_cards)[tTourCardCount]); // before the race is set up
+const int Players = 8;
+void NetStart(const int (*p_cards)[tTourCardCount]); // a row for each racer; before the race is set up
 void NetEnd();
 int Net();
-int Player(cLegoRacer* p_racer); // whose cards the car uses: 0 or 1; -1: nobody's
+int Player(cLegoRacer* p_racer); // whose cards the car uses: 0 to 7; -1: nobody's
 int CardMax(int p_card);
 // The cards offered to a player before race p_round (counted from 0): the same for the same arguments.
 void NetOffer(unsigned int p_seed, int p_round, int p_player, const int* p_held, int* p_offered);
-int Finale();  // ... and its world and track are Rocket Racer's
+int Finale();  // ... and its world and track are Rocket Racer's (online he is not there: players only)
 void Start();  // draws the tracks, fills the league arrays, clears the cards
 void ResetRace(); // the cards' timers, at every start of a race (also a restart or an action replay)
 

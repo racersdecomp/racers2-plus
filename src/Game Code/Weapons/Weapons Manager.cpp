@@ -109,7 +109,7 @@ void cWeaponsManager::InitialiseObject()
 		m_Items[i]->InitialiseObject();
 	}
 
-	for (i = 0; i < 16; i++) {
+	for (i = 0; i < c_pairs; i++) {
 		m_Pairs[i].m_pOwner = 0;
 		m_Pairs[i].m_pItem = 0;
 	}
@@ -208,6 +208,9 @@ cLegoWeapon* cWeaponsManager::DoesRacerHaveAWeapon(cLegoRacer* p_racer)
 // FUNCTION: LEGORACERS2 0x490170
 void cWeaponsManager::WeaponIsActive(cLegoWeapon* p_item, cLegoRacer* p_racer)
 {
+	if (m_PairCount >= c_pairs) { // PLUS
+		return;
+	}
 	m_Pairs[m_PairCount].m_pOwner = p_racer;
 	m_Pairs[m_PairCount].m_pItem = p_item;
 	m_PairCount++;

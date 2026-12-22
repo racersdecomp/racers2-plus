@@ -566,6 +566,13 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 				goto finish;
 			}
 		}
+		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
+			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
+			if ((side && gpNetplay->MenuSide(this, cur, side)) || ((rect.EdgeButtons & 0x202) != 0 && gpNetplay->MenuBack(this))) {
+				PlayMenuSound(side ? 3 : 1);
+				goto finish;
+			}
+		}
 		if ((rect.EdgeButtons & 1) != 0 || (clickLeft != 0 && MouseActiveItem == cur)) {
 			if (SelectMenuItem() != 0) {
 				PlayMenuSound(0);
@@ -1790,7 +1797,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		for (i = 0; i < 5; i++) {
-			if (gpGameData->m_TrackLockData.IsWorldUnlocked(i) == 0) {
+			if (gpGameData->m_TrackLockData.IsWorldUnlocked(i) == 0 && GetParentMenuType() != tMenuPlusLobby) { // PLUS: online, any world's cars
 				int slot;
 				switch (i) {
 				case tWorldArctic:

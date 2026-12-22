@@ -15,6 +15,7 @@ enum eSetting {
 	eSfxVolume, eMusicVolume, // thousandths
 	eDetail, eQuality, eCompression, // the original's three sliders
 	eWindowed,           // 1: start in a window ("/windowed" does so whatever this says)
+	eNetName,            // online: the name's two words (port/lobby.cpp)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };

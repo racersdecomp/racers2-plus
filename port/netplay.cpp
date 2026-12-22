@@ -1,27 +1,30 @@
-// PLUS: peer-to-peer rollback netplay for two players (NETWORKING.md "Plus: rollback netplay", ROLLBACK.md).
+// PLUS: peer-to-peer rollback netplay for up to eight players (NETWORKING.md "Plus: rollback netplay", ROLLBACK.md).
 //
-// Both machines run the whole two-player (split screen) race with "/netsim" and send each other their controls only. A
-// tick whose remote controls have not arrived is run with the last ones that did; when the real ones differ, the game's
-// memory is put back to before that tick and the ticks are run again. Memory here is the game's heap and the .data/.bss
-// of the game's units (netplay_ranges.txt beside the exe, written by tools/port.py from the linker's map). This unit's own
-// statics are in neither, so they survive a rollback.
+// Every machine runs the whole race with "/netsim" and sends the others its own player's controls only. A tick for which
+// somebody's controls have not arrived is run with the last ones that did; when the real ones differ, the game's memory is put
+// back to before that tick and the ticks are run again. Memory here is the game's heap and the .data/.bss of the game's units
+// (netplay_ranges.txt beside the exe, written by tools/port.py from the linker's map). This unit's own statics are in neither,
+// so they survive a rollback. Who is in the room, and the lobby's messages: port/netplay_room.cpp.
 //
-//   /host [port]          wait for the other player (default port 47624); this player is racer 1
-//   /join host[:port]     join; this player is racer 2
+//   /host [port]          open a room (default port 47624); this player leads it
+//   /join host[:port]     join it
 //   /netbind address      listen on this address only (127.0.0.1: this computer only)
-//   /netdelay n           host: ticks (1/30 s) between a key and its effect, default 2
-//   /netmap w t           host: world 0-4 and track 1-4, default 0 1
-//   /netlaps n            host: laps, default the track's
-//   /netcar n             own car at the start (index of the game's saved cars); default the computer driver's of that place
-//   /netmode n            host: 0 a race, 1 a league, 2 the tour
+//   /netdelay n           ticks (1/30 s) between a key and its effect in the races this player starts; default: by the connections
+//   /netmap w t           the first choice when leading: world 0-4 and track 1-4, default 0 1
+//   /netlaps n            laps, default the track's
+//   /netfinish n          seconds the others have once the first has finished, default 30; 0: no limit
+//   /netcar n             own car at the start (index of the game's prebuilt cars); default: any
+//   /netmode n            0 a race, 1 a league, 2 the tour
 //   /netauto              ready without a key press, and back to the lobby by itself after a race
+//   /netplayers n         with /netauto: start when so many are there, default 2
 //   /netraces n           testing: leave a little after the nth race (with /netend), not at the series' end
 //   /netlag ms /netjitter ms /netloss percent     a simulated link, on what this side sends
 //   /netlog file          default netplay-host.log / netplay-join.log in LR2_USER_DIR or the temp directory
 //   testing: /netstates file (every tick's hashes), /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
-//   or a little after the race), /netvanish ticks (exit without a word), /netunlike n (settings unlike the other side's,
-//   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, both sides),
-//   /netseed n (host), /netcut ticks (both sides: the players' race is over at that tick)
+//   or a little after the race), /netvanish ticks (exit without a word), /netbye ticks (leave properly in mid race), /netunlike n (settings unlike the other side's,
+//   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, all sides),
+//   /netseed n (host), /netcut ticks (all sides: racer 1's race is over at that tick; without /netfinish everybody's), /netdata n (pretend to have other game data),
+//   /netdesync ticks (this side's state is changed at that tick)
 
 #define private public
 #define protected public
@@ -56,6 +59,8 @@
 #undef protected
 
 #include "lobby.h"
+#include "netplay_room.h"
+#include "netplay_screen.h"
 #include "netplay_transport.h"
 #if __has_include("netplay_build.h")
 #include "netplay_build.h" // tools/port.py, tools/linux.py: NETPLAY_BUILD, a hash of the sources
@@ -78,65 +83,83 @@ extern int g_gfxShot;     // DeviceSDL.cpp
 
 namespace
 {
+using Room::Log;
+using Room::cIn;
+using Room::cOut;
+
 enum {
-	c_magic = 0x324e524c, // "LRN2"
-	c_protocol = 4,
+	c_protocol = 5,
 	c_port = 47624,
-	c_window = 8,       // ticks run ahead of the last remote controls
+	c_players = Room::c_players,
+	c_window = 8,       // ticks run ahead of the last controls that are here
+	c_apart = 4,        // ticks between two snapshots: one costs as much as many ticks
+	c_slots = 5,        // one to go back to for the first unsure tick, and the later ones: c_window / c_apart + 2, rounded up
 	c_ring = 512,       // ticks of controls and hashes kept
-	c_inputs = 64,      // controls in one datagram
+	c_run = 64,         // controls of one player in one datagram
 	c_voices = 0x200,
 	c_held = 16384,
 	c_ranges = 4096,
-	c_hashes = 4
+	c_hashes = 4,
+	c_silence = 5000,   // ms without a datagram: gone
+	c_stuck = 10000,    // ms without anybody getting on: whose controls are missing is gone
+	c_loading = 60000,  // the same while loading
+	c_finishSeconds = 30, // for the others once the first has finished
+	c_minDelay = 2, c_maxDelay = 5
 };
+const unsigned int c_never = 0xffffffffu;
 
-enum eMessage { eHello, eWelcome, eReject, eState, eStart, eLoaded, eGo, eInput, eBye };
+// Who starts where: the first race at random, then the last result the other way round. The leader decides; only the order travels.
+enum eGrid { eGridReverse, eGridRandom, eGridBySlot };
+const eGrid c_grid = eGridReverse;
 
 enum ePhase {
 	eUnread,
 	eOff,
-	eLobby,   // connecting, and waiting for both main menus
+	eLobby,   // the room, and waiting for the main menu
 	eLoading, // the race loads
-	eSync,    // loaded, waiting for the other side
+	eSync,    // loaded, waiting for the others
 	eRace,    // lockstep with prediction and rollback
-	eFree     // the race goes on alone (finished, or the other side left): no rollback
+	eFree     // the race goes on alone (finished, or out of the room): no rollback
 };
 
-struct sPacket {
-	unsigned int magic;
-	unsigned int type;
-	union {
-		struct {
-			unsigned int version;
-		} hello;
-		struct {
-			char reason[64];
-		} reject;
-		// The lobby (port/lobby.h). Bytes: the types have constructors.
-		unsigned char state[sizeof(Lobby::sPlayer) + sizeof(Lobby::sSeries)];
-		struct {
-			unsigned int seed;
-			int delay, detail;
-			unsigned int loadout[2]; // hashes of the host's and the joiner's, as the host has them
-			int cards[2][tTourCardCount]; // tour: each one's, as the host has them
-			unsigned char series[sizeof(Lobby::sSeries)];
-		} start;
-		struct {
-			unsigned int tick;  // the sender's next tick
-			unsigned int first; // tick of inputs[0]
-			unsigned int count;
-			unsigned int ack;   // the sender has our controls up to this tick
-			unsigned int sendMs, echoMs, echoHeld;
-			unsigned int hashTick;
-			unsigned int hash[c_hashes];
-			unsigned int inputs[c_inputs];
-		} input;
-	};
+// The leader's start of a race.
+struct sStart {
+	unsigned int race;    // a number of its own: datagrams of another race do not count
+	unsigned int seed;
+	int delay, detail, finish;
+	int count;
+	int slot[c_players];  // of each racer
+	int grid[c_players];  // its place, from 1
+	unsigned int loadout[c_players]; // hashes, as the leader has them
+	int cards[c_players][tTourCardCount];
+	Lobby::sSeries series;
 };
-_Static_assert(sizeof(sPacket) <= Net::c_maxSize, "a datagram");
-// They go over the wire as they are, between 32 and 64 bits too.
-_Static_assert(sizeof(Lobby::sPlayer) == 824 && sizeof(Lobby::sSeries) == 96 && sizeof(cControlData) == 4, "wire layout");
+
+// A racer in the lockstep. The own one is among them: its controls are "have" as soon as they are decided.
+struct sDriver {
+	int slot;
+	int gone;            // out of the room: no controls are taken from it any more
+	int ended;           // the computer drives from tick `end` + 1: agreed, never changed
+	unsigned int end;    // c_never: not known
+	unsigned int have;   // its controls are here up to this tick
+	unsigned int acked;  // it has ours up to this tick
+	unsigned int input[c_ring], used[c_ring];
+	// what its last datagram says
+	int heard;           // one of this race has come: it has loaded
+	unsigned int at;     // ms
+	unsigned int sendMs, sendAt;
+	int leader;
+	unsigned int frozen; // racers whose controls it takes no longer
+	unsigned int ends;   // racers whose end it has agreed to
+	unsigned int endAt[c_players];
+	unsigned int has[c_players];
+	unsigned int tick, tickAt;
+	double ahead;        // of it, in ticks, smoothed
+	unsigned int hash[c_ring][c_hashes], hashTick[c_ring];
+	int differs;         // our states are not the same
+	unsigned int differsAt;
+	unsigned int told;   // racers it differs from
+};
 
 struct sVoice {
 	IDirectSoundBuffer* buffer;
@@ -161,52 +184,42 @@ struct sRange {
 
 // --- settings
 ePhase s_phase = eUnread;
-int s_isHost;
-int s_delay = 2, s_world = 0, s_track = 1, s_laps = 0, s_car = -1, s_detail;
-int s_netLaps; // /netlaps, 0 without
-unsigned int s_cut;
-unsigned int s_seed, s_version, s_end, s_vanish;
+int s_delay = 2, s_world, s_track = 1, s_laps, s_car = -1, s_detail;
+int s_wantDelay = -1, s_netLaps, s_finishSeconds = c_finishSeconds, s_players = 2;
+unsigned int s_cut, s_desync;
+unsigned int s_seed, s_version, s_end, s_vanish, s_bye;
 int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps;
-int s_lag, s_jitter, s_loss, s_speed = 1;
-FILE* s_log;
+int s_speed = 1;
 
-// --- connection
-Net::cTransport* s_link;
-int s_peer = -1; // the other player's place in it
-int s_welcomed, s_peerLoaded, s_go, s_peerGone, s_rejected;
-unsigned int s_progress; // when the other side last moved on, not only sent something
-unsigned int s_peerRacingAt, s_releaseEnter;
-int s_defaulted, s_inRace, s_linkDelay = 2; // the /netdelay
-unsigned int s_noteUntil, s_continueAt;
-char s_note[64];
-sPacket s_startPacket; // the host's, sent again while the joiner has not seen it
-int s_started;
-int s_racesWanted, s_racesDone, s_left;
-unsigned int s_lastHeard, s_lastSent, s_peerSendMs, s_peerSendAt, s_menuSince;
-int s_rtt;
-unsigned int s_remoteTick, s_remoteTickAt;
+// --- between the races
+unsigned int s_releaseEnter, s_continueAt, s_menuSince;
+int s_defaulted, s_inRace, s_racesWanted, s_racesDone, s_left;
+sStart s_start;            // the leader's, and what the others have accepted
+unsigned int s_startAt, s_startSent, s_accepted; // when; slots that have accepted
+int s_order[c_players], s_numOrder; // the last result: slots
+unsigned int s_sentAtStart, s_bytesAtStart;
 
 // --- the race
+sDriver s_drivers[c_players];
+int s_count, s_me;
 unsigned int s_first;    // the first tick in lockstep
 unsigned int s_next;     // the next tick to run
-unsigned int s_remote;   // the other side's controls are here up to this tick
-unsigned int s_local;    // our controls are decided up to this tick
-unsigned int s_acked;    // the other side has ours up to this tick
-unsigned int s_rollback; // earliest tick run with wrong controls, or -1
+unsigned int s_confirmed; // everybody's controls are here up to this tick
+unsigned int s_rollback; // earliest tick run with wrong controls, or c_never
 unsigned int s_finish;   // the tick the race ended in, or 0
-unsigned int s_checked;  // hashes compared up to this tick
 unsigned int s_over;     // tick the lockstep ended at
+unsigned int s_progress; // ms: when s_confirmed last grew
+unsigned int s_loadedAt, s_lastSent;
 double s_clockStart;     // ms of tick s_first
-unsigned int s_localInput[c_ring], s_remoteInput[c_ring], s_usedInput[c_ring];
-unsigned int s_hash[c_ring][c_hashes], s_peerHash[c_ring][c_hashes], s_peerHashTick[c_ring];
+unsigned int s_hash[c_ring][c_hashes];
 unsigned int s_written; // /netstates: ticks written
 FILE* s_states;
-int s_resim, s_racerId[2];
+int s_resim, s_waiting;
 unsigned int s_rollbacks, s_rollbackTicks, s_deepest, s_stalls, s_compared, s_snapshotBytes;
-double s_saveMs, s_restoreMs;
-unsigned int s_saves, s_restores;
+double s_saveMs, s_restoreMs, s_stepMs, s_rollbackMs, s_worstRollback;
+unsigned int s_saves, s_restores, s_steps, s_raceMs;
 
-sSlot s_slots[c_window + 1];
+sSlot s_slots[c_slots];
 sRange s_ranges[c_ranges];
 int s_numRanges;
 sVoice s_voices[c_voices];
@@ -218,60 +231,9 @@ double s_recordMemory[(sizeof(cController) + 7) / 8];
 cController* s_record;
 cControlData s_previous;
 
-cTextString* s_text;
-char s_textBuffer[128];
-unsigned int s_textUntil;
-
 double Ms()
 {
 	return NetSystem::Ms();
-}
-
-void Log(const char* p_format, ...)
-{
-	if (!s_log) {
-		return;
-	}
-	va_list args;
-	va_start(args, p_format);
-	fprintf(s_log, "%8u ", (unsigned int) Ms());
-	vfprintf(s_log, p_format, args);
-	fputc('\n', s_log);
-	fflush(s_log);
-	va_end(args);
-}
-
-// --- the message on screen (never touched inside a rolled back stretch: only in the lobby and after the lockstep)
-
-void ClearMessage()
-{
-	if (s_text) {
-		s_text->SetVisibility(0);
-		s_text->Free();
-		s_text = 0;
-	}
-}
-
-void Message(const char* p_text, unsigned int p_ms)
-{
-	Log("message: %s", p_text);
-	ClearMessage();
-	if (!gTheGameManager.pFontManager || !gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle]) {
-		return;
-	}
-	strncpy(s_textBuffer, p_text, sizeof(s_textBuffer) - 1);
-	sTextStringProps desc;
-	desc.Layer = 9;
-	desc.Position = sPoint(0.5f, 0.12f);
-	desc.Scale = 0.5f;
-	desc.m_font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
-	s_text = gOverlayManager.GetTextString(desc, -1);
-	if (s_text) {
-		s_text->SetText((unsigned char*) s_textBuffer, 0, 0);
-		s_text->SetPosition(desc.Position, 1); // centred: it needs the text's width
-		s_text->SetVisibility(1);
-		s_textUntil = p_ms ? (unsigned int) Ms() + p_ms : 0;
-	}
 }
 
 // --- configuration
@@ -334,20 +296,65 @@ int Switch(const char* p_switch, int p_default)
 	return HasCommandLineSwitch(p_switch) ? GetCommandLineSwitchInt(p_switch) : p_default;
 }
 
-void AtExit();
+// A number for the game's files: two players with other files compute another race. The files as they are, all of them.
+void HashData(unsigned int* p_out)
+{
+	const unsigned long long prime = 0x9e3779b97f4a7c15ull;
+	unsigned long long lanes[4] = {1, 2, 3, 4};
+	unsigned long long total = 0;
+	double start = Ms();
+	const unsigned int size = 1 << 20;
+	unsigned long long* block = (unsigned long long*) malloc(size);
+	static const char* const c_files[] = {"FILELIST.INF", "COMPRESS.INF", "GAMEDATA.GTC", "GAMEDATA.DAT"};
+	for (int f = 0; f < 4; f++) {
+		Platform::sFile* file = Platform::FileOpen(c_files[f], Platform::eOpen_Read);
+		int read;
+		while (file && (read = Platform::FileRead(file, block, size)) > 0) {
+			memset((char*) block + read, 0, (32 - read % 32) % 32);
+			for (int i = 0; i < (read + 31) / 32 * 4; i += 4) {
+				for (int k = 0; k < 4; k++) {
+					lanes[k] = (lanes[k] ^ block[i + k]) * prime;
+					lanes[k] ^= lanes[k] >> 29;
+				}
+			}
+			total += read;
+		}
+		Platform::FileClose(file);
+		total = total * 31 + f;
+	}
+	free(block);
+	unsigned long long h = total;
+	for (int k = 0; k < 4; k++) {
+		h = (h ^ lanes[k]) * prime;
+		h ^= h >> 32;
+	}
+	h += Switch("/netdata", 0);
+	p_out[0] = (unsigned int) h;
+	p_out[1] = (unsigned int) (h >> 32);
+	Log("game data %08x%08x (%.0f ms)", p_out[0], p_out[1], Ms() - start);
+}
+
+void AtExit()
+{
+	if (s_phase > eOff) {
+		Room::Close(1);
+	}
+}
+
+extern const Room::sEvents c_events;
 
 void Configure()
 {
 	s_phase = eOff;
-	s_isHost = HasCommandLineSwitch("/host");
-	if (!s_isHost && !HasCommandLineSwitch("/join")) {
+	int host = HasCommandLineSwitch("/host");
+	if (!host && !HasCommandLineSwitch("/join")) {
 		return;
 	}
 
 	char path[1024];
 	if (!GetCommandLineSwitchString("/netlog", path, sizeof(path))) {
 		const char* dir = getenv("LR2_USER_DIR");
-		const char* name = s_isHost ? "netplay-host.log" : "netplay-join.log";
+		const char* name = host ? "netplay-host.log" : "netplay-join.log";
 		if (dir) {
 			snprintf(path, sizeof(path), "%s/%s", dir, name);
 		}
@@ -355,7 +362,7 @@ void Configure()
 			NetSystem::TempPath(path, sizeof(path), name);
 		}
 	}
-	s_log = fopen(path, "w");
+	Room::OpenLog(path);
 
 	if (GetCommandLineSwitchString("/netstates", path, sizeof(path))) {
 		s_states = fopen(path, "w");
@@ -370,24 +377,27 @@ void Configure()
 
 	s_car = Switch("/netcar", -1);
 	Lobby::sState& lobby = Lobby::State();
-	lobby.host = s_isHost;
 	lobby.autoReady = HasCommandLineSwitch("/netauto") != 0;
-	s_lag = Switch("/netlag", 0);
-	s_jitter = Switch("/netjitter", 0);
-	s_loss = Switch("/netloss", 0);
+	int lag = Switch("/netlag", 0), jitter = Switch("/netjitter", 0), loss = Switch("/netloss", 0);
 	s_end = Switch("/netend", 0);
 	s_vanish = Switch("/netvanish", 0);
+	s_bye = Switch("/netbye", 0);
 	s_cut = Switch("/netcut", 0);
+	s_desync = Switch("/netdesync", 0);
+	s_players = Switch("/netplayers", 2);
 	s_speed = Switch("/netspeed", 1);
 	if (s_speed < 1 || s_speed > 16) {
 		s_speed = 1;
 	}
 	s_racesWanted = Switch("/netraces", 0);
-	s_delay = Switch("/netdelay", 2);
-	if (s_delay < 0 || s_delay > 16) {
-		s_delay = 2;
+	s_wantDelay = Switch("/netdelay", -1);
+	if (s_wantDelay > 16) {
+		s_wantDelay = -1;
 	}
-	s_linkDelay = s_delay;
+	s_finishSeconds = Switch("/netfinish", c_finishSeconds);
+	if (s_finishSeconds < 0 || s_finishSeconds > 250) {
+		s_finishSeconds = c_finishSeconds;
+	}
 	s_laps = Switch("/netlaps", 0);
 	s_netLaps = s_laps > 0 && s_laps < 100 ? s_laps : 0;
 	char value[128];
@@ -408,109 +418,39 @@ void Configure()
 	int mode = Switch("/netmode", 0);
 	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
 
-	char bind[64] = "", from[128], where[160];
+	char bind[64] = "", where[160];
 	GetCommandLineSwitchString("/netbind", bind, sizeof(bind));
-	s_link = Net::UdpTransport();
-	if (s_isHost) {
+	Room::sSetup setup;
+	memset(&setup, 0, sizeof(setup));
+	setup.host = host;
+	setup.version = s_version;
+	HashData(setup.data);
+	if (host) {
 		int port = GetCommandLineSwitchString("/host", value, sizeof(value)) ? atoi(value) : 0;
-		if (port <= 0) {
-			port = c_port;
-		}
-		snprintf(from, sizeof(from), "%s:%d", bind, port);
-		if (!s_link->Host(from)) {
-			Log("cannot listen on port %d", port);
-			return;
-		}
-		Log("hosting on port %d, version %08x", port, s_version);
+		snprintf(where, sizeof(where), "%s:%d", bind, port > 0 ? port : (int) c_port);
 	}
 	else {
 		GetCommandLineSwitchString("/join", value, sizeof(value));
 		snprintf(where, sizeof(where), strchr(value, ':') ? "%s" : "%s:%d", value, (int) c_port);
-		if (!s_link->Join(where, bind)) {
-			Log("cannot reach %s", where);
-			return;
-		}
-		s_peer = 0;
-		Log("joining %s, version %08x", where, s_version);
 	}
-	s_link->Simulate(s_lag, s_jitter, s_loss);
-	if (s_lag || s_jitter || s_loss) {
-		Log("simulated link: lag %d ms, jitter %d ms, loss %d%%", s_lag, s_jitter, s_loss);
+	static char s_where[160], s_bind[64]; // the room calls there again
+	strcpy(s_where, where);
+	strcpy(s_bind, bind);
+	setup.where = s_where;
+	setup.bind = s_bind;
+	if (!Room::Open(setup, c_events)) {
+		Log("cannot %s %s", host ? "listen on" : "reach", where);
+		return;
 	}
-	s_seed = NetSystem::Seed();
-	if (HasCommandLineSwitch("/netseed")) {
-		s_seed = GetCommandLineSwitchInt("/netseed");
+	Log("%s %s, version %08x", host ? "hosting on" : "joining", where, s_version);
+	Room::Link()->Simulate(lag, jitter, loss);
+	if (lag || jitter || loss) {
+		Log("simulated link: lag %d ms, jitter %d ms, loss %d%%", lag, jitter, loss);
 	}
+	s_seed = HasCommandLineSwitch("/netseed") ? GetCommandLineSwitchInt("/netseed") : NetSystem::Seed();
 	s_phase = eLobby;
 	g_netZeroHeap = 1;
 	atexit(AtExit);
-}
-
-// --- sending
-
-void Send(sPacket& p_packet, int p_type, size_t p_size)
-{
-	p_packet.magic = c_magic;
-	p_packet.type = p_type;
-	s_link->Send(s_peer, &p_packet, (int) (8 + p_size));
-}
-
-void SendSimple(int p_type)
-{
-	sPacket packet;
-	Send(packet, p_type, 0);
-}
-
-// The lobby's state: this player, and the series (the host's counts).
-void SendState()
-{
-	sPacket packet;
-	const Lobby::sState& lobby = Lobby::State();
-	memcpy(packet.state, &lobby.me, sizeof(lobby.me));
-	memcpy(packet.state + sizeof(lobby.me), &lobby.series, sizeof(lobby.series));
-	Send(packet, eState, sizeof(packet.state));
-}
-
-void SendInput()
-{
-	sPacket packet;
-	unsigned int now = (unsigned int) Ms();
-	// After the finish this side runs on alone; the other one still needs the controls up to there, not the later ones,
-	// which would push them out of the datagram.
-	unsigned int last = s_over && s_local > s_over ? s_over : s_local;
-	unsigned int first = s_acked + 1;
-	if (last >= c_inputs && first < last - c_inputs + 1) {
-		first = last - c_inputs + 1;
-	}
-	packet.input.tick = s_next;
-	packet.input.first = first;
-	packet.input.count = last >= first ? last - first + 1 : 0;
-	for (unsigned int i = 0; i < packet.input.count; i++) {
-		packet.input.inputs[i] = s_localInput[(first + i) % c_ring];
-	}
-	packet.input.ack = s_remote;
-	packet.input.sendMs = now;
-	packet.input.echoMs = s_peerSendMs;
-	packet.input.echoHeld = now - s_peerSendAt;
-	unsigned int confirmed = s_next - 1 < s_remote ? s_next - 1 : s_remote;
-	if (s_over && confirmed > s_over) {
-		confirmed = s_over;
-	}
-	packet.input.hashTick = confirmed >= s_first ? confirmed : 0;
-	memcpy(packet.input.hash, s_hash[confirmed % c_ring], sizeof(packet.input.hash));
-	Send(packet, eInput, (char*) &packet.input.inputs[packet.input.count] - (char*) &packet.input);
-	s_lastSent = now;
-}
-
-void AtExit()
-{
-	if (s_phase > eOff && !s_peerGone && s_peer >= 0) {
-		s_link->Simulate(0, 0, 0);
-		for (int i = 0; i < 3; i++) {
-			SendSimple(eBye);
-		}
-	}
-	s_link->Close();
 }
 
 // --- the game's side of a race
@@ -539,7 +479,7 @@ cLegoRacer* Racer(int p_index)
 
 cController* Record(int p_index)
 {
-	return gTheGameManager.pControllers[s_racerId[p_index]];
+	return gTheGameManager.pControllers[Racer(p_index)->m_RacerID];
 }
 
 unsigned int Pack(const cControlData& p_data)
@@ -556,39 +496,58 @@ cControlData Unpack(unsigned int p_word)
 	return data;
 }
 
-// Both sides run this with the same series and the same two cars.
-void StartRace(unsigned int p_seed, int p_delay, int p_detail)
+unsigned int LoadoutHash(const Lobby::sLoadout& p_loadout)
 {
+	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout));
+}
+
+// Every side runs this with the same start and the same cars.
+void StartRace()
+{
+	const sStart& start = s_start;
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
 	Lobby::sState& lobby = Lobby::State();
-	Lobby::sRace race = lobby.series.races[lobby.series.round];
-	static Lobby::sLoadout loadouts[2];
-	loadouts[s_isHost ? 0 : 1] = lobby.me.loadout;
-	loadouts[s_isHost ? 1 : 0] = lobby.peer.loadout;
-	lobby.me.ready = lobby.peer.ready = 0;
-	if (!lobby.series.round) { // a new series
-		memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
-		memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
+	static Lobby::sLoadout loadouts[c_players];
+	int i;
+	lobby.series = start.series;
+	const Lobby::sRace race = lobby.series.races[lobby.series.round];
+	s_count = start.count;
+	s_me = -1;
+	for (i = 0; i < c_players; i++) {
+		memset((void*) &s_drivers[i], 0, sizeof(s_drivers[i]));
+		s_drivers[i].slot = -1;
+		s_drivers[i].end = c_never;
 	}
-	s_seed = p_seed;
-	s_delay = p_delay;
-	s_detail = p_detail;
+	for (i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		driver.slot = start.slot[i];
+		driver.leader = Room::Leader();
+		memcpy((void*) &loadouts[i], (const void*) &lobby.players[driver.slot].loadout, sizeof(loadouts[i]));
+		memcpy(lobby.players[driver.slot].cards, start.cards[i], sizeof(start.cards[i]));
+		lobby.players[driver.slot].ready = 0;
+		if (driver.slot == Room::Me()) {
+			s_me = i;
+		}
+	}
+	s_seed = start.seed;
+	s_delay = start.delay;
+	s_detail = start.detail;
 	s_world = race.world;
 	s_track = race.track;
 	s_laps = race.laps;
 
-	s_inRace = 1; // the set-up asks LocalRacer
+	s_inRace = 1; // the set-up asks LocalRacer and Racers
 	Lobby::Close();
-	ClearMessage();
+	Screen::Message("", 0);
 	menu->m_pCheatDetector->m_CheatsActivated = 0; // they change the simulation
 	s_ownDetail = gpGameData->m_DetailLevel;
 	s_ownCatchUp = gpGameData->m_CatchUp;
 	gpGameData->m_CatchUp = 0;
-	// The race is set up from the player's settings now and again when the world loads: what both sides must share goes
+	// The race is set up from the player's settings now and again when the world loads: what all must share goes
 	// into the settings (Detach puts the player's own back).
 	s_ownTrackLaps = gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1];
 	gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1] = s_laps;
-	// The water, the scenery's small objects and the number of racers depend on the detail level; the renderer has its own.
+	// The water and the scenery's small objects depend on the detail level; the renderer has its own.
 	gpGameData->m_DetailLevel = s_detail;
 	gpRenderer->SetOptions(s_detail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 	gpRaceData->GameType = tGameTypeSplitScreen;
@@ -597,13 +556,10 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	gpRaceData->TrackID = race.track;
 	gpRaceData->AdventureMode = 0;
 	if (lobby.series.mode == Lobby::eModeTour) {
-		int cards[2][tTourCardCount];
-		memcpy(cards[s_isHost ? 0 : 1], lobby.me.cards, sizeof(cards[0]));
-		memcpy(cards[s_isHost ? 1 : 0], lobby.peer.cards, sizeof(cards[0]));
-		Tour::NetStart(cards);
-		for (int i = 0; i < 2; i++) {
-			Log("cards of racer %d: %d %d %d %d %d %d %d", i + 1, cards[i][0], cards[i][1], cards[i][2], cards[i][3],
-				cards[i][4], cards[i][5], cards[i][6]);
+		Tour::NetStart(start.cards);
+		for (i = 0; i < s_count; i++) {
+			const int* c = start.cards[i];
+			Log("cards of racer %d: %d %d %d %d %d %d %d", i + 1, c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
 		}
 	}
 	else {
@@ -614,7 +570,7 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	menu->StartTheRace(1);
 	gTheGameManager.pMenuManager->FinishMenu(1);
 
-	for (int i = 0; i < 2; i++) {
+	for (i = 0; i < s_count; i++) {
 		sInitRacerData& racer = gpRaceData->RacerData[i];
 		racer.ControlType = tRacerControlHuman;
 		racer.RacerType = tRacerTypeNormal;
@@ -623,64 +579,40 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 		racer.bMale = loadouts[i].male;
 		int chassis = racer.Bricks.VersionNumber < 3 ? 0 : racer.Bricks.ChassisIndex;
 		racer.pWheelData = &WheelData[chassis];
-		Log("racer %d: %s, %d bricks, chassis %d, head %d face %d torso %d legs %d", i + 1, loadouts[i].name,
+		Log("racer %d: player %d%s, %s, grid %d, %d bricks, chassis %d, head %d face %d torso %d legs %d", i + 1,
+			s_drivers[i].slot + 1, i == s_me ? " (me)" : "", Lobby::Name(loadouts[i].name), start.grid[i],
 			racer.Bricks.ActiveBricks, chassis, racer.Character.HeadID, racer.Character.FaceID, racer.Character.TorsoID,
 			racer.Character.LegsID);
 	}
 	SetSeeds();
 	s_phase = eLoading;
-	s_lastHeard = (unsigned int) Ms();
-	Log("race %d of %d: world %d track %d laps %d delay %d seed %08x", lobby.series.round + 1, lobby.series.count,
-		race.world, race.track, race.laps, s_delay, s_seed);
+	Log("race %d of %d: world %d track %d laps %d delay %d seed %08x, %d players", lobby.series.round + 1,
+		lobby.series.count, race.world, race.track, race.laps, s_delay, s_seed, s_count);
 }
 
-unsigned int LoadoutHash(const Lobby::sLoadout& p_loadout)
-{
-	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout));
-}
-
-// The points of a race, at its last tick in lockstep: the same on both sides.
+// The points and the order of a race, at its last tick in lockstep: the same on all sides.
 void RecordResult()
 {
 	Lobby::sSeries& series = Lobby::State().series;
 	if (series.round >= series.count) {
 		return;
 	}
-	int count = gpRaceData->NumberOfRacers;
-	for (int i = 0; i < count && i <= Lobby::c_players; i++) {
-		int place = Racer(i)->m_pRaceProgress->GetRacePosition();
-		if (place >= 1 && place <= count) {
-			series.points[i] += count - place;
+	s_numOrder = 0;
+	for (int place = 1; place <= s_count; place++) {
+		for (int i = 0; i < s_count; i++) {
+			if (Racer(i)->m_pRaceProgress->GetRacePosition() != place) {
+				continue;
+			}
+			int slot = s_drivers[i].slot;
+			if (!s_drivers[i].ended) {
+				series.points[slot] += s_count - place;
+				s_order[s_numOrder++] = slot;
+			}
+			Log("result: racer %d (player %d) place %d%s, points %d", i + 1, slot + 1, place, s_drivers[i].ended ? " (left)" : "", series.points[slot]);
 		}
-		Log("result: racer %d place %d, points %d", i + 1, place, series.points[i]);
 	}
 	series.round++;
 	s_racesDone++;
-}
-
-// The other side is gone: a host takes a new player, a joiner calls again.
-void Unpair()
-{
-	Lobby::sState& lobby = Lobby::State();
-	lobby.connected = lobby.peerLoadout = 0;
-	lobby.peer.ready = lobby.me.ready = 0;
-	lobby.series.count = lobby.series.round = 0;
-	memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
-	memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
-	memset(lobby.series.points, 0, sizeof(lobby.series.points));
-	s_welcomed = s_peerGone = s_started = 0;
-	if (s_isHost && s_peer >= 0) {
-		s_link->Drop(s_peer);
-		s_peer = -1;
-	}
-}
-
-void Note(const char* p_text, unsigned int p_ms)
-{
-	Log("note: %s", p_text);
-	snprintf(s_note, sizeof(s_note), "%s", p_text);
-	Lobby::State().note = s_note;
-	s_noteUntil = p_ms ? (unsigned int) Ms() + p_ms : 0;
 }
 
 // /netkeys file: "seconds KEY" (UP DOWN LEFT RIGHT ENTER ESC SPACE), "seconds QUIT" or "seconds SHOT name", the seconds counted from the
@@ -728,7 +660,7 @@ void RunScript(unsigned int p_now)
 	if (!start && gTheGameManager.pMenuManager && gTheGameManager.pMenuManager->CurrMenuType == tMenuPlusLobby) {
 		start = p_now;
 	}
-	if (!start || next >= count || down || shot[0] || p_now - start < steps[next].at) {
+	if (!start || next >= count || (down && strcmp(steps[next].what, "SHOT")) || shot[0] || p_now - start < steps[next].at) {
 		return;
 	}
 	const sStep& step = steps[next++];
@@ -736,7 +668,7 @@ void RunScript(unsigned int p_now)
 		const char* name;
 		int key;
 	} keys[] = {{"UP", 0xc8}, {"DOWN", 0xd0}, {"LEFT", 0xcb}, {"RIGHT", 0xcd}, {"ENTER", 0x1c}, {"ESC", 0x01},
-		{"SPACE", 0x39}};
+		{"SPACE", 0x39}, {"F1", 0x3b}, {"F2", 0x3c}, {"F4", 0x3e}, {"T", 0x14}};
 	if (!strcmp(step.what, "QUIT")) {
 		Log("quit");
 		cSecondaryManager::RequestExitGame();
@@ -747,10 +679,10 @@ void RunScript(unsigned int p_now)
 		g_gfxShot = -1;
 		return;
 	}
-	for (int i = 0; i < 7; i++) {
+	for (int i = 0; i < (int) (sizeof(keys) / sizeof(keys[0])); i++) {
 		if (!strcmp(step.what, keys[i].name)) {
 			down = keys[i].key;
-			release = p_now + 120;
+			release = p_now + (keys[i].key == 0x14 ? 1000 : 120);
 			Platform::SetKey(down, 1);
 		}
 	}
@@ -794,11 +726,11 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 		}
 	}
 	p_data = cControlData();
-	cLegoRacer* racer = Racer(s_isHost ? 0 : 1);
+	cLegoRacer* racer = Racer(s_me);
 	cMobilePhysics* body = racer ? racer->GetCurrentMobile() : 0;
 	p_data.SetButton(0, 1.0f);
 	// fire now and then, so that pickups are used
-	if ((p_tick + (s_isHost ? 0 : 37)) % 75 < 3) {
+	if ((p_tick + s_me * 37) % 75 < 3) {
 		p_data.SetButton(3, 1.0f);
 	}
 	if (s_numWay < 3 || !body) {
@@ -817,7 +749,7 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 		}
 	}
 	s_at = best;
-	const float* target = s_way[(best + (s_isHost ? 4 : 5)) % s_numWay];
+	const float* target = s_way[(best + 4 + s_me % 3) % s_numWay];
 	float dx = target[0] - px, dz = target[1] - pz;
 	float v2 = vx * vx + vz * vz;
 	if (v2 >= 1.0f) {
@@ -1027,7 +959,14 @@ struct sWriter {
 void Save(unsigned int p_tick)
 {
 	double start = Ms();
-	sSlot& slot = s_slots[p_tick % (c_window + 1)];
+	// Over one that is void, else the oldest: the last c_slots - 1 reach further back than any rollback.
+	int free = 0;
+	for (int i = 1; i < c_slots; i++) {
+		if (s_slots[i].tick < s_slots[free].tick) {
+			free = i;
+		}
+	}
+	sSlot& slot = s_slots[free];
 	sWriter writer = {slot, 0};
 	Walk(writer);
 	memset(slot.buffer + writer.at, 0, sizeof(sPiece));
@@ -1067,12 +1006,32 @@ void CopyAround(unsigned char* p_to, const unsigned char* p_from, unsigned int p
 	memcpy(p_to, p_from, p_size);
 }
 
-int Restore(unsigned int p_tick)
+// The latest snapshot's tick, or 0.
+unsigned int LastSaved()
 {
-	sSlot& slot = s_slots[p_tick % (c_window + 1)];
-	if (slot.tick != p_tick || !slot.buffer) {
+	unsigned int last = 0;
+	for (int i = 0; i < c_slots; i++) {
+		last = s_slots[i].tick > last ? s_slots[i].tick : last;
+	}
+	return last;
+}
+
+// Back to the last snapshot from before that tick. -> its tick, 0: there is none. The later ones are void.
+unsigned int Restore(unsigned int p_tick)
+{
+	int best = -1;
+	for (int i = 0; i < c_slots; i++) {
+		if (s_slots[i].tick > p_tick) {
+			s_slots[i].tick = 0;
+		}
+		else if (s_slots[i].tick && (best < 0 || s_slots[i].tick > s_slots[best].tick)) {
+			best = i;
+		}
+	}
+	if (best < 0) {
 		return 0;
 	}
+	sSlot& slot = s_slots[best];
 	double start = Ms();
 	Platform::sLock* lock = gpControlInterface->LockControlInterface(); // the input polling thread
 	unsigned int frame = gpControlInterface->m_Frame;
@@ -1094,10 +1053,10 @@ int Restore(unsigned int p_tick)
 	}
 	s_restoreMs += Ms() - start;
 	s_restores++;
-	return 1;
+	return slot.tick;
 }
 
-// --- the hash two sides compare: the generators, the racers, every physical object (place, turn, speed) but the camera and the
+// --- the hash the sides compare: the generators, the racers, every physical object (place, turn, speed) but the camera and the
 // HUD's arrow, which follow this machine's player
 
 // The arrow to the next checkpoint hangs in front of the camera. Nothing in the race reads it.
@@ -1128,9 +1087,9 @@ void LogObjects(unsigned int p_tick)
 	}
 	for (int i = 0; i < s_numSeen[p_tick % c_seenTicks]; i++) {
 		const sSeen& seen = s_seen[p_tick % c_seenTicks][i];
-		if (s_log) {
-			fprintf(s_log, "object tick %u %d %.24s %.9g %.9g %.9g\n", p_tick, i, seen.name, seen.position.x, seen.position.y, seen.position.z);
-		}
+		char text[160];
+		snprintf(text, sizeof(text), "object tick %u %d %.24s %.9g %.9g %.9g\n", p_tick, i, seen.name, seen.position.x, seen.position.y, seen.position.z);
+		Room::LogRaw(text);
 	}
 }
 
@@ -1195,17 +1154,6 @@ void Hash(unsigned int* p_out, unsigned int p_tick)
 
 // --- a tick
 
-void SetInputs(unsigned int p_tick, unsigned int p_local, unsigned int p_remote)
-{
-	for (int i = 0; i < 2; i++) {
-		cControlData data = Unpack(i == (s_isHost ? 0 : 1) ? p_local : p_remote);
-		cController* record = Record(i);
-		record->pData[p_tick & 0x3fff] = data;
-		record->m_HighInputFrame = p_tick;
-		record->CurrentData = data;
-	}
-}
-
 // What AppMainLoop's loop does for one tick (and what UpdateNewFrame sets before it).
 void RunTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 {
@@ -1224,31 +1172,64 @@ void RunTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	p_timer->m_Ticks++;
 }
 
-// p_tick is netplay's own count: the game's (m_Ticks) starts over during the race's first tick.
-void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, unsigned int tick)
+void SetInput(int p_racer, unsigned int p_tick, unsigned int p_controls)
 {
-	// The other side's controls, or the last known ones.
-	unsigned int remote = s_remoteInput[(tick <= s_remote ? tick : s_remote) % c_ring];
-	s_usedInput[tick % c_ring] = remote;
-	SetInputs(tick, s_localInput[tick % c_ring], remote);
-	for (int i = 0; s_cut && tick == s_first + s_cut && i < 2; i++) {
-		Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
+	cControlData data = Unpack(p_controls);
+	cController* record = Record(p_racer);
+	record->pData[p_tick & 0x3fff] = data;
+	record->m_HighInputFrame = p_tick;
+	record->CurrentData = data;
+}
+
+void ToComputer(int p_racer)
+{
+	cLegoRacer* racer = Racer(p_racer);
+	if (racer->m_RacerControl == tRacerControlHuman) {
+		gTheGameManager.SetHumanInputRecorded(racer, 0);
+		racer->SetRacerControl(tRacerControlComputer);
+	}
+}
+
+// p_tick is netplay's own count: the game's (m_Ticks) starts over during the race's first tick.
+void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, unsigned int p_tick)
+{
+	double start = Ms();
+	for (int i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		// The controls of this tick, or the last known ones; nothing once the computer drives.
+		unsigned int controls = driver.ended && p_tick > driver.end ? 0
+			: driver.input[(p_tick <= driver.have ? p_tick : driver.have) % c_ring];
+		driver.used[p_tick % c_ring] = controls;
+		SetInput(i, p_tick, controls);
+		if (driver.ended && p_tick == driver.end + 1) {
+			ToComputer(i);
+		}
+		if (s_cut && p_tick == s_first + s_cut && (!i || !s_start.finish)) {
+			Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
+		}
+	}
+	if (s_desync && p_tick == s_first + s_desync) {
+		Racer(s_me)->GetCurrentMobile()->Vel.y += 0.25f;
 	}
 	RunTick(p_list, p_timer, p_dt);
-	Hash(s_hash[tick % c_ring], tick);
+	Hash(s_hash[p_tick % c_ring], p_tick);
 	cRaceManager* race = RaceManager();
 	if (!s_finish && race && race->m_State >= tRaceManagerStateFinishing && race->m_State < tRaceManagerStateEnded) {
-		s_finish = tick;
+		s_finish = p_tick;
 	}
+	s_stepMs += Ms() - start;
+	s_steps++;
 }
 
 void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 {
-	unsigned int from = s_rollback;
-	s_rollback = (unsigned int) -1;
+	double start = Ms();
+	unsigned int wrong = s_rollback;
+	s_rollback = c_never;
 	SaveVoices();
-	if (!Restore(from)) {
-		Log("ERROR no snapshot of tick %u (next %u, remote %u)", from, s_next, s_remote);
+	unsigned int from = Restore(wrong);
+	if (!from) {
+		Log("ERROR no snapshot for tick %u (next %u, confirmed %u)", wrong, s_next, s_confirmed);
 		return;
 	}
 	if (s_finish >= from) {
@@ -1256,7 +1237,8 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	}
 	s_resim = 1;
 	for (unsigned int tick = from; tick < s_next; tick++) {
-		if (tick > from && tick > s_remote) {
+		// Only at the first tick that is still a guess: later ones are likely to be void soon.
+		if (tick == s_confirmed + 1 && tick >= from + c_apart) {
 			Save(tick);
 		}
 		Step(p_list, p_timer, p_dt, tick);
@@ -1268,51 +1250,363 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	if (s_next - from > s_deepest) {
 		s_deepest = s_next - from;
 	}
+	double took = Ms() - start;
+	s_rollbackMs += took;
+	if (took > s_worstRollback) {
+		s_worstRollback = took;
+	}
 }
 
-// --- the other side is gone, or the two disagree
+// --- who drives, and until when
+//
+// When somebody has gone, all others must hand his car to the computer in the same tick, though each of them has got his last
+// controls up to another one. So: who learns of it takes no more from him (`gone`) and says so, with how far he has them. When
+// everybody still here has said so, the leader names the last tick anybody has; who misses controls up to there gets them
+// from who has them, and agrees (`ended`) once he is complete. What one has agreed to stays, should the leader go too: the
+// next leader asks again, and an end somebody has agreed to is the answer.
 
-const char* const c_notSame = "THE TWO GAMES ARE NOT THE SAME BUILD";
+int Active(int p_racer) { return !s_drivers[p_racer].gone; }
 
-void Alone(const char* p_why, int p_tell)
+int RacerOf(int p_slot)
 {
-	Log("%s (tick %u)", p_why, s_next);
-	if (p_tell) {
-		for (int i = 0; i < 3; i++) {
-			SendSimple(eBye);
+	for (int i = 0; i < s_count; i++) {
+		if (s_drivers[i].slot == p_slot && Active(i)) {
+			return i;
 		}
 	}
-	if (s_phase == eRace || s_phase == eSync) {
-		s_peerGone = 1;
-		if (s_phase == eSync) {
-			s_clockStart = Ms();
+	return -1;
+}
+
+int NumActive()
+{
+	int count = 0;
+	for (int i = 0; i < s_count; i++) {
+		count += Active(i);
+	}
+	return count;
+}
+
+void Confirm()
+{
+	unsigned int confirmed = c_never;
+	for (int i = 0; i < s_count; i++) {
+		const sDriver& driver = s_drivers[i];
+		if (!driver.ended && driver.have < confirmed) {
+			confirmed = driver.have;
 		}
-		s_phase = eFree;
-		s_over = s_next > 1 ? s_next - 1 : 1;
-		int other = s_isHost ? 1 : 0;
-		if (Racer(other) && Racer(other)->m_RacerControl == tRacerControlHuman) {
-			gTheGameManager.SetHumanInputRecorded(Racer(other), 0);
-			Racer(other)->SetRacerControl(tRacerControlComputer);
-		}
-		Message(p_why, 6000);
 	}
-	else if (s_phase == eFree) {
-		s_peerGone = 1; // Detach unpairs
-		Message(p_why, 6000); // this race is ours alone already; Detach ends it
-	}
-	else if (s_phase == eLoading) {
-		s_peerGone = 1;
-		Message(p_why, 6000); // and goes alone once loaded (EnterSync)
-	}
-	else {
-		Note(p_why, 8000);
-		Unpair();
+	if (confirmed != c_never && confirmed > s_confirmed) {
+		s_confirmed = confirmed;
+		s_progress = (unsigned int) Ms();
 	}
 }
 
-// --- receiving
+void AgreeEnd(int p_racer, unsigned int p_end)
+{
+	sDriver& driver = s_drivers[p_racer];
+	if (driver.ended || !driver.gone || driver.have < p_end) {
+		return;
+	}
+	driver.ended = 1;
+	driver.end = p_end;
+	if (s_next > p_end + 1 && p_end + 1 < s_rollback) {
+		s_rollback = p_end + 1; // these ticks have run with him driving
+	}
+	Log("the computer drives racer %d from tick %u", p_racer + 1, p_end + 1);
+	Confirm();
+}
 
-// /netstates file: a line per tick, its hashes, once the tick is final. tools/netplay_test.py compares the two sides' files:
+// The leader: the ends that can be named by now.
+void NameEnds()
+{
+	int me = Room::Me();
+	for (int i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		if (!driver.gone || driver.ended) {
+			continue;
+		}
+		unsigned int end = driver.have;
+		int all = 1, agreed = 0;
+		for (int k = 0; k < s_count; k++) {
+			const sDriver& other = s_drivers[k];
+			if (k == s_me || other.gone) {
+				continue;
+			}
+			if (other.leader != me || !(other.frozen >> i & 1)) {
+				all = 0;
+			}
+			else if (other.ends >> i & 1) {
+				end = other.endAt[i];
+				agreed = 1;
+			}
+			else if (!agreed && other.has[i] > end) {
+				end = other.has[i];
+			}
+		}
+		if (all) {
+			driver.end = end;
+			AgreeEnd(i, end);
+		}
+	}
+}
+
+void Freeze(int p_racer)
+{
+	sDriver& driver = s_drivers[p_racer];
+	if (driver.gone || p_racer == s_me) {
+		return;
+	}
+	driver.gone = 1;
+	Log("racer %d is gone (tick %u, controls up to %u)", p_racer + 1, s_next, driver.have);
+	char text[64];
+	snprintf(text, sizeof(text), "%s HAS LEFT", Lobby::PlayerName(driver.slot));
+	Screen::Message(text, 5000);
+}
+
+// This player is out of the room, or out of step: his race goes on alone.
+void Alone(const char* p_why)
+{
+	if (s_phase != eRace && s_phase != eSync && s_phase != eLoading) {
+		return;
+	}
+	Log("alone: %s (tick %u)", p_why, s_next);
+	Screen::Message(p_why, 6000);
+	for (int i = 0; i < s_count; i++) {
+		s_drivers[i].gone |= i != s_me;
+	}
+	if (s_phase == eLoading) {
+		return; // once loaded (EnterSync)
+	}
+	if (s_phase == eSync) {
+		s_clockStart = Ms();
+	}
+	s_phase = eFree;
+	s_over = s_next > 1 ? s_next - 1 : 1;
+	for (int k = 0; k < s_count; k++) {
+		if (k != s_me) {
+			ToComputer(k);
+		}
+	}
+}
+
+// --- the race's datagram: a few fixed fields, then runs of controls: the own ones, and those of others that the receiver
+// lacks and may not get from them (they have gone; or the leader sees that two do not reach each other well)
+
+unsigned int Fold(unsigned int p_hash) { return (p_hash ^ p_hash >> 16) & 0xffff; }
+
+void PutRun(cOut& p_out, int p_racer, unsigned int p_first, unsigned int p_last)
+{
+	int count = p_last >= p_first ? (int) (p_last - p_first + 1) : 0;
+	count = count > c_run ? (int) c_run : count;
+	p_out.Byte(p_racer);
+	p_out.Byte(count);
+	p_out.Long(p_first);
+	for (int i = 0; i < count; i++) {
+		p_out.Long(s_drivers[p_racer].input[(p_first + i) % c_ring]);
+	}
+}
+
+void SendInput()
+{
+	unsigned int now = (unsigned int) Ms();
+	s_lastSent = now;
+	const sDriver& me = s_drivers[s_me];
+	// After the finish this side runs on alone; the others still need the controls up to there, not the later ones.
+	unsigned int last = s_over && me.have > s_over ? s_over : me.have;
+	unsigned int hashTick = s_next - 1 < s_confirmed ? s_next - 1 : s_confirmed;
+	if (s_over && hashTick > s_over) {
+		hashTick = s_over;
+	}
+	unsigned int gone = 0, ends = 0, differs = 0;
+	int i;
+	for (i = 0; i < s_count; i++) {
+		const sDriver& driver = s_drivers[i];
+		gone |= (unsigned int) driver.gone << i;
+		differs |= (unsigned int) driver.differs << i;
+		// What was agreed; from the leader also what he asks for.
+		ends |= (unsigned int) (driver.gone && driver.end != c_never && (driver.ended || Room::Leads())) << i;
+	}
+	for (int to = 0; to < s_count; to++) {
+		const sDriver& driver = s_drivers[to];
+		if (to == s_me || driver.gone) {
+			continue;
+		}
+		cOut out;
+		out.Long(s_start.race);
+		out.Long(now);
+		out.Long(driver.sendMs);
+		out.Short(driver.sendAt ? now - driver.sendAt : 0);
+		out.Byte(Room::Leader());
+		out.Long(s_next);
+		for (i = 0; i < s_count; i++) {
+			// From the confirmed tick on: nobody who still drives is behind it.
+			unsigned int have = s_drivers[i].have;
+			out.Byte(have <= s_confirmed ? 0 : have - s_confirmed > 255 ? 255 : (int) (have - s_confirmed));
+		}
+		out.Long(s_confirmed);
+		out.Byte(gone);
+		out.Byte(ends);
+		for (i = 0; i < s_count; i++) {
+			if (ends >> i & 1) {
+				out.Long(s_drivers[i].end);
+			}
+		}
+		out.Byte(differs);
+		out.Long(hashTick >= s_first ? hashTick : 0);
+		for (i = 0; i < c_hashes; i++) {
+			out.Short(Fold(s_hash[hashTick % c_ring][i]));
+		}
+		Room::WriteEmote(out);
+		PutRun(out, s_me, driver.acked + 1, last);
+		for (i = 0; i < s_count; i++) {
+			const sDriver& other = s_drivers[i];
+			if (i == s_me || i == to || driver.has[i] >= other.have || !driver.heard) {
+				continue;
+			}
+			// (driver.frozen: who has not heard yet that he is gone still takes his own.)
+			if (other.gone ? !other.ended || !(driver.ends >> i & 1) : Room::Leads() && other.have - driver.has[i] > 6) {
+				if (out.size + 6 + 4 * c_run <= Net::c_maxSize) {
+					PutRun(out, i, driver.has[i] + 1, other.have);
+				}
+			}
+		}
+		Room::Send(driver.slot, Room::eInput, out);
+	}
+}
+
+void TakeRun(int p_racer, int p_from, unsigned int p_first, int p_count, const unsigned int* p_inputs)
+{
+	sDriver& driver = s_drivers[p_racer];
+	if (p_racer == s_me || (driver.gone && (p_from == p_racer || driver.ended))) {
+		return;
+	}
+	for (int i = 0; i < p_count; i++) {
+		unsigned int tick = p_first + i;
+		if (tick != driver.have + 1 || tick >= s_next + c_ring / 2 || tick > driver.end) {
+			continue;
+		}
+		driver.input[tick % c_ring] = p_inputs[i];
+		driver.have = tick;
+		if (tick < s_next && p_inputs[i] != driver.used[tick % c_ring] && tick < s_rollback) {
+			s_rollback = tick;
+		}
+	}
+}
+
+void OnInput(int p_from, cIn& p_in)
+{
+	unsigned int race = p_in.Long();
+	if (s_phase == eLobby) {
+		Lobby::State().players[p_from].away = 1;
+		if (s_start.race && race == s_start.race && p_from == Room::Leader() && Lobby::State().locked && !Room::Leads()) {
+			StartRace(); // the launch got lost
+		}
+		return;
+	}
+	if ((s_phase != eSync && s_phase != eRace && s_phase != eFree) || race != s_start.race) {
+		return;
+	}
+	int from = RacerOf(p_from);
+	if (from < 0) {
+		return;
+	}
+	unsigned int now = (unsigned int) Ms();
+	unsigned int sendMs = p_in.Long(), echoMs = p_in.Long(), echoHeld = p_in.Short();
+	int leader = p_in.Byte();
+	unsigned int tick = p_in.Long();
+	unsigned int has[c_players], endAt[c_players];
+	int i;
+	for (i = 0; i < s_count; i++) {
+		has[i] = p_in.Byte();
+	}
+	unsigned int confirmed = p_in.Long();
+	unsigned int gone = p_in.Byte(), ends = p_in.Byte();
+	for (i = 0; i < s_count; i++) {
+		has[i] += confirmed;
+		endAt[i] = ends >> i & 1 ? p_in.Long() : 0;
+	}
+	unsigned int differs = p_in.Byte(), hashTick = p_in.Long(), hash[c_hashes];
+	for (i = 0; i < c_hashes; i++) {
+		hash[i] = p_in.Short();
+	}
+	int emotes = p_in.Byte(), emote = p_in.Byte();
+	struct {
+		int racer, count;
+		unsigned int first, inputs[c_run];
+	} runs[c_players];
+	int numRuns = 0;
+	while (p_in.left > 0 && !p_in.bad && numRuns < c_players) {
+		runs[numRuns].racer = p_in.Byte();
+		runs[numRuns].count = p_in.Byte();
+		runs[numRuns].first = p_in.Long();
+		if (runs[numRuns].count > c_run || runs[numRuns].racer >= s_count) {
+			return;
+		}
+		for (i = 0; i < runs[numRuns].count; i++) {
+			runs[numRuns].inputs[i] = p_in.Long();
+		}
+		numRuns++;
+	}
+	// The whole of it, and nothing absurd: ticks are near ours.
+	if (!p_in.Done() || leader >= c_players || confirmed + c_ring < s_next || confirmed > s_next + c_ring ||
+		tick > s_next + c_ring || tick + c_ring < s_next || gone >> from & 1) {
+		return;
+	}
+	sDriver& driver = s_drivers[from];
+	driver.at = now;
+	driver.heard = 1;
+	for (i = 0; i < numRuns; i++) {
+		TakeRun(runs[i].racer, from, runs[i].first, runs[i].count, runs[i].inputs);
+	}
+	Confirm();
+	if (hashTick && hashTick < s_next + c_ring / 2) {
+		driver.hashTick[hashTick % c_ring] = hashTick;
+		memcpy(driver.hash[hashTick % c_ring], hash, sizeof(hash));
+	}
+	Room::ReadEmote(p_from, emotes, emote);
+	if (driver.sendAt && (int) (sendMs - driver.sendMs) < 0) {
+		return; // overtaken: what it says about its sender is old
+	}
+	driver.sendMs = sendMs;
+	driver.sendAt = now;
+	int rtt = (int) (now - echoMs - echoHeld);
+	int& mean = Room::Member(p_from).rtt;
+	if (echoMs && rtt >= 0 && rtt < 5000) {
+		mean = mean ? (mean * 7 + rtt) / 8 : rtt + 1;
+	}
+	driver.leader = leader;
+	driver.frozen = gone;
+	driver.ends = ends;
+	driver.told = differs;
+	driver.tick = tick;
+	driver.tickAt = now;
+	for (i = 0; i < s_count; i++) {
+		driver.has[i] = has[i];
+		driver.endAt[i] = endAt[i];
+	}
+	if (has[s_me] > driver.acked && has[s_me] <= s_drivers[s_me].have) {
+		driver.acked = has[s_me];
+	}
+	if (p_from != Room::Leader() || leader != p_from) {
+		return;
+	}
+	for (i = 0; i < s_count; i++) {
+		if (i == s_me || !(gone >> i & 1)) {
+			continue;
+		}
+		if (!s_drivers[i].gone) {
+			Room::Gone(s_drivers[i].slot); // Freeze, by OnLeft
+		}
+		if (ends >> i & 1 && !s_drivers[i].ended && endAt[i] + c_ring > s_next && endAt[i] < s_next + c_ring) {
+			s_drivers[i].end = endAt[i];
+			AgreeEnd(i, endAt[i]);
+		}
+	}
+}
+
+// --- are we still in step
+
+// /netstates file: a line per tick, its hashes, once the tick is final. tools/netplay_test.py compares the sides' files:
 // every tick, not only those whose hash got through.
 void WriteStates(unsigned int p_until)
 {
@@ -1324,251 +1618,421 @@ void WriteStates(unsigned int p_until)
 
 void CompareHashes()
 {
-	unsigned int confirmed = s_next - 1 < s_remote ? s_next - 1 : s_remote;
+	unsigned int confirmed = s_next - 1 < s_confirmed ? s_next - 1 : s_confirmed;
 	WriteStates(confirmed);
-	for (unsigned int tick = s_checked + 1; tick <= confirmed; tick++) {
-		if (s_peerHashTick[tick % c_ring] != tick) {
+	int i, others = 0, different = 0;
+	for (i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		if (i == s_me || driver.gone) {
 			continue;
 		}
-		unsigned int* a = s_hash[tick % c_ring];
-		unsigned int* b = s_peerHash[tick % c_ring];
-		s_compared++;
-		s_checked = tick;
-		if (memcmp(a, b, sizeof(s_hash[0]))) {
-			char text[96];
-			Log("DESYNC at tick %u: random %08x/%08x cosmetic %08x/%08x racers %08x/%08x objects %08x/%08x", tick, a[0],
-				b[0], a[1], b[1], a[2], b[2], a[3], b[3]);
-			for (unsigned int k = 4; k-- > 0;) {
-				LogObjects(tick - k);
+		others++;
+		for (unsigned int tick = confirmed > 64 ? confirmed - 64 : 1; tick <= confirmed; tick++) {
+			if (tick < s_first || driver.hashTick[tick % c_ring] != tick) {
+				continue;
 			}
-			snprintf(text, sizeof(text), "OUT OF STEP WITH THE OTHER PLAYER");
-			Alone(text, 1);
+			driver.hashTick[tick % c_ring] = 0;
+			s_compared++;
+			unsigned int* a = s_hash[tick % c_ring];
+			unsigned int* b = driver.hash[tick % c_ring];
+			int same = 1;
+			for (int k = 0; k < c_hashes; k++) {
+				same &= Fold(a[k]) == b[k];
+			}
+			if (!same && !driver.differs) {
+				driver.differs = 1;
+				driver.differsAt = (unsigned int) Ms();
+				Log("DESYNC with racer %d at tick %u: random %04x/%04x cosmetic %04x/%04x racers %04x/%04x objects %04x/%04x", i + 1,
+					tick, Fold(a[0]), b[0], Fold(a[1]), b[1], Fold(a[2]), b[2], Fold(a[3]), b[3]);
+				for (unsigned int k = 4; k-- > 0;) {
+					LogObjects(tick - k);
+				}
+			}
+		}
+		different += driver.differs;
+	}
+	// Who is not as more than half of the others are goes; the others race on.
+	if (different * 2 > others) {
+		Alone("OUT OF STEP WITH THE OTHERS");
+		cOut bye;
+		for (i = 0; i < 3; i++) {
+			Room::SendAll(Room::eBye, bye);
+		}
+		Room::Link()->Pump();
+		Room::Leave();
+	}
+}
+
+void Drop(int p_racer, const char* p_why)
+{
+	Log("dropping racer %d: %s", p_racer + 1, p_why);
+	Room::Drop(s_drivers[p_racer].slot, Room::eOut);
+}
+
+// The ones who are silent, stand still or are out of step.
+void CheckOthers(unsigned int p_now)
+{
+	int i;
+	for (i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		if (i == s_me || driver.gone) {
+			continue;
+		}
+		unsigned int since = driver.heard && (int) (driver.at - s_loadedAt) > 0 ? driver.at : s_loadedAt;
+		int silent = (int) (p_now - since);
+		if (silent > (driver.heard ? (int) c_silence : (int) c_loading)) {
+			if (Room::Leads()) {
+				Drop(i, "silent");
+			}
+			else if (driver.slot == Room::Leader()) {
+				Log("the leader is silent");
+				Room::Gone(driver.slot);
+			}
+		}
+		else if (Room::Leads() && driver.differs && p_now - driver.differsAt > 4000) {
+			int against = 1, others = 1; // those who say so too
+			for (int k = 0; k < s_count; k++) {
+				if (k != i && k != s_me && !s_drivers[k].gone) {
+					others++;
+					against += s_drivers[k].told >> i & 1;
+				}
+			}
+			if (against * 2 > others) {
+				Drop(i, "out of step");
+			}
+		}
+	}
+	if (s_phase != eRace || NumActive() < 2) {
+		s_progress = p_now;
+		return;
+	}
+	int stood = (int) (p_now - s_progress);
+	if (stood > c_stuck) {
+		// Somebody who sends datagrams but no controls would hold the rest for ever.
+		int worst = -1;
+		for (i = 0; i < s_count; i++) {
+			if (!s_drivers[i].gone && i != s_me && (worst < 0 || s_drivers[i].have < s_drivers[worst].have)) {
+				worst = i;
+			}
+		}
+		if (worst >= 0 && s_drivers[worst].have <= s_confirmed) {
+			if (Room::Leads()) {
+				Drop(worst, "stands still");
+				s_progress = p_now;
+			}
+			else if (s_drivers[worst].slot == Room::Leader() && stood > c_stuck + 3000) {
+				Log("the leader stands still");
+				Room::Gone(s_drivers[worst].slot);
+				s_progress = p_now;
+			}
+		}
+	}
+	else if (stood > 700) {
+		for (i = 0; i < s_count; i++) {
+			if (i != s_me && !s_drivers[i].gone && s_drivers[i].have <= s_confirmed) {
+				char text[64];
+				snprintf(text, sizeof(text), "WAITING FOR %s", Lobby::PlayerName(s_drivers[i].slot));
+				Screen::Message(text, 300);
+				break;
+			}
+		}
+	}
+}
+
+// --- the start: the leader offers it, all say that they have the same, then all load
+
+void WriteStart(cOut& p_out)
+{
+	const sStart& s = s_start;
+	p_out.Long(s.race);
+	p_out.Long(s.seed);
+	p_out.Byte(s.delay);
+	p_out.Byte(s.detail);
+	p_out.Byte(s.finish);
+	p_out.Byte(s.count);
+	for (int i = 0; i < s.count; i++) {
+		p_out.Byte(s.slot[i]);
+		p_out.Byte(s.grid[i]);
+		p_out.Long(s.loadout[i]);
+		for (int k = 0; k < tTourCardCount; k++) {
+			p_out.Byte(s.cards[i][k]);
+		}
+	}
+	p_out.Bytes(&s.series, sizeof(s.series));
+}
+
+void OnStart(int p_from, cIn& p_in)
+{
+	Lobby::sState& lobby = Lobby::State();
+	static sStart s;
+	memset(&s, 0, sizeof(s));
+	s.race = p_in.Long();
+	s.seed = p_in.Long();
+	s.delay = p_in.Byte();
+	s.detail = p_in.Byte();
+	s.finish = p_in.Byte();
+	s.count = p_in.Byte();
+	if (s.count < 2 || s.count > c_players) {
+		return;
+	}
+	unsigned int slots = 0, places = 0;
+	for (int i = 0; i < s.count; i++) {
+		s.slot[i] = p_in.Byte();
+		s.grid[i] = p_in.Byte();
+		s.loadout[i] = p_in.Long();
+		for (int k = 0; k < tTourCardCount; k++) {
+			s.cards[i][k] = p_in.Byte();
+		}
+		if (s.slot[i] >= c_players || s.grid[i] < 1 || s.grid[i] > s.count || !Lobby::ValidCards(s.cards[i])) {
+			return;
+		}
+		slots |= 1u << s.slot[i];
+		places |= 1u << s.grid[i];
+	}
+	p_in.Bytes(&s.series, sizeof(s.series));
+	if (!p_in.Done() || !s.race || s_phase != eLobby || p_from != Room::Leader() || !Lobby::Mine().ready || !Lobby::FrontEnd() ||
+		gTheGameManager.pMenuManager->CurrMenuType != tMenuPlusLobby || !Lobby::ValidSeries(s.series) ||
+		s.series.round >= s.series.count || s.delay > 16 || s.detail < 1 || s.detail > 10 ||
+		places != (2u << s.count) - 2) {
+		return;
+	}
+	// Everybody in the room, each once, with the car and the cards that he told us himself.
+	unsigned int here = 0;
+	for (int p = 0; p < c_players; p++) {
+		here |= (unsigned int) Room::Member(p).present << p;
+	}
+	if (slots != here) {
+		return;
+	}
+	for (int r = 0; r < s.count; r++) {
+		const Lobby::sPlayer& player = lobby.players[s.slot[r]];
+		if (!player.known || LoadoutHash(player.loadout) != s.loadout[r] ||
+			(s.series.mode == Lobby::eModeTour && s.series.round > 0 && memcmp(player.cards, s.cards[r], sizeof(player.cards)))) {
 			return;
 		}
 	}
+	s_start = s;
+	s_startAt = (unsigned int) Ms();
+	lobby.locked = 1;
+	cOut out;
+	out.Long(s.race);
+	Room::Send(p_from, Room::eAccept, out);
 }
 
-void ReceiveInput(const sPacket& p_packet)
+void OnAccept(int p_from, cIn& p_in)
 {
-	unsigned int now = (unsigned int) Ms();
-	s_peerSendMs = p_packet.input.sendMs;
-	s_peerSendAt = now;
-	if (p_packet.input.echoMs) {
-		int rtt = (int) (now - p_packet.input.echoMs - p_packet.input.echoHeld);
-		if (rtt >= 0 && rtt < 5000) {
-			s_rtt = s_rtt ? (s_rtt * 7 + rtt) / 8 : rtt;
-		}
+	unsigned int race = p_in.Long();
+	if (!p_in.Done() || !race || race != s_start.race || !Room::Leads()) {
+		return;
 	}
-	if (p_packet.input.tick >= s_remoteTick && p_packet.input.tick < s_next + c_ring) {
-		s_remoteTick = p_packet.input.tick;
-		s_remoteTickAt = now;
-	}
-	if (p_packet.input.ack > s_acked && p_packet.input.ack <= s_local) {
-		s_acked = p_packet.input.ack;
-	}
-	for (unsigned int i = 0; i < p_packet.input.count && i < c_inputs; i++) {
-		unsigned int tick = p_packet.input.first + i;
-		if (tick != s_remote + 1 || tick >= s_next + c_ring / 2) {
-			continue;
-		}
-		s_remoteInput[tick % c_ring] = p_packet.input.inputs[i];
-		s_remote = tick;
-		s_progress = now;
-		if (tick < s_next && p_packet.input.inputs[i] != s_usedInput[tick % c_ring] && tick < s_rollback) {
-			s_rollback = tick;
-		}
-	}
-	unsigned int hashTick = p_packet.input.hashTick;
-	if (hashTick > s_checked && hashTick < s_next + c_ring / 2) {
-		s_peerHashTick[hashTick % c_ring] = hashTick;
-		memcpy(s_peerHash[hashTick % c_ring], p_packet.input.hash, sizeof(p_packet.input.hash));
+	s_accepted |= 1u << p_from;
+	if (s_phase != eLobby) { // the launch did not reach him
+		cOut out;
+		out.Long(race);
+		Room::Send(p_from, Room::eLaunch, out);
 	}
 }
 
-// Is the datagram as long as what its type says it holds? What it does not hold would be read from the one before it.
-int Complete(const sPacket& p_packet, int p_size)
+void OnLaunch(int p_from, cIn& p_in)
 {
-	int header = (int) ((const char*) &p_packet.hello - (const char*) &p_packet);
-	int size = p_size - header;
-	if (size < 0 || p_packet.magic != c_magic) {
-		return 0;
-	}
-	switch (p_packet.type) {
-	case eHello:
-		return size == sizeof(p_packet.hello);
-	case eReject:
-		return size == sizeof(p_packet.reject);
-	case eState:
-		return size == sizeof(p_packet.state);
-	case eStart:
-		return size == sizeof(p_packet.start);
-	case eInput: {
-		int fixed = (int) ((const char*) p_packet.input.inputs - (const char*) &p_packet.input);
-		return size >= fixed && p_packet.input.count <= c_inputs && size == fixed + (int) p_packet.input.count * 4;
-	}
-	}
-	return size == 0;
-}
-
-// A lobby state from the other side. Nothing in it is taken without a check.
-void ReceiveState(const sPacket& p_packet)
-{
-	Lobby::sState& lobby = Lobby::State();
-	static Lobby::sPlayer player;
-	Lobby::sSeries series;
-	memcpy(&player, p_packet.state, sizeof(player));
-	memcpy(&series, p_packet.state + sizeof(player), sizeof(series));
-	if (player.ready < 0 || player.ready > 1 || player.round < 0 || player.round > Lobby::c_maxRaces ||
-		!Lobby::ValidCards(player.cards)) {
-		return;
-	}
-	if (s_phase != eLobby) {
-		// The joiner is ready and has not seen our start.
-		if (s_isHost && s_started && player.ready && (s_phase == eLoading || s_phase == eSync)) {
-			SendState(); // it may be behind on what the start refers to
-			s_link->Send(s_peer, &s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
-		}
-		return;
-	}
-	if (!Lobby::FrontEnd()) {
-		return;
-	}
-	if (!Lobby::Valid(player.loadout)) {
-		static int told;
-		if (!told++) {
-			Note("THE OTHER PLAYER'S CAR CANNOT BE READ", 8000);
-		}
-		return;
-	}
-	lobby.peer = player;
-	lobby.peerLoadout = 1;
-	if (!s_isHost && Lobby::ValidSeries(series)) {
-		// Ready was for what was shown: a change takes it back.
-		if (series.mode != lobby.series.mode || series.world != lobby.series.world ||
-			series.track != lobby.series.track || series.round != lobby.series.round) {
-			lobby.me.ready = 0;
-		}
-		lobby.series = series;
+	unsigned int race = p_in.Long();
+	if (p_in.Done() && s_phase == eLobby && Lobby::State().locked && race == s_start.race && p_from == Room::Leader() &&
+		Lobby::FrontEnd()) {
+		StartRace();
 	}
 }
 
-// The host's start, to the joiner.
-void ReceiveStart(const sPacket& p_packet)
+void OnLeft(int p_slot)
 {
-	Lobby::sState& lobby = Lobby::State();
-	Lobby::sSeries series;
-	memcpy(&series, p_packet.start.series, sizeof(series));
-	if (s_isHost || s_phase != eLobby || !lobby.me.ready || !lobby.peerLoadout || !Lobby::FrontEnd() ||
-		gTheGameManager.pMenuManager->CurrMenuType != tMenuPlusLobby || !Lobby::ValidSeries(series) ||
-		series.round >= series.count || p_packet.start.delay < 0 || p_packet.start.delay > 16 ||
-		p_packet.start.detail < 1 || p_packet.start.detail > 10 ||
-		p_packet.start.loadout[0] != LoadoutHash(lobby.peer.loadout) ||
-		p_packet.start.loadout[1] != LoadoutHash(lobby.me.loadout)) {
-		return;
+	for (int i = s_numOrder - 1; i >= 0; i--) { // somebody else may get this slot
+		if (s_order[i] == p_slot) {
+			s_numOrder--;
+			memmove(s_order + i, s_order + i + 1, (s_numOrder - i) * sizeof(s_order[0]));
+		}
 	}
-	if (series.mode == Lobby::eModeTour && series.round > 0 &&
-		(memcmp(p_packet.start.cards[0], lobby.peer.cards, sizeof(lobby.peer.cards)) ||
-			memcmp(p_packet.start.cards[1], lobby.me.cards, sizeof(lobby.me.cards)))) {
-		return;
+	if (s_phase == eLobby) {
+		Lobby::State().locked = 0; // not this race
+		s_start.race = 0;
 	}
-	lobby.series = series;
-	StartRace(p_packet.start.seed, p_packet.start.delay, p_packet.start.detail);
+	else if (s_phase == eSync || s_phase == eRace || s_phase == eLoading) {
+		int racer = RacerOf(p_slot);
+		if (racer >= 0) {
+			Freeze(racer);
+		}
+	}
+	else if (s_phase == eFree) {
+		int racer = RacerOf(p_slot);
+		if (racer >= 0) {
+			s_drivers[racer].gone = 1;
+		}
+	}
 }
 
-void Receive()
+void OnLost()
 {
-	sPacket packet;
-	int size, from;
-	s_link->Pump();
-	while ((size = s_link->Receive(from, &packet, sizeof(packet))) > 0) {
-		if (s_peerGone || !Complete(packet, size) || (s_peer >= 0 && from != s_peer)) {
-			continue; // once there is a second player, nobody else gets in
+	Alone("LOST THE CONNECTION");
+	Lobby::State().locked = 0;
+	s_start.race = 0;
+}
+
+int MayOpen() { return s_phase == eLobby && s_menuSince && !s_start.race; }
+unsigned int Starting() { return s_start.race; }
+int InLobby() { return s_phase == eLobby; }
+
+const Room::sEvents c_events = {MayOpen, OnStart, OnAccept, OnLaunch, OnInput, OnLeft, OnLost, Starting, InLobby};
+
+unsigned int Roll(unsigned int& p_random, unsigned int p_below)
+{
+	p_random = p_random * 1103515245u + 12345u;
+	return (p_random >> 16) % p_below;
+}
+
+// Who starts where: places from 1, by racer. The rule is c_grid's; this is the one place that knows it.
+void MakeGrid(sStart& p_start)
+{
+	unsigned int random = p_start.seed ^ 0x6e657467;
+	int line[c_players]; // racers from the front
+	int i;
+	for (i = 0; i < p_start.count; i++) {
+		line[i] = i;
+	}
+	if (c_grid != eGridBySlot) {
+		for (i = p_start.count - 1; i > 0; i--) {
+			int k = (int) Roll(random, i + 1), t = line[i];
+			line[i] = line[k];
+			line[k] = t;
 		}
-		if (s_isHost && s_peer < 0) {
-			if (packet.type != eHello || s_phase != eLobby || !s_menuSince) {
-				continue;
-			}
-			if (packet.hello.version != s_version) { // it does not take the place of the player who is expected
-				sPacket reject;
-				memset(&reject, 0, sizeof(reject));
-				reject.magic = c_magic;
-				reject.type = eReject;
-				snprintf(reject.reject.reason, sizeof(reject.reject.reason), "%s", c_notSame);
-				s_link->Refuse(from, &reject, 8 + sizeof(reject.reject));
-				Log("refused: version %08x, ours %08x", packet.hello.version, s_version);
-				continue;
-			}
-			s_link->Accept(from);
-			s_peer = from;
-			Log("player 2 at %s", s_link->Name(from));
-		}
-		s_lastHeard = (unsigned int) Ms();
-		switch (packet.type) {
-		case eHello:
-			if (!s_isHost || s_phase != eLobby || !s_menuSince || packet.hello.version != s_version) {
-				break;
-			}
-			if (!s_welcomed) {
-				s_welcomed = 1;
-				s_progress = s_lastHeard;
-			}
-			Lobby::State().note = 0;
-			SendSimple(eWelcome);
-			break;
-		case eWelcome:
-			if (!s_isHost && s_phase == eLobby && !s_welcomed) {
-				s_welcomed = 1;
-				Lobby::State().note = 0;
-				Log("connected to the host");
-			}
-			break;
-		case eReject:
-			if (!s_isHost && s_phase == eLobby && !s_rejected) {
-				// Not the text that came: the game's text code replaces codes in it, into arrays of a fixed size.
-				s_rejected = 1;
-				Note(c_notSame, 0);
-			}
-			break;
-		case eState:
-			if (s_welcomed) {
-				ReceiveState(packet);
-			}
-			break;
-		case eStart:
-			if (s_welcomed) {
-				ReceiveStart(packet);
-			}
-			break;
-		case eLoaded:
-			if (s_isHost && s_phase >= eLoading) {
-				s_peerLoaded = 1;
-				if (s_phase == eRace) {
-					SendSimple(eGo);
+	}
+	if (c_grid == eGridReverse && s_numOrder) {
+		// The last one first. Who was not in that race stands behind, in the order just drawn.
+		int known[c_players], count = 0, k;
+		for (i = s_numOrder - 1; i >= 0; i--) {
+			for (k = 0; k < p_start.count; k++) {
+				if (p_start.slot[k] == s_order[i]) {
+					known[count++] = k;
 				}
 			}
-			break;
-		case eGo:
-			if (!s_isHost && s_phase >= eLoading) {
-				s_go = 1;
+		}
+		int all = count;
+		for (i = 0; i < p_start.count; i++) {
+			int there = 0;
+			for (k = 0; k < count; k++) {
+				there |= known[k] == line[i];
 			}
-			break;
-		case eInput:
-			if (s_phase == eRace || s_phase == eFree) {
-				ReceiveInput(packet);
+			if (!there) {
+				known[all++] = line[i];
 			}
-			else if (s_phase == eSync && !s_isHost) {
-				s_go = 1; // the host is racing: the go got lost
+		}
+		memcpy(line, known, p_start.count * sizeof(int));
+	}
+	for (i = 0; i < p_start.count; i++) {
+		p_start.grid[line[i]] = i + 1;
+	}
+}
+
+// Enough for a datagram to arrive in time from the farthest: a tick is 33 ms.
+int ChooseDelay()
+{
+	if (s_wantDelay >= 0) {
+		return s_wantDelay;
+	}
+	int worst = 0;
+	for (int i = 0; i < c_players; i++) {
+		if (Room::Member(i).present && Room::Member(i).rtt > worst) {
+			worst = Room::Member(i).rtt;
+		}
+	}
+	int delay = (int) (worst / 2 * s_speed / 33.3f + 1.0f);
+	return delay < c_minDelay ? (int) c_minDelay : delay > c_maxDelay ? (int) c_maxDelay : delay;
+}
+
+// The leader: everybody is ready, so this race, with these cars. -> 0: not yet
+int Offer(unsigned int p_now)
+{
+	Lobby::sState& lobby = Lobby::State();
+	int round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
+	int i, count = 0;
+	for (i = 0; i < c_players; i++) {
+		const Lobby::sPlayer& player = lobby.players[i];
+		if (!player.present) {
+			continue;
+		}
+		count++;
+		int carded = lobby.series.mode != Lobby::eModeTour || !round || Lobby::Held(player.cards) == round;
+		if (!player.known || !player.ready || player.round != round || !carded || player.away) {
+			return 0;
+		}
+	}
+	if (count < 2 || !Room::AllLinked()) {
+		return 0;
+	}
+	Lobby::StartSeries(lobby.series, s_seed, s_netLaps);
+	s_seed += NetSystem::Seed();
+	sStart& s = s_start;
+	memset(&s, 0, sizeof(s));
+	NetSystem::Random(&s.race, sizeof(s.race));
+	s.race |= 1;
+	s.seed = HasCommandLineSwitch("/netseed") ? GetCommandLineSwitchInt("/netseed") + s_racesDone : s_seed;
+	s.delay = ChooseDelay();
+	s.detail = (int) gpGameData->m_DetailLevel;
+	s.finish = s_finishSeconds;
+	for (i = 0; i < c_players; i++) {
+		if (!lobby.players[i].present) {
+			continue;
+		}
+		s.slot[s.count] = i;
+		s.loadout[s.count] = LoadoutHash(lobby.players[i].loadout);
+		if (lobby.series.mode == Lobby::eModeTour && lobby.series.round) {
+			memcpy(s.cards[s.count], lobby.players[i].cards, sizeof(s.cards[0]));
+		}
+		s.count++;
+	}
+	MakeGrid(s);
+	s.series = lobby.series;
+	s_startAt = p_now;
+	s_startSent = 0;
+	s_accepted = 1u << Room::Me();
+	lobby.locked = 1;
+	return 1;
+}
+
+// The leader: the start is out; load once all have accepted it.
+void Offering(unsigned int p_now)
+{
+	Lobby::sState& lobby = Lobby::State();
+	unsigned int all = 0;
+	int still = 1;
+	for (int i = 0; i < s_start.count; i++) {
+		all |= 1u << s_start.slot[i];
+		still &= lobby.players[s_start.slot[i]].present && lobby.players[s_start.slot[i]].ready;
+	}
+	if (!still || p_now - s_startAt > 5000) {
+		Log("the start is off");
+		s_start.race = 0;
+		lobby.locked = 0;
+		return;
+	}
+	if (s_accepted == all) {
+		cOut launch;
+		launch.Long(s_start.race);
+		for (int k = 0; k < 3; k++) {
+			Room::SendAll(Room::eLaunch, launch);
+		}
+		Room::Link()->Pump();
+		StartRace();
+		return;
+	}
+	if (p_now - s_startSent > 100) {
+		if (!s_startSent) {
+			Room::SendStates(p_now, 1); // what the start refers to may not have gone out yet
+		}
+		s_startSent = p_now;
+		cOut out;
+		WriteStart(out);
+		for (int p = 0; p < c_players; p++) {
+			if (!(s_accepted >> p & 1)) {
+				Room::Send(p, Room::eStart, out);
 			}
-			else if (s_phase == eLobby) {
-				s_peerRacingAt = s_lastHeard;
-			}
-			break;
-		case eBye:
-			if (!s_welcomed) {
-				break; // said three times
-			}
-			Alone("THE OTHER PLAYER HAS LEFT", 0);
-			break;
 		}
 	}
 }
@@ -1602,40 +2066,45 @@ void Unlike()
 void EnterSync(cGameLoopTimeController* p_timer)
 {
 	s_first = s_next = p_timer->m_Ticks;
-	for (int i = 0; i < 2; i++) {
-		s_racerId[i] = Racer(i)->m_RacerID;
+	s_confirmed = s_first + s_delay - 1;
+	for (int i = 0; i < s_count; i++) {
 		cController* record = Record(i);
 		record->IsRemote = 1;
 		record->RecordData = 1;
+		// Controls of the first delay ticks are nothing on all sides.
+		sDriver& driver = s_drivers[i];
+		driver.have = driver.acked = s_confirmed;
+		for (int k = 0; k < c_players; k++) {
+			driver.has[k] = s_confirmed;
+		}
 	}
-	// Controls of the first delay ticks are nothing on both sides.
-	memset(s_localInput, 0, sizeof(s_localInput));
-	memset(s_remoteInput, 0, sizeof(s_remoteInput));
-	memset(s_peerHashTick, 0, sizeof(s_peerHashTick));
-	s_local = s_remote = s_acked = s_first + s_delay - 1;
-	s_checked = s_written = s_first - 1;
-	s_rollback = (unsigned int) -1;
+	s_written = s_first - 1;
+	s_rollback = c_never;
 	s_finish = s_over = 0;
-	// Nothing of the race before.
-	s_remoteTick = s_remoteTickAt = 0;
 	s_at = -1;
 	s_slow = s_back = 0;
-	Input::SetLocalPlayer(s_isHost ? 0 : 1);
+	s_rollbacks = s_rollbackTicks = s_deepest = s_stalls = s_compared = s_steps = s_restores = 0;
+	s_stepMs = s_restoreMs = s_rollbackMs = s_worstRollback = 0;
+	Input::SetLocalPlayer(s_me);
 	MakeRecord();
 	// Touch every snapshot buffer now: its first use costs tens of milliseconds, which would be a hitch in the race.
-	for (int k = 0; k <= c_window; k++) {
+	for (int k = 0; k < c_slots; k++) {
+		s_slots[k].tick = 0;
+	}
+	for (int k = 0; k < c_slots; k++) {
 		Save(s_first + k);
-		s_slots[(s_first + k) % (c_window + 1)].tick = 0;
+	}
+	for (int k = 0; k < c_slots; k++) {
+		s_slots[k].tick = 0;
 	}
 	s_saveMs = 0;
 	s_saves = 0;
 	s_phase = eSync;
-	s_lastHeard = s_progress = (unsigned int) Ms();
+	s_loadedAt = s_progress = (unsigned int) Ms();
 	s_lastSent = 0;
 	Log("loaded: first tick %u, laps %d", s_first, gpRaceData->NumberOfLaps);
-	if (s_peerGone) {
-		s_peerGone = 0;
-		Alone("THE OTHER PLAYER HAS LEFT", 0);
+	if (NumActive() < 2 && Room::Count() < 2) {
+		Alone("THE OTHERS HAVE LEFT");
 	}
 }
 
@@ -1643,7 +2112,9 @@ void Begin()
 {
 	s_phase = eRace;
 	s_clockStart = Ms();
-	s_lastHeard = s_progress = (unsigned int) s_clockStart;
+	s_progress = s_raceMs = (unsigned int) s_clockStart;
+	s_sentAtStart = Room::Link()->m_sent;
+	s_bytesAtStart = Room::Link()->m_sentBytes;
 	Log("start");
 }
 
@@ -1651,10 +2122,11 @@ void Detach(cGameLoopTimeController* p_timer)
 {
 	Log("left the race");
 	Input::SetLocalPlayer(-1);
-	ClearMessage();
-	for (int i = 0; i < 2; i++) {
-		if (gTheGameManager.pControllers[s_racerId[i]]) {
-			gTheGameManager.pControllers[s_racerId[i]]->IsRemote = 0;
+	Screen::Message("", 0);
+	Screen::Countdown(-1);
+	for (int i = 0; i < s_count; i++) {
+		if (gTheGameManager.pControllers[i]) {
+			gTheGameManager.pControllers[i]->IsRemote = 0;
 		}
 	}
 	ReleaseHeld();
@@ -1665,29 +2137,39 @@ void Detach(cGameLoopTimeController* p_timer)
 		gpRenderer->SetOptions(s_ownDetail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 		s_ownDetail = -1;
 	}
-	// Back to the lobby, with the same player or waiting for one.
+	// Back to the lobby, with those who are left.
 	Tour::NetEnd();
 	s_phase = eLobby;
-	s_inRace = s_started = s_peerLoaded = s_go = 0;
+	s_inRace = 0;
+	s_start.race = 0;
 	s_over = s_continueAt = 0;
 	s_menuSince = 0;
-	s_lastHeard = (unsigned int) Ms();
-	Lobby::State().me.ready = Lobby::State().peer.ready = 0;
-	if (s_peerGone) {
-		Note("THE OTHER PLAYER HAS LEFT", 8000);
-		Unpair();
-	}
+	Lobby::State().locked = 0;
+	Lobby::Mine().ready = 0;
+	Room::Resume();
 	p_timer->ResetTimer(0);
 }
 
 void Stats(const char* p_what)
 {
 	unsigned int last = s_over ? s_over : s_next - 1;
-	Log("%s: tick %u remote %u, rollbacks %u (%u ticks, deepest %u), stalls %u, hashes equal %u, rtt %d ms, snapshot "
+	double seconds = (Ms() - s_raceMs) / 1000.0;
+	int worst = 0;
+	for (int i = 0; i < c_players; i++) {
+		worst = Room::Member(i).rtt > worst ? Room::Member(i).rtt : worst;
+	}
+	Log("%s: tick %u confirmed %u, rollbacks %u (%u ticks, deepest %u), stalls %u, hashes equal %u, rtt %d ms, snapshot "
 		"%u kB, save %.2f ms, restore %.2f ms, hash %08x %08x %08x %08x",
-		p_what, s_next, s_remote, s_rollbacks, s_rollbackTicks, s_deepest, s_stalls, s_compared, s_rtt,
+		p_what, s_next, s_confirmed, s_rollbacks, s_rollbackTicks, s_deepest, s_stalls, s_compared, worst,
 		s_snapshotBytes / 1024, s_saves ? s_saveMs / s_saves : 0.0, s_restores ? s_restoreMs / s_restores : 0.0,
 		s_hash[last % c_ring][0], s_hash[last % c_ring][1], s_hash[last % c_ring][2], s_hash[last % c_ring][3]);
+	if (seconds > 1.0 && Room::Link()) {
+		Log("%s cost: tick %.2f ms, rollback %.2f ms (worst %.1f), %.1f ticks a second, up %.1f kB/s with headers in %.0f datagrams a second",
+			p_what, s_steps ? s_stepMs / s_steps : 0.0, s_rollbacks ? s_rollbackMs / s_rollbacks : 0.0, s_worstRollback,
+			(s_next - s_first) / seconds,
+			(Room::Link()->m_sentBytes - s_bytesAtStart + 28.0 * (Room::Link()->m_sent - s_sentAtStart)) / seconds / 1000.0,
+			(Room::Link()->m_sent - s_sentAtStart) / seconds);
+	}
 }
 
 void Leave()
@@ -1711,51 +2193,48 @@ public:
 			if (s_left) {
 				RunScript((unsigned int) Ms());
 			}
-			if (s_text && s_textUntil && (unsigned int) Ms() > s_textUntil) {
-				ClearMessage();
-			}
 			return;
 		}
-		Receive();
+		Room::Receive();
 		unsigned int now = (unsigned int) Ms();
-		if (s_text && s_textUntil && now > s_textUntil) {
-			ClearMessage();
-		}
 		RunScript(now);
+		int racing = s_phase == eRace || s_phase == eFree;
+		int emote = Screen::UpdateWheel(now, racing || (s_phase == eLobby && OnPage()));
+		if (emote >= 0) {
+			Room::Emote(emote);
+		}
 		if (s_phase == eLobby) {
 			Lobby(now);
 		}
-		else if (s_phase == eSync) {
-			if (s_isHost && s_peerLoaded) {
-				SendSimple(eGo);
-				Begin();
+		else if (s_phase == eSync || s_phase == eRace) {
+			CheckOthers(now);
+			if (Room::Leads()) {
+				NameEnds();
 			}
-			else if (!s_isHost && s_go) {
-				Begin();
-			}
-			else if (now - s_lastSent > 100) {
-				if (!s_isHost) {
-					SendSimple(eLoaded);
+			if (s_phase == eSync) {
+				int loaded = 1;
+				for (int i = 0; i < s_count; i++) {
+					loaded &= i == s_me || s_drivers[i].gone || s_drivers[i].heard;
 				}
-				s_lastSent = now;
+				if (loaded) {
+					Begin();
+				}
+				else if (now - s_lastSent > 100) {
+					SendInput(); // says that this side has loaded
+				}
 			}
 		}
-		else if (s_phase == eFree && s_inRace && Lobby::State().autoReady) {
+		if (s_phase == eFree && s_inRace && ::Lobby::State().autoReady) {
 			AutoContinue(now);
 		}
-		if (s_phase > eOff && !s_peerGone && s_peer >= 0) {
-			// Loading stops the main loop, and the first sight of the menu may be far off.
-			unsigned int limit = s_phase == eRace ? 5000 : s_phase == eLoading || s_phase == eSync ? 90000 : 0;
-			if (s_phase == eLobby && s_welcomed) {
-				limit = 60000;
-			}
-			// Somebody who sends datagrams but no controls would hold this side for ever, without a pause menu to leave by.
-			unsigned int stuck = s_phase == eRace ? 10000 : s_phase == eSync ? 90000 : 0;
-			if ((limit && (int) (now - s_lastHeard) > (int) limit) || // StartRace stamps it later than `now`
-				(stuck && (int) (now - s_progress) > (int) stuck)) {
-				Alone("LOST THE CONNECTION", 1);
-			}
-		}
+	}
+
+	int OnPage()
+	{
+		cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
+		cMenuManager* pages = gTheGameManager.pMenuManager;
+		return ::Lobby::FrontEnd() && menu->SecState == tSSMenu && pages->CurrMenuType == tMenuPlusLobby &&
+			pages->FadeMode == tMenuFadeModeNormal;
 	}
 
 	// /netauto: presses "back to the lobby" after a race.
@@ -1795,21 +2274,18 @@ public:
 		}
 		gTheGameManager.pDemoManager->ResetTimer(); // no attract mode while waiting
 		if (!s_defaulted) {
-			::Lobby::Default(lobby.me.loadout, s_isHost ? 0 : 1, s_car);
+			unsigned int random;
+			NetSystem::Random(&random, sizeof(random));
+			::Lobby::Default(::Lobby::Mine().loadout, s_car, random);
 			s_defaulted = 1;
-			if (!::Lobby::Valid(lobby.me.loadout)) {
-				const sCharacterInfo& who = lobby.me.loadout.character;
-				Log("ERROR the default car or driver does not pass the check: head %d face %d torso %d legs %d, %d bricks, "
-					"chassis %d", who.HeadID, who.FaceID, who.TorsoID, who.LegsID, lobby.me.loadout.bricks.ActiveBricks,
-					lobby.me.loadout.bricks.ChassisIndex);
+			if (!::Lobby::Valid(::Lobby::Mine().loadout)) {
+				Log("ERROR the default car or driver does not pass the check");
 			}
 		}
-		int atMenu = menu->SecState == tSSMenu;
-		int onPage = atMenu && pages->CurrMenuType == tMenuPlusLobby && pages->FadeMode == tMenuFadeModeNormal;
 		if (!s_menuSince) {
 			s_menuSince = p_now;
 		}
-		if (atMenu && p_now - s_menuSince > 500 && pages->CurrMenuType == tMenuMainMenu &&
+		if (menu->SecState == tSSMenu && p_now - s_menuSince > 500 && pages->CurrMenuType == tMenuMainMenu &&
 			pages->FadeMode == tMenuFadeModeNormal) {
 			pages->StartNewRootMenu(tMenuPlusLobby);
 			Log("lobby");
@@ -1819,85 +2295,61 @@ public:
 			Leaving();
 			return;
 		}
-		if (s_noteUntil && p_now > s_noteUntil) {
-			s_noteUntil = 0;
-			lobby.note = 0;
-		}
-		lobby.connected = s_welcomed;
-		if (s_peerRacingAt && p_now - s_peerRacingAt < 500 && !s_noteUntil) {
-			Note("THE OTHER PLAYER IS STILL IN THE RACE", 600);
-		}
+		Room::Frame(p_now);
+		int onPage = OnPage();
 		if (onPage) {
 			::Lobby::Refresh(pages);
 		}
-		if (p_now - s_lastSent > 200) {
-			s_lastSent = p_now;
-			if (!s_welcomed) {
-				if (!s_isHost && !s_rejected) {
-					sPacket packet;
-					packet.hello.version = s_version;
-					Send(packet, eHello, sizeof(packet.hello));
-				}
-			}
-			else {
-				SendState();
-			}
+		if (Room::Me() < 0 || Room::Count() < 2) {
+			lobby.locked = 0;
+			s_start.race = 0;
+			return;
 		}
-		if (!onPage || !s_welcomed || !lobby.peerLoadout) {
+		if (lobby.locked && !Room::Leads()) {
+			// Accepted. Off if the leader starts something else, or nothing.
+			unsigned int since = p_now - s_startAt;
+			if (since > 10000 || (since > 1000 && Room::Member(Room::Leader()).starting != s_start.race &&
+					!lobby.players[Room::Leader()].away)) {
+				Log("the start is off");
+				lobby.locked = 0;
+				s_start.race = 0;
+			}
+			else if (since > 300 && p_now - s_lastSent > 300) {
+				s_lastSent = p_now;
+				cOut out;
+				out.Long(s_start.race);
+				Room::Send(Room::Leader(), Room::eAccept, out);
+			}
+			return;
+		}
+		if (Room::Leads() && s_start.race) {
+			Offering(p_now);
+			return;
+		}
+		if (!onPage) {
 			return;
 		}
 		if (lobby.autoReady && ::Lobby::Picking() && p_now - s_menuSince > 1500) {
-			::Lobby::Pick(s_isHost ? 0 : 1);
+			::Lobby::Pick(Room::Me() % 3);
 			return;
 		}
 		// A script (/netkeys) gets to see the final standings: no new series by itself.
 		int shown = lobby.series.count > 1 && lobby.series.round >= lobby.series.count &&
 			HasCommandLineSwitch("/netkeys");
-		if (lobby.autoReady && !shown && !lobby.me.ready && p_now - s_menuSince > 1500) {
-			lobby.me.ready = 1;
-			lobby.me.round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
+		int expected = Room::Count() >= s_players || s_racesDone;
+		if (lobby.autoReady && !shown && expected && !::Lobby::Mine().ready && p_now - s_menuSince > 1500) {
+			::Lobby::Mine().ready = 1;
+			::Lobby::Mine().round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
 		}
-		int round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
-		int held = 0;
-		for (int i = 0; i < tTourCardCount; i++) {
-			held += lobby.peer.cards[i];
-		}
-		int carded = lobby.series.mode != ::Lobby::eModeTour || !round || held == round; // theirs is picked
-		if (s_isHost && lobby.me.ready && lobby.peer.ready && lobby.peer.round == round && carded) {
-			::Lobby::StartSeries(lobby.series, s_seed, s_netLaps);
-			unsigned int seed = NetSystem::Seed() + s_seed;
-			s_startPacket.magic = c_magic;
-			s_startPacket.type = eStart;
-			s_startPacket.start.seed = seed;
-			s_startPacket.start.delay = s_linkDelay;
-			s_startPacket.start.detail = (int) gpGameData->m_DetailLevel;
-			if (!lobby.series.round) { // StartRace clears them too
-				memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
-				memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
-			}
-			memcpy(s_startPacket.start.cards[0], lobby.me.cards, sizeof(lobby.me.cards));
-			memcpy(s_startPacket.start.cards[1], lobby.peer.cards, sizeof(lobby.peer.cards));
-			s_startPacket.start.loadout[0] = LoadoutHash(lobby.me.loadout);
-			s_startPacket.start.loadout[1] = LoadoutHash(lobby.peer.loadout);
-			memcpy(s_startPacket.start.series, &lobby.series, sizeof(lobby.series));
-			SendState(); // the car and cards the start refers to may not have gone out yet
-			for (int i = 0; i < 3; i++) {
-				s_link->Send(s_peer, &s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
-			}
-			s_started = 1;
-			StartRace(seed, s_linkDelay, s_startPacket.start.detail);
+		if (Room::Leads()) {
+			Offer(p_now);
 		}
 	}
 
 	void Leaving()
 	{
 		Log("left the lobby");
-		for (int i = 0; s_peer >= 0 && i < 3; i++) {
-			SendSimple(eBye);
-		}
-		s_link->Pump();
-		s_link->Close();
-		s_peer = -1;
+		Room::Close(1);
 		s_phase = eOff;
 		s_left = 1;
 		g_netZeroHeap = 0;
@@ -1905,14 +2357,44 @@ public:
 	}
 
 	int InLobbyRace() { return s_inRace; }
-	int LocalRacer() { return s_inRace ? (s_isHost ? 0 : 1) : -1; }
+	int LocalRacer() { return s_inRace ? s_me : -1; }
+	int Racers() { return s_inRace ? s_count : 0; }
+	int GridPlace(int p_racer) { return p_racer >= 0 && p_racer < s_count ? s_start.grid[p_racer] : p_racer + 1; }
+	float FinishLimit() { return s_inRace ? (float) s_start.finish : 0.0f; }
 	void MenuText(cMenuManager* p_menu) { ::Lobby::MenuText(p_menu); }
 	void MenuLayout(cMenuManager* p_menu) { ::Lobby::MenuLayout(p_menu); }
 	int MenuSelect(cMenuManager* p_menu, int p_item)
 	{
 		return s_phase == eLobby ? ::Lobby::MenuSelect(p_menu, p_item) : 0;
 	}
+	int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
+	{
+		return s_phase == eLobby ? ::Lobby::MenuSide(p_menu, p_item, p_step) : 0;
+	}
+	int MenuBack(cMenuManager* p_menu) { return s_phase == eLobby ? ::Lobby::MenuBack(p_menu) : 0; }
 	void MenuRemove(cMenuManager* p_menu) { ::Lobby::Remove(p_menu); }
+
+	void Draw()
+	{
+		if (s_phase <= eOff) {
+			return;
+		}
+		int page = s_phase == eLobby && OnPage();
+		if (page) {
+			::Lobby::Draw();
+		}
+		// The first is in: how long the others have.
+		int left = -1;
+		cRaceManager* race = s_inRace ? RaceManager() : 0;
+		if ((s_phase == eRace || s_phase == eFree) && race && race->m_State == tRaceManagerStateRacing && race->m_SinceWinner >= 0.0f &&
+			s_start.finish) {
+			left = (int) ((float) s_start.finish - race->m_SinceWinner + 0.999f);
+		}
+		Screen::Countdown(left);
+		if (page || s_phase >= eSync) {
+			Screen::Draw(page);
+		}
+	}
 
 	int RunTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_tickTime, float& p_dt)
 	{
@@ -1922,7 +2404,7 @@ public:
 		cRaceManager* race = RaceManager();
 		if (!race || race->m_State == tRaceManagerStateStart) {
 			if (s_phase == eRace) {
-				Alone("THE RACE ENDED", 1);
+				Alone("THE RACE ENDED");
 			}
 			Detach(p_timer);
 			return 0;
@@ -1936,14 +2418,15 @@ public:
 		if (s_phase == eRace && s_rollback < s_next) {
 			Rollback(p_list, p_timer, p_tickTime);
 		}
-		s_rollback = (unsigned int) -1;
+		s_rollback = c_never;
 
+		sDriver& me = s_drivers[s_me];
 		const double perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
 		unsigned int target = s_first + (unsigned int) ((now - s_clockStart) / perTick) + 1;
 		int ran = 0;
 		while (s_next < target && ran < 4) {
 			if (s_phase == eRace && s_finish) {
-				if (s_remote < s_finish) {
+				if (s_confirmed < s_finish) {
 					break; // the end of the race is a guess until the controls up to it are here
 				}
 				s_phase = eFree;
@@ -1954,23 +2437,26 @@ public:
 					s_hash[s_finish % c_ring][1], s_hash[s_finish % c_ring][2], s_hash[s_finish % c_ring][3]);
 				Stats("race over");
 			}
-			if (s_phase == eRace && s_next > s_remote + c_window) {
+			if (s_phase == eRace && s_next > s_confirmed + c_window) {
 				s_stalls++;
 				s_clockStart = now - (s_next - s_first) * perTick; // no debt to run off
 				break;
 			}
-			while (s_local < s_next + s_delay) {
-				s_local++;
-				s_localInput[s_local % c_ring] = Sample(s_local);
+			while (me.have < s_next + s_delay) {
+				me.have++;
+				me.input[me.have % c_ring] = Sample(me.have);
 			}
-			if (s_phase == eRace && s_next > s_remote) {
+			Confirm();
+			if (s_phase == eRace && s_next > s_confirmed && (!LastSaved() || s_next >= LastSaved() + c_apart)) {
 				Save(s_next);
 			}
 			if (s_phase == eRace) {
 				Step(p_list, p_timer, p_tickTime, s_next);
 			}
 			else {
-				SetInputs(s_next, s_localInput[s_next % c_ring], 0);
+				for (int i = 0; i < s_count; i++) {
+					SetInput(i, s_next, i == s_me ? me.input[s_next % c_ring] : 0);
+				}
 				RunTick(p_list, p_timer, p_tickTime);
 			}
 			s_next++;
@@ -1982,8 +2468,13 @@ public:
 				Log("vanishing at tick %u", s_next);
 				NetSystem::Vanish();
 			}
+			if (s_bye && s_next - s_first >= s_bye) {
+				Log("leaving at tick %u", s_next);
+				s_bye = 0;
+				Leave();
+			}
 			const ::Lobby::sSeries& series = ::Lobby::State().series;
-			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 150 : 90) &&
+			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + 90 + 10 * s_me &&
 							 (s_racesWanted ? s_racesDone >= s_racesWanted : series.round >= series.count)))) {
 				Leave();
 			}
@@ -1992,17 +2483,28 @@ public:
 			CompareHashes();
 		}
 
-		// Keep the two clocks together: the one that is ahead waits a little.
-		if (s_phase == eRace && ran && s_remoteTick) {
-			double theirs = s_remoteTick + (s_rtt / 2 + (now - s_remoteTickAt)) / perTick;
-			if (s_next - theirs > 1.0) {
-				s_clockStart += 2.0 * ran;
+		// Keep the clocks together: who is ahead of the slowest waits a little.
+		if (s_phase == eRace && ran) {
+			double most = 0.0;
+			for (int i = 0; i < s_count; i++) {
+				sDriver& driver = s_drivers[i];
+				if (i == s_me || driver.gone || !driver.tickAt || now - driver.tickAt > 500) {
+					continue;
+				}
+				double theirs = driver.tick + (Room::Member(driver.slot).rtt / 2 + (now - driver.tickAt)) / perTick;
+				driver.ahead += (s_next - theirs - driver.ahead) * 0.1;
+				most = driver.ahead > most ? driver.ahead : most;
+			}
+			if (most > 0.75) {
+				s_clockStart += (most > 2.0 ? 2.0 : 1.0) * ran;
 			}
 		}
-		if (!s_peerGone && (ran || (unsigned int) now - s_lastSent > 30)) {
+		if (ran || (unsigned int) now - s_lastSent > 50) {
 			SendInput();
 		}
-		s_link->Pump();
+		if (Room::Link()) {
+			Room::Link()->Pump();
+		}
 
 		double elapsed = (Ms() - s_clockStart) / perTick;
 		float dt = (float) ((s_next - s_first) - elapsed);
@@ -2038,8 +2540,8 @@ public:
 		return HoldPointer(p_unknown);
 	}
 
-	// No pause while two machines run one race; once this one runs it alone, the pause menu is the way out.
-	int Active() { return s_phase > eOff && s_phase != eFree; }
+	// No pause while several machines run one race; once this one runs it alone, the pause menu is the way out.
+	int Active() { return s_phase > eOff && s_phase != eFree && !(s_phase == eRace && NumActive() < 2); }
 } s_netplay;
 
 struct cRegister {
