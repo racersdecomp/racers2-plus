@@ -82,7 +82,7 @@ void cLocalisationStringsManager::Initialise(const sFileName& p_name, const char
 
 	int count = *(int*) ((char*) m_pBufferSpace + offset);
 	m_pOrderLookupTable = (sLocalisationLookup*) cMemorySystem::GetMemorySys()->GetMemory(
-		count * 8,
+		count * sizeof(sLocalisationLookup), // PORT: not the original's 8, for 64-bit
 		"Localisation strings order lookup"
 	);
 }
