@@ -4,7 +4,7 @@
 // with the state they were drawn with. At present the arena is uploaded once and the list is replayed into an offscreen
 // colour and depth-stencil target, which keeps its contents from frame to frame and is then blitted to the window.
 //
-// So far (step 7): screen-space (XYZRHW) and transformed vertices, lighting and materials, texture coordinate generation
+// Up to step 8: screen-space (XYZRHW) and transformed vertices, lighting and materials, texture coordinate generation
 // and transforms, two texture stages, 2D and cube textures, blends, depth and stencil state, depth bias, culling,
 // wireframe, viewports, clears.
 //

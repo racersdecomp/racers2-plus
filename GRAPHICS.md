@@ -1,9 +1,9 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
-Status: steps 1 to 6 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
+Status: steps 1 to 8 of section 4 are done (2026-12-22): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
 (`gfx/DeviceD3D8.cpp`, the default), no Direct3D header outside that backend, the spike (SPIKE_WEBGPU.md), and the SDL GPU
-backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`): 2D, transforms, lighting, materials, texture stages and cube maps. Open
-from step 7 on: see "Steps 5 and 6" below.
+backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`), compared with Direct3D 8 on every scenario (see "Steps 7 and 8"). Open:
+step 9, and what that section lists.
 Sections 1 and 2 describe the code before step 1; section 3 is the design as written before the spike.
 Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
 compare against the original with the draw-call check and screenshots.
@@ -434,9 +434,83 @@ their cause is not looked into. On Vulkan: `builder` 1000, 1900: 10, 6; `race` 1
 
 With `LR2_GFX=sdl`, `port.py check menu builder options race adventure` passes, and the gate passes.
 
-Next (step 7): depth bias (`D3DRS_ZBIAS` is ignored); stencil shadows, the wireframe overlay and the skybox's no-clear
-are written but no frame was chosen to show them; `bossdino`, `bossarctic`, `bosscc`, `bonus`, `fullrace` and the other
-`race_*_t*` scenarios are not run.
+### Steps 7 and 8: what there is (2026-12-22)
+
+Step 7:
+
+- Depth bias: each `D3DRS_ZBIAS` level is 84 of the depth format's smallest steps towards the viewer (0.000005 of a
+  24-bit range; `LR2_GFX_ZBIAS` overrides it for tries). **Not tuned by picture:** the biased draws of the race frames
+  looked at change no pixel in either backend, whatever the value.
+- Stencil shadows (`bossmars`, `adventure`), the wireframe overlay (`adventure`) and frames without a clear compare equal
+  without further changes.
+
+Step 8:
+
+- Movies: equal (`intro`, `boot`), and seen in a window and in full screen.
+- Screen shot (F10): was black, because reading the picture first replayed the next frame's clear, which the game
+  records before it looks at the key. Now it reads what was presented, stretched to the window as it is shown. The
+  photos of the two backends look the same, in a window and in full screen.
+- Full screen: a borderless window over the desktop, the picture scaled with its shape kept (black beside it). The
+  display mode is not changed, unlike Direct3D 8. The default 640 x 480 x 16 falls back to 32 bit, as with Direct3D 8
+  on current Windows: the backend lists no 16-bit modes.
+- Minimise and restore work in a window and in full screen. A resolution change in full screen (`resolution`) compares
+  like any other frame.
+- The window has no resizable border (the platform layer's, with either backend), so there is no live resize; another
+  size is `/width` and `/height`.
+
+The original's screen shot code writes rows without the BMP padding, so a photo whose width is not a multiple of 4 (634
+in a window with 3-pixel borders) is a broken file, with both backends. Kept as it is.
+
+### Differences from Direct3D 8 after step 8
+
+`tools/port.py frames` on all 40 scenarios of `tools/rt.py`, 205 frames, SDL on
+Direct3D 12, RTX 4080 Laptop. "Large": more than 8 of 255 in some channel.
+
+| scenarios | frame pixels | most differing in a frame | most large |
+|---|---|---|---|
+| `menu`, `boot` | 281,610 | 0 | 0 |
+| `builder`, `options`, `options2`, `graphics`, `resolutionw`, `intro` | 281,610 | 7 | 3 |
+| `pause`, `highsound`, `twoplayer`, `race`, `weapons`, `giveweapons` | 281,610 | 21 | 8 |
+| `demo`, `demoweapons`, `fullrace`, `fullrace_end`, `fullfire` | 281,610 | 89 | 30 |
+| `adventure` | 281,610 | 702 (0.25%) | 5 |
+| `resolution` (1024 x 768 after the change) | 786,432 | 23 | 23 |
+| `cheats`, `advcheats` | 745,290 | 145 | 32 |
+| `bossdino`, `bossarctic`, `bosscc`, `bossmars`, `bonus` | 745,290 | 1119 (0.15%) | 144 |
+| `race_dino`, `race_mars`, `race_arctic` (and `_t1`, `_t2`) | 745,290 | 302 | 47 |
+| `race_xalax`, `_t1`, `_t2` | 745,290 | 1539 (0.21%) | 235 |
+
+Causes:
+
+- Fixed: the half pixel added in the shader rounded differently from vertex to vertex. As a viewport offset it gives
+  less than half as many differing pixels in several race frames. The large ones did not change.
+- The large ones are mostly scattered single pixels. About 70% are edge pixels: one backend's colour is there in a
+  neighbouring pixel of the other (a triangle edge or depth tie that falls the other way, most where geometry is small
+  and dense, as Xalax's crowds; where the clear colour is behind, a seam shows it in one backend and not the other).
+  That the drivers' fixed-function transforms round differently from our shader is the likely reason, **not proven**.
+- Cube maps: Direct3D 12 filters across face edges and Direct3D 8 does not; the reflecting windows of the adventure
+  world differ slightly there (inferred from where the pixels are).
+
+No threshold is agreed yet; all would pass "under 0.5% of the pixels".
+
+### Frame time
+
+Milliseconds per frame, the whole game under the harness's fixed-step clock on the real display, windowed, no vsync
+(the time between two frame dumps; two runs; the game's own work and the harness's are in both columns):
+
+| scene | Direct3D 8 | SDL GPU |
+|---|---|---|
+| `race` | 5.6, 6.4 | 3.2, 4.3 |
+| `race_xalax` | 5.1, 6.4 | 4.7, 4.2 |
+| `adventure` | 3.8, 3.9 | 1.5, 2.0 |
+| `bossmars` | 4.5, 4.8 | 3.1, 3.3 |
+
+Inside the SDL backend, a `race_xalax` frame (about 600 draws, 60-70k vertices) took about 3.3 ms of CPU, 1.7 ms of it
+replaying the draws. Replay now sets only what changes, and the vertex and index uploads keep their transfer buffers:
+about 1.9 ms. Copying each draw's vertices, from static and dynamic buffers alike, is about 0.6 ms of that, so static
+buffers are not kept on the GPU.
+
+Not checked: Vulkan since step 6 (also not the new viewport offset and scissor on it), Metal and WebGPU (compiled only),
+other GPUs, `LR2_GFX_DEBUG=1`, device loss, Alt-Tab by hand, sound during the real-display runs.
 
 ## 5. Open questions for the owner
 
