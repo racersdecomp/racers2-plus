@@ -106,6 +106,7 @@
 ## Portable and Plus (owner 2026-12-21)
 - Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the
   network code stays in the source, switched off.
+- Plus will be its own repo, racers2-plus (owner 12-21), started once portable is ready for it.
 - All network play, LAN included, is Plus: the retail game never had a working receiving side (NETWORKING.md).
 - Plus netplay targets ROLLBACK (owner 2026-12-21): needs the whole simulation saved, restored and re-run; keep the step fixed
   and deterministic, and prefer choices that keep simulation state separable (NETWORKING.md option c).
