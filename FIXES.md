@@ -107,6 +107,8 @@ Harness only (the game was right, the check was not)
 - Plus: `/playas mech|berg` (PORTING.md) lets a player drive a boss walker. For such a driver only: held at the start and
   finish, own position updated (mech), pickups and firing, put back when off the world, the mech's shield in every race.
   Changed lines are marked `PLUS:`.
+- Plus: after a window resize the menus' model windows (driver and car select, the builders) are placed again, and
+  rain and snow take the new viewport's shape.
 - Plus: `/netsim` (for rollback netplay, [ROLLBACK.md](ROLLBACK.md); off otherwise): skeletons are posed and water stepped
   whether drawn or not, drawing does not move the cosmetic random stream, and the tick settles what drawing writes into
   objects. The game then differs from the original in what follows from those. **Decided, review:** a command line switch,

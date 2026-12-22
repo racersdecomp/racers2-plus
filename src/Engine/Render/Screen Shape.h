@@ -8,6 +8,7 @@
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Viewport.h"
 int HasCommandLineSwitch(const char* p_switch); // Window Setup.h, which brings windows.h
+class cCamera;
 
 namespace ScreenShape
 {
@@ -95,6 +96,19 @@ inline int& Side()
 {
 	static int s_side;
 	return s_side;
+}
+
+// A camera that is a window onto a model: p_rect, in pixels of a 4:3 layout over the whole screen, is placed, and placed
+// again when the window gets another size, until the camera is given another rectangle or goes. (Camera.cpp.)
+void Window(cCamera* p_camera, const cRect& p_rect);
+void Refit();
+void Forget(cCamera* p_camera);
+
+// How often the back buffer has taken another size: what was measured from a viewport before is stale after that.
+inline int& Resizes()
+{
+	static int s_resizes;
+	return s_resizes;
 }
 
 } // namespace ScreenShape

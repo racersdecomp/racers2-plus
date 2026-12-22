@@ -24,6 +24,55 @@ cRegisterCamera RegisterCamera;
 // GLOBAL: LEGORACERS2 0x679ef0
 cCamera* gpCurrentCamera = 0;
 
+// PLUS: the model windows, in fractions of the screen, for a resized window.
+struct sModelWindow {
+	cCamera* m_Camera;
+	float m_X;
+	float m_Y;
+	float m_Width;
+	float m_Height;
+};
+static sModelWindow s_modelWindows[16];
+
+void ScreenShape::Window(cCamera* p_camera, const cRect& p_rect)
+{
+	p_camera->SetDimensions(Place(p_rect));
+	for (int i = 0; i < 16; i++) {
+		sModelWindow& window = s_modelWindows[i];
+		if (!window.m_Camera) {
+			window.m_Camera = p_camera;
+			window.m_X = (float) p_rect.X / (float) gpDisplayChars->m_Width;
+			window.m_Y = (float) p_rect.Y / (float) gpDisplayChars->m_Height;
+			window.m_Width = (float) p_rect.Width / (float) gpDisplayChars->m_Width;
+			window.m_Height = (float) p_rect.Height / (float) gpDisplayChars->m_Height;
+			return;
+		}
+	}
+}
+
+void ScreenShape::Refit()
+{
+	float width = (float) gpDisplayChars->m_Width;
+	float height = (float) gpDisplayChars->m_Height;
+	for (int i = 0; i < 16; i++) {
+		sModelWindow window = s_modelWindows[i]; // SetDimensions forgets it
+		if (window.m_Camera) {
+			window.m_Camera->SetDimensions(Place(cRect((int) (window.m_X * width + 0.5f), (int) (window.m_Y * height + 0.5f),
+				(int) (window.m_Width * width + 0.5f), (int) (window.m_Height * height + 0.5f))));
+			s_modelWindows[i] = window;
+		}
+	}
+}
+
+void ScreenShape::Forget(cCamera* p_camera)
+{
+	for (int i = 0; i < 16; i++) {
+		if (s_modelWindows[i].m_Camera == p_camera) {
+			s_modelWindows[i].m_Camera = 0;
+		}
+	}
+}
+
 // Description of the camera's physical body.
 // GLOBAL: LEGORACERS2 0x679eb8
 sInitMobilePhysics CamPhysInit = sInitMobilePhysics(sPlacementDesc(Vector(0.0f, 0.0f, 0.0f),
@@ -59,6 +108,7 @@ cCamera::cCamera(sInitCamera* p_desc)
 // FUNCTION: LEGORACERS2 0x4ba160
 cCamera::~cCamera()
 {
+	ScreenShape::Forget(this); // PLUS
 	if (!(GetControl().GetNeedsIniting())) {
 		cRenderer::Instance()->DeleteViewport(Viewport);
 	}
@@ -238,6 +288,7 @@ void cCamera::SetCameraActive()
 // FUNCTION: LEGORACERS2 0x4ba810
 void cCamera::SetDimensions(cRect p_viewport)
 {
+	ScreenShape::Forget(this); // PLUS
 	cRenderer::Instance()->SetViewport(Viewport, p_viewport);
 	WindowCoords = p_viewport;
 }

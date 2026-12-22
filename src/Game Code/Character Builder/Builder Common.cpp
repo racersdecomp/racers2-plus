@@ -498,7 +498,7 @@ void cScrollingMenu::SetUpCamera()
 	int y1 = FloatToInt(IconObjectCamViewPortPos.m_Y * height);
 	int x0 = FloatToInt(IconObjectCamViewPortPos.m_X * width);
 
-	m_pCamera->SetDimensions(ScreenShape::Place(cRect(x0, y1, x1, y0))); // PLUS: widescreen
+	ScreenShape::Window(m_pCamera, cRect(x0, y1, x1, y0)); // PLUS: widescreen
 
 	float fov = c_unk0x5326a0;
 	m_pCamera->Zoom = fov;

@@ -450,7 +450,7 @@ void cCharacterBuilderManager::SetUpCamera()
 	int w = FloatToInt(fw * 0.34f);
 	int y = FloatToInt(fh * 0.338f);
 	int x = FloatToInt(fw * 0.055f);
-	m_pCamera->SetDimensions(ScreenShape::Place(cRect(x, y, w, h))); // PLUS: widescreen
+	ScreenShape::Window(m_pCamera, cRect(x, y, w, h)); // PLUS: widescreen
 	m_pCamera->Zoom = 47.5f;
 	m_pCamera->SetCameraActive();
 	Vector up(0.0f, 1.0f, 0.0f);

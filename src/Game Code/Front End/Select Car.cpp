@@ -301,8 +301,8 @@ void cCarSelect::SetUpViewPort(const sPoint& p_pos, const sPoint& p_size)
 				corner += p_pos;
 				float screenWidth = (float) gpDisplayChars->m_Width;
 				float screenHeight = (float) gpDisplayChars->m_Height;
-				m_pCamera->SetDimensions(ScreenShape::Place(cRect(FloatToInt(corner.m_X * screenWidth), // PLUS: widescreen
-					FloatToInt(corner.m_Y * screenHeight), FloatToInt(screenWidth * p_size.m_X), FloatToInt(screenHeight * p_size.m_Y))));
+				ScreenShape::Window(m_pCamera, cRect(FloatToInt(corner.m_X * screenWidth), // PLUS: widescreen
+					FloatToInt(corner.m_Y * screenHeight), FloatToInt(screenWidth * p_size.m_X), FloatToInt(screenHeight * p_size.m_Y)));
 			}
 			float fov = g_unk0x53063c;
 			m_pCamera->Zoom = fov;

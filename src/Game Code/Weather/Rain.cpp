@@ -378,6 +378,9 @@ int cWorldRain::Update()
 		else if (spawn == 1) {
 			spawn = 0;
 			if (m_Outside == 1) {
+				if (ScreenShape::Resizes()) { // PLUS: the viewport has another shape than it had at the start
+					m_Aspect = ((float) m_pOwner->WindowCoords.Width / (float) m_pOwner->WindowCoords.Height) * 1.3f;
+				}
 				s->Regenerate(m_Aspect);
 				s->m_Active = 1;
 			}
