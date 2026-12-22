@@ -1,7 +1,8 @@
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
-#include <d3d8.h>
+// PORT: our own definitions instead of d3d8.h
+#include "gfx/D3D8Names.h"
 
 #include "Engine/Direct3D/D3D Buffers.h"
 #include "Engine/Render/Display Options.h"

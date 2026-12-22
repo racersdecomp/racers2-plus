@@ -12,7 +12,6 @@
 #include "platform/Movie.h"
 #include "platform/Platform.h"
 
-#include <d3d8.h>
 #include <string.h>
 
 // One corner of the picture's screen-space quad (FVF 0x1c4: XYZRHW | DIFFUSE | SPECULAR | TEX1).

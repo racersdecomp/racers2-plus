@@ -92,7 +92,7 @@ void cPointLight::SetLightInfo()
 }
 
 // FUNCTION: LEGORACERS2 0x4beef0
-void FillD3DLight(_D3DLIGHT8* p_light, cLight* p_data)
+void FillD3DLight(D3DLIGHT8* p_light, cLight* p_data)
 {
 	__asm mov edx, 0x68 __asm mov eax, 0 __asm mov ecx, edx __asm mov edi, p_light
 	__asm shr ecx, 2 __asm jecxz fill_bytes __asm rep stosd __asm fill_bytes:

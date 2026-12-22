@@ -1,8 +1,6 @@
 #ifndef TEXTURESLOT_H
 #define TEXTURESLOT_H
 
-#include <d3d8.h>
-
 #include "gfx/Device.h"
 
 #include "Engine/Render/Renderer.h" // cBaseTexture

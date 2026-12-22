@@ -5,35 +5,13 @@
 // gfx/DeviceD3D8.cpp forwards each one to Direct3D 8 one to one. Numbers (states, formats, usage, lock flags, FVF codes,
 // results) are Direct3D 8's. No Direct3D header here.
 
-// Step 1: the structures are Direct3D 8's own, by their tag names, so that callers pass what they already have. Step 2
-// gives these names definitions of the same layout.
-struct _D3DADAPTER_IDENTIFIER8;
-struct _D3DCAPS8;
-struct _D3DDISPLAYMODE;
-struct _D3DLIGHT8;
-struct _D3DLOCKED_RECT;
-struct _D3DMATERIAL8;
-struct _D3DMATRIX;
-struct _D3DPRESENT_PARAMETERS_;
-struct _D3DSURFACE_DESC;
-struct _D3DVIEWPORT8;
+#include "gfx/Types.h"
+
 struct tagRECT;
 
 namespace gfx
 {
-typedef ::_D3DADAPTER_IDENTIFIER8 AdapterIdentifier;
-typedef ::_D3DCAPS8 Caps;
-typedef ::_D3DDISPLAYMODE DisplayMode;
-typedef ::_D3DLIGHT8 Light;
-typedef ::_D3DLOCKED_RECT LockedRect;
-typedef ::_D3DMATERIAL8 Material;
-typedef ::_D3DMATRIX Matrix;
-typedef ::_D3DPRESENT_PARAMETERS_ PresentParams;
-typedef ::_D3DSURFACE_DESC SurfaceDesc;
-typedef ::_D3DVIEWPORT8 Viewport;
 typedef ::tagRECT Rect;
-
-typedef long Result; // HRESULT: 0 is success
 
 // Resources, owned by the device.
 struct VertexBuffer;

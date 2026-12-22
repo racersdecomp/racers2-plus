@@ -83,8 +83,11 @@ public: // PS2 method names
 	void DeleteLight(); // 0x4bed00
 };
 
-struct _D3DLIGHT8;
-void FillD3DLight(_D3DLIGHT8* p_light, cLight* p_data); // fills a light from the colours of a light object. UNSURE-NAME
+namespace gfx
+{
+struct Light; // PORT: was _D3DLIGHT8
+}
+void FillD3DLight(gfx::Light* p_light, cLight* p_data); // fills a light from the colours of a light object. UNSURE-NAME
 
 // cObject (Object Control.h) declares all 20 of its virtual slots; the light classes add slot 20 on.
 

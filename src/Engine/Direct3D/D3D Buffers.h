@@ -1,7 +1,8 @@
 #ifndef D3DBUFFER_H
 #define D3DBUFFER_H
 
-#include <d3d8.h>
+// PORT: our own definitions instead of d3d8.h
+#include "gfx/D3D8Names.h"
 
 #include "gfx/Device.h"
 #include "Engine/Render/Vertex Buffer.h"
