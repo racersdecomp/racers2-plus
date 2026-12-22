@@ -20,6 +20,12 @@ HRESULT SoundCreate(IDirectSound8** p_out);
 // For tests: before SoundCreate, p_use 0 opens no device, and SoundRender() is the only thing that plays.
 void SoundUseDevice(int p_use);
 
+// One streamed source beside the game's buffers, for the movies: p_read fills up to p_frames stereo frames (floats, left
+// then right) at p_rate and says how many; it is called from the mixer's thread. Full volume, with or without the focus.
+// Opens the audio device if the game's sound has not. 0 without a device; the one stream before it stops.
+int StreamStart(int p_rate, int (*p_read)(void* p_user, float* p_out, int p_frames), void* p_user);
+void StreamStop(void* p_user); // if that is what plays; p_read is not running and will not be called once this returns
+
 // Mixes the next p_frames stereo frames (floats, left then right) at p_rate, and moves the play positions on.
 void SoundRender(float* p_out, int p_frames, int p_rate);
 

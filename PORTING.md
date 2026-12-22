@@ -7,7 +7,7 @@ supported here: the matching build lives in the preservation repository. Open is
 
 ```
 python -I tools/fetch_portable_toolchain.py          # once: llvm-mingw, CMake, Ninja, SDL3's source into toolchain/ (pinned, SHA-256 checked)
-python tools/port.py setup --shared DIR --game EXE   # once: DIR has tools/dx8sdk and build-hook/d3d8_capture.txt; EXE = the original
+python tools/port.py setup --shared DIR --game EXE   # once: DIR has build-hook/d3d8_capture.txt; EXE = the original
 python tools/port.py build                           # incremental; build-port/LEGORacers2.exe (SSE2). The first time also SDL3 (1-2 minutes)
 python tools/port.py build --x87                     # the x87 build, build-port-x87/; --x87 works on check and calls too
 ```
@@ -61,6 +61,14 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
   controllers. So the scenarios do not run the layer's own input code: `build-port/lr2platformtest.exe`
   (`port/platform_test.cpp`) does, with injected SDL events and a virtual gamepad.
 
+## Movies
+
+pl_mpeg (`third_party/pl_mpeg`, MIT) decodes; `platform/Movie.cpp` plays the sound through the mixer's one streamed
+source; `Movie Renderer.cpp` draws. The clock is `Platform::Milliseconds`, so under the harness our movies take the same
+frames in every run. The original's run on the wall clock: `boot` and `intro`, which play them, **cannot be compared frame
+by frame** (queue 27 / 38), and their frames differ by construction. To decode every movie without a window:
+`build-port/lr2platformtest.exe --movie "FILE|FILE|..."` (size, pictures, length, seconds with sound, peak).
+
 ## Pictures and sound
 
 - `--draws` (null Direct3D): per presented frame, a hash of the clears and, at every draw, of the state, transforms, lights,
@@ -70,7 +78,7 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
 - `--sound`: both exes run on a stand-in DirectSound (`hook/nulldsound.cpp`: the original's at its import, ours in place of
   `Platform::SoundCreate`) whose play positions follow the fixed clock. The
   log has every create / play (with a hash of the samples) / stop / volume / pan / frequency / 3D position call. Not covered:
-  movie sound (DirectShow), the music stream's refills (its notifications never fire), what is heard.
+  movie sound (the original's is DirectShow's, ours does not go through DirectSound), the music stream's refills (its notifications never fire), what is heard.
 - What is heard is our mixer's job, checked apart from the game: `lr2platformtest` (in the gate) renders it without a device
   and holds it to the gains, frequencies, positions and notifications measured from DirectSound. The comparison with
   DirectSound itself is by hand: `cmake --build build-port --target lr2soundprobe`, then `build-port/lr2soundprobe.exe`
@@ -192,7 +200,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Network menu.cpp`, `hud.cpp` | `wchar_t` casts |
 | `cReverbArea.cpp` | for-scope |
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
-| `DirectShow Renderer.cpp` | class ids declared for mingw's `__uuidof` |
+| `Game Code/Movies/` | DirectShow replaced by pl_mpeg (`platform/Movie.h`) and a renderer on `gfx::Device` |
 | `Script Trigger.cpp` | call through a pointer |
 | `File Support.cpp`, `Commentary Player.cpp`, `Wav Stream.cpp`, `Game Control.cpp`, `Secondaries.cpp` and others | files, directories, drive type and registry through the platform layer |
 | `PC Inputs.cpp`, `Keyboard / Mouse / Joystick Device.cpp`, `Multimedia Timer.cpp` | input and the poll lock on the platform layer; DIEFFECT builders fill `Platform::sForce` |

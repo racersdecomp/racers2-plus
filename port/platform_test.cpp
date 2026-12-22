@@ -1,9 +1,11 @@
 // The platform layer's input and files, without hardware: SDL events put into the queue and a virtual gamepad, read back through
 // Platform.h. The harness replaces these functions in the game, so nothing else runs them. tools/port.py gate.
+#include "platform/Movie.h"
 #include "platform/Sound.h"
 #include "platform/Platform.h"
 
 #include <SDL3/SDL.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -412,17 +414,88 @@ static void TestSound()
 	}
 }
 
-int GameMain(char*)
+// A streamed source (the movies'): a ramp at half the device's rate comes out resampled, and stops when told.
+static int Ramp(void* p_user, float* p_out, int p_frames)
+{
+	int* at = (int*) p_user;
+	int i = 0;
+	for (; i < p_frames && *at < 100; i++, (*at)++) {
+		p_out[i * 2] = p_out[i * 2 + 1] = *at / 1000.0f;
+	}
+	return i;
+}
+
+static void TestStream()
+{
+	Platform::SoundUseDevice(0);
+	int at = 0;
+	CHECK(Platform::StreamStart(24000, Ramp, &at));
+	float out[400 * 2];
+	Platform::SoundRender(out, 400, 48000);
+	CHECK(fabsf(out[0]) < 1e-6f && fabsf(out[2] - 0.0005f) < 1e-6f && fabsf(out[101 * 2 + 1] - 0.0505f) < 1e-6f);
+	CHECK(at == 100 && out[399 * 2] == 0);
+	Platform::StreamStop(&at);
+	at = 0;
+	Platform::SoundRender(out, 10, 48000);
+	CHECK(at == 0);
+}
+
+// lr2platformtest --movie FILE...: decodes each movie at 100 steps a second with the mixer run beside it, and reports.
+static int TestMovies(char* p_files)
+{
+	Platform::SoundUseDevice(0);
+	int failed = 0;
+	for (char* file = strtok(p_files, "|\""); file; file = strtok(NULL, "|\"")) {
+		Platform::sMovie* movie = Platform::MovieOpen(file);
+		if (!movie) {
+			printf("%s: cannot open\n", file);
+			failed = 1;
+			continue;
+		}
+		int width, height;
+		Platform::MovieSize(movie, &width, &height);
+		unsigned char* picture = (unsigned char*) SDL_malloc(width * height * 4);
+		Platform::MoviePlay(movie);
+		int step = 0, pictures = 0, loud = 0, state = 0;
+		float peak = 0;
+		float out[480 * 2];
+		for (; step < 100 * 600 && (state = Platform::MovieUpdate(movie, step / 100.0)) >= 0; step++) {
+			if (state > 0) {
+				Platform::MoviePicture(movie, picture, width * 4);
+				pictures++;
+			}
+			Platform::SoundRender(out, 480, 48000);
+			float most = 0;
+			for (int i = 0; i < 480 * 2; i++) {
+				most = SDL_max(most, fabsf(out[i]));
+			}
+			loud += most > 0.001f;
+			peak = SDL_max(peak, most);
+		}
+		printf("%s: %dx%d, %d pictures, over after %.2f s, sound in %.2f s of it, peak %.2f\n", file, width, height,
+			   pictures, step / 100.0, loud / 100.0, peak);
+		failed |= state >= 0 || !pictures; // ATD splash is silent in the file
+		SDL_free(picture);
+		Platform::MovieClose(movie);
+	}
+	return failed;
+}
+
+int GameMain(char* p_cmdLine)
 {
 	if (!Platform::Init()) {
 		printf("platform test: cannot initialise: %s\n", SDL_GetError());
 		return 2;
+	}
+	if (!strncmp(p_cmdLine, "--movie ", 8)) {
+		return TestMovies(p_cmdLine + 8);
 	}
 	TestKeyboard();
 	TestMouse();
 	TestGamepad();
 	TestFiles();
 	TestSound();
+	TestStream();
 	Platform::Quit();
 	printf("platform test: %d of %d checks passed\n", s_checks - s_failed, s_checks);
 	return s_failed ? 1 : 0;

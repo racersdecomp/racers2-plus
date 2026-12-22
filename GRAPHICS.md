@@ -330,7 +330,8 @@ exes on the real display today; it needs a way to run the port twice with differ
 ### After step 1: what step 2 starts from
 
 - Every graphics call of `cDisplay`, the buffers and the textures goes through `gfx::GetDevice()`.
-- The movie renderer and the screen shot still use the native device (`cDisplay::m_pDevice`, set by `CreateDevice`).
+- The screen shot still uses the native device (`cDisplay::m_pDevice`, set by `CreateDevice`). The movies were moved onto
+  the interface with their pl_mpeg rewrite (`Game Code/Movies/Movie Renderer.cpp`: one texture, one quad).
 - `gfx/Device.h` names the Direct3D 8 structures (lights, materials, caps, present parameters ...) by their tags without
   including a header; shared headers still include `d3d8.h` for them and for the `D3D*` enums.
 - `D3D Textures.cpp` still includes `d3dx8tex.h` (for `D3DX_FILTER_NONE`); the call itself is `Device::LoadSurface`.

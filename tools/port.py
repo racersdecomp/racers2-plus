@@ -22,8 +22,8 @@
                                                of all annotated functions (this + arguments) in both exes, finds the
                                                first frame with floats that differ in the last digits, and lists those calls
   python tools/port.py addr 0xADDR ...         function and source line of addresses of our exe
-  python tools/port.py setup --shared DIR [--game EXE]   once per machine: where the DirectX 8 SDK (DIR/tools/dx8sdk), the
-                                               Direct3D capture (DIR/build-hook/d3d8_capture.txt) and the original exe are
+  python tools/port.py setup --shared DIR [--game EXE]   once per machine: where the Direct3D
+                                               capture (DIR/build-hook/d3d8_capture.txt) and the original exe are
 
 The harness is lr2tap.dll + lr2launch.exe (hook/, built with the game): no original code is changed on disk and no game
 data is copied. --x87 (any command) builds and checks the x87 build in build-port-x87/ instead. The original's traces are cached in build-ref/ of the main checkout (git-ignored)."""
@@ -181,8 +181,7 @@ def build(args=()):
     cache = BUILD / "CMakeCache.txt"
     if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
-        p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
-                  f"-DDX8SDK_DIR={(Path(config()['shared']) / 'tools/dx8sdk').as_posix()}")
+        p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}")
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1

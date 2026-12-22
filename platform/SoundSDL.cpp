@@ -38,6 +38,18 @@ struct sLocked {
 	~sLocked() { SDL_UnlockMutex(s_lock); }
 };
 
+// The streamed source (StreamStart): frames are pulled in blocks and resampled to the device's rate.
+struct sStream {
+	int (*m_Read)(void*, float*, int); // 0: none
+	void* m_User;
+	int m_Rate;
+	float m_Block[c_block * 2];
+	int m_Count, m_Next;       // frames in the block, and the first not taken
+	float m_From[2], m_To[2];  // the two frames around the position
+	double m_Frac;             // the position between them; 1 or more: take another
+};
+sStream s_source;
+
 struct sData {
 	int m_Refs;
 	DWORD m_Bytes;
@@ -726,21 +738,27 @@ struct Device : public IDirectSound8 {
 
 Device* s_device;
 
+void CloseOutput()
+{
+	if (s_stream && !s_device && !s_source.m_Read) {
+		SDL_DestroyAudioStream(s_stream); // waits for the callback
+		s_stream = NULL;
+	}
+}
+
 // The last release takes the buffers with it, as DirectSound's does, and closes the audio device.
 ULONG Device::Release()
 {
 	int refs = --m_Refs;
 	if (!refs) {
-		if (s_stream) {
-			SDL_DestroyAudioStream(s_stream); // waits for the callback
-			s_stream = NULL;
-		}
+		s_device = 0;
+		CloseOutput();
+		sLocked locked;
 		while (s_buffers) {
 			s_buffers->m_Refs = 1;
 			s_buffers->Release();
 		}
 		SDL_free(this);
-		s_device = 0;
 	}
 	return refs;
 }
@@ -768,10 +786,93 @@ void SDLCALL Feed(void*, SDL_AudioStream* p_stream, int p_more, int)
 	}
 }
 
+void Setup()
+{
+	if (!s_lock) {
+		s_lock = SDL_CreateMutex();
+		s_listenerObject = new (SDL_malloc(sizeof(Listener))) Listener;
+		SDL_AddEventWatch(FocusWatch, NULL);
+		ResetListener();
+	}
+}
+
+// The audio device, shared by the game's sound and the streamed source. 0 if there is none to be had.
+int OpenOutput()
+{
+	if (s_stream || !s_useDevice) {
+		return 1;
+	}
+	SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, c_deviceRate};
+	if (!SDL_InitSubSystem(SDL_INIT_AUDIO) ||
+		!(s_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Feed, NULL))) {
+		return 0;
+	}
+	SDL_ResumeAudioStreamDevice(s_stream);
+	return 1;
+}
+
+void MixStream(float* p_out, int p_frames, int p_rate)
+{
+	sStream& s = s_source;
+	double step = (double) s.m_Rate / p_rate;
+	for (int i = 0; i < p_frames; i++) {
+		while (s.m_Frac >= 1) {
+			if (s.m_Next == s.m_Count) {
+				s.m_Count = s.m_Read(s.m_User, s.m_Block, c_block);
+				s.m_Next = 0;
+				if (s.m_Count <= 0) {
+					s.m_Count = 0;
+					return; // nothing left: silence
+				}
+			}
+			s.m_From[0] = s.m_To[0];
+			s.m_From[1] = s.m_To[1];
+			s.m_To[0] = s.m_Block[s.m_Next * 2];
+			s.m_To[1] = s.m_Block[s.m_Next * 2 + 1];
+			s.m_Next++;
+			s.m_Frac -= 1;
+		}
+		float t = (float) s.m_Frac;
+		p_out[i * 2] += s.m_From[0] + t * (s.m_To[0] - s.m_From[0]);
+		p_out[i * 2 + 1] += s.m_From[1] + t * (s.m_To[1] - s.m_From[1]);
+		s.m_Frac += step;
+	}
+}
+
 } // namespace
 
 namespace Platform
 {
+
+int StreamStart(int p_rate, int (*p_read)(void*, float*, int), void* p_user)
+{
+	Setup();
+	if (p_rate <= 0 || !OpenOutput()) {
+		return 0;
+	}
+	sLocked locked;
+	memset(&s_source, 0, sizeof(s_source));
+	s_source.m_User = p_user;
+	s_source.m_Rate = p_rate;
+	s_source.m_Frac = 2; // take the first two frames
+	s_source.m_Read = p_read;
+	return 1;
+}
+
+void StreamStop(void* p_user)
+{
+	if (!s_lock) {
+		return;
+	}
+	{
+		sLocked locked;
+		if (!s_source.m_Read || s_source.m_User != p_user) {
+			return;
+		}
+		s_source.m_Read = NULL;
+	}
+	CloseOutput(); // not under the lock: it waits for the mixer's thread
+}
 
 void SoundUseDevice(int p_use)
 {
@@ -787,27 +888,18 @@ HRESULT SoundCreate(IDirectSound8** p_out)
 		return DS_OK;
 	}
 
-	if (!s_lock) {
-		s_lock = SDL_CreateMutex();
-		s_listenerObject = new (SDL_malloc(sizeof(Listener))) Listener;
-		SDL_AddEventWatch(FocusWatch, NULL);
+	Setup();
+	{
+		sLocked locked;
+		ResetListener();
 	}
-	ResetListener();
-
-	if (s_useDevice) {
-		SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, c_deviceRate};
-		if (!SDL_InitSubSystem(SDL_INIT_AUDIO) ||
-			!(s_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Feed, NULL))) {
-			return DSERR_NODRIVER;
-		}
+	if (!OpenOutput()) {
+		return DSERR_NODRIVER;
 	}
 
 	s_device = new (SDL_malloc(sizeof(Device))) Device;
 	s_device->m_Refs = 1;
 	*p_out = s_device;
-	if (s_stream) {
-		SDL_ResumeAudioStreamDevice(s_stream);
-	}
 	return DS_OK;
 }
 
@@ -825,6 +917,9 @@ void SoundRender(float* p_out, int p_frames, int p_rate)
 			if (b->m_Playing) {
 				b->Mix(p_out + done * 2, frames, p_rate);
 			}
+		}
+		if (s_source.m_Read) {
+			MixStream(p_out + done * 2, frames, p_rate);
 		}
 	}
 	for (int i = 0; i < p_frames * 2; i++) {

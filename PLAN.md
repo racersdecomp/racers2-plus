@@ -50,19 +50,19 @@
    shows no force feedback for an Xbox controller).
 3. Done 12-21: files. The game's archive code (`cFileCat`) stays above the layer. Saves and settings stay in My Documents on
    Windows, where the original's are (elsewhere `SDL_GetPrefPath`). Still on Windows calls: the `/options` dialog's registry
-   values, DirectShow (opens movies itself). Outside Windows the two registry keys read as absent.
+   values. Outside Windows the two registry keys read as absent.
 4. Done 12-21: audio. Our mixer behind the DirectSound interfaces, not behind the `cSound*` drivers: the game's sound code
    is unchanged but for the call that creates the device, and the harness logs the same calls in both exes. CD music (MCI,
    unreachable: the game always plays its music files) and `SetNativeMessageHook` are gone. Left: the music stream's
    thread and its message loop (`Wav Stream.cpp`), and the Windows types in the sound code.
 5. Renderer (Graphics, below). With Direct3D 8 go `NativeWindow`, the screen shot's GDI code and the DPI setting ("unaware",
    as the original).
-- Left on Windows calls until someone needs them: the error box, the `/options` dialog, movies (DirectShow), the crash filter.
+- Left on Windows calls until someone needs them: the error box, the `/options` dialog, the crash filter.
 
 ### The rest of the layer
 - Files: one virtual file layer (case-insensitive, backslash paths, the game's archives), no Win32 file calls in game code.
 - Audio: SDL3 audio streams with our own mixer in place of DirectSound 3D; current libvorbis/libogg (or stb_vorbis).
-- Movies: identify the format first; then a small decoder or FFmpeg behind one interface.
+- Movies: done 12-21 (below).
 - Networking: identify what the multiplayer code uses (DirectPlay or sockets); port to plain sockets later, not a blocker.
 
 ## Graphics
@@ -102,6 +102,10 @@
 ## Movies (owner 2026-12-21)
 - The seven movies are MPEG-1 (.mpg). Decode with pl_mpeg (single C file; confirm its license when fetched and that the
   audio is MP2), behind one interface, after the SDL3 audio mixer. No FFmpeg.
+
+- Done 12-21 (son445): `platform/Movie.h` (pl_mpeg c871f2b, MIT; all seven are 512x384 with MP2 sound, `ATD splash`'s
+  is silent), drawn by `Game Code/Movies/Movie Renderer.cpp` through `gfx::Device`. DirectShow, its base classes and with
+  them the DirectX 8 SDK are no longer part of the build.
 
 ## Portable and Plus (owner 2026-12-21)
 - Portable is what a player can do in the shipped game, on a modern stack. Multiplayer there is split screen only; the

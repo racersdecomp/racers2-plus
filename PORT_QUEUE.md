@@ -57,7 +57,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     list was judged by the callee names, not read line by line.
 
 16. Done for x87 (son427): draw calls per frame in menu, builder, options are equal and in the gate.
-18. `boot` (start-up with the movies) differs in the random generators at frame 259 and takes 112 s: find out whether the wall-clock movies make it unrepeatable (run the original twice), or fix it.
+18. `boot` and `intro` cannot be compared frame by frame: the original's movies (DirectShow) run on the wall clock and present
+    another number of frames than ours (pl_mpeg, on the game's clock). To test what follows the movies, start the
+    comparison at the front end in both exes (the harness would have to count frames from there).
 27. `intro` is flaky in both builds (frame 141): waits on another thread advance the fake clock by a wall-clock amount
     (`sleeps` in tap.log differ from run to run). Make the harness count such waits the same way.
 19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
@@ -82,11 +84,12 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 37. Input (son439), needs a person: play with the real keyboard (menus, name entry, key binding screen, F10, ESC in movies),
     a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
     force-feedback wheel (the haptic path has never run), the mouse in full screen.
-38. `intro`: our exe's trace ends at frame 185 of 1650, every run (also at d734c13ba, before the input step); 27 names
-    another symptom (frame 141). Not looked at.
+38. `intro` with pl_mpeg (son445): our run goes to all 1650 frames, with the movies skipped by ESC, to the main menu. The first
+    difference is that the original creates its random generators (frame 141) and ours does not; see 18.
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".
 
 ## Movies (after the SDL3 audio mixer)
 
-- Replace the DirectShow movie playback with pl_mpeg behind one interface (PLAN.md "Movies"): video through the renderer, audio through the mixer.
+- Done (son445): pl_mpeg behind `platform/Movie.h` (PORTING.md "Movies"). Not checked by ear: sound against picture.
+- The original's movie sound may keep playing without the focus (DirectShow); ours does too, not compared.

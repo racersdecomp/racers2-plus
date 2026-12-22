@@ -1488,7 +1488,7 @@ def _yes_pairs(start, end, step, double=False):
 _RACE_PROBE = ("0x554450;0x554474>0x58", ["0x554450=4", "0x554474>0x58=2"])
 # name: (game command line, scripted keys, timeout s, what "reached" means, fast start)
 SCENARIOS = {
-    "boot": ("/windowed", "", 25, "start-up and the intro movies (DirectShow), no input", False),
+    "boot": ("/windowed", "", 25, "start-up and the intro movies, no input", False),
     "intro": ("/windowed", _SKIP_MOVIES, 55, "intro movies skipped with ESC, front end", False),
     "menu": ("/windowed", "", 20, "front end main menu (fast start)", True),
     "race": ("/windowed", _TO_RACE + ",42:UP/D:20000", 70, "arcade race Sandy Bay, accelerating 20 s", True),

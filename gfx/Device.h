@@ -4,7 +4,7 @@
 // The graphics device below cDisplay (GRAPHICS.md 3.1). The game makes every graphics call through gfx::Device;
 // gfx/DeviceD3D8.cpp forwards each one to Direct3D 8 one to one. Numbers (states, formats, usage, lock flags, FVF codes,
 // results) are Direct3D 8's. No Direct3D header here.
-// Still on the native Direct3D 8 device until step 2: the movie renderer and the screen shot.
+// Still on the native Direct3D 8 device until step 2: the screen shot.
 
 // Step 1: the structures are Direct3D 8's own, by their tag names, so that callers pass what they already have. Step 2
 // gives these names definitions of the same layout.

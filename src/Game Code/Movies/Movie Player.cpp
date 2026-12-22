@@ -5,10 +5,10 @@
 #include "Engine/Direct3D/D3D Renderer Setup.h"
 #include "Engine/Core/Memory.h"
 #include "Engine/Render/Models.h"
-#include "Game Code/Movies/DirectShow Renderer.h"
+#include "Game Code/Movies/Movie Renderer.h"
 
 // The movie player (cGmMoviePlayer, Secondaries.h): a singleton that plays a movie file with the
-// display and the memory manager put into the state the DirectShow renderer needs. Unit
+// display and the memory manager put into the state the movie renderer needs. Unit
 // 0x49a390 - 0x49a470; the static's atexit function 0x49a3d0 is a bare ret (the class has no destructor).
 
 // STAND-IN: 8 bytes nothing refers to (0x578630), after the 4 bytes of D3D Renderer Setup.h's unused static (0x57862c).

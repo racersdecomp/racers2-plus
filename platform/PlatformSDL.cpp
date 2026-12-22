@@ -465,6 +465,12 @@ void SetTextInput(int p_on)
 	}
 }
 
+int CloseRequested()
+{
+	SDL_PumpEvents();
+	return SDL_HasEvent(SDL_EVENT_QUIT) || SDL_HasEvent(SDL_EVENT_WINDOW_CLOSE_REQUESTED);
+}
+
 // --- Time
 
 unsigned int Milliseconds()

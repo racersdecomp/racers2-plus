@@ -4,12 +4,6 @@ cmake_minimum_required(VERSION 3.25)
 project(lr2port LANGUAGES C CXX)
 
 get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
-set(DX8SDK_DIR "${ROOT}/tools/dx8sdk" CACHE PATH "DirectX 8.0 SDK root (DirectShow base classes)")
-if(NOT EXISTS "${DX8SDK_DIR}/samples/multimedia/directshow/baseclasses/streams.h")
-  message(FATAL_ERROR "No DirectX 8 SDK in ${DX8SDK_DIR}: python tools/fetch_toolchain.py --parts dx8sdk")
-endif()
-set(BASECLASSES "${DX8SDK_DIR}/samples/multimedia/directshow/baseclasses")
-
 # SDL3, for platform/: a static library that tools/port.py builds from the pinned source, once for all builds.
 set(SDL3_LIB "" CACHE PATH "SDL3 install directory")
 find_package(SDL3 REQUIRED CONFIG COMPONENTS SDL3-static PATHS "${SDL3_LIB}" NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
@@ -62,31 +56,17 @@ endforeach()
 target_include_directories(xiph PUBLIC "${X}/vorbis/include" "${X}/ogg/include" PRIVATE "${X}/vorbis/lib")
 target_compile_options(xiph PRIVATE ${PORT_FLAGS})
 
-# DirectShow base classes, compiled from the local SDK copy (never stored in the repository).
-add_library(strmbase STATIC)
-# strmbase_edited/ holds copies with local edits: the game's own (tools/sdkpatch.py) and one header fix.
-set(EDITED "${CMAKE_BINARY_DIR}/strmbase_edited")
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-foreach(f renbase amfilter combase wxutil ctlutil wxlist mtype)
-  execute_process(COMMAND "${Python3_EXECUTABLE}" -I "${ROOT}/tools/sdkpatch.py" "${BASECLASSES}/${f}.cpp" "${EDITED}/${f}.cpp"
-    COMMAND_ERROR_IS_FATAL ANY)
-  target_sources(strmbase PRIVATE "${EDITED}/${f}.cpp")
-endforeach()
-file(READ "${BASECLASSES}/ctlutil.h" h)
-string(REPLACE "    operator=(LONG);" "    void operator=(LONG);" h "${h}") # implicit int
-file(WRITE "${EDITED}/ctlutil.h.new" "${h}")
-file(COPY_FILE "${EDITED}/ctlutil.h.new" "${EDITED}/ctlutil.h" ONLY_IF_DIFFERENT)
-target_include_directories(strmbase SYSTEM BEFORE PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" "${EDITED}" "${BASECLASSES}")
-target_compile_options(strmbase PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
-target_compile_definitions(strmbase PUBLIC AM_NOVTABLE= _WIN32_DCOM)
-target_compile_options(strmbase PRIVATE ${PORT_FLAGS})
+# pl_mpeg (MIT), the movie decoder behind platform/Movie.h.
+add_library(plmpeg STATIC "${ROOT}/third_party/pl_mpeg/pl_mpeg.c")
+target_include_directories(plmpeg PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
-target_link_libraries(lr2 PRIVATE SDL3::SDL3-static strmbase xiph d3d8 dxguid strmiids winmm ole32 oleaut32 uuid
+target_link_libraries(lr2 PRIVATE SDL3::SDL3-static plmpeg xiph d3d8 dxguid winmm ole32 oleaut32 uuid
   user32 gdi32 advapi32 shfolder)
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
@@ -101,14 +81,15 @@ target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
-set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
 # measured from DirectSound (tools/port.py gate).
-add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp")
+add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp"
+  "${ROOT}/platform/Movie.cpp")
 set_property(SOURCE platform_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 target_include_directories(lr2platformtest PRIVATE "${ROOT}")
-target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static dxguid)
+target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg dxguid)
 target_link_options(lr2platformtest PRIVATE -static)
 
 # By hand, not in the gate: the same calls to DirectSound (captured from Windows) and to the mixer, side by side.

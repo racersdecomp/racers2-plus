@@ -42,6 +42,9 @@ struct sEvent {
 
 int PollEvent(sEvent* p_event); // 0 when there are no more
 void SetTextInput(int p_on);
+// The user has asked to close and PollEvent has not told yet: for loops that cannot take events (the movies). Takes the
+// system's events itself; the request stays for PollEvent.
+int CloseRequested();
 
 // --- Time
 unsigned int Milliseconds();                // since some moment before the first call

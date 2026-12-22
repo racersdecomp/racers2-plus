@@ -3622,7 +3622,8 @@ void InstallFastStart()
 	char buf[8];
 	if (!GetEnvironmentVariableA("LR2HOOK_FASTSTART", buf, sizeof(buf)) || buf[0] == '0')
 		return;
-	bool a = LooksLikeMoviePlay(MOVIE_PLAY) && WriteJmp(MOVIE_PLAY, (DWORD) TapMovieSkip);
+	// PORT: an address other than the original's came from our map (LR2TAP_SYMS), for code of its own: no bytes to check.
+	bool a = (MOVIE_PLAY != 0x499500 || LooksLikeMoviePlay(MOVIE_PLAY)) && WriteJmp(MOVIE_PLAY, (DWORD) TapMovieSkip);
 	bool b = g_moviePlayOurs && LooksLikeMoviePlay(g_moviePlayOurs) && WriteJmp(g_moviePlayOurs, (DWORD) TapMovieSkip);
 	Log("lr2hook: fast start: movie player skipped (original %s, ours %s)", a ? "ok" : "FAILED", b ? "ok" : "-");
 }
