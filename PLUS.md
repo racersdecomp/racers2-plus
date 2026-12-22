@@ -29,10 +29,11 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - Needs save / restore / re-run of the whole simulation first: the simulation re-runs identically with `/netsim`; what
   netplay does with it is in [NETWORKING.md](NETWORKING.md) "Plus: rollback netplay".
 
-## Open questions
-- Which house is the postman's house?
-- Is "the spaceship" the Mars shuttle (`shuttle.MD2`)?
-- Is the "Rocket Racer circuit" the Xalax boss race (world 4, track 5)?
+## Answers and additions (2026-12-22)
+- "The spaceship" is the Mars shuttle. The tour finale is the Xalax boss race.
+- The postman's house is backburnered (a small easter egg; which building it is is not known).
+- The tour is also a multiplayer mode: the lobby lets the host pick it alongside the other modes.
+- In the lobby, readying up includes picking a prebuilt car from any world and building your own racer.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
