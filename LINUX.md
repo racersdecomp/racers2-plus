@@ -23,9 +23,31 @@ SDL3 are linked in; X11, Wayland, PipeWire, PulseAudio, ALSA, udev and Vulkan ar
 ## Play
 
 `port/linux/README.txt` goes into the package and says it for players, the Steam Deck included. In short: the installed
-game's folder as `game` beside `lr2.sh`, then start `lr2.sh`. Saves, `LR2.cfg` and `settings.txt` (what Windows keeps in the
+game's files are asked for at the first start ("First start" below), then `lr2.sh` starts the game. Saves, `LR2.cfg` and `settings.txt` (what Windows keeps in the
 registry) are in `~/.local/share/LEGO Media/LEGO Racers 2/`; `LR2_USER_DIR` moves them. `lr2.log` beside the script has the
 driver, the exit code and the addresses of a crash.
+
+## First start (Windows too)
+
+`port/setup.cpp` (the screen) and `platform/GameFiles.cpp` (looking, reading, copying). The program uses, in this order: the
+working directory if it has `GAMEDATA.GTC` (as ever; the harness), `LR2_GAME_DIR`, the program's own folder, `game` beside it,
+the folder set up before. With none of them, or with `/setup`, it asks, by pad, keyboard or mouse:
+
+- It looks through Downloads, Desktop, Documents, home, `/run/media`, Wine, Proton and Bottles prefixes (Windows: the
+  installer's registry values, Program Files, the user's folder, all drives), and lists what is a copy of the game. The
+  player can also go through the folders.
+- Images: ISO 9660 with Joliet names, in 2048-byte or raw sectors (`.iso`, `.bin`, `.img`, `.mdf`, `.nrg`). The files are found by name,
+  wherever they lie on the disc: `GAMEDATA.GTC`, `FILELIST.INF`, `COMPRESS.INF`, `movies/*.mpg`, `music/*.1` to `.5`.
+  Files packed for InstallShield (`data1.cab`) are not unpacked; the screen says to install the game first.
+- A disc or image is copied; an installed folder is used where it is or copied. The copy goes to `game` in the saves'
+  folder (Windows: `%LOCALAPPDATA%\LEGO Racers 2 plus`), first as `game.new`. `gamefolder.txt` there holds the chosen
+  folder. A source is never changed.
+- The game's static objects read its files before `main`, so the program then starts itself again in the chosen folder.
+- Windows, in a folder set up this way: no check for the disc, and movies and music come from that folder and not from
+  where the installer's registry values say. Started in the installed folder itself, everything is as before.
+
+`python3 tools/setup_test.py` makes images from a game folder (`--game`), goes through the screen with a scripted pad and compares the
+copy. **No image of the real disc was at hand**: how its files lie is a guess from what is known of it.
 
 ## What differs from the Windows build
 

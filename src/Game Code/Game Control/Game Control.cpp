@@ -1,6 +1,7 @@
 #include "Engine/Core/Net Play.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "platform/Platform.h"
+#include "port/setup.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/Description Init.h"
 #include "Game Code/Game Control/Race Start.h"
@@ -1505,6 +1506,9 @@ int cGameManager::GetLR2DirectoryPath(char** p_path, int p_cd)
 	const char* name = g_regValueCDPath;
 	if (!p_cd) {
 		name = g_regValueMoviesPath;
+		if (Setup::Chosen() && Platform::PathExists("Game Data\\Movies")) { // PLUS: the setup's folder has its own
+			return 0;
+		}
 	}
 
 	if (!Platform::InstallSetting(g_regKeyMachine, name, g_installFolder, 0xff)) {

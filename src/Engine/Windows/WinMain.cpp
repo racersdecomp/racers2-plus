@@ -12,6 +12,7 @@
 #include "Engine/Windows/Window Setup.h"
 
 #include "platform/Platform.h"
+#include "port/setup.h"
 #include "platform/PlatformWin32.h"
 
 #include <objbase.h>
@@ -54,6 +55,12 @@ void FollowWindowSize(); // PLUS: Secondaries.cpp
 // PORT: called by the platform layer's entry point.
 int GameMain(char* p_cmdLine)
 {
+	// PLUS: where the game's files are; asks the player if there are none
+	int found = Setup::Run(p_cmdLine);
+	if (found != Setup::eRun_Here) {
+		return found == Setup::eRun_Failed ? c_startFailed : found;
+	}
+
 	// PLUS: netplay may run two on one computer
 	if (!strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
 		&& !Platform::ClaimSingleInstance(cApplication::GetApp()->GetAppName())) {

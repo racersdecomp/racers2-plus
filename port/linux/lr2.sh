@@ -1,8 +1,8 @@
 #!/bin/sh
-# Starts LEGO Racers 2 with the player's own game files. README.txt beside this file says how.
+# Starts LEGO Racers 2 with the player's own game files, which the program asks for the first time. README.txt says more.
 #   lr2.sh [GAME FOLDER] [the game's switches, such as /windowed or /skipintro]
 here=$(dirname "$(readlink -f "$0")")
-game=${LR2_GAME_DIR:-$here/game}
+game=${LR2_GAME_DIR:-}
 if [ -d "${1:-}" ]; then
 	game=$1
 	shift
@@ -19,8 +19,8 @@ say() {
 	fi
 }
 
-if [ -z "$(find -L "$game" -maxdepth 1 -iname gamedata.gtc 2>/dev/null)" ]; then
-	say "No game files in $game (GAMEDATA.GTC is missing). Copy your installed LEGO Racers 2 folder there; see README.txt."
+if [ -n "$game" ] && [ -z "$(find -L "$game" -maxdepth 1 -iname gamedata.gtc 2>/dev/null)" ]; then
+	say "No game files in $game (GAMEDATA.GTC is missing). Start lr2.sh without a folder to look for them."
 	exit 1
 fi
 
@@ -36,7 +36,7 @@ fi
 	echo "arguments: $*"
 } >"$log" 2>/dev/null
 
-cd "$game" || exit 1
+cd "${game:-$here}" || exit 1 # without a folder the program finds "game" here, or the one set up before, or asks
 LR2_GFX_LOG="$log" "$here/LEGORacers2" "$@" >>"$log" 2>&1
 code=$?
 echo "exit $code" >>"$log"

@@ -433,6 +433,10 @@ namespace Platform
 
 int Init()
 {
+	static int s_ready; // PLUS: the setup screen (port/setup.cpp) comes before the game
+	if (s_ready) {
+		return 1;
+	}
 #ifdef _WIN32
 	// As the original: Windows scales the window on a high-density display. (Our own scaling comes with the renderer.)
 	SDL_SetHint("SDL_WINDOWS_DPI_AWARENESS", "unaware");
@@ -453,6 +457,7 @@ int Init()
 	SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 	SDL_InitSubSystem(SDL_INIT_HAPTIC);
 	SDL_AddEventWatch(InputWatch, NULL);
+	s_ready = 1;
 	return 1;
 }
 
@@ -1116,7 +1121,8 @@ int ChangeDirectory(const char* p_path)
 	char path[1024];
 	ResolvePath(p_path, path, sizeof(path));
 #ifdef _WIN32
-	return SetCurrentDirectoryA(path) != 0;
+	wchar_t wide[1024]; // PLUS: the path is UTF-8
+	return MultiByteToWideChar(CP_UTF8, 0, path, -1, wide, 1024) && SetCurrentDirectoryW(wide);
 #else
 	return chdir(path) == 0;
 #endif

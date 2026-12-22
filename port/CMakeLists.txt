@@ -98,7 +98,7 @@ else()
   set(SYSTEM_SOURCES static_order.cpp netplay.cpp netplay_socket.cpp lobby.cpp) # PLUS: Linux has no netplay yet (LINUX.md)
   set(SYSTEM_LIBS dxguid winmm ole32 oleaut32 uuid user32 gdi32 advapi32 shfolder ws2_32)
 endif()
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp input.cpp glyphs.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp input.cpp glyphs.cpp setup.cpp "${ROOT}/platform/GameFiles.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 # The original's icons and dialog, which tools/port_resources.py takes from your copy of the game
 if(EXISTS "${CMAKE_BINARY_DIR}/lr2.res")
@@ -161,7 +161,7 @@ endif()
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
 set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" "${ROOT}/gfx/DeviceSDL.cpp"
-  "${ROOT}/gfx/Pixels.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+  "${ROOT}/gfx/Pixels.cpp" "${ROOT}/platform/GameFiles.cpp" setup.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
 # measured from DirectSound (tools/port.py gate).

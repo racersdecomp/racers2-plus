@@ -126,6 +126,8 @@ Harness only (the game was right, the check was not)
   backend ran out of 2 GB and crashed at the start (seen under Wine with a software Vulkan driver).
 - Plus: the GRAPHICS page has wide sizes, a frame limit, the draw distance and the renderer, and the detail level applies from
   the start (PLUS.md "The settings menu").
+- Plus: the first start asks for the game's files (a disc image, the disc or an installed folder) and sets them up; LINUX.md
+  "First start".
 - Plus: a UI OFFSET setting (GRAPHICS > MORE, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 

@@ -1,5 +1,6 @@
 #include "Engine/Render/Screen Shape.h"
 #include "platform/Platform.h"
+#include "port/setup.h"
 #include "Engine/Core/Text Case.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
@@ -2310,6 +2311,9 @@ int cSecondaryManager::DoCDCheck(int p_a)
 #ifndef _WIN32 // PORT: no disc drive to look at in a page or on Linux: the player hands the game its files (WEB.md, LINUX.md)
 	return 1;
 #endif
+	if (Setup::Chosen()) { // PLUS: a folder the setup found or made: there is no installer's note of a drive for it
+		return 1;
+	}
 	if (cFile::UserFunc_GetFileSysMode() != tFileSysModeCD) {
 		return 1;
 	}

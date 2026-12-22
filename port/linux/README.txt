@@ -2,25 +2,32 @@ LEGO Racers 2 plus for Linux (x86-64), also for the Steam Deck
 ==============================================================
 
 The game with additions: controllers with their own button hints, wide screens, and more (switches below).
-This is a rebuilt program without the game's files. You need your own copy of the game (PC, 2001), installed.
+This is a rebuilt program without the game's files. You need your own copy of the game (PC, 2001): an image of its disc
+(.iso or .bin), the disc itself, or the folder it is installed in.
 
 You need: 64-bit Linux with glibc 2.30 or newer, and a graphics driver with Vulkan. SteamOS has both.
 
-1. Copy your installed game folder (the one with GAMEDATA.GTC and "Game Data" in it) into this folder and name the
-   copy "game". Upper and lower case in its file names do not matter. The .exe and .dll files are not needed.
-2. Start lr2.sh. Another place for the game's files:  ./lr2.sh "/path/to/the game folder"
+Start lr2.sh. The first time it looks for your copy of the game (Downloads, the home folder, memory cards, Wine and
+Proton) and shows what it found: choose it. "Look for it myself" goes through the folders. A disc or an image is copied
+(about 450 MB, to ~/.local/share/LEGO Media/LEGO Racers 2/game); an installed folder can also be used where it is. After
+that the game starts at once. To choose again, start it with the switch /setup.
+
+If an image cannot be read, or its files are packed for the installer: install the game (Windows or Wine) and choose the
+installed folder.
 
 Steam Deck
 ----------
-1. Desktop Mode: copy lr2-plus-linux.tar.gz to the Deck's home folder, right-click it and extract it there. That makes the
-   folder /home/deck/lr2-plus-linux. Copy the game's files into it as "game".
-2. If lr2.sh does not start later, in a terminal (Konsole):
+1. Desktop Mode: put lr2-plus-linux.tar.gz into the home folder, right-click it and extract it there. That makes the folder
+   /home/deck/lr2-plus-linux. Put the image of the game's disc into Downloads, or have it on a memory card.
+2. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set the file type at its bottom to All
+   Files). Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
+3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start asks for the game: d-pad,
+   A to choose, B to go back. No keyboard or mouse is needed.
+4. If lr2.sh does not start, in a terminal (Konsole):
    chmod +x ~/lr2-plus-linux/lr2.sh ~/lr2-plus-linux/LEGORacers2
-3. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set
-   the file type at its bottom to All Files). Leave "Force the use of a specific Steam Play compatibility
-   tool" off: this is a Linux program.
-4. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". Hints show the
-   Deck's own buttons; with another pad connected, that pad's.
+Hints show the Deck's own buttons; with another pad connected, that pad's.
+
+A folder named "game" beside lr2.sh with the game's files, as earlier versions wanted it, still works.
 
 Controls
 --------

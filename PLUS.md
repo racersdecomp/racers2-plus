@@ -73,7 +73,8 @@ Connection design (agreed 2026-12-22):
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
   Built (2026-12-22): "The settings menu" below.
-- First-run setup: point at a disc image or installed folder.
+- First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "First start". Decided, review: a
+  folder set up this way needs no disc in the drive on Windows either.
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
 - Rumble; suspend and resume on the Deck.
 - Not for now: ghost sharing, photo mode, rejoin / spectate.
