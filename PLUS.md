@@ -83,7 +83,7 @@ Connection design (agreed 2026-12-22):
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
   Built (2026-12-22): "High refresh rate" below.
 - Rumble; suspend and resume on the Deck.
-- Not for now: ghost sharing, photo mode, rejoin / spectate.
+- Not for now: ghost sharing, photo mode. (Spectating is decided and built: "Watching a race" below.)
 
 ## The settings menu: decided, review
 
@@ -129,12 +129,12 @@ Connection design (agreed 2026-12-22):
 - Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
   state of every tick.
 
-## Multiplayer decisions (owner, 2026-12-22), to build after the WebRTC step
-- A player who drops mid-race: their car is removed (no computer takes it over).
-- Joining a room with a race running is allowed: the newcomer spectates it, then joins the lobby.
+## Multiplayer decisions (owner, 2026-12-22): built (2026-12-22)
+- A player who drops mid-race: their car is removed (no computer takes it over). "Netplay" below.
+- Joining a room with a race running is allowed: the newcomer spectates it, then joins the lobby. "Watching a race" below.
 - Finish limit stays 30 s after the winner.
 - Grid: random for the first race, then the last result, winner first.
-- Catch-up (tour): the bottom third (rounded down, at least one) takes an extra upgrade card.
+- Catch-up (tour): the bottom third (rounded down, at least one) takes an extra upgrade card. "The tour for several players" below.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
@@ -210,11 +210,13 @@ Connection design (agreed 2026-12-22):
   detail level apply.
 - Cheats and catch-up are off. Force feedback only for the own car.
 - **Finish**: once the first is in, the others have 30 s, with a countdown; then the race ends and the places are as they are.
-  **Grid**: the first race's is drawn, after that the reverse of the last result. Both may change (NETWORKING.md says where).
+  **Grid**: the first race's is drawn, after that as the last race ended, the winner in front. Who was not in that race stands behind.
 - No pause while others are racing. After the finish each goes back to the lobby; once all others are gone, the game goes on alone
   (its pause menu has quit).
-- A player leaving or lost (5 s without a datagram): a message, and the computer drives that car. Who is out of step with most of the
-  others leaves the room and drives on alone; there is no resynchronisation.
+- A player leaving or lost (5 s without a datagram): a message, and the car is gone, with driver, held weapon and dot on the map;
+  what it had fired and bricks lying on the road stay their time. Those behind move up a place, and the race does not wait for it.
+  Who had finished already keeps his place, and his car stands where it is. Who is out of step with most of the
+  others leaves the room and drives on alone, the only car left; there is no resynchronisation.
 - All need builds of the same sources and the same game files, byte for byte (hashes are compared); Windows x86 and Linux mix.
   Windows x64 compiles, not run.
 - A rollback restores the heap and the game units' globals except the Direct3D ones; re-run ticks start no sounds, music,
@@ -239,9 +241,20 @@ Connection design (agreed 2026-12-22):
   letting go says it. Not remappable; a key or stick the player has bound to something else is left alone. One a second.
 - A choice that changes (mode, track) takes READY back. The race starts when all, two or more, are ready.
 - Points per race: how many finished behind (7 for the winner of eight). Standings stay on the lobby until the next series.
-- LEAVE ends the connection and gives the main menu. A series goes on with those who are left; newcomers get in between races.
+- LEAVE ends the connection and gives the main menu. A series goes on with those who are left; who comes in during a race watches it first.
 - What the lobby writes: the game's own in-memory copies of the builders' results (saved cars, drivers), as in a
   one-player visit to them. Nothing goes to disk unless the player saves from the main menu.
+
+## Watching a race: decided, review
+
+- Who comes into a room while a race runs is shown A RACE IS RUNNING: YOU WILL WATCH IT, and a second or two later the race,
+  a tenth of a second behind the others. After it the lobby, and the next race with everybody.
+- The view starts at who leads. Left and right (or the target keys) go to another player; if the one watched leaves the race, the
+  view goes on by itself. HUD, place and map are those of the player watched, whose name is below.
+- The pause key leaves the race for the lobby; that race is not shown again.
+- A spectator takes one of the eight places of the room. Emotes go both ways. While a race loads, the door is closed for a moment.
+- If all who race have gone, the spectator is back in the lobby. A spectator leads the room only when nobody races.
+- Who lost the connection in a race may come back into the room and watch the rest of it, once his own race alone is left.
 
 ## Online in the menu: decided, review
 
@@ -261,6 +274,10 @@ Connection design (agreed 2026-12-22):
 - Before races 2 to 5 each player takes one of three upgrade cards: three lobby rows turn into them, and the line below
   says what the highlighted one does. Each player is offered their own three and does not see the other's picks until
   the race. A card only changes its owner's car. The same cards and limits as the one-player tour.
+- **Catch-up**: after each race the third with the fewest points in the tour so far (rounded down, at least one) picks one more. So
+  one of two to five players, two of six to eight. Of two with the same points it is who was behind in the last race. The
+  row then says PICK 2 UPGRADE CARDS. "The bottom" could also have meant the last race only: decided, review.
+- Who comes into a running tour picks one card for each race that is done, and has no points from them.
 - The last race is on Rocket Racer's track, without him.
 - Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.

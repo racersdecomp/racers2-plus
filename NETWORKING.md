@@ -276,26 +276,28 @@ that depends on the camera and draws random numbers in a tick needs it too: run 
 - **Snapshots are taken every fourth tick**, not every tick: a snapshot costs as much as several ticks. A rollback goes to the last
   one before the wrong tick and runs a few ticks more. While replaying, one is taken only at the first tick that is still a guess.
   Five buffers of about 20 MB, instead of nine.
-- **Somebody leaves** (says so, is silent for 5 s, or sends no controls for 10 s): all others must hand the car to the computer in the
+- **Somebody leaves** (says so, is silent for 5 s, or sends no controls for 10 s): all others must take the car out of the race in the
   same tick, though each has got his controls up to another one. Whoever learns of it takes no more from him and says so,
   with how far he has them; when everybody has said so, the leader names the last tick that anybody has; those who lack
   controls up to there get them from those who have them. What one has agreed to stays, should the leader go too.
-- **The leader leaves**: the lowest slot left leads. All find the same one without asking.
-- **Out of step**: whoever differs from more than half of the others leaves the room and drives on alone; the others race on.
+- **The car goes** (`cLegoNormalRacer::LeaveRace`): the racer stays in all tables, with a flag; car, bricks and driver sleep and
+  hit nothing, and the checkpoints rank him last, outside the order. New code that goes through the racers asks `HasLeftRace()`.
+- **The leader leaves**: the lowest slot of those who race leads, or the lowest if none does. All find the same one without asking.
+- **Out of step**: whoever differs from more than half of the others leaves the room and drives on alone, without the other cars; the others race on.
 - **Finish**: 30 s after the first is in the computer drives whoever is still out, and the race ends (`c_finishSeconds`).
-- **Grid**: the first race's order is drawn, later ones start in the reverse order of the last result (`c_grid` and `MakeGrid`).
+- **Grid**: the first race's order is drawn, later ones start as the last race ended, the winner in front (`c_grid` and `MakeGrid`).
 - The game's table of active weapons held 16; eight armed cars overran it. It has 64 now, and a check.
 
 ### The room and the lobby
 
 A room is a random number that the first player draws; every datagram carries it. A stranger says hello with the build, a
 hash of the game files and a key of his own. The leader answers with a slot (0 to 7, his for as long as he stays) or a reason:
-another build, other game files, full, a race is running, removed before. A member who does not lead names the leader's address.
+another build, other game files, full, a race is about to start, removed before. A member who does not lead names the leader's address.
 The leader sends the list of members, with addresses, five times a second; members then knock at each other. Two who do not
 reach each other in 15 s: the later one leaves with a message.
 
 At the lobby or a builder each sends five times a second its ready, tour cards and series round; the leader also the series
-(mode, tracks, points by slot). Car, driver and name (788 bytes) go out until each has them. When all are ready the leader sends
+(mode, tracks, points by slot). Car, driver and name (780 bytes) go out until each has them. When all are ready the leader sends
 the start: seed, delay, detail level, finish limit, grid, cards, the series and a hash of every car as he has it. Each
 compares that with what he got from the players themselves and accepts; when all have, the leader says go. After the race all
 return to the lobby; each counts the points from its own simulation, and the leader's count.
@@ -309,6 +311,46 @@ positions and bounds finite, driver part indices against the part lists, the nam
 points, slots and grid. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
 authentication: whoever knows the address and port of a waiting room can join it, and the leader can remove him; a removed
 player's key is refused until the room closes, but a restarted game has another key.
+
+### Spectators
+
+Who comes in while a race runs is a member with a slot like any other and drives from the next race on. This one he watches.
+
+**What he gets is the race's start and the controls of every tick so far**, not a copy of the game's memory. The start is the leader's
+of `OnStart` and each racer's car and driver, checked in the same way. He loads the race, runs all its ticks as fast as he can without
+a sound, and from then on goes with the clock, about four ticks behind the last one that came. He runs final ticks only, so he takes no
+snapshots and never goes back. A copy of the memory was the other way: it holds addresses, and the 32 bit, 64 bit and browser builds
+lay it out differently, so it would have to be translated piece by piece.
+
+| Measured with 7 racers | Size |
+| --- | --- |
+| a snapshot of the game's memory (Linux) | 22.1 MB; gzip 5.2 MB, zstd 5.0 MB, xz 3.4 MB |
+| the controls of 2601 ticks (87 s), as they are | 73 kB |
+| the same in the code of `port/netplay_history.cpp`, all seven steering a little differently in every tick (`/netshaky`) | 37 kB |
+| the start: cars, drivers and all else | 5.7 kB |
+
+| Joining a race of 7 racers (all steering restlessly) as the eighth, by room code | Linux | Windows build under Wine | web |
+| --- | --- | --- | --- |
+| ticks to make up | 3782 | 3671 | 3889 |
+| from asking to having the start | 0.79 s | 0.63 s | 0.81 s |
+| from asking to having caught up | 2.99 s | 2.04 s | 2.58 s |
+| of that, after the race was loaded | 1.87 s | 1.12 s | 1.25 s |
+| time for a tick | 0.17 ms | 0.22 ms | 0.22 ms |
+| received, with what was sent again | 285 kB | 195 kB | 182 kB |
+
+One run each, all eight games on one PC, 25 ms each way with 5 ms jitter and 1% loss, the race at four times its speed (at the usual
+speed fewer ticks come in meanwhile). One run does not say which build is faster. With two or
+three racers and less to make up (470 to 860 ticks) it was 1.0 to 1.8 s after asking.
+
+- **Every racer keeps the controls** (`port/netplay_history.cpp`, 44 bytes a tick) and gives them to whoever asks, also from the lobby
+  until the next race starts. The code: how many ticks changed nothing, then for one that did which racers' which bytes.
+- **On the way** (`Serve`): up to 32 datagrams, 3 in a frame, so that the racer who sends them is not disturbed; what is lost is sent again from
+  there on. Once he is close, all that he has not confirmed goes out about 15 times a second. When nothing comes for 2 s he asks
+  the next racer.
+- **Each datagram has the hash of its last tick.** If his is another one he is out of step and leaves the race.
+- **Between two who do not race each other** the race's own datagram does not go. `eHere` does, five times a second: still here, which
+  race, who leads, emotes. The leader's list goes round during a race too.
+- **Tests**: `netplay_test.py --late SECONDS`, the last side starts later. `netplay_fuzz.py watch`: a made-up race, damaged.
 
 ### Playing by room code
 
@@ -334,7 +376,7 @@ LR2_RELAY="URL USER PASSWORD"   one more STUN or TURN server for this player; th
 python3 tools/netplay_test.py --code --sides linux,x86,web --lag 15 --loss 2          # a race through a local service
 python3 tools/netplay_test.py --code --sides linux,linux,linux --each 2 "/netblock 1"   # passed on by the third
 python3 tools/netplay_test.py --code --sides linux,linux,linux --outage 4 9             # the service is away meanwhile
-python3 tools/netplay_test.py --code --sides linux,linux,linux --late 4 --mode 1 --races 2 --cut 500   # a newcomer
+python3 tools/netplay_test.py --code --sides linux,linux,linux --late 6 --mode 1 --races 2 --cut 900   # a newcomer: watches, then drives
 ```
 
 **The libraries** are libdatachannel v0.25.0 with libjuice, usrsctp and plog, and Mbed TLS 3.6.8, all pinned in
@@ -369,7 +411,9 @@ waits longer in the lobby than the others, and world 4's second track then fell 
 (by address it was not seen, though nothing prevented it). Both start afresh with the race now. Anything else that outlives a race and draws random
 numbers needs the same; `--late` tests it.
 
-**The browser.** The globals' ranges come from the WebAssembly link map. A hidden tab is slowed down by the browser and counts as
+**The browser.** The globals' ranges come from the WebAssembly link map. The game's `operator new` has a name of its own there
+(`web_compat.h`): before, Emscripten's WebGPU library allocated from the game's heap too, left thousands of blocks in it, and the
+second race of a session did not load. A hidden tab is slowed down by the browser and counts as
 gone after a while (not tried). It may offer its local address under a made-up name (mDNS), which the others' system must resolve;
 if it cannot, the pair needs STUN or a third player.
 
@@ -416,7 +460,7 @@ Every final tick was compared on all sides, Windows x86 under Wine and native Li
 | league of three races, tour of five (cut short) | 4 | 1353; 1505 |
 | one dies, one says goodbye, the leader dies, the leader and another die together, one falls out of step | 5 and 6 | 1500 to 1800 each |
 
-`netplay_fuzz.py` lobby, race, silent and host pass. Not checked: real Windows, several computers, a real graphics card, people playing,
+`netplay_fuzz.py` lobby, race, silent, host and watch pass. Not checked: real Windows, several computers, a real graphics card, people playing,
 the x64 build (it compiles), the web build.
 
 ### What was measured with two, before the change to eight
@@ -429,7 +473,7 @@ the x64 build (it compiles), the web build.
 | 60 ms, 15 ms jitter, 2% loss, one whole lap | 3730 | about 400 (3) | hashes equal, same finish tick and state |
 | 80 ms, 20 ms jitter, 3% loss | 900 | 112 (4) | hashes equal |
 | 150 ms, 40 ms jitter, 5% loss | 900 | 111 to 113 (8), the host waited at times | hashes equal |
-| joiner killed | 300 | | host says "lost the connection" after 5 s and races on against the computer |
+| joiner killed | 300 | | host says "lost the connection" after 5 s and races on against the computer (at that time; now the car is removed) |
 
 (With a snapshot at every tick.) A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. Both
 differ by track: on Linux and with one view 13 to 20 MB and 2 to 3.5 ms were seen.
