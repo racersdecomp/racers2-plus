@@ -250,6 +250,22 @@ number, positions and bounds finite, driver part indices against the part lists,
 track, laps and points. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
 authentication: whoever knows the address and port of a waiting host can become player 2.
 
+### What more than two players would take
+
+Two is built into the race and the protocol; nothing here has been tried with more.
+
+- **The race.** It is set up as split screen, which the game has for two. More needs the set-up to give each further
+  player a human-controlled racer without a view of its own, and each game to show only its own player's view (that
+  would help with two as well).
+- **Connections.** One peer today. Simplest is a star through the host: it takes several joiners, gives each a slot and
+  passes every player's controls on. A joiner's controls then reach another joiner over two links.
+- **Lockstep.** Controls, the confirmed tick, acknowledgements and hashes per player; a tick is confirmed when all are in.
+  A rollback costs about the same, but happens more often, and the worst link sets it for everybody.
+- **The lobby.** `c_players`, one state and one ready per player, a start with every car's hash and cards, rows for more
+  names and cars (the page has room for two), points per player.
+- **Leaving.** The host has to tell the others from which tick a leaver is driven by the computer, or they fall out of
+  step. A host that leaves ends it for all.
+
 ### What was measured (two instances on one PC, simulated link, lag = each way)
 
 | Link | Ticks | Rollbacks (deepest) | Result |
