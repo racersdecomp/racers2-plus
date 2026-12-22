@@ -176,7 +176,9 @@ def compare(a, b, names, goal=None):
     n = min(len(a), len(b))
     modes = {int(r[1], 16) for r in a[:n] if len(r) > 1}
     if not n or goal is not None and goal not in modes:
-        print(f"  NOTHING CHECKED: {n} frames, game mode {goal} never reached (modes {sorted(modes)})")
+        print(f"  NOTHING CHECKED: {n} frames, game mode {goal} never reached (modes {sorted(modes)})"
+              + ("\n    a new Wine prefix? without the disc check's key and drive the game waits at \"insert the CD\" (PORTING.md \"Linux\")"
+                 if port.LINUX and modes == {0} else ""))
         return False
     raced = sum(len(r) > 7 and r[7] != "0" for r in a[:n])
     print(f"  equal: {n} frames ({raced} with racers)" + ("" if len(a) == len(b) else f"; lengths {len(a)} / {len(b)}"))
