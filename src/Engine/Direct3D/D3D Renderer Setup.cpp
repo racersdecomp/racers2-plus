@@ -581,6 +581,17 @@ int cDisplay::Init()
 	height = mode.m_Height;
 	bpp = mode.m_Bpp;
 	hz = 0x3c;
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+	// PORT: nothing chosen yet (16 bits: the slider only stores 32): the original's shape at the screen's full height, where
+	// 640 x 480 would be scaled up
+	if (bpp == 16 && !HasCommandLineSwitch("/windowed")) {
+		D3DDISPLAYMODE screen;
+		gfx::GetDevice()->GetAdapterDisplayMode(0, &screen);
+		width = (int) screen.Height * 4 / 3 & ~1;
+		height = screen.Height;
+		cApplication::GetApp()->SetGraphicsSettings(sAppGraphicsSettings(width, height, 32), 0);
+	}
+#endif
 	m_Adapter = -1;
 #if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 	memset(&status, 0, sizeof(status));

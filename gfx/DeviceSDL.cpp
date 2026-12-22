@@ -336,7 +336,7 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0)
+		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true)
 	{
 		SDL_zero(m_params);
 		// Test: the device counts as lost at this present, and making it again fails this many times ("300" or "300:2").
@@ -462,7 +462,7 @@ public:
 	{
 		*p_native = 0;
 		m_params = *p_params;
-		m_window = (SDL_Window*) Platform::SdlWindow();
+		m_window = PresentWindow();
 		if (!m_claimed && m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
 			if (!m_claimed) { // else the game would run behind an empty window
@@ -568,7 +568,14 @@ public:
 			Finish(); // nothing to draw with: the frame is dropped
 			return 0;
 		}
+		m_drawFrame = m_window || std::find(m_dumps.begin(), m_dumps.end(), frame) != m_dumps.end();
+		if (!m_drawFrame && m_uploads.empty()) {
+			m_drawFrame = true;
+			Finish();
+			return 0;
+		}
 		SDL_GPUCommandBuffer* commands = Replay();
+		m_drawFrame = true;
 		if (!commands) {
 			m_lost = 1;
 			return 0;
@@ -598,6 +605,9 @@ public:
 			SDL_BlitGPUTexture(commands, &blit);
 		}
 		Submit(commands);
+		if (!screen) {
+			SDL_WaitForGPUIdle(m_gpu); // hidden or minimised: no wait for the window keeps the frames under way few
+		}
 		Finish();
 		for (unsigned int i = 0; i < m_dumps.size(); i++) {
 			if (m_dumps[i] == frame) {
@@ -1141,6 +1151,25 @@ private:
 			m_modes.push_back(mode);
 		}
 		SDL_free(modes);
+#if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
+		// Full screen scales the picture and leaves the display's mode alone, so the sizes need not be the display's: the game
+		// looks for its 640 x 480, and a Steam Deck's screen, for one, may list its own 1280 x 800 only. The last is the
+		// original's shape at the screen's full height.
+		const unsigned int c_sizes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 960}, {1600, 1200},
+			{m_modes[0].Height * 4 / 3 & ~1u, m_modes[0].Height}};
+		for (unsigned int i = 0; i < sizeof(c_sizes) / sizeof(c_sizes[0]); i++) {
+			mode = m_modes[0];
+			bool there = c_sizes[i][0] > mode.Width || c_sizes[i][1] > mode.Height;
+			for (size_t k = 0; k < m_modes.size(); k++) {
+				there = there || (m_modes[k].Width == c_sizes[i][0] && m_modes[k].Height == c_sizes[i][1]);
+			}
+			if (!there) {
+				mode.Width = c_sizes[i][0];
+				mode.Height = c_sizes[i][1];
+				m_modes.push_back(mode);
+			}
+		}
+#endif
 	}
 
 	SDL_GPUShader* Shader(SDL_GPUShaderStage p_stage, const unsigned char* p_spirv, size_t p_spirvSize,
@@ -1222,6 +1251,13 @@ private:
 		info.layer_count_or_depth = p_faces;
 		info.num_levels = p_levels;
 		return SDL_CreateGPUTexture(m_gpu, &info);
+	}
+
+	// Test: with LR2_GFX_NOPRESENT no window shows the pictures, and only the frames that are dumped are drawn (replays on
+	// a software Vulkan driver, and under Wine, where presenting to a hidden window takes a third of a second).
+	static SDL_Window* PresentWindow()
+	{
+		return getenv("LR2_GFX_NOPRESENT") ? 0 : (SDL_Window*) Platform::SdlWindow();
 	}
 
 	int CreateTargets(const PresentParams* p_params)
@@ -1404,7 +1440,7 @@ private:
 		if (!Open()) {
 			return 0;
 		}
-		m_window = (SDL_Window*) Platform::SdlWindow();
+		m_window = PresentWindow();
 		if (m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
 			if (!m_claimed) {
@@ -2103,7 +2139,7 @@ private:
 			m_indexArena.push_back(0);
 			indexSize += 2;
 		}
-		bool drawable = true; // else (out of memory) the frame's draws are left out
+		bool drawable = m_drawFrame; // else (or out of memory) the frame's draws are left out
 		if (vertexSize || indexSize) {
 			SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
 			if (vertexSize) {
@@ -2426,6 +2462,7 @@ private:
 	int m_told;
 	unsigned int m_loseAt;
 	int m_loseFailures;
+	bool m_drawFrame; // PresentWindow
 };
 } // namespace
 

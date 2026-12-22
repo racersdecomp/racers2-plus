@@ -1,13 +1,15 @@
 """Run a command in a Windows job object: a hard limit on the memory each of its processes may commit, a limit on their
 sum, and a timeout. The 64-bit build is only ever started through this: a 32-bit process runs out of address space by
 itself, a 64-bit one with a runaway allocation takes the machine's memory (it has: 34 GB). Under the limit that
-allocation fails instead, where it is made.
+allocation fails instead, where it is made. On Linux the limit is on each process's data (RLIMIT_DATA), not on their sum.
 
   python tools/memcap.py [--mb 2048] [--timeout 300] -- COMMAND ...
 
 The job ends with this process (kill on close), and only holds what it started. Exit: the command's; 124 on timeout."""
 import argparse
 import ctypes
+import os
+import signal
 import subprocess
 import sys
 from ctypes import wintypes
@@ -36,6 +38,8 @@ CREATE_SUSPENDED = 0x4
 def run(cmd, timeout, mb=LIMIT_MB, **popen):
     """subprocess.run under the limits. Returns a CompletedProcess with .peak_mb (the largest process's commit) and
     .timed_out. Never runs the command uncapped: if the job cannot be made or joined, the process dies suspended."""
+    if os.name != "nt":
+        return _run_posix(cmd, timeout, mb, **popen)
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateJobObjectW.restype = wintypes.HANDLE
     k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
@@ -80,6 +84,32 @@ def run(cmd, timeout, mb=LIMIT_MB, **popen):
         return done
     finally:
         k.CloseHandle(job)
+
+
+def _run_posix(cmd, timeout, mb, **popen):
+    import resource
+    import threading
+    p = subprocess.Popen(cmd, start_new_session=True,
+                         preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_DATA, (mb << 20, mb << 20)), **popen)
+    late = threading.Event()
+
+    def stop():
+        late.set()
+        os.killpg(p.pid, signal.SIGKILL)  # only what this call started: its own session
+    timer = threading.Timer(timeout, stop)
+    timer.start()
+    try:
+        _, status, usage = os.wait4(p.pid, 0)
+    except BaseException:
+        stop()
+        raise
+    finally:
+        timer.cancel()
+    p.returncode = os.waitstatus_to_exitcode(status)
+    done = subprocess.CompletedProcess(cmd, 124 if late.is_set() else p.returncode)
+    done.timed_out = late.is_set()
+    done.peak_mb = usage.ru_maxrss >> 10
+    return done
 
 
 def main():

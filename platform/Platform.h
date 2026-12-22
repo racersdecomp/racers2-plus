@@ -134,7 +134,7 @@ void UserPath(char* p_out, int p_size);
 // What drive p_root ("X:\"; null: the current one) is: 0 removable, 1 fixed, 2 network, 3 RAM, 4 CD, 5 other.
 int DriveType(const char* p_root);
 
-// --- The original's two registry keys (Windows; elsewhere nothing is there yet). A user setting's key is made if it is not there.
+// --- The original's two registry keys (elsewhere: settings.txt under UserPath(), and nothing the installer recorded). A user setting's key is made if it is not there.
 // 1: written, or read from a key that was there before.
 int UserSetting(const char* p_key, const char* p_name, int* p_value, int p_write);
 // A directory the installer recorded. 1 if read.
