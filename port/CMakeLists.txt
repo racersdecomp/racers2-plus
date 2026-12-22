@@ -34,14 +34,17 @@ else()
 endif()
 set(LINUX_BUILD OFF)
 set(SYSTEM_FLAGS "")
+set(UNWIND_FLAGS -fno-asynchronous-unwind-tables)
 if(NOT WIN32)
   set(LINUX_BUILD ON)
   # -fshort-wchar: the game's text and its files are UTF-16. -fno-builtin-wcslen: clang turns the game's own length loops
   # into calls of the C library's wcslen, which counts 4-byte characters.
+  # The unwind tables: for the crash log (linux/linux_compat.cpp).
   set(SYSTEM_FLAGS -fshort-wchar -fno-builtin-wcslen)
+  set(UNWIND_FLAGS -fasynchronous-unwind-tables)
 endif()
 set(PORT_FLAGS ${FP_FLAGS} ${SYSTEM_FLAGS} -ffp-contract=off -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
-  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-math-errno -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> -fno-asynchronous-unwind-tables -w)
+  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-math-errno -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> ${UNWIND_FLAGS} -w)
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 

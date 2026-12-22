@@ -161,7 +161,7 @@ BOOL CloseHandle(HANDLE p_handle);
 // p_callback(p_user) runs at the next WebPumpEvents() after the event was set.
 void WebOnEvent(HANDLE p_event, void (*p_callback)(void*), void* p_user);
 void WebPumpEvents();
-#else // port/linux/linux_compat.cpp: events reset themselves, waits are for ever, a handle is an event or a thread
+#else // port/linux/linux_compat.cpp: events reset themselves, a handle is an event or a thread
 #define WAIT_TIMEOUT 258
 #define THREAD_PRIORITY_HIGHEST 2
 HANDLE CreateThread(void* p_attributes, size_t p_stack, DWORD(WINAPI* p_proc)(void*), void* p_param, DWORD p_flags, DWORD* p_id);

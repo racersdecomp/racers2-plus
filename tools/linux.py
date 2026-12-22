@@ -2,15 +2,22 @@
 """The native Linux build (LINUX.md): x86_64, SDL's GPU backend on Vulkan, for a PC and the Steam Deck.
 
   python3 tools/linux.py build [ninja args]    SDL3 (once), then build-linux/LEGORacers2
+  python3 tools/linux.py test                  the platform layer's test (needs a display: Xvfb will do)
+  python3 tools/linux.py package               build-linux/lr2-linux/ and lr2-linux.tar.gz: the program, its start script and a
+                                               README, for a player's own game files
+  python3 tools/linux.py symbolize FILE        the functions of a crash in a player's lr2.log (same build)
 
+Compared with the Windows build, frame by frame: tools/port_replay.py --sides x86,linux (LINUX.md).
 The toolchain: python3 -I tools/fetch_portable_toolchain.py --linux
 """
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tarfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -65,7 +72,7 @@ def sdl():
     defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_INSTALL=ON", f"-DSDL_REVISION={tc.SDL_COMMIT}",
             *[f"-DSDL_{o}=OFF" for o in SDL_OFF]]
     key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.TOOLS["llvm-mingw"][1], tc.LINUX_TOOLS["steamrt-sniper"][1],
-                                 *defs]).encode()).hexdigest()[:10]
+                                 (ROOT / "port/linux/toolchain.cmake").read_text(), *defs]).encode()).hexdigest()[:10]
     out = TOOLS / f"sdl3-linux-{key}"
     if out.exists():
         return out
@@ -100,6 +107,62 @@ def build(args=()):
     run(["ninja", "-C", BUILD, *port.jobs(args), *args], "the build")
 
 
+def test():
+    out = BUILD / "platformtest"
+    out.mkdir(exist_ok=True)
+    try:
+        p = subprocess.Popen([str(BUILD / "lr2platformtest")], cwd=out, env=dict(os.environ, SDL_AUDIO_DRIVER="dummy"))
+        return p.wait(timeout=60)
+    except subprocess.TimeoutExpired:
+        p.kill()  # SDL takes the milder signals for the user closing the window
+        port.die("the platform test hangs")
+
+
+def glibc_needed(exe):
+    """The newest glibc version the program asks for."""
+    out = subprocess.run([port.native("llvm-mingw/bin/llvm-readobj"), "--dyn-syms", str(exe)], capture_output=True, text=True).stdout
+    return max((tuple(map(int, v.split("."))) for v in re.findall(r"@GLIBC_([\d.]+)", out)), default=(0,))
+
+
+def package():
+    build()
+    out = BUILD / "lr2-linux"
+    shutil.rmtree(out, ignore_errors=True)
+    (out / "licenses").mkdir(parents=True)
+    run([TOOLS / "llvm-mingw/bin/llvm-strip", "-o", out / "LEGORacers2", EXE], "strip")
+    needs = glibc_needed(out / "LEGORacers2")
+    if not (2, 0) < needs <= (2, 31):
+        port.die(f"the program asks for glibc {needs}: more than the Steam Runtime's 2.31")
+    shutil.copy2(ROOT / "port/linux/lr2.sh", out)
+    shutil.copy2(ROOT / "port/linux/README.txt", out)
+    commit = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"], capture_output=True, text=True)
+    (out / "VERSION").write_text(f"LEGO Racers 2 for Linux, {commit.stdout.strip()}\n")
+    third = ROOT / "third_party"
+    for name, source in (("LGPL-3.0.txt", ROOT / "LICENSE"), ("GPL-3.0.txt", ROOT / "COPYING"),
+                         ("SDL3.txt", TOOLS / tc.SDL / "LICENSE.txt"), ("core-math.txt", third / "core-math/LICENSE"),
+                         ("ogg.txt", third / "xiph/ogg/COPYING"), ("vorbis.txt", third / "xiph/vorbis/COPYING"),
+                         ("pl_mpeg.md", third / "pl_mpeg/README.md")):
+        shutil.copyfile(source, out / "licenses" / name)
+    archive = BUILD / "lr2-linux.tar.gz"
+
+    def plain(m):  # no account names of the machine it was made on
+        m.uid = m.gid = 0
+        m.uname = m.gname = ""
+        return m
+    with tarfile.open(archive, "w:gz") as t:
+        t.add(out, "lr2-linux", filter=plain)
+    print(f"{out}\n{archive} ({archive.stat().st_size / 1e6:.1f} MB), needs glibc {'.'.join(map(str, needs))}")
+
+
+def symbolize(file):
+    """Lines like "...LEGORacers2(+0x1234) [0x...]" of the crash log."""
+    addrs = re.findall(r"LEGORacers2\(\+(0x[0-9a-f]+)\)", Path(file).read_text(errors="replace"))
+    if not addrs:
+        port.die(f"no crash in {file}")
+    subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={EXE}", "--demangle", "--basenames", "--inlines",
+                    "--pretty-print", *addrs])
+
+
 def main():
     if not sys.platform.startswith("linux"):
         port.die("this build is made on Linux")
@@ -107,8 +170,12 @@ def main():
         build(sys.argv[2:])
         return 0
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["build"])
-    p.parse_args()
+    p.add_argument("command", choices=["build", "test", "package", "symbolize"])
+    p.add_argument("file", nargs="?")
+    a = p.parse_args()
+    if a.command == "symbolize":
+        return symbolize(a.file or p.error("which log?"))
+    return {"test": test, "package": package}[a.command]()
 
 
 if __name__ == "__main__":

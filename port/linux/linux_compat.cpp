@@ -4,6 +4,10 @@
 
 #include <SDL3/SDL.h>
 
+#include <execinfo.h>
+#include <signal.h>
+#include <unistd.h>
+
 // The C runtime's generator of the original and the Windows builds, from seed 1. (Several threads: each has its own there;
 // only the game's thread draws numbers.)
 static unsigned int s_randSeed = 1;
@@ -84,15 +88,15 @@ BOOL SetThreadPriority(HANDLE, int) // a thread sets its own (ThreadMain)
 	return TRUE;
 }
 
-DWORD WaitForSingleObject(HANDLE p_handle, DWORD)
+DWORD WaitForSingleObject(HANDLE p_handle, DWORD p_ms) // (a thread: always until its end)
 {
 	sHandle* handle = (sHandle*) p_handle;
 	if (handle->m_Thread) {
 		SDL_WaitThread(handle->m_Thread, NULL);
 		handle->m_Thread = NULL;
 	}
-	else {
-		SDL_WaitSemaphore(handle->m_Event);
+	else if (!SDL_WaitSemaphoreTimeout(handle->m_Event, p_ms == INFINITE ? -1 : (Sint32) p_ms)) {
+		return WAIT_TIMEOUT;
 	}
 	return WAIT_OBJECT_0;
 }
@@ -108,4 +112,37 @@ BOOL CloseHandle(HANDLE p_handle)
 	}
 	SDL_free(handle);
 	return TRUE;
+}
+
+// A crash writes the program's own addresses to the error output, for tools/linux.py symbolize; then the system goes on as
+// it would have (core dump, exit code).
+static void Crash(int p_signal)
+{
+	static const char c_head[] = "LEGORacers2 crashed. Addresses for tools/linux.py symbolize:\n";
+	void* stack[64];
+	int count = backtrace(stack, 64);
+	if (write(STDERR_FILENO, c_head, sizeof(c_head) - 1) >= 0) {
+		backtrace_symbols_fd(stack, count, STDERR_FILENO);
+	}
+	raise(p_signal); // the handler is gone (SA_RESETHAND)
+}
+
+__attribute__((constructor)) static void CatchCrashes()
+{
+	void* first[1];
+	backtrace(first, 1); // loads what it needs now, not in the handler
+	static char s_stack[65536]; // the program's own may be what ran out
+	stack_t stack;
+	SDL_zero(stack);
+	stack.ss_sp = s_stack;
+	stack.ss_size = sizeof(s_stack);
+	sigaltstack(&stack, NULL);
+	struct sigaction action;
+	SDL_zero(action);
+	action.sa_handler = Crash;
+	action.sa_flags = SA_RESETHAND | SA_NODEFER | SA_ONSTACK;
+	const int c_signals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGTRAP};
+	for (size_t i = 0; i < SDL_arraysize(c_signals); i++) {
+		sigaction(c_signals[i], &action, NULL);
+	}
 }
