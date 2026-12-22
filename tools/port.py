@@ -52,7 +52,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
-import exe_icon
 
 TOOLS = tc.DEST
 if "--x87" in sys.argv:  # the x87 build (bit-exact with the original) instead of the SSE2 one
@@ -227,12 +226,7 @@ def build(args=()):
     if not lib:
         return 1
     cache = BUILD / "CMakeCache.txt"
-    try:  # PLUS: the original's icon; without an original exe the build has none
-        if exe_icon.write(config()["game"], BUILD):
-            (BUILD / "build.ninja").unlink(missing_ok=True)  # configure again: CMake looks for lr2.rc
-    except (OSError, ValueError, KeyError, StopIteration, struct.error) as e:
-        print(f"no icon: {e}")
-    if not (BUILD / "build.ninja").exists() or not cache.exists() or lib.as_posix() not in cache.read_text(errors="replace"):
+    if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
         p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
                   f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}")
