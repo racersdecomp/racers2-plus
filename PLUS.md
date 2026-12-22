@@ -35,6 +35,12 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - The tour is also a multiplayer mode: the lobby lets the host pick it alongside the other modes.
 - In the lobby, readying up includes picking a prebuilt car from any world and building your own racer.
 
+## Multiplayer target (owner, 2026-12-22): after portable is solid, not started
+- Crossplay: multiplayer works between all platforms plus runs on.
+- Up to 8 players in a lobby (today: 2, loopback, Windows x86 only).
+- Lobby: text chat; the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
+  promote another player to leader and kick players.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
