@@ -720,6 +720,13 @@ void StartRace()
 			racer.Bricks.ActiveBricks, chassis, racer.Character.HeadID, racer.Character.FaceID, racer.Character.TorsoID,
 			racer.Character.LegsID);
 	}
+	unsigned int unused = 0, pieces = 0, largest = 0;
+	for (sMemBlock* block = gpHeaders; block; block = block->m_pNext, pieces++) {
+		unused += block->m_Size;
+		largest = block->m_Size > largest ? block->m_Size : largest;
+	}
+	Log("heap: %u kB of %u kB are free in %u pieces, the largest %u kB", (unsigned int) (unused * sizeof(sMemBlock) / 1024), gHeapSize / 1024,
+		pieces, (unsigned int) (largest * sizeof(sMemBlock) / 1024));
 	SetSeeds();
 	s_phase = eLoading;
 	Log("%s race %d of %d: world %d track %d laps %d delay %d seed %08x, %d players", s_watch ? "watching" : "driving in", lobby.series.round + 1,

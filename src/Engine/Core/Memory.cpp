@@ -205,7 +205,7 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 void cMemorySystem::FreeMemory(void* p_ptr)
 {
 	// PORT: a block goes back to the heap it came from, whatever m_UseCrt says now (movies and sound set it for a while): the
-	// device of a pad plugged in later is malloc's, and on the web the WebGPU library's C++ uses the game's new at any time
+	// device of a pad plugged in later is malloc's
 	if ((char*) p_ptr < (char*) m_pHeap || (char*) p_ptr >= m_pHeapEnd) {
 		free(p_ptr);
 		return;
@@ -237,6 +237,10 @@ void operator delete(void* p_ptr)
 {
 	cMemorySystem::GetMemorySys()->FreeMemory(p_ptr);
 }
+#ifdef __EMSCRIPTEN__ // PORT: names of their own (web_compat.h), so the library's arrays do not lead to the two above
+void* operator new[](size_t p_size) { return operator new(p_size); }
+void operator delete[](void* p_ptr) noexcept { operator delete(p_ptr); }
+#endif
 #endif
 
 // FUNCTION: LEGORACERS2 0x4a41d0
