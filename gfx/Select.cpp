@@ -6,6 +6,13 @@
 
 #include <stdlib.h>
 #include <string.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <windows.h> // WebPumpEvents (port/web)
+
+// Give the browser the thread until it is ready for the next picture.
+EM_ASYNC_JS(void, WaitForAnimationFrame, (), { await new Promise(resolve => requestAnimationFrame(resolve)); });
+#endif
 
 gfx::Device* gfx::GetDevice()
 {
@@ -13,7 +20,7 @@ gfx::Device* gfx::GetDevice()
 	static Device* s_device;
 	if (!s_device) {
 		const char* name = getenv("LR2_GFX");
-		#ifdef _WIN64
+		#if defined(_WIN64) || defined(__EMSCRIPTEN__)
 		(void) name;
 		s_device = GetSDLDevice(); // there is no Direct3D 8
 #else
@@ -28,5 +35,9 @@ __attribute__((noinline)) unsigned long gfx::FrameBoundary(unsigned long p_frame
 {
 	__asm__ __volatile__("");
 	Replay::Frame();
+#ifdef __EMSCRIPTEN__
+	WebPumpEvents();
+	WaitForAnimationFrame();
+#endif
 	return p_frame;
 }

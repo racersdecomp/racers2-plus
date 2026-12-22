@@ -1,0 +1,133 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>LEGO Racers 2, portable</title>
+<style>
+body { margin: 0; background: #111; color: #ddd; font: 15px system-ui, sans-serif; }
+canvas { display: block; margin: 0 auto; }
+#setup { max-width: 640px; margin: 2em auto; padding: 1em; border: 2px dashed #555; text-align: center; }
+</style>
+<div id="setup">
+  <p id="status">Starting...</p>
+  <p id="pick" hidden>Choose the folder of your installed LEGO Racers 2 (the one with GAMEDATA.GTC), or drop it here.
+    The files stay in this tab: nothing is uploaded.<br><br><input type="file" id="folder" webkitdirectory></p>
+</div>
+<canvas id="canvas" width="640" height="480" tabindex="0" oncontextmenu="return false"></canvas>
+<script>
+// ?args=/width,640 : command line. ?nomovies : leave the movies out (dev server). ?asyncify : not the JSPI build.
+// ?pick : the folder picker even where a dev server has the files.
+const query = new URLSearchParams(location.search);
+const status = text => { document.getElementById('status').textContent = text; console.log(text); };
+const jspi = 'Suspending' in WebAssembly && !query.has('asyncify');
+let runtimeReady;
+const ready = new Promise(resolve => runtimeReady = resolve);
+var Module = {
+  canvas: document.getElementById('canvas'),
+  print: t => console.log(t),
+  printErr: t => console.log(t),
+  onRuntimeInitialized: () => runtimeReady(),
+  onAbort: why => status('The game stopped: ' + why),
+};
+// The game's error box must not stop the page.
+window.alert = window.confirm = text => (console.log('message box: ' + text), true);
+
+function put(path, bytes) {
+  const full = '/game/' + path;
+  Module.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
+  Module.FS.writeFile(full, bytes, { canOwn: true });
+}
+
+const wanted = path => !/\.(exe|dll)$/i.test(path);
+
+async function fromServer() {
+  if (query.has('pick')) return false;
+  const index = await fetch('game/index.json');
+  if (!index.ok) return false;
+  const files = (await index.json()).filter(f => !(query.has('nomovies') && /\.mpg$/i.test(f.path)));
+  const total = files.reduce((sum, f) => sum + f.size, 0);
+  let done = 0;
+  for (const file of files) {
+    status(`Reading the game: ${(done / 1048576).toFixed(0)} of ${(total / 1048576).toFixed(0)} MB`);
+    const response = await fetch('game/' + file.path.split('/').map(encodeURIComponent).join('/'));
+    if (!response.ok) throw new Error(`${file.path}: ${response.status}`);
+    put(file.path, new Uint8Array(await response.arrayBuffer()));
+    done += file.size;
+  }
+  return true;
+}
+
+// -> [{path, file}] with the paths below the game's folder (the one that has GAMEDATA.GTC)
+async function fromEntry(entry, prefix, out) {
+  if (entry.isFile) {
+    out.push({ path: prefix + entry.name, file: await new Promise((ok, no) => entry.file(ok, no)) });
+    return out;
+  }
+  const reader = entry.createReader();
+  for (;;) {
+    const some = await new Promise((ok, no) => reader.readEntries(ok, no));
+    if (!some.length) return out;
+    for (const child of some) await fromEntry(child, prefix + entry.name + '/', out);
+  }
+}
+
+function fromPlayer() {
+  const setup = document.getElementById('setup');
+  document.getElementById('pick').hidden = false;
+  status('This browser needs your copy of the game.');
+  return new Promise((resolve, reject) => {
+    const take = async list => {
+      const data = list.find(f => /(^|\/)gamedata\.gtc$/i.test(f.path));
+      if (!data) return status('No GAMEDATA.GTC in that folder.');
+      const root = data.path.slice(0, data.path.length - 'gamedata.gtc'.length);
+      let n = 0;
+      try {
+        for (const f of list.filter(f => f.path.startsWith(root) && wanted(f.path))) {
+          status(`Reading the game: file ${++n}`);
+          put(f.path.slice(root.length), new Uint8Array(await f.file.arrayBuffer()));
+        }
+      } catch (e) {
+        return reject(e);
+      }
+      resolve(true);
+    };
+    document.getElementById('folder').onchange = e =>
+      take([...e.target.files].map(file => ({ path: file.webkitRelativePath, file })));
+    setup.ondragover = e => e.preventDefault();
+    setup.ondrop = async e => {
+      e.preventDefault();
+      const entries = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry()).filter(Boolean);
+      const list = [];
+      for (const entry of entries) await fromEntry(entry, '', list);
+      take(list);
+    };
+  });
+}
+
+// Saves (SDL's preferences directory) are kept in the browser's IndexedDB.
+async function mountSaves() {
+  const FS = Module.FS;
+  FS.mkdirTree('/libsdl');
+  FS.mount(Module.IDBFS, {}, '/libsdl');
+  await new Promise(resolve => FS.syncfs(true, resolve));
+  let busy = false;
+  setInterval(() => { if (!busy) { busy = true; FS.syncfs(false, () => busy = false); } }, 5000);
+}
+
+async function main() {
+  if (!navigator.gpu) return status('This browser has no WebGPU.');
+  const script = document.createElement('script');
+  script.src = jspi ? 'lr2-jspi.js' : 'lr2.js';
+  script.onerror = () => status('Cannot load ' + script.src);
+  document.body.appendChild(script);
+  await ready;
+  await mountSaves();
+  Module.FS.mkdirTree('/game');
+  if (!await fromServer()) await fromPlayer();
+  Module.FS.chdir('/game');
+  document.getElementById('setup').hidden = true;
+  Module.canvas.focus();
+  console.log(`starting (${jspi ? 'JSPI' : 'Asyncify'})`);
+  await Module.callMain(query.get('args') ? query.get('args').split(',') : []);
+  console.log('main returned');
+}
+main().catch(e => { status('Failed: ' + e); console.log(e && e.stack); });
+</script>

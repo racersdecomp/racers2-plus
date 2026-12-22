@@ -6,6 +6,7 @@ checkout; its git worktrees use the same copy.
   python -I tools/fetch_portable_toolchain.py --check    only report what is installed (exit 1 if anything is missing)
   python -I tools/fetch_portable_toolchain.py --shaders  also the shader compilers. Only needed to change a shader: the
                                                          compiled blobs are committed (tools/build_shaders.py)
+  python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py)
 
 Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
 unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide.
@@ -70,8 +71,21 @@ SHADER_TOOLS = {
 }
 
 
+# The browser build (tools/web.py): the two archives emsdk 7.0.5 installs, from its download server (release
+# 0c579737e35d4ae5609d3984dbda51ac113f7dff), without emsdk itself; the system's Python runs Emscripten. On the first
+# build Emscripten fetches one more: google/dawn's emdawnwebgpu package v20261105.214757, whose SHA-512 is pinned in its
+# tools/ports/emdawnwebgpu.py.
+EMS = "https://storage.googleapis.com/webassembly/emscripten-releases-builds/"
+WEB_TOOLS = {
+    "emscripten": (EMS + "win/0c579737e35d4ae5609d3984dbda51ac113f7dff/wasm-binaries.zip",
+                   "cbd45c9ab1c1aed470d654d9c339c3e57f5e6190773f1a151c301225b6affe73", None),
+    "node": (EMS + "deps/node-v24.19.0-win-x64.zip",
+             "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73", None),
+}
+
+
 def spec(name):
-    return TOOLS[name] if name in TOOLS else SHADER_TOOLS[name]
+    return {**TOOLS, **SHADER_TOOLS, **WEB_TOOLS}[name]
 
 
 def installed(name):
@@ -132,8 +146,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true")
     p.add_argument("--shaders", action="store_true")
+    p.add_argument("--web", action="store_true")
     a = p.parse_args()
-    wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else [])]
+    wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else []), *(WEB_TOOLS if a.web else [])]
     missing = [n for n in wanted if not installed(n)]
     if a.check:
         for n in wanted:

@@ -329,7 +329,10 @@ void cCarBuilderManager::Initialise(cFont* p_font, int p_player)
 }
 
 // 0x467db0 is the scalar deleting destructor (the body is inlined into it, so it cannot be annotated).
-inline cBrickManager::~cBrickManager()
+#ifndef __EMSCRIPTEN__ // PORT: clang's wasm ABI then emits no vtable anywhere
+inline
+#endif
+cBrickManager::~cBrickManager()
 {
 }
 

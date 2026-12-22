@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""The browser build (WEB.md): the game as WebAssembly in build-web/, and a local server to play it.
+
+  python tools/web.py build [ninja args]   SDL3 (once), then lr2.js/.wasm (Asyncify), lr2-jspi.js/.wasm and index.html
+  python tools/web.py serve [--port N]     http://127.0.0.1:8420/ with the installed game's files under /game/ (read only,
+                                           this machine only). The game folder is that of toolchain/local.json's "game".
+
+The toolchain: python -I tools/fetch_portable_toolchain.py --web
+"""
+import argparse
+import hashlib
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.parse
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import fetch_portable_toolchain as tc
+import port
+
+TOOLS = tc.DEST
+BUILD = ROOT / "build-web"
+EMSDK = TOOLS / "emscripten"
+CMAKE, NINJA = TOOLS / "cmake/bin/cmake.exe", TOOLS / "ninja/ninja.exe"
+JOBS = os.environ.get("LR2_JOBS") or "4"  # each compile takes memory
+
+
+def environment():
+    """Emscripten's configuration, ours only: nothing of an installed emsdk is read or changed."""
+    BUILD.mkdir(exist_ok=True)
+    cfg = BUILD / "emscripten.cfg"
+    cfg.write_text("".join(f"{k} = {v!r}\n" for k, v in (
+        ("LLVM_ROOT", (EMSDK / "bin").as_posix()), ("BINARYEN_ROOT", EMSDK.as_posix()),
+        ("NODE_JS", (TOOLS / "node/node.exe").as_posix()))))
+    return dict(os.environ, EM_CONFIG=str(cfg), EMSDK_PYTHON=sys.executable)
+
+
+def run(args, env):
+    p = subprocess.run([str(a) for a in args], env=env)
+    if p.returncode:
+        port.die(f"failed: {Path(str(args[0])).name} (exit {p.returncode})")
+
+
+def configure(src, out, env, *defs):
+    run([EMSDK / "emscripten/emcmake.exe", CMAKE, "-S", src, "-B", out, "-G", "Ninja",
+         f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}", *defs], env)
+
+
+def sdl(env):
+    """The static SDL3 for the browser, with its WebGPU backend, built once. -> its install directory"""
+    defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_SHARED=OFF", "-DSDL_INSTALL=ON",
+            "-DSDL_TEST_LIBRARY=OFF", "-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF", f"-DSDL_REVISION={tc.SDL_COMMIT}"]
+    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.WEB_TOOLS["emscripten"][1], *defs]).encode()).hexdigest()[:10]
+    out = TOOLS / f"sdl3-web-{key}"
+    if out.exists():
+        return out
+    print("building SDL3 for the browser (once) ...", flush=True)
+    tmp = TOOLS / f".sdl3-web-{key}-{os.getpid()}"
+    configure(TOOLS / tc.SDL, tmp / "build", env, *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
+    run([NINJA, "-C", tmp / "build", f"-j{JOBS}", "install"], env)
+    try:
+        (tmp / "out").rename(out)  # whole or not at all
+    except OSError:
+        if not out.exists():
+            raise
+    shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+def build(args):
+    missing = [n for n in [tc.SDL, "cmake", "ninja", *tc.WEB_TOOLS] if not tc.installed(n)]
+    if missing:
+        port.die(f"toolchain incomplete ({', '.join(missing)}): python -I tools/fetch_portable_toolchain.py --web")
+    env = environment()
+    lib = sdl(env)
+    cache = BUILD / "CMakeCache.txt"
+    if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
+        cache.unlink(missing_ok=True)
+        configure(ROOT / "port/web", BUILD, env, f"-DSDL3_LIB={lib.as_posix()}")
+    jobs = [] if any(a.startswith("-j") for a in args) else [f"-j{JOBS}"]
+    run([NINJA, "-C", BUILD, *jobs, *args], env)
+
+
+# --- serve
+
+PROGRAM = {"": "index.html", "index.html": "index.html", "lr2.js": "lr2.js", "lr2.wasm": "lr2.wasm",
+           "lr2-jspi.js": "lr2-jspi.js", "lr2-jspi.wasm": "lr2-jspi.wasm"}
+TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm",
+         ".json": "application/json"}
+
+
+def game_files(game):
+    """-> {path below the game folder: file}, without the programs"""
+    return {p.relative_to(game).as_posix(): p for p in sorted(game.rglob("*"))
+            if p.is_file() and p.suffix.lower() not in (".exe", ".dll")}
+
+
+def serve(number):
+    game = Path(port.config()["game"]).parent
+    files = game_files(game)
+    if not any(n.lower() == "gamedata.gtc" for n in files):
+        port.die(f"no GAMEDATA.GTC in {game} (python tools/port.py setup --game <the installed exe>)")
+    index = json.dumps([{"path": n, "size": p.stat().st_size} for n, p in files.items()]).encode()
+    hosts = {f"127.0.0.1:{number}", f"localhost:{number}"}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            # A page of another site must not read the game through a name that points here.
+            if self.headers.get("Host") not in hosts:
+                return self.send_error(403)
+            path = urllib.parse.unquote(urllib.parse.urlsplit(self.path).path).lstrip("/")
+            body, source, kind = None, None, "application/octet-stream"
+            if path == "game/index.json":
+                body, kind = index, TYPES[".json"]
+            elif path.startswith("game/"):
+                source = files.get(path[5:])  # only what is listed: no other path can be asked for
+            elif path in PROGRAM:
+                source = BUILD / PROGRAM[path]
+                kind = TYPES[source.suffix]
+            if body is None:
+                if source is None or not source.is_file():
+                    return self.send_error(404)
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body) if body is not None else source.stat().st_size))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if body is not None:
+                self.wfile.write(body)
+            else:
+                with open(source, "rb") as f:
+                    shutil.copyfileobj(f, self.wfile, 1 << 20)
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", number), Handler) as server:
+        print(f"http://127.0.0.1:{number}/   (game: {game}; Ctrl+C ends)", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "build":
+        return build(sys.argv[2:])
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("command", choices=["build", "serve"])
+    p.add_argument("--port", type=int, default=8420)
+    a = p.parse_args()
+    serve(a.port)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

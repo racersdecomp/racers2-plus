@@ -14,6 +14,17 @@
 
 DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused);
 
+#ifdef __EMSCRIPTEN__
+// PORT: no threads in the browser. The mixer sets the event as the buffer plays; the refill runs at the next frame
+// (port/web/web_compat.cpp).
+static void WavStreamRefill(void* p_param)
+{
+	cWavStream* stream = (cWavStream*) p_param;
+	if (stream->m_Playing == 1) {
+		stream->FillBuffer(eWavFill_Segments);
+	}
+}
+#else
 // Thread entry point.
 // FUNCTION: LEGORACERS2 0x4f1320
 DWORD __stdcall WavStreamThreadProc(void* p_param)
@@ -51,6 +62,7 @@ DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused)
 
 	return 0;
 }
+#endif
 
 // FUNCTION: LEGORACERS2 0x4f13e0
 cWavStream::cWavStream(const char* p_name, int p_loop, IDirectSound* p_ds)
@@ -58,8 +70,12 @@ cWavStream::cWavStream(const char* p_name, int p_loop, IDirectSound* p_ds)
 	  m_Thread(0), m_Busy(1)
 {
 	m_Event = CreateEvent(0, FALSE, FALSE, 0);
+#ifdef __EMSCRIPTEN__
+	WebOnEvent(m_Event, WavStreamRefill, this);
+#else
 	m_Thread = CreateThread(0, 0, WavStreamThreadProc, this, 0, &m_ThreadId);
 	SetThreadPriority(m_Thread, THREAD_PRIORITY_HIGHEST);
+#endif
 	Open(p_name, p_loop, p_ds);
 }
 
@@ -68,12 +84,14 @@ cWavStream::~cWavStream()
 {
 	Close();
 
+#ifndef __EMSCRIPTEN__
 	if (m_Thread) {
 		PostThreadMessage(m_ThreadId, WM_QUIT, 0, 0);
 		WaitForSingleObject(m_Thread, INFINITE);
 		CloseHandle(m_Thread);
 		m_Thread = 0;
 	}
+#endif
 
 	if (m_Event) {
 		CloseHandle(m_Event);

@@ -120,8 +120,12 @@ INT_PTR CALLBACK FUN_0049a820(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p
 // FUNCTION: LEGORACERS2 0x49a800
 void cLegoRacer2Application::RenderingOptions()
 {
+#ifndef __EMSCRIPTEN__ // PORT: the dialog is Windows'
 	DialogBoxParamA(g_appState.m_HInstance, MAKEINTRESOURCE(102), NULL, FUN_0049a820, 0);
+#endif
 }
+
+#ifndef __EMSCRIPTEN__
 
 // Rendering options dialog (resource 102).
 // FUNCTION: LEGORACERS2 0x49a820
@@ -241,6 +245,7 @@ INT_PTR CALLBACK FUN_0049a820(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p
 
 	return TRUE;
 }
+#endif
 
 // FUNCTION: LEGORACERS2 0x49ada0
 int cFile::UserFunc_GetFileSysMode()
