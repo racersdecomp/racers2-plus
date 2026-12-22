@@ -556,9 +556,12 @@ int cModel::ReadCollisionData(cFile& p_file, unsigned int p_tag, int p_size)
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
 	// PORT: read aside and converted to this build's layout
-	char* fileData = (char*) malloc(CollDataLen);
-	p_file.Read(fileData, CollDataLen, 1);
-	CollDataLen = ConvertHullBlock(fileData, p_size, 0);
+	char* fileData = p_size > 0 ? (char*) malloc(p_size) : 0;
+	CollDataLen = fileData && p_file.Read(fileData, p_size, 1) ? ConvertHullBlock(fileData, p_size, 0) : 0;
+	if (!CollDataLen) { // cut short, or counts that lead out of the block
+		free(fileData);
+		return 0;
+	}
 	pCollData = (cCollisionShell*) mm->GetMemory(CollDataLen, "New Collision Data");
 	ConvertHullBlock(fileData, p_size, (char*) pCollData);
 	free(fileData);

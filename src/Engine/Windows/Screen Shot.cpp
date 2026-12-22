@@ -81,8 +81,17 @@ void TakeScreenShot()
 		rect.top = 0;
 	}
 
+	// PORT: the lines read below start at the locked rectangle, so a window at the bottom or right of the screen made the
+	// original read past the picture.
+	if (rect.top + y1 > screenHeight) {
+		y1 = screenHeight - rect.top;
+	}
+	if (rect.left + x1 > screenWidth) {
+		x1 = screenWidth - rect.left;
+	}
+
 	D3DLOCKED_RECT locked;
-	if (FAILED(gfx::GetDevice()->LockSurface(surface, &locked, &rect, D3DLOCK_READONLY))) {
+	if (y1 <= y0 || x1 <= x0 || FAILED(gfx::GetDevice()->LockSurface(surface, &locked, &rect, D3DLOCK_READONLY))) {
 		if (surface) {
 			gfx::GetDevice()->ReleaseSurface(surface);
 		}

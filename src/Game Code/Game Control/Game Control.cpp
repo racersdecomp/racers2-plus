@@ -1501,11 +1501,11 @@ int cGameManager::GetLR2DirectoryPath(char** p_path, int p_cd)
 		name = g_regValueMoviesPath;
 	}
 
-	if (!Platform::InstallSetting(g_regKeyMachine, name, g_installFolder, 0x100)) {
+	if (!Platform::InstallSetting(g_regKeyMachine, name, g_installFolder, 0xff)) {
 		return 0;
 	}
 
-	int length = strlen(g_installFolder);
+	int length = strlen(g_installFolder); // PORT: at most 0xfd, which leaves room for the slash
 	if (length > 0 && g_installFolder[length - 1] != '\\') {
 		g_installFolder[length] = '\\';
 		g_installFolder[length + 1] = 0;
@@ -1551,7 +1551,10 @@ void cGameManager::SetUpLR2Path()
 // FUNCTION: LEGORACERS2 0x40a7d0
 void cGameManager::GetUserDataPath(char* p_path, int p_create)
 {
-	Platform::UserPath(p_path, 0x80); // PORT: was SHGetFolderPathA; callers pass an sFileName
+	// PORT: was SHGetFolderPathA. Callers pass an sFileName (0x80 bytes), and at most 41 characters follow, here and
+	// there ("\\Games\\LEGO Racers 2\\Saved Games\\GameSave"): a longer directory is cut and saving fails, instead of
+	// writing past the name.
+	Platform::UserPath(p_path, 0x80 - 41);
 	strcat(p_path, "\\Games");
 	if (p_create) {
 		Platform::MakeDirectory(p_path);

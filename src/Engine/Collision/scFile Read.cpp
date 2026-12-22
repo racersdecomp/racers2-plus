@@ -133,15 +133,31 @@ typedef char sTriangleFileSize[sizeof(sTriangleFile) == 0x1c ? 1 : -1];
 typedef char sHullBoundsSize[sizeof(scBoundingVolume) == 0x1c ? 1 : -1];
 typedef char sHullPartSizes[sizeof(scSphere) == 0x14 && sizeof(scOBox) == 0x3c && sizeof(scVertex) == 0x18 && sizeof(scPhysics) == 0x30 ? 1 : -1];
 
-// Walks the file's block and, if m_pOut is set, writes the native one; without it only the sizes are counted.
+// Walks the file's block and, if m_pOut is set, writes the native one; without it only the sizes are counted. The counts
+// are the file's: the walk stops (m_Bad) where they lead out of the block.
 struct sHullConverter {
 	const char* m_pIn;
+	size_t m_Length;
 	char* m_pOut;
 	size_t m_In;
 	size_t m_Out;
+	int m_Depth;
+	bool m_Bad;
 
-	void Raw(size_t p_size)
+	bool Room(int p_count, size_t p_size)
 	{
+		if (p_count < 0 || (unsigned long long) p_count * p_size > m_Length - m_In) {
+			m_Bad = true;
+		}
+		return !m_Bad;
+	}
+
+	void Raw(int p_count, size_t p_each)
+	{
+		if (!Room(p_count, p_each)) {
+			return;
+		}
+		size_t p_size = p_count * p_each;
 		if (m_pOut) {
 			memcpy(m_pOut + m_Out, m_pIn + m_In, p_size);
 		}
@@ -163,29 +179,44 @@ struct sHullConverter {
 	// that Read's rebasing leaves the corners where they are put here.
 	void MeshData(const sMeshFile& p_from, scMesh* p_to)
 	{
+		if (!Room(p_from.m_numTris, sizeof(sTriangleFile))) {
+			return;
+		}
 		size_t verts = m_Out + p_from.m_numTris * sizeof(scTriangle);
 		if (p_to) {
 			p_to->m_pVerts = (scVertex*) (m_pOut + verts);
 		}
 		for (int i = 0; i < p_from.m_numTris; i++) {
+			sTriangleFile from;
+			memcpy(&from, m_pIn + m_In, sizeof(from));
+			unsigned int corner[3];
+			for (int k = 0; k < 3; k++) {
+				corner[k] = (from.m_Verts[k] - p_from.m_pVerts) / 0x18;
+				if (corner[k] >= (unsigned int) p_from.m_numVerts) {
+					m_Bad = true;
+					return;
+				}
+			}
 			if (m_pOut) {
-				sTriangleFile from;
-				memcpy(&from, m_pIn + m_In, sizeof(from));
 				scTriangle* to = (scTriangle*) (m_pOut + m_Out);
 				for (int k = 0; k < 3; k++) {
-					to->m_Verts[k] = (scVertex*) (m_pOut + verts) + (int) (from.m_Verts[k] - p_from.m_pVerts) / 0x18;
+					to->m_Verts[k] = (scVertex*) (m_pOut + verts) + corner[k];
 				}
 				memcpy((void*) &to->m_Normal, from.m_Plane, sizeof(from.m_Plane));
 			}
 			m_In += sizeof(sTriangleFile);
 			m_Out += sizeof(scTriangle);
 		}
-		Raw(p_from.m_numVerts * sizeof(scVertex));
+		Raw(p_from.m_numVerts, sizeof(scVertex));
 	}
 
 	void Shell()
 	{
 		sShellFile from;
+		if (m_Depth > 32 || !Room(1, sizeof(from))) {
+			m_Bad = true;
+			return;
+		}
 		memcpy(&from, m_pIn + m_In, sizeof(from));
 		m_In += sizeof(from);
 		if (m_pOut) {
@@ -213,6 +244,9 @@ struct sHullConverter {
 		sTreeFile tree;
 		scAABBtree* treeTo = 0;
 		if (from.m_pTree) {
+			if (!Room(1, sizeof(tree))) {
+				return;
+			}
 			memcpy(&tree, m_pIn + m_In, sizeof(tree));
 			m_In += sizeof(tree);
 			if (m_pOut) {
@@ -228,6 +262,9 @@ struct sHullConverter {
 		sTerrainFile terrain;
 		scTerrain* terrainTo = 0;
 		if (from.m_pTerrain) {
+			if (!Room(1, sizeof(terrain))) {
+				return;
+			}
 			memcpy(&terrain, m_pIn + m_In, sizeof(terrain));
 			m_In += sizeof(terrain);
 			if (m_pOut) {
@@ -238,10 +275,10 @@ struct sHullConverter {
 			m_Out += sizeof(scTerrain);
 		}
 
-		Raw(from.m_numSpheres * sizeof(scSphere));
-		Raw(from.m_numBoxes * sizeof(scOBox));
+		Raw(from.m_numSpheres, sizeof(scSphere));
+		Raw(from.m_numBoxes, sizeof(scOBox));
 		if (from.m_pTree) {
-			Raw(tree.m_numNodeWords * 2);
+			Raw(tree.m_numNodeWords, 2);
 			MeshData(tree.m_Mesh, treeTo ? &treeTo->m_Mesh : 0);
 		}
 		if (from.m_pTerrain) {
@@ -249,8 +286,11 @@ struct sHullConverter {
 		}
 
 		if (from.m_numShells) {
-			Raw(from.m_numChildren * sizeof(scPhysics));
-			Raw(from.m_numChildren * sizeof(int));
+			Raw(from.m_numChildren, sizeof(scPhysics));
+			Raw(from.m_numChildren, sizeof(int));
+			if (!Room(from.m_numShells, sizeof(unsigned int))) {
+				return;
+			}
 			for (int i = 0; i < from.m_numShells; i++) {
 				if (m_pOut) {
 					unsigned int slot;
@@ -261,9 +301,11 @@ struct sHullConverter {
 				m_In += sizeof(unsigned int);
 				m_Out += sizeof(cCollisionShell*);
 			}
-			for (int j = 0; j < from.m_numShells; j++) {
+			m_Depth++;
+			for (int j = 0; j < from.m_numShells && !m_Bad; j++) {
 				Shell();
 			}
+			m_Depth--;
 		}
 	}
 };
@@ -272,10 +314,13 @@ struct sHullConverter {
 
 unsigned int ConvertHullBlock(const char* p_file, unsigned int p_length, char* p_out)
 {
-	sHullConverter converter = {p_file, p_out, 0, 0};
+	sHullConverter converter = {p_file, p_length, p_out, 0, 0, 0, false};
 	converter.Shell();
+	if (converter.m_Bad) {
+		return 0;
+	}
 	if (p_length > converter.m_In) {
-		converter.Raw(p_length - converter.m_In); // what the walk does not reach stays behind the block
+		converter.Raw(1, p_length - converter.m_In); // what the walk does not reach stays behind the block
 	}
 	return (unsigned int) converter.m_Out;
 }
