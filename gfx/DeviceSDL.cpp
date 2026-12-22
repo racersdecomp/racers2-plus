@@ -329,7 +329,7 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0)
+		  m_draws(0), m_pipelinesMade(0)
 	{
 		const char* unlit = getenv("LR2_GFX_UNLIT");
 		m_unlit = unlit && unlit[0] == '1';
@@ -450,8 +450,9 @@ public:
 		m_window = (SDL_Window*) Platform::SdlWindow();
 		if (!m_claimed && m_window) {
 			m_claimed = SDL_ClaimWindowForGPUDevice(m_gpu, m_window);
-			if (!m_claimed) {
+			if (!m_claimed) { // else the game would run behind an empty window
 				Log("the window cannot be drawn to: %s", SDL_GetError());
+				return c_fail;
 			}
 		}
 		if (!CreateShaders() || !CreateTargets(p_params)) {
@@ -493,6 +494,7 @@ public:
 			SDL_ReleaseWindowFromGPUDevice(m_gpu, m_window);
 			m_claimed = 0;
 		}
+		ResetState(); // the next device starts with Direct3D's defaults
 		Log("released after %u presents, %u pipelines made", m_presents, m_pipelinesMade);
 	}
 	virtual Result TestCooperativeLevel() { return 0; }
@@ -502,6 +504,7 @@ public:
 		SDL_ReleaseGPUTexture(m_gpu, m_colour);
 		SDL_ReleaseGPUTexture(m_gpu, m_depth);
 		m_colour = m_depth = 0;
+		ResetState(); // as Direct3D's
 		return CreateTargets(p_params) ? 0 : c_fail;
 	}
 	// The value the captures hold; cDisplay only shows it and picks a quality level from it.
@@ -836,6 +839,10 @@ public:
 		FormatSize(p_surface->m_format, p_surface->m_width, p_surface->m_height, &pitch, &rows);
 		size_t offset = 0;
 		if (p_rect) {
+			if (p_rect->left < 0 || p_rect->top < 0 || p_rect->left >= p_rect->right || p_rect->top >= p_rect->bottom ||
+				p_rect->right > (long) p_surface->m_width || p_rect->bottom > (long) p_surface->m_height) {
+				return c_fail;
+			}
 			unsigned int pixel, one;
 			FormatSize(p_surface->m_format, 1, 1, &pixel, &one);
 			offset = p_rect->top * pitch + p_rect->left * pixel;
@@ -943,7 +950,6 @@ private:
 		m_stride = 0;
 		m_indices = 0;
 		m_baseVertex = 0;
-		m_pipelinesMade = 0;
 		memset(&m_world, 0, sizeof(m_world));
 		m_world._11 = m_world._22 = m_world._33 = m_world._44 = 1.0f;
 		m_view = m_projection = m_textureMatrices[0] = m_textureMatrices[1] = m_world;
@@ -1756,6 +1762,7 @@ private:
 		void* map = transfer ? SDL_MapGPUTransferBuffer(m_gpu, transfer, false) : 0;
 		if (!map) {
 			Log("upload of %u bytes: %s", (unsigned int) p_size, SDL_GetError());
+			SDL_ReleaseGPUTransferBuffer(m_gpu, transfer);
 			return 0;
 		}
 		memcpy(map, p_data, p_size);
@@ -1764,19 +1771,21 @@ private:
 	}
 
 	// Through the buffer's own transfer buffer, cycled: the last frame may still be copying out of it.
-	void CopyBuffer(SDL_GPUCopyPass* p_copy, const void* p_data, unsigned int p_size, SDL_GPUTransferBuffer* p_transfer,
+	// -> false on failure
+	bool CopyBuffer(SDL_GPUCopyPass* p_copy, const void* p_data, unsigned int p_size, SDL_GPUTransferBuffer* p_transfer,
 					SDL_GPUBuffer* p_buffer)
 	{
 		void* map = SDL_MapGPUTransferBuffer(m_gpu, p_transfer, true);
 		if (!map) {
 			Log("upload of %u bytes: %s", p_size, SDL_GetError());
-			return;
+			return false;
 		}
 		memcpy(map, p_data, p_size);
 		SDL_UnmapGPUTransferBuffer(m_gpu, p_transfer);
 		SDL_GPUTransferBufferLocation from = {p_transfer, 0};
 		SDL_GPUBufferRegion to = {p_buffer, 0, p_size};
 		SDL_UploadToGPUBuffer(p_copy, &from, &to, true);
+		return true;
 	}
 
 	SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* p_commands, const sClear* p_clear)
@@ -1851,13 +1860,16 @@ private:
 			m_indexArena.push_back(0);
 			indexSize += 2;
 		}
+		bool drawable = true; // else (out of memory) the frame's draws are left out
 		if (vertexSize || indexSize) {
 			SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
-			if (vertexSize && Grow(&m_vertexBuffer, &m_vertexTransfer, &m_vertexCapacity, vertexSize, SDL_GPU_BUFFERUSAGE_VERTEX)) {
-				CopyBuffer(copy, &m_vertices[0], vertexSize, m_vertexTransfer, m_vertexBuffer);
+			if (vertexSize) {
+				drawable = Grow(&m_vertexBuffer, &m_vertexTransfer, &m_vertexCapacity, vertexSize, SDL_GPU_BUFFERUSAGE_VERTEX) &&
+						   CopyBuffer(copy, &m_vertices[0], vertexSize, m_vertexTransfer, m_vertexBuffer);
 			}
-			if (indexSize && Grow(&m_indexBuffer, &m_indexTransfer, &m_indexCapacity, indexSize, SDL_GPU_BUFFERUSAGE_INDEX)) {
-				CopyBuffer(copy, &m_indexArena[0], indexSize, m_indexTransfer, m_indexBuffer);
+			if (indexSize && drawable) {
+				drawable = Grow(&m_indexBuffer, &m_indexTransfer, &m_indexCapacity, indexSize, SDL_GPU_BUFFERUSAGE_INDEX) &&
+						   CopyBuffer(copy, &m_indexArena[0], indexSize, m_indexTransfer, m_indexBuffer);
 			}
 			SDL_EndGPUCopyPass(copy);
 		}
@@ -1908,7 +1920,7 @@ private:
 				to.d = 1;
 				SDL_UploadToGPUTexture(copy, &from, &to, false);
 			}
-			else {
+			else if (drawable) {
 				const sDraw& draw = m_drawList[command.m_index];
 				if (copy) {
 					SDL_EndGPUCopyPass(copy);
@@ -2018,6 +2030,10 @@ private:
 		SDL_GPUTransferBuffer* transfer = SDL_CreateGPUTransferBuffer(m_gpu, &info);
 		SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(m_gpu);
 		if (!transfer || !commands) {
+			SDL_ReleaseGPUTransferBuffer(m_gpu, transfer);
+			if (commands) {
+				SDL_CancelGPUCommandBuffer(commands);
+			}
 			return 0;
 		}
 		SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
