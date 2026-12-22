@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Load World.h"
 #include "Engine/Render/Models.h"
+#include "Engine/Render/Model File.h" // PORT
 #include "Engine/Render/Render Object.h"
 #include "Engine/Objects/Object Control.h"
 
@@ -645,7 +646,7 @@ inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_
 	for (group = 0; group < NumDetailLevels; group++) {
 		int numMeshes;
 		if (geoTag == 0x314f4547) {
-			file->Read(&pDetailLevels[group], 0x14, 1);
+			ReadModelGroup(file, pDetailLevels[group]); // PORT: field by field
 			numMeshes = pDetailLevels[group].NumRenderGroups;
 			if (pDetailLevels[group].pPositions != 0) {
 				pDetailLevels[group].pPositions = new Vector[numMeshes];
@@ -668,7 +669,7 @@ inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_
 			int usesLayers = 0;
 			int j;
 
-			file->Read(mesh, 0x3c, 1);
+			ReadRenderGroup(file, *mesh); // PORT: field by field
 			mesh->pBumpData = 0;
 			mesh->pVertexBuffer = 0;
 			mesh->pPrimitiveBuffer = 0;
@@ -722,7 +723,7 @@ inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_
 			cSourceVertexBuffer header; // PS2: a cSourceVertexBuffer local (Models.cpp instantiates its destructor)
 			header.m_numVertices = 0;
 			header.m_pData = 0;
-			file->Read(&header, 0x28, 1);
+			ReadSourceVertexBuffer(file, header); // PORT: field by field
 			if (streamed == 1) {
 				file->SeekCurrent(header.m_numVertices * header.m_Stride);
 				mesh->pVertexBuffer = 0;
@@ -905,7 +906,7 @@ void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_un
 		cShadeProps params;
 		cMaterialProps material;
 		if (ModelID >= 0x324c444d) {
-			file->Read(&material, 0x58, 1);
+			ReadMaterialProps(file, material); // PORT: field by field
 		}
 		else {
 			file->Read(&params, 0x1c, 1);
