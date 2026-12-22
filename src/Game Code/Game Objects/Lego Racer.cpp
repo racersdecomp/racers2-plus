@@ -13,6 +13,7 @@
 #include "Game Code/Weapons/Weapons Manager.h" // PLUS
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
+#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
@@ -883,6 +884,7 @@ cControlData cLegoRacer::GetWalkerInput()
 // PLUS: called every frame by the walker classes for a played walker.
 void cLegoRacer::UpdatePlayedWalker()
 {
+	PlusWalker::Body = (cGeneralMobile*) m_pCurrentMobile;
 	// Back on the track when off the world, as cLegoNormalRacer::UpdateObject does for a car.
 	cLegoAIObject* driver = (cLegoAIObject*) m_pAiSupervisor->GetAIObject(GetCurrentMobile());
 	cKillSphereSupervisor* world = gTheGameManager.pKillSphereSupervisor;

@@ -163,6 +163,16 @@ enum eRacerMode {
 	tRacerModeCutScene = 5
 };
 
+// PLUS: a human in a walker: the turn follows the steering value (the boss turns 100 degrees a second whenever it is
+// past 0.1, so a key's ramp down kept turning), up to this many times the boss's rate, at this pace at full turn
+const float k_PlayedWalkerTurn = 1.0f;
+const float k_PlayedWalkerCornerPace = 0.65f;
+
+namespace PlusWalker
+{
+struct sModel;
+}
+
 // SIZE 0x1f4
 // VTABLE: LEGORACERS2 0x5318b0
 class cLegoRacer : public cObject {
@@ -371,6 +381,7 @@ public:
 	void ModeRunning(float p_time);
 	void InitModeJumping();
 	void SetupFootsteps();
+	void SetupPlusFootsteps(const PlusWalker::sModel& p_model); // PLUS
 	void ShutdownFootsteps();
 
 	cMechBody* m_pBody;                      // 0x1f4 the walking body; UNSURE-NAME

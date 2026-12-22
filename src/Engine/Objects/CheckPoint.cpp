@@ -1,3 +1,4 @@
+#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/GenMobile.h"
@@ -110,6 +111,12 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 {
 	cGeneralMobile* racer = p_racer->pObject;
 	float distSq = FUN_inline_GetPos(*racer->cObject::pPhysicsObject)->DistanceSquared(m_Gate.m_Centre);
+	// PLUS: a played walker's origin rides high enough to pass over a gate: near it, only the flat position counts
+	float rise = PlusWalker::Body == racer ? FUN_inline_GetPos(*racer->cObject::pPhysicsObject)->y - m_Gate.m_Centre.y : 100.0f;
+	int flat = rise < 25.0f && rise > -25.0f;
+	if (flat) {
+		distSq -= rise * rise;
+	}
 	p_distSq = distSq;
 
 	if (distSq > GetRadius() * GetRadius()) {
@@ -119,6 +126,10 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 	Vector p = p_racer->GetLastPos();
 	const Vector& pos = *FUN_inline_GetPos(*racer->cObject::pPhysicsObject); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	Vector cur = pos;
+	if (flat) { // PLUS
+		p.y = m_Gate.m_Centre.y;
+		cur.y = m_Gate.m_Centre.y;
+	}
 	Vector da_v = GateSub(GetGateCentre(), p);
 	const Vector& gn = GetGateNormal(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	float da = GateDot(da_v, gn);
@@ -143,7 +154,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 	}
 	else {
 		if ((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) {
-			Vector dir = GateSub(pos, p);
+			Vector dir = GateSub(cur, p); // PLUS: cur is pos but for a played walker
 			hit = p;
 			float t = da / GateDot(dir, m_Gate.m_Normal);
 			hit.AddScaled(dir, t);

@@ -45,10 +45,10 @@ below. Look and listen for:
 
 Also worth a try: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size.
 
-## Plus: driving a boss walker
+## Plus: driving a walker
 
-The command line switch `/playas mech` (the Mars boss mech) or `/playas berg` (Berg) puts the player in that walker in a
-one-player arcade, quick or league race, on any world. Elsewhere it does nothing, and without it nothing changes. A menu
+The command line switch `/playas mech` (the Mars boss mech), `berg` (Berg), `redmech`, `hopper` or `beast` (the other
+Martian walkers) puts the player in that walker in a one-player arcade, quick or league race, on any world. Elsewhere it does nothing, and without it nothing changes. A menu
 comes later. In the "Play it" commands above: `-ArgumentList "/windowed /playas berg"`.
 
 Controls: Up runs, Left / Right turn, Space brakes; there is no reverse (turn on the spot). The fire button (keyboard `1`)

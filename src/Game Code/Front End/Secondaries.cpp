@@ -4,6 +4,7 @@ extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, 
 #include "Engine/Render/Screen Shape.h"
 #include "platform/Platform.h"
 #include "Engine/Core/Text Case.h" // PLUS
+#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
@@ -1098,8 +1099,9 @@ void cSecondaryManager::SetRaceData()
 			SetComputerRacerType(i);
 		}
 
-		// PLUS: /playas mech or /playas berg: the first player drives that boss in a one-player arcade, quick or
-		// league race. A menu comes later.
+		// PLUS: /playas mech, berg, redmech, hopper or beast: the first player drives that walker in a one-player
+		// arcade, quick or league race. A menu comes later.
+		PlusWalker::Select(0);
 		if (gpRaceData->GameType != tGameTypeSplitScreen && HasCommandLineSwitch("/playas")
 			&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
 				|| gpRaceData->RaceType == tRaceTypeLeague)) {
@@ -1110,6 +1112,12 @@ void cSecondaryManager::SetRaceData()
 				}
 				else if (StrCompareNoCase(name, "berg") == 0) {
 					gpRaceData->RacerData[0].RacerType = tRacerTypeArcticBoss;
+				}
+				else {
+					PlusWalker::Select(name);
+					if (PlusWalker::Selected) {
+						gpRaceData->RacerData[0].RacerType = tRacerTypeMarsBoss;
+					}
 				}
 			}
 		}

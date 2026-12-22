@@ -43,9 +43,27 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   weapon hits and drops ice spikes (fire with no weapon held, one a second).
 - Both collect pickups and fire weapons 1-7 like a car. AI weapons that need a car in driving mode (bloodhound lock, oil
   slick) still pass walkers by, as they do the bosses.
-- Speed, turning and jumping are the boss walkers' own, not tuned: turning is slow for the narrow tracks. Start grid place
-  is the player's usual one (the mech drops in from 10 units up, as the boss does).
+- Speed and jumping are the boss walkers' own. Start grid place is the player's usual one (the mech drops in from 10
+  units up, as the boss does).
 - No rage boost and no start boost (the walker classes have neither); the rage ring stays on the HUD.
+
+## The other walkers (red mech, hopper, beige beast) and walker steering: decided, review
+
+- `/playas redmech|hopper|beast`, in the same races. In the game they are scenery on Mars (`cLegoStomperMech`); here they
+  are other bodies of the played boss mech, so they have its shield, weapons and controls, and no jump.
+- Size: the red mech at 0.4 and the beast at 0.28 of the scenery's size, the hopper at 0.8 (at full size they are bigger
+  than the houses and stick at the start gate). The drawing and the collision boxes shrink together.
+- Speed: a steady 45 at a full run (the boss mech's own reaches 56). Their clips' root motion is 4 to 20 units a second,
+  and the hopper's jerks, so it is not used. Each has the scenery walker's step sounds. The beast's model faces the other
+  way and is turned half round.
+- Steering, all walkers (the boss mech and Berg too): a human's turn now follows the steering value (before, full rate
+  whenever it was past 0.1, so a key kept turning while it ramped down), and a walker slows to 0.65 at full turn. The top
+  turn rate is the boss's own.
+- Checkpoints: a played walker's height is left out of the gate test (within 25 units): the boss mech walks high enough
+  to pass over gates uncounted. It stays as big as before.
+- A lap by key input works for all five on Sandy Bay track 1 (scripted keys along `tools/steer/sandybay_walker.txt`). It
+  is still harder than in a car: the walkers weave, and the boss mech's first lap took about 2.5 minutes or more. No other
+  track was lapped.
 
 ## Blimp and spaceship (v1 item 4): decided, review
 

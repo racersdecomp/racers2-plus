@@ -1,3 +1,4 @@
+#include <math.h> // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
@@ -129,8 +130,13 @@ int cLegoBergRacer::UpdateObject(float p_time)
 	} else if (axis < -0.1f) {
 		turn = -100.0f;
 	}
+	float pace = 3.5f;
+	if (IsPlayedWalker()) { // PLUS: as the played mech
+		turn = 100.0f * k_PlayedWalkerTurn * axis;
+		pace *= 1.0f - (1.0f - k_PlayedWalkerCornerPace) * fabsf(axis);
+	}
 	m_pBody->SteerWalkerSkeletonByAngle(turn);
-	m_pBody->MoveWalkerSkeleton(3.5f, 0);
+	m_pBody->MoveWalkerSkeleton(pace, 0);
 	SetPosition(*m_pBody->GetPosition(), 1);
 	SetOrientation(*m_pBody->GetQuaternion(), 1);
 	if (IsPlayedWalker()) {
