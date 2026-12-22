@@ -9,8 +9,7 @@ replay scenarios (tools/port_replay.py) on the SDL GPU backend. Besides tools/rt
              both back
 
 On Linux it needs a 64-bit Wine (Debian: wine64) and a 64-bit WINEPREFIX; without one it only builds. (The 32-bit
-sanitizer does not start under Wine 10.0: its fixed shadow range is already reserved.) There `race`, `adventure` and
-`demo` end part way in a stack overflow with no report (PORT_QUEUE.md 60).
+sanitizer does not start under Wine 10.0: its fixed shadow range is already reserved.)
   python tools/port_asan.py [SCENARIO ...] [--frames N] [--keep-going]     default: all of platform, movies, saveload,
                                                                            menu, race, adventure
 
