@@ -41,6 +41,12 @@ SKIP.update({
     "cOverlayManager.TextStrings": "as Overlays",
     "cSplineSkeleton.m_RunSpeed": "read past the end of a shorter level record, in both exes",
     "cCinematicCamera.m_TrackDirection": "written only for a camera that follows a track",
+    # cThrusterMobile builds its steam points from a description on the stack without a position (FIXES.md): the
+    # position is whatever the stack held until the point is attached, and the culling radius stays what came of it.
+    "cSteamPoint.m_Radius": "from unwritten stack memory for a thruster's steam",
+    "cSteamPoint.m_Centre": "as m_Radius",
+    "sInitSteamPoint.m_Pos": "as m_Radius",
+    "sInitSteamPoint.m_StartAsleep": "as m_Radius",
 })
 PRIM = {"float": 4, "double": 8, "int": 4, "unsigned int": 4, "long": 4, "unsigned long": 4, "short": 2,
         "unsigned short": 2, "char": 1, "unsigned char": 1, "signed char": 1, "_Bool": 1, "bool": 1, "wchar_t": 2}

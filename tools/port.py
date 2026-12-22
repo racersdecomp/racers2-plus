@@ -15,6 +15,7 @@
       --draws           also compare every frame's draw calls (state, transforms, vertices, textures in effect)
       --sound           also compare the sound calls (a headless run always uses a silent stand-in for DirectSound)
   python tools/port.py draws [SCENARIO] --frame N    the draw calls of one frame of both exes, as a text diff
+  python tools/port.py state [SCENARIO] --frame N    the game objects of one frame of both exes: the members that differ
       --exact           transforms and vertices as hex (last-bit differences)
   python tools/port.py shots [SCENARIO] --at S,S     screenshots of both exes on the real display, into build-port*/runs/
   python tools/port.py frames [SCENARIO] --at N,N,mN [--gfx sdl] [--base d3d8]
@@ -68,7 +69,8 @@ BIN = TOOLS / "llvm-mingw" / "bin"
 
 # Functions the harness replaces: the original's address, our linker symbol. The original's clock is its time-stamp reads;
 # ours is the platform layer (platform/Platform.h).
-TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x499500, "__Z13PlayMovieFilePKci"),
+TAPS = {"zalloc": (0x4a41d0, "__ZN13cMemorySystem14InternalMallocEjj"),
+        "debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x499500, "__Z13PlayMovieFilePKci"),
         "tscpush": (0x4b2b90, None), "tscpop": (0x4b2bc0, None), "tscread": (0x4b2c00, None),
         "p_ms": (None, "__ZN8Platform12MillisecondsEv"), "p_counter": (None, "__ZN8Platform7CounterEv"),
         "p_frequency": (None, "__ZN8Platform16CounterFrequencyEv"), "p_delay": (None, "__ZN8Platform5DelayEj"),
@@ -279,7 +281,9 @@ class Run:
         import rtstate
         self.rs = rtstate
         import rtobjects
-        self.fields = rtstate.race_fields() + rtstate.object_fields()
+        self.fields = rtstate.race_fields()
+        if not getattr(a, "dirty_heap", False):  # the objects hold unwritten members: compared on a zeroed heap only
+            self.fields += rtstate.object_fields()
         os.environ.clear()
         os.environ.update(saved)
         spec = rtstate.spec_text(self.fields)
@@ -293,6 +297,8 @@ class Run:
         keys = {k: v for k, v in self.env.items() if k.startswith("LR2HOOK_") and k != "LR2HOOK_D3DDATA"}
         h.update(f"{sorted(keys.items())}|{self.args}|{spec}|{a.every}|{a.real_display}".encode())
         h.update(rtobjects.TABLE.read_bytes())
+        if getattr(a, "dirty_heap", False):
+            h.update(b"dirty heap")
         self.logs = [k for k in LOGS if getattr(a, k, False)]  # queue 24: draw hashes, sound calls
         if self.logs:
             h.update(" ".join(self.logs).encode())
@@ -319,6 +325,8 @@ class Run:
         if self.ours:
             spec = "".join(f"{x} {translate(e, syms)} {c}\n" for x, e, c in (l.split() for l in spec.splitlines()))
         for k, (o, s) in TAPS.items():
+            if k == "zalloc" and getattr(self.a, "dirty_heap", False):
+                continue
             if not (s if self.ours else o):
                 continue  # the other exe's
             v = syms.get(s) if self.ours else o
@@ -327,7 +335,8 @@ class Run:
             else:
                 die(f"{s} is not in the map: fix TAPS in tools/port.py")
         (self.dir / "trace.spec").write_text(spec)
-        (self.dir / "objects.spec").write_text(object_spec(syms if self.ours else None))
+        if not getattr(self.a, "dirty_heap", False):
+            (self.dir / "objects.spec").write_text(object_spec(syms if self.ours else None))
         (self.dir / "taps.txt").write_text("\n".join(taps) + "\n")
         env = dict(self.env, LR2HOOK_LOG=str(self.dir / "tap.log"), LR2TAP_SYMS=str(self.dir / "taps.txt"),
                    LR2HOOK_TRACE=str(self.dir / "trace.spec"), LR2HOOK_TRACEOUT=str(self.dir / "trace.txt"),
@@ -1169,7 +1178,7 @@ def cmd_gate(a):
         worst = max(worst, cmd_check(a))
         if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
-                                                               "sound": True})))
+                                                               "sound": True, "dirty_heap": True})))
     return worst
 
 
@@ -1221,6 +1230,8 @@ def main():
         c.add_argument("--real-display", action="store_true")
         c.add_argument("--draws", action="store_true")
         c.add_argument("--sound", action="store_true")
+        c.add_argument("--dirty-heap", action="store_true", help="leave the game heap as it is, as a player's run: "
+                       "the objects are then not compared")
     c = sp.add_parser("calls")
     c.add_argument("scenario", nargs="?", default="race")
     c.add_argument("--frame", type=int, required=True)

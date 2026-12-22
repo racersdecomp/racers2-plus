@@ -18,6 +18,13 @@ const float TWOPI = g_pi * 2.0f;
 // instruction, the original masks a stored copy). The one shared copy for every unit (hst2 retired 16 file-local
 // twins). No PS2 name (MW emits fabs.s).
 // UNSURE-NAME (was FUN_inline_AbsBits)
+// PORT: a * b as the original's x87 has it before it is stored: 24 bits, but the wide exponent, so a product below the
+// smallest normal float (a value that keeps decaying) is rounded twice, here and by the store. For |a * b| < 1e19.
+inline double MulX87(double p_a, float p_b)
+{
+	return (double) (float) (p_a * p_b * 0x1p64) * 0x1p-64;
+}
+
 inline float AbsBits(float p_x)
 {
 	unsigned int bits = *(unsigned int*) &p_x & 0x7fffffff;

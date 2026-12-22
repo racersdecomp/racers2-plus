@@ -232,7 +232,7 @@ d 4-c 10:ffffff *40 *44 *48 4c-50 *54 *58 *60 *64 *68 *6c *70 *74 78-84 *88 *8c 
 class cStartOfRace 0x52f964
 d 4-c 10:ffffff *40 *44 *48 4c-50 *54 58-5c *60 *64
 class cSteamPoint 0x53696c
-d 4-c 10:ffffff *40 *44 *48 4c-50 *54 58 5c:ffffff 8c-cc e8-f4 *f8 fc-148 *14c
+d 4-c 10:ffffff *40 *44 *48 4c-50 *54 58 5c:ffffff 98-cc e8-f0 *f8 fc-120 134-148 *14c
 class cSunFlare 0x532b60
 d 4-c 10:ffffff *40 *44 *48 4c-50 *54 58-7c *80 *84 *88 *8c *90 *94 *98 *9c *a0 *a4 *a8 *ac *b0 *b4 *b8 *bc *c0 *c4 *c8 *cc *d0 *d4 d8-1d8
 class cSurfaceManager 0x536d08

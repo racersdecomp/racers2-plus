@@ -1285,6 +1285,7 @@ struct sObjWord {
 struct sObjClass {
 	DWORD vtable;
 	int first, n;				// its words in g_objWords
+	DWORD end;					// past its last compared dword
 	int nFollow;
 	DWORD followOff[2], followN[2];
 	char followName[2][48];
@@ -1354,6 +1355,8 @@ void ParseObjects()
 					w->mask = mask;
 					w->pointer = pointer;
 					g_objClass[g_nObjClass - 1].n++;
+					if (off + 4 > g_objClass[g_nObjClass - 1].end)
+						g_objClass[g_nObjClass - 1].end = off + 4;
 				}
 			}
 		}
@@ -1398,11 +1401,14 @@ void HashObject(sObjClass* c, DWORD p_obj, bool p_dump, DWORD p_frame)
 {
 	DWORD h = c->count ? c->hash : 0x811c9dc5;
 	const sObjWord* w = &g_objWords[c->first];
+	bool whole = Readable(p_obj, c->end);
 	for (int i = 0; i < c->n; i++) {
 		DWORD v = 0xbad0bad0;
-		if (Readable(p_obj + w[i].off, 4)) {
+		if (whole || Readable(p_obj + w[i].off, 4)) {
 			v = *(DWORD*) (p_obj + w[i].off);
 			v = w[i].pointer ? ObjPlace(v) : v & w[i].mask;
+			if (v == 0x80000000) // -0 as 0: SSE2 rounds a product below the float range away, x87 sums it first
+				v = 0;
 		}
 		h = (h ^ v) * 0x01000193;
 		if (p_dump) {
@@ -3784,6 +3790,45 @@ int InstallClock(char* p_game)
 
 typedef PVOID(WINAPI* tAddVeh)(ULONG, LONG(CALLBACK*)(EXCEPTION_POINTERS*));
 
+// --- zeroed game heap (son462), for the object part of the state trace: many members are never written before they
+// are compared, and hold what the block held before (stale pointers, which differ with the heap's address). Every
+// block of cMemorySystem::InternalMalloc (tap "zalloc") is cleared, in both exes. `check --dirty-heap`: not.
+typedef void*(__fastcall* tInternalMalloc)(void* p_this, void* p_edx, DWORD p_size, DWORD p_front);
+tInternalMalloc g_internalMalloc = 0;
+
+void* __fastcall TapInternalMalloc(void* p_this, void* p_edx, DWORD p_size, DWORD p_front)
+{
+	void* p = g_internalMalloc(p_this, p_edx, p_size, p_front);
+	if (p)
+		for (DWORD i = 0, n = (p_size + 15) / 16 * 4; i < n; i++)
+			((volatile DWORD*) p)[i] = 0;
+	return p;
+}
+
+bool InstallZeroAlloc(DWORD p_at)
+{
+	// Move the first instructions aside: only register pushes and `mov r32, [esp + n]` begin the function.
+	const BYTE* code = (const BYTE*) p_at;
+	int n = 0;
+	while (n < 5) {
+		if ((code[n] & 0xf8) == 0x50)
+			n++;
+		else if (code[n] == 0x8b && (code[n + 1] & 0xc7) == 0x44 && code[n + 2] == 0x24)
+			n += 4;
+		else
+			return false;
+	}
+	BYTE* tramp = (BYTE*) VirtualAlloc(0, 64, MEM_COMMIT, PAGE_EXECUTE_READWRITE);
+	if (!tramp)
+		return false;
+	for (int i = 0; i < n; i++)
+		tramp[i] = code[i];
+	tramp[n] = 0xe9;
+	*(DWORD*) (tramp + n + 1) = p_at + n - (DWORD) (tramp + n + 5);
+	g_internalMalloc = (tInternalMalloc) tramp;
+	return WriteJmp(p_at, (DWORD) TapInternalMalloc);
+}
+
 void InstallTaps()
 {
 	char* game = (char*) 0x400000;
@@ -4267,7 +4312,7 @@ void ApplyTap()
 	TextRange((char*) 0x400000, &g_gameTextLo, &g_gameTextHi);
 	TextRange(g_base, &g_dllTextLo, &g_dllTextHi);
 	DEBUG_WRITE = MOVIE_PLAY = 0;
-	DWORD amsg = 0;
+	DWORD amsg = 0, zalloc = 0;
 	for (int k = 0; k < 3; k++)
 		c_fixedAt[k] = 0;
 	char path[MAX_PATH];
@@ -4282,6 +4327,7 @@ void ApplyTap()
 			continue;
 		if (StrEqI(key, "debugwrite")) DEBUG_WRITE = v;
 		else if (StrEqI(key, "amsgexit")) amsg = v;
+		else if (StrEqI(key, "zalloc")) zalloc = v;
 		else if (StrEqI(key, "movieplay")) MOVIE_PLAY = v;
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
@@ -4296,6 +4342,8 @@ void ApplyTap()
 		Log("lr2tap: debug tap at %08x", DEBUG_WRITE);
 	if (amsg && LooksLikeAmsgExit(amsg) && WriteJmp(amsg, (DWORD) TapAmsgExit))
 		Log("lr2tap: _amsg_exit tap at %08x", amsg);
+	if (zalloc && !InstallZeroAlloc(zalloc))
+		Log("lr2tap: zalloc tap NOT installed at %08x", zalloc);
 	if (MOVIE_PLAY)
 		InstallFastStart();
 	if (c_fixedAt[0] && c_fixedAt[1] && c_fixedAt[2])

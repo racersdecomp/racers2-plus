@@ -665,7 +665,7 @@ int cLegoCar::UpdateObject(float p_time)
 		w = w + m_EngineTorque;
 		m_EngineTorque = w;
 		if (f3 == 0.0f) {
-			m_EngineTorque = w * 0.75f;
+			m_EngineTorque = (float) MulX87(F32(w), 0.75f); // PORT: MulX87, as the next two products of the torque
 		}
 		if (m_EngineTorque > f13) {
 			m_EngineTorque = f13;
@@ -686,7 +686,7 @@ int cLegoCar::UpdateObject(float p_time)
 	if (speed < 28.0f) {
 		f2 = speed * 0.035714287f;
 	}
-	m_EngineTorque = (2.0f - f2 * m_pSurface->m_unk0x04) * m_EngineTorque * 0.5f;
+	m_EngineTorque = (float) MulX87(MulX87(2.0f - f2 * m_pSurface->m_unk0x04, F32(m_EngineTorque)), 0.5f);
 	if ((m_ControlFlags & 4) == 4) {
 		m_BrakeTorqueMagnitude = m_maxBrakeTorque;
 	}
@@ -697,7 +697,7 @@ int cLegoCar::UpdateObject(float p_time)
 		m_EngineTorque = 0.0f;
 	}
 	float scale = m_pRacer->FUN_inline_GetTorqueScale();
-	float newSpeed = scale * m_EngineTorque;
+	float newSpeed = (float) MulX87(scale, F32(m_EngineTorque));
 	m_EngineTorque = newSpeed;
 	m_BrakeTorqueMagnitude = scale * m_BrakeTorqueMagnitude;
 	if (newSpeed != oldSpeed) {

@@ -54,6 +54,8 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
+| `python tools/port.py state NAME --frame N` | the game objects of one frame of both exes: the members that differ, by name (below) | 20 s, 1 min the first time |
+| `python tools/rtobjects.py` | writes `tools/rtobjects.txt`, the compared members of every object class, again (after a class layout changes) | 40 s |
 | `python tools/port.py frames NAME --at N,mN` | the back buffer of our exe at those frames with the D3D8 and the SDL backend (`LR2_GFX`), compared pixel by pixel (GRAPHICS.md step 4) | 1-4 min |
 | `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
@@ -71,10 +73,18 @@ seconds. The original's traces are cached in `build-ref/` of the main checkout a
 changes. Exit codes: 0 pass, 1 different or crashed, 2 could not check (also when the original never got to the game mode the
 scenario is for). Crashes print our call stack, hangs stop after 30 s.
 
-What the state covers: game mode, race state, the random generators, and every racer's position, rotation, velocity and
-progress; in the adventure world also the player's car. **In the front end only the mode and the random generators** are
-compared, so `menu`, `builder` and `options` prove little more than "runs and does not crash" unless `--draws` / `--sound`
-are given.
+What the state covers: game mode, race state, the random generators, every racer's position, rotation, velocity and
+progress, and **every object of the game's main list** (weapons, pickups, hazards, AI drivers, cars and wheels, timers,
+triggers, managers, effects: 144 classes, about 150 000 dwords in a race; the columns `o.<class>` are a count and a hash,
+`o.other` counts objects of no listed class). Numbers are compared bit for bit (-0 as 0), a pointer to another object as
+that object's place in the list, any other pointer as null or not. On a mismatch, `port.py state NAME --frame N` names the
+members. Not covered: memory no object holds (file statics, the C runtime, sound and renderer internals), arrays behind
+pointers other than wheels and ghost cars, and the members listed with reasons in `tools/rtobjects.py` (`SKIP`).
+
+**The heap is zeroed for this.** Many members are never written before they are read here, and hold stale pointers, so the
+harness clears every block of the game's heap in both exes. `check --dirty-heap` leaves the heap as a player has it and
+compares no objects; the gate's `--draws --sound` half runs that way, so an unwritten read that changes a picture or a
+sound still shows. Cost: about 3 s on a `race` run (14 s against 12 s), a 5 MB trace.
 
 ### The harness and the platform layer
 

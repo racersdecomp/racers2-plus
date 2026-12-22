@@ -74,11 +74,9 @@ and force feedback. That none reaches physics is **not proven** (not traced: the
 The CRT's `rand()` is only used by the sound engine.
 
 **Does the state comparison cover all simulation state? No.**
-- The harness's state trace has the mode, race state, the two critical generators, and each racer's progress, position,
-  rotation, velocity and angular velocity (the cosmetic generators are recorded but not compared). **Missing:** weapons and
-  projectiles, loose bricks and pickups, hazards and moving objects, computer drivers' internal state, physics contacts and
-  timers, race manager timers. An error there shows only once it moves a car. The trail quads above differed while the
-  trace was equal.
+- The harness's state trace has the mode, race state, the two critical generators, each racer's progress and motion, and
+  (since son462) a count and hash of every game object's members by class (PORTING.md "The checks"). The trail quads above
+  were found while the trace had racers only; `rollback.py` has not been run again with the objects.
 - The experiment's memory comparison is wider, but leaves out: the platform layer's, `gfx/`'s, SDL's, the C runtime's and
   the third-party libraries' memory; memory owned by Direct3D or the mixer; free heap blocks; stacks; the floating-point
   control word.
@@ -112,7 +110,7 @@ Keep the memory snapshot; do not write per-class serialisation (about 90 classes
 5. **Input** (S-M): predicted remote input in the existing per-controller history, rolled back on mismatch; no live reads
    in a tick.
 6. **Desync detection** (M): a per-tick hash over an explicit list (racers, both critical generators, weapons, bricks,
-   hazards), not over memory, which holds pointers and drawn data. Extend the harness trace to the same list first: it is
+   hazards), not over memory, which holds pointers and drawn data. The harness trace now compares these objects (son462), which is
    useful without any networking.
 7. **Keep this test** and run it on every step: with presentation separated, A and B should agree in every byte of the
    snapshot, and `--cont c` should pass `--draws --sound`.

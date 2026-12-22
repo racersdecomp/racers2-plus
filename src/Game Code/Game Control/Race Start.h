@@ -22,7 +22,9 @@ const float RS_StartDelay = 0.0f;
 const float RS_LightsTime = 5.0f;
 const float RS_PowerWindowTime = 0.8f;
 // When the power peaks, from the start of the light sequence. UNSURE-NAME (NAME-FIT)
-const float RS_PowerOptimumTime = RS_PowerWindowTime * 3.0f - RS_PowerWindowTime;
+// PORT: the original's static initialiser runs before the game sets the x87 to 24 bits, so the intermediate keeps its bits;
+// folded in float steps this came out one bit later, and so did every start boost.
+const float RS_PowerOptimumTime = (float) (RS_PowerWindowTime * 3.0 - RS_PowerWindowTime);
 // GLOBAL: LEGORACERS2 0x52f7c4
 const float RS_FirstLightTime = 4.0f;
 // GLOBAL: LEGORACERS2 0x52f7c8

@@ -41,6 +41,13 @@ Float grouping and rounding
 - SSE2 build: some sines and cosines came out with float precision (clang's unsigned 64-bit to double goes through the x87).
 - SSE2 build: `powf` kept more bits than the original's (water courses, Bezier curves).
 
+Game state that no scenario showed until every object was compared (son462)
+
+- Start-line boost: the optimum press time was one bit late (the original computes it in a static initialiser at 53 bits).
+- A water fall's bounding radius and the checkpoint arrow's flight time summed x, y, z; the original x, z, y.
+- Values decaying below the smallest normal float (engine torque, the computer drivers' path offset) rounded once where
+  the x87 rounds twice; in the x87 build the torque also stayed in a register between the original's stores.
+
 Sound
 
 - The mixer's linear resampling lost the high frequencies (3.5 dB at 8 kHz).
@@ -77,6 +84,10 @@ Harness only (the game was right, the check was not)
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 
 ## Original-game quirks kept (candidates for Plus)
+
+- A thruster's steam points are built without a position, so their culling radius comes from stale stack memory (about
+  1e36 in the original under the harness, so never culled; 1.55 in ours). Draw calls were equal in the runs compared.
+- A spline skeleton's run speed is read past the end of an older, shorter level record.
 
 Player-visible
 

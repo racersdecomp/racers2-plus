@@ -1476,7 +1476,8 @@ void cHUD::UpdateCPArrow(float p_time)
 			flight.x = flight.y = flight.z = 0.0f; // UNSURE-INIT: never read; it orders the terms of the length below
 			flight = view;
 			flight -= arrowPos;
-			float length = flight.GetLength();
+			// PORT: summed x, z, y as the original (ArrowTimer differed in the last bits)
+			float length = sqrtf(flight.x * flight.x + flight.z * flight.z + flight.y * flight.y);
 			if (length > 0.001f) {
 				flight.Normalise();
 			}

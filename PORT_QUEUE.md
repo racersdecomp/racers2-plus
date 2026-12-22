@@ -107,3 +107,14 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 - Done (son449): every headless run of both exes is on a desktop of its own (`port.py` sets `LR2HOOK_HIDDEN_DESKTOP`;
   `=0` shows them). `shots` and `--real-display` stay visible. Checked: all scenarios but boot, x87 `--draws --sound`, and
   the originals' logs equal the earlier visible ones (racer heap addresses aside).
+
+## State comparison (son462)
+
+43. Sum order: `port_fpgroup.py` did not see that `Vector::GetLength()` adds x, y, z where the original adds x, z, y (water
+    fall radius, checkpoint arrow). The out-of-line `Dot` at 0x431ef0 (adds z, y, x) has about 40 call sites whose ports
+    were not checked one by one; the object comparison shows those that reach an object.
+44. Constants folded in float steps that a static initialiser computed at 53 bits: one found (`RS_PowerOptimumTime`) by a
+    one-line grep of file-scope floats; vectors and other types built at start-up were not searched.
+45. A thruster's steam culling radius is stack junk in both exes (FIXES.md). If thrusters vanish at a screen edge where the
+    original's do not, this is why.
+46. `check boot`: the original fails to record (stops at frame 24), with or without the object comparison.
