@@ -548,6 +548,20 @@ int main(int argc, char** argv)
 	PROCESS_INFORMATION pi;
 	memset(&si, 0, sizeof(si));
 	si.cb = sizeof(si);
+	// A full-screen run: the game gets a desktop of its own, so its topmost window neither covers the user's screen nor
+	// takes the mouse. This thread moves there too, to find the window for --close.
+	// Only with the null Direct3D: the real one cannot go full screen there.
+	char hidden[8];
+	char headless[8];
+	if (GetEnvironmentVariableA("LR2HOOK_HIDDEN_DESKTOP", hidden, sizeof(hidden)) && hidden[0] == '1' &&
+		GetEnvironmentVariableA("LR2HOOK_HEADLESS", headless, sizeof(headless)) && headless[0] == '1') {
+		HDESK desktop = CreateDesktopA("lr2launch", 0, 0, 0, GENERIC_ALL, 0);
+		if (!desktop || !SetThreadDesktop(desktop)) {
+			printf("lr2launch: cannot make the hidden desktop, error %lu; not starting it\n", GetLastError());
+			return 2;
+		}
+		si.lpDesktop = (LPSTR) "lr2launch";
+	}
 	if (!CreateProcessA(exe, cmd, 0, 0, FALSE, CREATE_SUSPENDED, 0, dir, &si, &pi)) {
 		printf("lr2launch: CreateProcess(%s) failed, error %lu\n", exe, GetLastError());
 		return 2;

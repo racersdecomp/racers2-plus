@@ -3,8 +3,8 @@
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
   python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each,
-                                               and on x87 `check menu builder options --draws
-                                               --sound`. Exit 0 pass, 1 fail, 2 could not run
+                                               and on x87 `check menu builder options highsound resolution
+                                               --draws --sound`. Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
                                                compared with the original's and a run ends at its first different frame
@@ -89,7 +89,7 @@ GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
-GATE_PICTURES = ("menu", "builder", "options", "highsound")
+GATE_PICTURES = ("menu", "builder", "options", "highsound", "resolution")
 STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 
@@ -313,7 +313,7 @@ class Run:
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours else [])]
+               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])]
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 

@@ -70,7 +70,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Platform layer (steps: PLAN.md)
 
-35. Not checked on SDL's window (op327): full screen (exclusive Direct3D 8 mode on a borderless window), chat typing in the
+35. Not checked on SDL's window (op327): chat typing in the
     lobby, the end-of-track message of CD music, minimising, a high-density display.
 37. Input (son439), needs a person: play with the real keyboard (menus, name entry, key binding screen, F10, ESC in movies),
     a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
@@ -78,6 +78,11 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 38. Done (son443): `intro` runs all 1650 frames, equal, with pl_mpeg in our exe (see 27).
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".
+
+40. Wanted: change the resolution in a window too. The original refuses (`cSecondaryManager::SetScreenResolution`
+    0x429620 returns at once when not full screen; measured with scenario `resolutionw`: no device reset, although the
+    slider moves), and so does ours. Needs a window resize, a reset with the new back buffer and the choice saved.
+41. Full screen at another resolution was looked at only in the menu (son448), not in a race, nor with Alt-Tab.
 
 ## Movies (after the SDL3 audio mixer)
 
@@ -87,3 +92,5 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 ## Test windows (owner 12-21)
 
 - Harness runs open visible game windows over the owner's screen. Keep them hidden or off screen (both exes) unless a run needs the real display (shots, full screen), without weakening the checks.
+  A way (son448): `LR2HOOK_HIDDEN_DESKTOP=1` puts a headless run on a desktop of its own; only scenario `resolution`
+  sets it. Not tried: setting it for every headless run.

@@ -673,7 +673,12 @@ int cDisplay::Init()
 				if (FindMode(&width, &height, &bpp, &hz) != 1) {
 					bpp = 0x10;
 					if (FindMode(&width, &height, &bpp, &hz) != 1) {
-						return 0;
+						// PORT: Windows lists no 16-bit modes for a program without its compatibility fix, and the
+						// default is 16-bit: full screen quit at once.
+						bpp = 0x20;
+						if (FindMode(&width, &height, &bpp, &hz) != 1) {
+							return 0;
+						}
 					}
 				}
 			}

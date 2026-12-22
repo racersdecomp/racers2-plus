@@ -29,7 +29,8 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen. Menus: arrows, Enter, Escape. Look and listen for:
+Without `/windowed` it runs full screen; only there does GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION do anything (the
+original's rule), and the choice is written to `LR2.cfg` when a game is saved (also the original's). Menus: arrows, Enter, Escape. Look and listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
    LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
@@ -48,7 +49,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options, highsound | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options, highsound, resolution | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
@@ -89,6 +90,14 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
   mouse, no controllers); the original gets the same through its DirectInput and `GetAsyncKeyState`, and enumerates no
   controllers. So the scenarios do not run the layer's own input code: `build-port/lr2platformtest.exe`
   (`port/platform_test.cpp`) does, with injected SDL events and a virtual gamepad.
+
+## Full screen and 16-bit modes
+
+Windows lists 16-bit display modes to a program on its first run only, or with its compatibility fix
+`DWM8And16BitMitigation`; the retail exe usually has that registered, a new exe or a copy does not. The default mode is
+640 x 480 x 16, so ours falls back to 32-bit (`cDisplay::Init`). To compare full screen on the real display
+(`port.py shots resolution`), set `__COMPAT_LAYER=DWM8And16BitMitigation`, else the original quits at once. The headless
+`resolution` scenario needs neither: it replays the recorded mode list, on a desktop of its own.
 
 ## Movies
 
