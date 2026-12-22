@@ -86,6 +86,8 @@ Harness only (the game was right, the check was not)
 
 ## Deliberate differences from the original
 
+- The table of active weapons holds every weapon. The original's holds 16 of the 42, unchecked, and the 17th overwrites the
+  pickup band's drawing object behind it (with 8 cars all armed and firing it crashes).
 - Built by clang with strict SSE2 floats and CORE-MATH trig by default (every checked frame is equal to the original, as with
   `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
