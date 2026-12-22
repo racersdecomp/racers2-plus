@@ -453,6 +453,12 @@ void GetWindowSize(int* p_width, int* p_height)
 	SDL_GetWindowSizeInPixels(s_window, p_width, p_height);
 }
 
+void SetWindowSize(int p_width, int p_height)
+{
+	SDL_SetWindowSize(s_window, p_width, p_height);
+	SDL_SyncWindow(s_window);
+}
+
 void* SdlWindow()
 {
 	return s_window;

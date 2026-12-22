@@ -1606,11 +1606,12 @@ SCENARIOS["fullrace_end"] = ("/windowed", SCENARIOS["fullrace"][1] + "," + _ever
 SCENARIOS["graphics"] = ("/windowed", "6:DOWN/D,7:DOWN/D,8:DOWN/D,9:ENTER/D,12:DOWN/D,13:DOWN/D,15:ENTER/D,18:LEFT/D:70,"
                          "19.5:RIGHT/D:70,21:ESC/D,23:ESC/D,25:ESC/D", 40, "game options: graphics screen, first slider left/right", True)
 # resolution: GAME OPTIONS -> GRAPHICS -> 4th slider two steps up, confirm (the device is reset), back to the main menu. Full
-# screen, on a desktop of its own; in a window (resolutionw) the game's SetScreenResolution does nothing.
+# screen, on a desktop of its own. In a window (resolutionw) the original does nothing and the port resizes it, so from the
+# confirmation on the two differ.
 _RESOLUTION = ("6:DOWN/D,7:DOWN/D,8:DOWN/D,9:ENTER/D,12:DOWN/D,13:DOWN/D,15:ENTER/D,17:DOWN/D,18:DOWN/D,19:DOWN/D,"
                "20.5:RIGHT/D:70,21.5:RIGHT/D:70,22.5:DOWN/D,23.5:ENTER/D,28:ESC/D,30:ESC/D")
 SCENARIOS["resolution"] = ("", _RESOLUTION, 40, "full screen: change the screen resolution", True)
-SCENARIOS["resolutionw"] = ("/windowed", _RESOLUTION, 40, "the same in a window: nothing changes", True)
+SCENARIOS["resolutionw"] = ("/windowed", _RESOLUTION, 40, "the same in a window: ours resizes it, the original does nothing", True)
 # (cov1) arcade races in the other worlds. Needs the save fixture (LR2_SAVES=continue1) so the worlds are open: the CHOOSE WORLD
 # list is SANDY BAY (selected), DINO ISLAND, MARS, ARCTIC, XALAX; n DOWNs then ENTER at ~13 s, then the _TO_RACE path.
 def _world_race(n, fire=True, track=0):

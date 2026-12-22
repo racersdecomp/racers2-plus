@@ -87,9 +87,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 38. Done (son443): `intro` runs all 1650 frames, equal, with pl_mpeg in our exe (see 27).
 36. Done (son449): the 30 s hang limit starts at the launcher's "started pid", not while it waits for a game slot.
 
-40. Wanted: change the resolution in a window too. The original refuses (`cSecondaryManager::SetScreenResolution`
-    0x429620 returns at once when not full screen; measured with scenario `resolutionw`: no device reset, although the
-    slider moves), and so does ours. Needs a window resize, a reset with the new back buffer and the choice saved.
+40. Done (son494): the resolution changes in a window too (FIXES.md). Looked at under Wine after a change: menus, both
+    builders and a race, up to 1024x768 and down to 640x480. Not tried: Windows, a mode larger than the desktop.
 41. Full screen at another resolution was looked at only in the menu (son448), not in a race, nor with Alt-Tab.
 
 42. Done (son455): the collision hull reader, `WriteTerrainData` in the file's layout, the pointer casts and written sizes

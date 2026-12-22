@@ -55,6 +55,9 @@ struct sGuardPad {
 
 // Name shown for an empty network session slot: a 0x20-byte buffer (the original keeps it in this unit's
 // .data after the Game Statics.h float, before its strings) compared by address in SetUpNetworkSessionsMenu.
+// PORT: the slider's notch for the resolution when the graphics menu opened.
+static int s_shownResolution;
+
 // GLOBAL: LEGORACERS2 0x53ecd8
 char g_emptySessionName[0x20] = "----------";
 
@@ -1283,6 +1286,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 				}
 				float step = 1.0f / (float) (count - 1);
 				slider->Begin(3, &at, (float) found * step, step, modeNames, 0x20d, 0x20f, 0.3f);
+				s_shownResolution = FloatToInt(GetSliderValue(3) * (count - 1)); // PORT: see SaveMenuData
 			} else {
 				pStrings[3]->SetText(-1, 0, 0);
 			}
@@ -3390,7 +3394,13 @@ void cMenuManager::SaveMenuData()
 			cur.m_Width = gpDisplayChars->m_Width;
 			cur.m_Height = gpDisplayChars->m_Height;
 			cur.m_Bpp = gpDisplayChars->m_Bpp;
-			if (entry->m_Width != cur.m_Width || entry->m_Height != cur.m_Height || entry->m_Bpp != cur.m_Bpp) {
+			int differs = entry->m_Width != cur.m_Width || entry->m_Height != cur.m_Height || entry->m_Bpp != cur.m_Bpp;
+			// PORT: a window's size may be none of the list's, so only a moved slider changes it; and not for the
+			// depth alone, which in a window is the desktop's.
+			if (gpDisplayChars->m_Fullscreen == 0) {
+				differs = index != s_shownResolution && (entry->m_Width != cur.m_Width || entry->m_Height != cur.m_Height);
+			}
+			if (differs) {
 				if (gTheGameManager.pSecondaryManager->SetScreenResolution(*entry) != 0) {
 					changed = 1;
 				}

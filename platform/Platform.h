@@ -25,6 +25,7 @@ void Quit();
 int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height, int p_fullscreen);
 void CloseWindow();
 void GetWindowSize(int* p_width, int* p_height); // of the picture, in pixels
+void SetWindowSize(int p_width, int p_height);   // of the picture; returns once the window has it
 void* SdlWindow();                               // the SDL_Window, for the SDL GPU backend (gfx/DeviceSDL.cpp)
 int WindowVisible();                             // open and not minimised, whether it has the focus or not
 void RaiseWindow();

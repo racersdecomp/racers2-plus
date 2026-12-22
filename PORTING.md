@@ -59,8 +59,9 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen; only there does GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION do anything (the
-original's rule), and the choice is written to `LR2.cfg` when a game is saved (also the original's). Menus: arrows, Enter, Escape. Look and listen for:
+Without `/windowed` it runs full screen. GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION changes the display mode there and
+the window's size in a window (the original: full screen only); the choice is written to `LR2.cfg` when a game is saved
+(the original's rule). Menus: arrows, Enter, Escape. Look and listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
    LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,

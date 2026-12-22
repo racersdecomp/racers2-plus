@@ -66,7 +66,7 @@ if "--x64" in sys.argv:  # the x86_64 build (SDL GPU only; the harness cannot dr
 X64 = bool(os.environ.get("LR2_X64"))
 BUILD = ROOT / (("build-port-x64" if X64 else "build-port-x87" if X87 else "build-port") + ("-rollback" if ROLLBACK else ""))
 REF = tc.main_checkout() / "build-ref"
-CONFIG = TOOLS / "local.json"
+CONFIG = Path(os.environ.get("LR2_CONFIG") or TOOLS / "local.json")  # per worktree: set LR2_CONFIG
 EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
 BIN = TOOLS / "llvm-mingw" / "bin"
 
