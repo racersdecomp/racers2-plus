@@ -10,6 +10,9 @@
 #include "Game Code/Network/Network Control.h"
 #include "Game Code/Front End/Secondary Controls.h"
 #include "Game Code/Game Objects/Lego Berg Racer.h"
+#include "Game Code/Weapons/Weapons Manager.h" // PLUS
+#include "Engine/Terrain/Terrain Generic.h" // PLUS
+#include "Engine/Terrain/Terrain.h" // PLUS
 
 #include <math.h>
 #include <stdio.h>
@@ -864,6 +867,56 @@ void cLegoRacer::EndCutScene()
 	m_Mode = m_ModeBeforeCutScene;
 }
 
+// PLUS: a car is held through its control flags (StopPlayerMoving) and its steering reads the ignore flag; a walker has
+// neither, so a played one gets no input while either is set.
+cControlData cLegoRacer::GetWalkerInput()
+{
+	cControlData input = *GetControlData(0);
+	if (m_RacerControl == tRacerControlHuman && (m_RacerFlags & 0x201) != 0) {
+		input = cControlData();
+	}
+	return input;
+}
+
+// PLUS: called every frame by the walker classes for a played walker.
+void cLegoRacer::UpdatePlayedWalker()
+{
+	// Back on the track when off the world, as cLegoNormalRacer::UpdateObject does for a car.
+	cLegoAIObject* driver = (cLegoAIObject*) m_pAiSupervisor->GetAIObject(GetCurrentMobile());
+	cKillSphereSupervisor* world = gTheGameManager.pKillSphereSupervisor;
+	if (world && world->TestPosition(*m_pCurrentMobile->GetPosition())) {
+		driver->PinkMe();
+	}
+	cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
+	if (terrain) {
+		int xMin;
+		int zMin;
+		int xMax;
+		int zMax;
+		if (!terrain->GetTerrainCoverage(*(m_pCurrentMobile->GetPosition()), 6.0f, xMin, zMin, xMax, zMax)) {
+			driver->PinkMe();
+		}
+	}
+
+	// The fire button: the weapon from a pickup; with none, Berg drops an ice spike (once a second at most).
+	if (m_RacerControl != tRacerControlHuman || (m_RacerFlags & 0x201) != 0
+		|| !(GetEdgeControlData(0)->EdgeButtons & 8)) {
+		return;
+	}
+	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
+	if (weapons->DoesRacerHaveAWeapon(this)) {
+		weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
+	}
+	else if (m_RacerType == tRacerTypeArcticBoss && m_WeaponFiredTimer <= 0.0f) {
+		sAIEventData data;
+		data.m_pRacer = this;
+		data.m_WeaponType = tWeaponIceCrystal;
+		weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
+		weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
+		m_WeaponFiredTimer = 1.0f;
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x44a4f0
 cControlData* cLegoRacer::GetControlData(int p_flag)
 {
@@ -1211,7 +1264,8 @@ void cLegoRacer::UpdateShield()
 // FUNCTION: LEGORACERS2 0x44afb0
 void cLegoRacer::TriggerShield(float p_unused)
 {
-	if (m_ShieldTexture != -1 && gpRaceData->AdventureMode != 0) {
+	// PLUS: the mech's shield also outside adventure when a human drives it
+	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker())) {
 		if (m_RacerType != tRacerTypeMarsBoss) {
 			cStoryManager* save = gTheGameManager.pStoryManager;
 			if (save->m_Medals.HasCarUpgrade(tCarUpgradeShield) == 0) {
@@ -1236,6 +1290,10 @@ void cLegoRacer::TriggerShield(float p_unused)
 // FUNCTION: LEGORACERS2 0x44b060
 int cLegoRacer::CanHaveShield()
 {
+	// PLUS: the played mech has its ability in every race
+	if (m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) {
+		return 1;
+	}
 	if (gpRaceData->AdventureMode != 0) {
 		if (m_RacerType == tRacerTypeMarsBoss) {
 			return 1;

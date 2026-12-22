@@ -103,6 +103,10 @@ void cLegoMechRacer::InitialiseObject()
 	m_RunBlend = 0.0f;
 	m_unk0x214 = Vector(0.0f, 0.0f, 0.0f);
 	m_pBody->InitialiseWalkingValues(this, 1);
+	if (IsPlayedWalker()) {
+		// PLUS: its own weapons pass through it, as a car's do; the shield animator draws its shield
+		m_pBody->PhysicsGroup = m_PhysicsGroup;
+	}
 	cLegoRacer::InitialiseObject();
 	if (CanHaveShield() == 1) {
 		gTheGameManager.AddToShieldAnimator(m_pBody->pRenderObject, 0);
@@ -154,7 +158,7 @@ int cLegoMechRacer::UpdateObject(float p_time)
 		break;
 	}
 
-	cControlData input = *GetControlData(0);
+	cControlData input = GetWalkerInput(); // PLUS
 	int analog = input.m_D[0];
 	float value = analog * 0.007874016f;
 	float steer = 0.0f;
@@ -167,6 +171,13 @@ int cLegoMechRacer::UpdateObject(float p_time)
 
 	m_pBody->SteerWalkerSkeletonByAngle(steer);
 	m_pBody->MoveWalkerSkeleton(1.0f, 0);
+	if (IsPlayedWalker()) {
+		// PLUS: the original never updates the mech racer's own position (the HUD map and weapons read it)
+		m_Position = *m_pBody->GetPosition();
+		m_Orientation.Quaternion::operator=(*m_pBody->GetQuaternion());
+		m_Orientation *= m_Tilt;
+		UpdatePlayedWalker();
+	}
 	return result;
 }
 
@@ -211,7 +222,7 @@ void cLegoMechRacer::InitModeStanding()
 // FUNCTION: LEGORACERS2 0x446420
 void cLegoMechRacer::ModeStanding(float p_time)
 {
-	cControlData in = *GetControlData(0);
+	cControlData in = GetWalkerInput(); // PLUS
 	if (in.m_Bit0) {
 		ChangeMechMode(7);
 	}
@@ -245,7 +256,7 @@ void cLegoMechRacer::ModeRunning(float p_time)
 		m_pAnim->SetManualParameters(0, 1.0f, 1.0f - m_RunBlend, 0);
 	}
 
-	cControlData input = *GetControlData(0);
+	cControlData input = GetWalkerInput(); // PLUS
 	if (input.m_Bit1) {
 		m_RunScale = m_RunScale - m_RunScaleAddition * 3.0f;
 	}
@@ -281,6 +292,9 @@ void cLegoMechRacer::ModeJumping(float)
 // FUNCTION: LEGORACERS2 0x4ef550 FOLDED
 void cLegoMechRacer::StopPlayerMoving(int p_flag)
 {
+	if (IsPlayedWalker()) { // PLUS
+		m_RacerFlags = p_flag ? m_RacerFlags | 0x200 : m_RacerFlags & ~0x200;
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x479030 FOLDED
@@ -342,6 +356,10 @@ void cLegoMechRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 void cMechBody::ProcessMessage(String24& p_name, void* p_data)
 {
 	cLegoRacer* driver = m_pRacer;
+	// PLUS: a played mech collects pickups
+	if (driver && driver->IsPlayedWalker() && p_name == LRMSG_HitPickup) {
+		driver->ProcessMessage(LRMSG_HitPickup, p_data);
+	}
 	if (driver && driver->m_RacerType == tRacerTypeMarsBoss) {
 		if (p_name == LRMSG_HitByCorkScrew) {
 			driver->HitRacerWithWeapon(4, 255.0f, 0);

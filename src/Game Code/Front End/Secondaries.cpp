@@ -2,6 +2,7 @@
 extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, g_tempSecondariesPad3, g_tempSecondariesPad4, g_tempSecondariesPad5, g_tempSecondariesPad6, g_tempSecondariesPad7, g_tempSecondariesPad8, g_tempSecondariesPad9, g_tempSecondariesPad10, g_tempSecondariesPad11, g_tempSecondariesPad12, g_tempSecondariesPad13, g_tempSecondariesPad14, g_tempSecondariesPad15, g_tempSecondariesPad16, g_tempSecondariesPad17, g_tempSecondariesPad18, g_tempSecondariesPad19, g_tempSecondariesPad20, g_tempSecondariesPad21, g_tempSecondariesPad22, g_tempSecondariesPad23, g_tempSecondariesPad24, g_tempSecondariesPad25, g_tempSecondariesPad26, g_tempSecondariesPad27;
 
 #include "platform/Platform.h"
+#include "Engine/Core/Text Case.h" // PLUS
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
 #include "Engine/Windows/Window Setup.h"
@@ -1084,6 +1085,22 @@ void cSecondaryManager::SetRaceData()
 			}
 
 			SetComputerRacerType(i);
+		}
+
+		// PLUS: /playas mech or /playas berg: the first player drives that boss in a one-player arcade, quick or
+		// league race. A menu comes later.
+		if (gpRaceData->GameType != tGameTypeSplitScreen && HasCommandLineSwitch("/playas")
+			&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
+				|| gpRaceData->RaceType == tRaceTypeLeague)) {
+			char name[8];
+			if (GetCommandLineSwitchString("/playas", name, sizeof(name))) {
+				if (StrCompareNoCase(name, "mech") == 0) {
+					gpRaceData->RacerData[0].RacerType = tRacerTypeMarsBoss;
+				}
+				else if (StrCompareNoCase(name, "berg") == 0) {
+					gpRaceData->RacerData[0].RacerType = tRacerTypeArcticBoss;
+				}
+			}
 		}
 	}
 

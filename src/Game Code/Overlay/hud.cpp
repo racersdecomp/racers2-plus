@@ -1289,7 +1289,7 @@ void cHUD::UpdateSpeedo()
 		SchmittTimer = 0.0f;
 	}
 	int value;
-	if (pRacer->m_Mode < 4) {
+	if (pRacer->m_Mode < 4 || pRacer->IsDriving()) { // PLUS: a played walker's modes are 6 and up
 		value = FloatToInt(CurrentSpeed);
 	}
 	else {

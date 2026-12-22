@@ -233,6 +233,16 @@ public:
 	void UpdateShield();
 	void TriggerShield(float p_unused);
 	int CanHaveShield();
+	// PLUS: a human in the Mars boss mech or Berg (/playas); the original only has computer drivers in them
+	int IsPlayedWalker()
+	{
+		return m_ControlType == tRacerControlHuman
+			&& (m_RacerType == tRacerTypeMarsBoss || m_RacerType == tRacerTypeArcticBoss);
+	}
+	// PLUS: in the car (not on foot), or a played walker that is not in a cut scene
+	int IsDriving() { return m_Mode == tRacerModeDriving || (IsPlayedWalker() && m_Mode != tRacerModeCutScene); }
+	cControlData GetWalkerInput(); // PLUS: the frame's input of a walker, empty while a played one is held
+	void UpdatePlayedWalker();     // PLUS: what cLegoNormalRacer does for a car's driver: fire, fall off the world
 	// Inline getters: other units read the fade value and the shield fade through these.
 	float FUN_inline_GetFadeValue() { return m_FadeValue; }
 	Quaternion& FUN_inline_GetTilt() { return m_Tilt; } // wheelie tilt
@@ -277,7 +287,7 @@ public:
 	sEdgeControlData m_EdgeControlData;     // 0xb4 edges of m_controlData; UNSURE-NAME
 	cControlData m_AiControlData;              // 0xc4 input produced by the AI; UNSURE-NAME
 	sEdgeControlData m_AiEdgeControlData;   // 0xc8 edges of m_aiControlData; UNSURE-NAME
-	unsigned int m_RacerFlags;              // 0xd8 bits: 1 ignore the controller, 2 set by tornado / disk hits, 4 on magnet track, 0x100 look-back camera; UNSURE-NAME
+	unsigned int m_RacerFlags;              // 0xd8 bits: 1 ignore the controller, 2 set by tornado / disk hits, 4 on magnet track, 0x100 look-back camera, 0x200 played walker held (PLUS); UNSURE-NAME
 	int m_Mode;                             // 0xdc eRacerMode (bosses use their own values); UNSURE-NAME
 	int m_ModeBeforeCutScene;               // 0xe0 m_mode saved by BeginCutScene; UNSURE-NAME
 	sPhysicalSurfaceProps m_Surface;                     // 0xe4 the surface under the racer; UNSURE-NAME

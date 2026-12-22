@@ -163,8 +163,14 @@ int cAIController::UpdateObject(float p_time)
 		m_SaveTimer = 2.0f;
 	}
 
+	// PLUS: under a human driver (/playas) no automatic ice spikes and no reset for standing still
+	int played = ((cBergBody*) m_pCar)->m_pAi->GetRacerControl() != tRacerControlComputer;
+	if (played) {
+		m_SameQuadTime = 0.0f;
+	}
+
 	m_WeaponTimer += p_time;
-	if (m_WeaponTimer > m_WeaponInterval) {
+	if (!played && m_WeaponTimer > m_WeaponInterval) {
 		BergSMASH();
 	}
 

@@ -7,6 +7,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Collision/scInterface.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Lego Object Messages.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 18 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -90,7 +91,8 @@ void cLegoBergRacer::InitialiseObject()
 	m_RunScale = cLegoBergRacer::m_MinRunScale;
 	m_RunBlend = 0.0f;
 	m_unk0x214 = Vector(0.0f, 0.0f, 0.0f);
-	m_pBody->InitialiseWalkingValues(0, 0);
+	// PLUS: a played Berg gets the ground's surface and magnet tracks, which need the walker's racer
+	m_pBody->InitialiseWalkingValues(IsPlayedWalker() ? this : 0, 0);
 	cLegoRacer::InitialiseObject();
 	SetDefaultMode();
 	m_pBody->pRenderObject->SetFading(0);
@@ -120,7 +122,7 @@ int cLegoBergRacer::UpdateObject(float p_time)
 		ModeRunning(p_time);
 		break;
 	}
-	float axis = (float) GetControlData(0)->m_D[0] * (1.0f / 127.0f);
+	float axis = (float) GetWalkerInput().m_D[0] * (1.0f / 127.0f); // PLUS
 	float turn = 0.0f;
 	if (axis > 0.1f) {
 		turn = 100.0f;
@@ -131,6 +133,9 @@ int cLegoBergRacer::UpdateObject(float p_time)
 	m_pBody->MoveWalkerSkeleton(3.5f, 0);
 	SetPosition(*m_pBody->GetPosition(), 1);
 	SetOrientation(*m_pBody->GetQuaternion(), 1);
+	if (IsPlayedWalker()) {
+		UpdatePlayedWalker(); // PLUS
+	}
 	return result;
 }
 
@@ -169,7 +174,7 @@ void cLegoBergRacer::InitModeStanding()
 // FUNCTION: LEGORACERS2 0x43e510
 void cLegoBergRacer::ModeStanding(float p_time)
 {
-	cControlData input = *GetControlData(0);
+	cControlData input = GetWalkerInput(); // PLUS
 	if (input.m_Buttons[1] & 1) {
 		ChangeBergMode(10);
 	}
@@ -199,7 +204,7 @@ void cLegoBergRacer::ModeRunning(float p_time)
 		}
 		m_pAnim->SetManualParameters(0, 1.0f, 1.0f - m_RunBlend, 0);
 	}
-	cControlData state = *GetControlData(0);
+	cControlData state = GetWalkerInput(); // PLUS
 	if (state.m_Bit1) {
 		m_RunScale = m_RunScale - cLegoBergRacer::m_RunScaleAddition * 3.0f;
 	} else if (state.m_Bit0) {
@@ -225,6 +230,9 @@ void cLegoBergRacer::ModeRunning(float p_time)
 // FUNCTION: LEGORACERS2 0x4ef550 FOLDED
 void cLegoBergRacer::StopPlayerMoving(int p_flag)
 {
+	if (IsPlayedWalker()) { // PLUS
+		m_RacerFlags = p_flag ? m_RacerFlags | 0x200 : m_RacerFlags & ~0x200;
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x479030 FOLDED
@@ -276,6 +284,10 @@ void cLegoBergRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 // FUNCTION: LEGORACERS2 0x489970 FOLDED
 void cBergBody::ProcessMessage(String24& p_event, void* p_data)
 {
+	// PLUS: a played Berg collects pickups
+	if (m_pAi->IsPlayedWalker() && p_event == LRMSG_HitPickup) {
+		m_pAi->ProcessMessage(LRMSG_HitPickup, p_data);
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x43e770
