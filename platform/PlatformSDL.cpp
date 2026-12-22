@@ -23,6 +23,8 @@ static int s_textInput;
 static unsigned char s_keys[Platform::eKey_Count];
 static unsigned char s_keyPressed[Platform::eKey_Count]; // since the last KeyHit
 static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
+static float s_mousePart[3]; // what is left of each below one, where the system reports fractions
+static int s_topmost;        // the full screen window: above the others while it has the focus
 static unsigned char s_mouseButtons[4];
 
 // SDL's scancodes (USB) to PC set 1 / DirectInput.
@@ -67,6 +69,15 @@ static const struct {
 };
 static unsigned char s_codeOfScancode[SDL_SCANCODE_COUNT];
 
+// Adds a movement's whole part and keeps the rest for the next.
+static void Move(SDL_AtomicInt* p_sum, float* p_part, float p_by)
+{
+	*p_part += p_by;
+	int whole = (int) *p_part;
+	*p_part -= (float) whole;
+	SDL_AddAtomicInt(p_sum, whole);
+}
+
 static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 {
 	switch (p_event->type) {
@@ -82,11 +93,11 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 		break;
 	}
 	case SDL_EVENT_MOUSE_MOTION:
-		SDL_AddAtomicInt(&s_mouseX, (int) p_event->motion.xrel);
-		SDL_AddAtomicInt(&s_mouseY, (int) p_event->motion.yrel);
+		Move(&s_mouseX, &s_mousePart[0], p_event->motion.xrel);
+		Move(&s_mouseY, &s_mousePart[1], p_event->motion.yrel);
 		break;
 	case SDL_EVENT_MOUSE_WHEEL:
-		SDL_AddAtomicInt(&s_mouseWheel, (int) (p_event->wheel.y * 120.0f));
+		Move(&s_mouseWheel, &s_mousePart[2], p_event->wheel.y * 120.0f);
 		break;
 	case SDL_EVENT_MOUSE_BUTTON_DOWN:
 	case SDL_EVENT_MOUSE_BUTTON_UP: {
@@ -102,6 +113,14 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		memset(s_keys, 0, sizeof(s_keys));
 		memset(s_mouseButtons, 0, sizeof(s_mouseButtons));
+		if (s_topmost && s_window) {
+			SDL_SetWindowAlwaysOnTop(s_window, false); // else it covers what Alt-Tab went to
+		}
+		break;
+	case SDL_EVENT_WINDOW_FOCUS_GAINED:
+		if (s_topmost && s_window) {
+			SDL_SetWindowAlwaysOnTop(s_window, true);
+		}
 		break;
 	}
 	return true;
@@ -371,6 +390,7 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	if (!Replay::Active()) {
 		SDL_RaiseWindow(s_window);
 	}
+	s_topmost = p_fullscreen;
 	if (p_fullscreen) {
 		// The mouse moves the game, not a pointer: no screen edge stops it.
 		SDL_SetWindowRelativeMouseMode(s_window, true);
@@ -424,7 +444,10 @@ void ShowCursor(int p_show)
 
 int PollEvent(sEvent* p_event)
 {
-	static const char* s_text; // what is left of the last text event (SDL keeps the string until the next poll)
+	// What is left of the last text event. A copy: SDL frees its string at the next pump, and the game may pump (KeyHit)
+	// between two characters.
+	static char s_textCopy[256];
+	static const char* s_text;
 	SDL_Event event;
 
 	for (;;) {
@@ -449,7 +472,8 @@ int PollEvent(sEvent* p_event)
 			p_event->m_Char = 0;
 			return 1;
 		case SDL_EVENT_TEXT_INPUT:
-			s_text = event.text.text;
+			SDL_strlcpy(s_textCopy, event.text.text, sizeof(s_textCopy));
+			s_text = s_textCopy;
 			break;
 		case SDL_EVENT_KEY_DOWN:
 			if (s_textInput) {
@@ -572,7 +596,9 @@ struct sLock {
 sLock* NewLock()
 {
 	sLock* lock = (sLock*) SDL_malloc(sizeof(sLock)); // not new: the game's heap
-	lock->m_pMutex = SDL_CreateMutex();
+	if (lock) {
+		lock->m_pMutex = SDL_CreateMutex();
+	}
 	return lock;
 }
 
@@ -1031,24 +1057,24 @@ int UserSetting(const char* p_key, const char* p_name, int* p_value, int p_write
 
 int InstallSetting(const char* p_key, const char* p_name, char* p_out, int p_size)
 {
+	// The installer is 32-bit, so its keys are in the 32-bit view. Only opened, not made as the original does: that needs
+	// rights a 64-bit program does not get.
 	HKEY key = 0;
-	DWORD disposition = 0;
+	if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, KEY_READ | KEY_WOW64_32KEY, &key) != ERROR_SUCCESS) {
+		return 0;
+	}
+
+	// The layer's paths are UTF-8, and the registry's strings may come without their 0.
+	wchar_t name[64];
+	wchar_t value[512];
+	DWORD size = sizeof(value) - sizeof(wchar_t);
+	DWORD type = 0;
 	int ok = 0;
-
-#ifdef _WIN64
-	// The installer is 32-bit, so its keys are in the 32-bit view. A 64-bit process also gets no registry
-	// virtualisation, so asking to create or write under HKEY_LOCAL_MACHINE is refused: open for reading.
-	if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, KEY_READ | KEY_WOW64_32KEY, &key) == ERROR_SUCCESS) {
-		disposition = REG_OPENED_EXISTING_KEY;
+	if (MultiByteToWideChar(CP_UTF8, 0, p_name, -1, name, 64) &&
+		RegQueryValueExW(key, name, 0, &type, (BYTE*) value, &size) == ERROR_SUCCESS && type == REG_SZ) {
+		value[size / sizeof(wchar_t)] = 0;
+		ok = WideCharToMultiByte(CP_UTF8, 0, value, -1, p_out, p_size, NULL, NULL) != 0;
 	}
-#else
-	RegCreateKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, 0, 0, KEY_ALL_ACCESS, 0, &key, &disposition);
-#endif
-	if (disposition == REG_OPENED_EXISTING_KEY) {
-		DWORD size = p_size;
-		ok = RegQueryValueExA(key, p_name, 0, 0, (BYTE*) p_out, &size) == 0;
-	}
-
 	RegCloseKey(key);
 	return ok;
 }
