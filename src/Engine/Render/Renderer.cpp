@@ -79,6 +79,10 @@ void cSortedRenderCache::Add(eRenderType p_type, void* p_transform, void* p_data
 void cGroupedRenderCache::Add(eRenderType p_type, void* p_transform, void* p_data, int p_key)
 {
 	if (m_Count >= m_Capacity) {
+		// PORT: original bug: a list that fills up mid-frame is drawn without this reset (FlushCache does it). Lava, sea
+		// and terrain set the world matrix themselves, so the last object's next groups were drawn at their position:
+		// the volcano on Dino Island flickered.
+		gpRenderer->pLastRenderObject = 0;
 		Render();
 	}
 
