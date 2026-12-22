@@ -257,7 +257,8 @@ void cSecondaryManager::InitialiseObject()
 
 	for (int i = 0; i < 0x2e; i++) {
 		pCarCreationData[i] = (sBrickCreationWrapper*) cMemorySystem::GetMemorySys()->GetMemory(sizeof(sBrickCreationWrapper), "Secondaries CCD Store");
-		cBrickManager::LoadInCarCreationData(sFileName(g_frontEndSoundFiles[i + 10]), pCarCreationData[i]);
+		// PORT: was g_frontEndSoundFiles[i + 10], the array that the original's linker put before this one
+		cBrickManager::LoadInCarCreationData(sFileName(DefaultCarNames[i]), pCarCreationData[i]);
 	}
 
 	m_pCharacterBuilder = new cCharacterBuilderManager;

@@ -136,7 +136,7 @@ void cBodypartManager::InitialiseObject()
 			cAsciiParser::GetNextString(cursor, end, word, 1, 1, 1);
 			if (list == tListHeads) {
 				int len = strlen(word);
-				if (strcmp(word + len - 5, "store") == 0) {
+				if (len > 5 && strcmp(word + len - 5, "store") == 0) { // PORT: length checked
 					store = 1;
 					char* p = word + len - 6;
 					int found = 0;

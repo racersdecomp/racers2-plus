@@ -238,8 +238,9 @@ int cMultiFrameTexture::Load()
 
 	cFile file(m_Name, tFileRead, 0);
 	cMemorySystem* memory = cMemorySystem::GetMemorySys();
-	buf = (char*) memory->GetMemoryHigh(file.Size(), "Temporary IFL file");
+	buf = (char*) memory->GetMemoryHigh(file.Size() + 1, "Temporary IFL file"); // PORT: + 1, the last line's end is written
 	end = buf + file.Size();
+	*end = 0;
 	cursor = buf;
 	m_delayed = 0;
 	name = path;

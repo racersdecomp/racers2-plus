@@ -894,7 +894,8 @@ void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_un
 				indices[bitmapIndex] = gpRenderer->LoadTexture(bitmaps[bitmapIndex].m_name, (eMapType) bitmaps[bitmapIndex].m_type, -1, 1, 1);
 			}
 			else {
-				indices[bitmapIndex] = gpRenderer->LoadTexture(bitmaps[bitmapIndex].m_name, (eMapType) bitmaps[bitmapIndex].m_type, indices[bitmaps[bitmapIndex].m_shared], 1, 1);
+				int shared = bitmaps[bitmapIndex].m_shared; // PORT: checked; a model of the game says 9 of 5
+				indices[bitmapIndex] = gpRenderer->LoadTexture(bitmaps[bitmapIndex].m_name, (eMapType) bitmaps[bitmapIndex].m_type, shared >= 0 && shared < numBitmaps ? indices[shared] : -1, 1, 1);
 			}
 		}
 		else {

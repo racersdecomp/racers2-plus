@@ -70,8 +70,9 @@ void cLapTimer::InitialiseObject()
 	NumBestLapTimes = 0;
 	pLapTimes = 0;
 	pBestLapTimes = 0;
-	MaxBestLapTimesToStore = ((sInitLapTimer*) pDesc)->m_maxBest;
-	MaxLapTimesToStore = ((sInitLapTimer*) pDesc)->m_maxLaps;
+	// PORT: were read from pDesc, a local of cLapTimerManager::InitialiseObject that is gone by now; both are 0 there
+	MaxBestLapTimesToStore = 0;
+	MaxLapTimesToStore = 0;
 }
 
 // SYNTHETIC: LEGORACERS2 0x4c18c0
