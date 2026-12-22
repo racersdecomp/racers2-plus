@@ -256,6 +256,7 @@ int cSecondaryBackGroundManager::GetNextMenuBackGround()
 		return 3;
 	case tMenuChooseButtons:
 		return 3;
+	case tMenuButtonSymbols: // PLUS
 	case tMenuVibration:
 		return 3;
 	case tMenuSplitScreen:

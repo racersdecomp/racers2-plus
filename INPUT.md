@@ -30,6 +30,22 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 - CONTROLS > a player > VIBRATION is a page the original had and never opened on the PC.
 - New words are string numbers from 0x7000 (`port/plus_text.h`), in English only.
 
+## Hints and symbols (port/glyphs.cpp)
+- Symbols for Xbox, PlayStation, Switch and Steam Deck pads, joysticks without a known layout (numbered buttons) and keys.
+  They are our own drawings, made by code at start-up into one 1024 x 1024 texture (with smaller sizes); no art files.
+- The game's texts name its ten icons (`~~X` for confirm and so on). `Glyphs::Shown` decides at drawing time what an icon
+  looks like, so every hint follows the device last used at once, and shows what the action is bound to. On the keyboard's
+  own defaults it is the game's picture. Others: `~~@` and three hex digits (`Glyphs::Code`). The builder's `~~L1` to `~~R2`
+  and the tutorial's `~~ACC`, `~~BRK`, `~~REV` name the pad's buttons too when a pad is in use.
+- GAME OPTIONS > CONTROLS > BUTTON SYMBOLS: automatic, or one pad's symbols whatever the pad says it is (hints still go to
+  the keyboard when that is used), or always the keyboard's. Kept in Controls.txt. Not under `/stretch`.
+- Which pad: `Platform::ePadKind`, from SDL's type. Through Steam Input SDL reads the real pad's type from the file Steam
+  names in `SteamVirtualGamepadInfo`; without it, Steam's virtual pad (28de:11ff) counts as the Deck's own controls if
+  Steam says it runs on a Deck (`SteamDeck=1`), else as an Xbox pad. A Switch pad's symbols follow the place of the button:
+  the lower one confirms and is called B.
+- The texture takes the last free place of the game's table, so that the game's own textures keep their numbers.
+- Limits: the arrows for "select" stay arrows if those keys are changed; key caps show ASCII letters only.
+
 ## Defaults on a pad (Xbox names)
 Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses (and brakes), B handbrake, RB fires, LB brick boost,
 Y talks, right stick click or View looks behind, d-pad up / down next / previous target, Start pauses.

@@ -29,6 +29,8 @@ Keyboard: arrows, Enter, Escape. In split screen the first pad is the first play
 
 Every key and button can be changed, for menus and pause too: GAME OPTIONS > CONTROLS > PLAYER 1 > CHOOSE BUTTONS.
 DEFAULT on that page puts them back.
+The hints show the buttons of the pad or keyboard used last. If they show the wrong pad's symbols: GAME OPTIONS >
+CONTROLS > BUTTON SYMBOLS.
 
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
 are under GAME OPTIONS > GRAPHICS.

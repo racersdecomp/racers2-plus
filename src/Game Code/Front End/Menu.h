@@ -83,7 +83,7 @@ enum eBuilderItem { eBuilderItem_CharacterBuilder, eBuilderItem_ChooseWorld, eBu
 enum eGameOptionsItem { eGameOptionsItem_Sound, eGameOptionsItem_Controls, eGameOptionsItem_Graphics, eGameOptionsItem_Language, eGameOptionsItem_CatchUp, eGameOptionsItem_Back };
 enum eLoadSaveItem { eLoadSaveItem_Load, eLoadSaveItem_Save, eLoadSaveItem_Back = 5 };
 enum eSoundItem { eSoundItem_SFXAdjust, eSoundItem_MusicAdjust, eSoundItem_SoundQuality, eSoundItem_Back = 5 };
-enum eControlsItem { eControlsItem_Player1, eControlsItem_Player2, eControlsItem_Back = 5 };
+enum eControlsItem { eControlsItem_Player1, eControlsItem_Player2, eControlsItem_Symbols /* PLUS */, eControlsItem_Back = 5 };
 enum eConfigureItem { eConfigureItem_ChooseButtons, eConfigureItem_Vibration, eConfigureItem_Back = 5 };
 enum eSplitScreenItem { eSplitScreenItem_Arcade, eSplitScreenItem_League, eSplitScreenItem_Battle, eSplitScreenItem_Adventure, eSplitScreenItem_BonusGame, eSplitScreenItem_Back };
 enum eNetworkItem { eNetworkItem_Host, eNetworkItem_Join, eNetworkItem_Back = 5 };

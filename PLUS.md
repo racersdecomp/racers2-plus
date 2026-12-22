@@ -60,6 +60,7 @@ Connection design (agreed 2026-12-22):
 - Menu hints show controller buttons, not keyboard keys.
 - Glyphs for all the major controllers (Xbox, PlayStation, Switch, Steam Deck; keyboard), following the pad in use,
   with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
+  Decided, review: the symbols are drawn by our own code (INPUT.md), because kenney.nl refused the automated download.
 - Native Linux build of Plus, widescreen at the Deck's 1280x800.
 
 ## Also agreed (owner, 2026-12-22)

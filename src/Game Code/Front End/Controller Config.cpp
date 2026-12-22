@@ -11,6 +11,7 @@
 #include "Engine/Core/Vec2.h"
 #include "Game Code/Front End/Menu.h"
 #include "Engine/Core/Timing.h"
+#include "port/glyphs.h"
 #include "port/input.h"
 #include "port/plus_text.h"
 
@@ -447,7 +448,7 @@ const unsigned long c_captureTime = 5000; // ms
 
 // FUNCTION: LEGORACERS2 0x415760
 cControllerConfig::cControllerConfig()
-	: cHudWidget(-1), m_Selected(0), m_Index(0), m_Device(0), m_Menus(0), m_Slot(0), m_State(eState_Choosing), m_Asked(0),
+	: cHudWidget(-1), m_Selected(0), m_Index(0), m_Device(0), m_Kind(0), m_Menus(0), m_Slot(0), m_State(eState_Choosing), m_Asked(0),
 	  m_pDevices(0), m_pPages(0)
 {
 	memset(m_Texts, 0, sizeof(m_Texts));
@@ -595,6 +596,9 @@ int cControllerConfig::Update(int& p_out, const sEdgeControlData& p_input)
 		return 0;
 	}
 
+	if (m_Kind != Input::PadSymbols(m_Index)) { // another pad was picked up
+		SetUpOptions();
+	}
 	int binding = Action(m_Selected) >= 0;
 	if (m_Selected == tControllerConfigRowDevice || m_Selected == tControllerConfigRowPage) {
 		cHudChoiceList* list = m_Selected == tControllerConfigRowDevice ? m_pDevices : m_pPages;
@@ -699,6 +703,14 @@ void cControllerConfig::ShowBinding(int p_row, int p_slot)
 	int action = Action(p_row);
 	cTextString* text = m_Binds[p_row - tControllerConfigRowFirstBinding][p_slot];
 	wchar_t name[64];
+	if (action >= 0 && m_Device == Input::eDevice_Pad) {
+		int glyph = Input::BindingGlyph(Input::Binding(m_Index, action, m_Device, p_slot), m_Kind);
+		if (glyph >= 0) {
+			Glyphs::Code(glyph, name);
+			text->SetText(name, 0xd, 0);
+			return;
+		}
+	}
 	if (action >= 0 && Input::BindingName(Input::Binding(m_Index, action, m_Device, p_slot), m_Device, name, 64)) {
 		text->SetText(name, 0xd, 0);
 	}
@@ -714,6 +726,7 @@ void cControllerConfig::SetUpOptions()
 	static const int s_menus[c_configBindings] = {PlusText::ePause, PlusText::eUp, PlusText::eDown, 0xe8, 0xe9, PlusText::eConfirm,
 		PlusText::eBack, PlusText::ePrevBrick, PlusText::eNextBrick, PlusText::eTurnLeft, PlusText::eTurnRight};
 	int devices[2] = {0xe5, PlusText::eGamepad};
+	m_Kind = Input::PadSymbols(m_Index);
 	int pages[2] = {PlusText::eRace, PlusText::eMenus};
 
 	sPoint pos(m_Pos.m_X + c_columns[0], m_Pos.m_Y + g_ccTitleGap);

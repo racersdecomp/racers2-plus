@@ -1,3 +1,4 @@
+#include "port/input.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Overlay/Text Box.h"
@@ -629,8 +630,7 @@ int cTextBox::CheckForButtonString(const wchar_t* p_text, wchar_t*& p_out)
 			}
 		}
 		if (match) {
-			cSecondaryManager* manager = gTheGameManager.pSecondaryManager;
-			p_out = (wchar_t*) manager->GetButtonString(gpGameData->m_ControllerMappings[m_PlayerIndex], index);
+			p_out = (wchar_t*) Input::ButtonText(m_PlayerIndex, Input::eAction_Accelerate + index); // PLUS
 			return length;
 		}
 		index++;

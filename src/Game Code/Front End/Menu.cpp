@@ -1,4 +1,6 @@
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "port/input.h" // PLUS
+#include "port/plus_text.h" // PLUS
 #include "Engine/Windows/Window Setup.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
@@ -1224,6 +1226,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[0]->CatText((unsigned char*) "1", 1);
 		pStrings[1]->SetText(0xa9, 0, 0);
 		pStrings[1]->CatText((unsigned char*) "2", 1);
+		if (!HasCommandLineSwitch("/stretch")) { // PLUS; not among the original's screens
+			pStrings[2]->SetText(PlusText::eSymbols, 0, 0);
+		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		SetActivePlayers(3);
@@ -1399,6 +1404,17 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			ids[2] = 0x20f;
 			list->Begin(0, sPoint(0.5f, 0.44f), ids, 3, gpGameData->m_SoundQuality, 0, 1, 1.0f, -1.0f, 1);
 		}
+		break;
+	}
+	case tMenuButtonSymbols: { // PLUS
+		MenuPos = sPoint(0.5f, 0.5f);
+		pStrings[0]->SetText(PlusText::eSymbols, 0, 0);
+		pStrings[8]->SetText(0xb2, 0, 0);
+		int ids[Input::eSymbols_Count];
+		for (int k = 0; k < Input::eSymbols_Count; k++) {
+			ids[k] = PlusText::eSymbolsAuto + k;
+		}
+		((cStringSelect*) GetMenuItem(9))->Begin(0, sPoint(0.5f, 0.44f), ids, Input::eSymbols_Count, Input::Symbols(), 0, 1, 1.0f, -1.0f, 1);
 		break;
 	}
 	case tMenuConfigure:
@@ -2590,6 +2606,9 @@ int cMenuManager::SelectMenuItem()
 				PlayMenuSound(2);
 			}
 			break;
+		case eControlsItem_Symbols: // PLUS
+			PushMenu(tMenuButtonSymbols, tMenuControlSameAsParent, 0);
+			break;
 		case eControlsItem_Back:
 			PopMenu(1, 1);
 			break;
@@ -3272,6 +3291,7 @@ int cMenuManager::SelectMenuItem()
 	case tMenuSFXAdjust:
 	case tMenuMusicAdjust:
 	case tMenuSoundQuality:
+	case tMenuButtonSymbols: // PLUS
 	case tMenuVibration:
 	case tMenuPauseMusicAdjust:
 	case tMenuPauseSFXAdjust:
@@ -3571,6 +3591,9 @@ void cMenuManager::SaveMenuData()
 		}
 		break;
 	}
+	case tMenuButtonSymbols: // PLUS
+		Input::SetSymbols(GetStringValue(0));
+		break;
 	case tMenuVibration: {
 		unsigned int player = ~(unsigned int) ActivePlayers & 1;
 		gpGameData->m_RumbleOn[player] = GetOnOffValue(0);

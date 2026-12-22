@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Special Chars.h"
+#include "port/glyphs.h"
 #include "Game Code/Game Control/Game Data.h"
 
 #include "Engine/Core/Localisation Strings.h"
@@ -137,6 +138,7 @@ void cLegoSpecialCharManager::LoadTextures()
 		tex.Page = gpRenderer->LoadTexture(InitSpecialCharIcons[i].m_file, tMapTypeBase, -1, 1, 1);
 		SetNewSpecialCharIconTexture(i, tex);
 	}
+	Glyphs::Load(); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x433700
@@ -145,6 +147,7 @@ void cLegoSpecialCharManager::UnloadTextures()
 	int i;
 	cTextureRect tex;
 
+	Glyphs::Unload(); // PLUS
 	tex.Page = -1;
 	for (i = NumInitSpecialCharIcons - 1; i >= 0; i--) {
 		gpRenderer->UnloadTexture(GetSpecialCharIconTextureIndex(i), 1);

@@ -1,5 +1,6 @@
 // PLUS: input.h.
 #include "port/input.h"
+#include "port/glyphs.h"
 #include "port/plus_text.h"
 
 #include "Engine/Core/Net Play.h"
@@ -16,7 +17,9 @@
 #include <string.h>
 
 const wchar_t* const PlusText::c_texts[PlusText::eEnd - PlusText::eFirst] = {L"GAMEPAD", L"ACTIONS", L"RACE", L"MENUS", L"PAUSE", L"UP",
-	L"DOWN", L"CONFIRM", L"BACK", L"PREV BRICK", L"NEXT BRICK", L"TURN LEFT", L"TURN RIGHT"};
+	L"DOWN", L"CONFIRM", L"BACK", L"PREV BRICK", L"NEXT BRICK", L"TURN LEFT", L"TURN RIGHT", L"BUTTON SYMBOLS",
+	L"AUTOMATIC", L"XBOX ~~@030~~@031~~@032~~@033", L"PLAYSTATION ~~@060~~@061~~@062~~@063", L"SWITCH ~~@090~~@091~~@092~~@093",
+	L"STEAM DECK ~~@0c0~~@0c1~~@0c8~~@0c9", L"KEYBOARD"};
 
 namespace Input
 {
@@ -70,6 +73,8 @@ const unsigned char c_keys2[eAction_Pause] = {0x4b, 0x4d, 0x48, 0x4c, 0x50, 0xd2
 sActionBindings s_sets[2][eAction_Count];
 int s_loaded;  // s_sets is filled
 int s_own;     // the race's keys are s_sets', no longer the save's
+int s_symbols;
+const char* const c_symbols[eSymbols_Count] = {"auto", "xbox", "playstation", "switch", "deck", "keyboard"};
 int s_changed; // since the file was written
 const char* const c_actions[eAction_Count] = {"steer-left", "steer-right", "accelerate", "brake", "reverse", "fire", "boost",
 	"talk", "look-behind", "next-target", "previous-target", "pause", "menu-up", "menu-down", "menu-left", "menu-right",
@@ -363,6 +368,14 @@ void Load()
 		char name[24];
 		char first[8];
 		char second[8];
+		if (sscanf(line, "symbols %15s", device) == 1) {
+			for (int i = 0; i < eSymbols_Count; i++) {
+				if (!strcmp(device, c_symbols[i])) {
+					s_symbols = i;
+				}
+			}
+			continue;
+		}
 		if (sscanf(line, "%d %15s %23s %7s %7s", &player, device, name, first, second) != 5 || player < 1 || player > 2) {
 			continue;
 		}
@@ -549,6 +562,7 @@ void SaveBindings()
 	s_changed = 0;
 	char text[8192];
 	int length = sprintf(text, "# The controls: player, device, action, its one or two keys or buttons. Delete this file for the defaults.\n");
+	length += sprintf(text + length, "symbols %s\n", c_symbols[s_symbols]);
 	for (int player = 0; player < 2; player++) {
 		for (int device = 0; device < eDevice_Count; device++) {
 			for (int action = 0; action < (player ? eAction_FirstMenu : eAction_Count); action++) {
@@ -607,6 +621,98 @@ int BindingName(const sBinding& p_bind, int p_device, wchar_t* p_out, int p_size
 	}
 	p_out[i] = 0;
 	return i;
+}
+
+int Symbols()
+{
+	Binding(0, 0, 0, 0); // loaded
+	return s_symbols;
+}
+
+void SetSymbols(int p_symbols)
+{
+	if (p_symbols == Symbols()) {
+		return;
+	}
+	Own();
+	s_symbols = p_symbols;
+	s_changed = 1;
+	SaveBindings();
+}
+
+int PadSymbols(int p_player)
+{
+	if (Symbols() != eSymbols_Auto && s_symbols != eSymbols_Keyboard) {
+		return s_symbols - eSymbols_Xbox + Platform::ePadKind_Xbox;
+	}
+	int pad = LastPad(p_player);
+	if (pad < 0) {
+		return Platform::ePadKind_Xbox;
+	}
+	Platform::sGamepadInfo info;
+	Platform::GetGamepadInfo(pad, &info);
+	return info.m_Kind;
+}
+
+namespace
+{
+int s_person; // who used something last
+
+int OnPad(int p_player)
+{
+	return Symbols() != eSymbols_Keyboard && LastDevice(p_player) == eDevice_Pad;
+}
+} // namespace
+
+int HintsOwnKeys()
+{
+	return !OnPad(TwoPlayers() ? s_person : 0);
+}
+
+int BindingGlyph(const sBinding& p_bind, int p_kind)
+{
+	if (p_bind.kind == eKind_None) {
+		return -1;
+	}
+	return Glyphs::Pad(p_kind,
+		p_bind.kind == eKind_Button ? p_bind.value : Glyphs::eInput_Axis + p_bind.value * 2 + (p_bind.kind == eKind_AxisPlus));
+}
+
+int Glyph(int p_action)
+{
+	int person = TwoPlayers() ? s_person : 0;
+	if (HintsOwnKeys()) {
+		return Glyphs::eGlyph_Key + Binding(person, p_action, eDevice_Keyboard, 0).value;
+	}
+	return BindingGlyph(Binding(person, p_action, eDevice_Pad, 0), PadSymbols(person));
+}
+
+int HintGlyph(int p_action, int p_key)
+{
+	int glyph = Glyph(p_action);
+	return glyph == Glyphs::eGlyph_Key + p_key ? -1 : glyph;
+}
+
+int DirectionsGlyph(int p_which)
+{
+	if (HintsOwnKeys()) {
+		return -1;
+	}
+	int stick = Binding(0, p_which == 1 ? eAction_MenuLeft : eAction_MenuUp, eDevice_Pad, 0).kind != eKind_Button;
+	return Glyphs::Pad(PadSymbols(TwoPlayers() ? s_person : 0), (stick ? Glyphs::eInput_StickUpDown : Glyphs::eInput_UpDown) + p_which);
+}
+
+const wchar_t* ButtonText(int p_player, int p_action)
+{
+	static wchar_t s_text[64];
+	int player = p_player == 1 && s_local < 0 ? 1 : 0; // netplay: whoever drives, these are this side's
+	if (OnPad(player)) {
+		Glyphs::Code(BindingGlyph(Binding(player, p_action, eDevice_Pad, 0), PadSymbols(player)), s_text);
+	}
+	else {
+		BindingName(Binding(player, p_action, eDevice_Keyboard, 0), eDevice_Keyboard, s_text, 64);
+	}
+	return s_text;
 }
 
 sBinding Pressed(int p_device)
@@ -701,6 +807,7 @@ void Update()
 				}
 			}
 			s_last[person].device = eDevice_Keyboard;
+			s_person = person;
 		}
 		s_down[key] = (unsigned char) down;
 	}
@@ -717,6 +824,7 @@ void Update()
 			int person = two && i == 1;
 			s_last[person].device = eDevice_Pad;
 			s_last[person].pad = i;
+			s_person = person;
 		}
 		s_padDown[i] = down;
 	}

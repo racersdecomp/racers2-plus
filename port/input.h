@@ -43,6 +43,18 @@ void ResetBindings(int p_player, int p_device, int p_menus); // the race's or th
 void SaveBindings();                                         // if any has changed
 int BindingName(const sBinding& p_bind, int p_device, wchar_t* p_out, int p_size); // 0: it has none
 
+// Hints (port/glyphs.h). The symbols follow the device last used; a pad's are its own kind's unless one is chosen here.
+enum eSymbols { eSymbols_Auto, eSymbols_Xbox, eSymbols_PlayStation, eSymbols_Switch, eSymbols_Deck, eSymbols_Keyboard, eSymbols_Count };
+int Symbols();
+void SetSymbols(int p_symbols);
+int PadSymbols(int p_player);                 // a Platform::ePadKind: whose signs that player's pad carries
+int HintsOwnKeys();                           // 1: the hints are for a keyboard
+int Glyph(int p_action);                      // glyphs: what the action has on the device in use
+int HintGlyph(int p_action, int p_key);       // the same, -1 if it is the key the game's own picture shows
+int DirectionsGlyph(int p_which);             // up and down, left and right, all; -1: the game's own
+int BindingGlyph(const sBinding& p_bind, int p_kind); // of a pad's binding
+const wchar_t* ButtonText(int p_player, int p_action); // for a text: the key's name or the button's glyph
+
 // Capture: what is pressed now on the device; kind eKind_None: nothing.
 sBinding Pressed(int p_device);
 

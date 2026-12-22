@@ -131,6 +131,7 @@ private:
 	sPoint m_Pos;
 	int m_Index;   // player
 	int m_Device;  // Input::eDevice
+	int m_Kind;    // of the pad: a Platform::ePadKind
 	int m_Menus;   // the page
 	int m_Slot;    // which of the two bindings is selected
 	int m_State;

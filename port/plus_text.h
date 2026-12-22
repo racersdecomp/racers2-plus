@@ -8,6 +8,8 @@ namespace PlusText
 enum eText {
 	eFirst = 0x7000,
 	eGamepad = eFirst, eActions, eRace, eMenus, ePause, eUp, eDown, eConfirm, eBack, ePrevBrick, eNextBrick, eTurnLeft, eTurnRight,
+	eSymbols, eSymbolsAuto /* in the order of Input::eSymbols */, eSymbolsXbox, eSymbolsPlayStation, eSymbolsSwitch, eSymbolsDeck,
+	eSymbolsKeyboard,
 	eEnd
 };
 extern const wchar_t* const c_texts[eEnd - eFirst];

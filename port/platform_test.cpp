@@ -259,6 +259,31 @@ static void TestGamepad()
 	CHECK(!strcmp(info.m_Name, desc.name) && info.m_Serial != serial && info.m_Kind == Platform::ePadKind_PlayStation);
 	SDL_DetachVirtualJoystick(id);
 	Pump();
+
+	// Whose signs: by the numbers pads carry; Steam's virtual pad is the Deck's own on a Deck, elsewhere an Xbox pad.
+	static const struct {
+		unsigned short m_vendor, m_product;
+		const char* m_onDeck;
+		Platform::ePadKind m_kind;
+	} c_kinds[] = {{0x045e, 0x028e, "0", Platform::ePadKind_Xbox}, {0x045e, 0x0b12, "0", Platform::ePadKind_Xbox},
+		{0x054c, 0x05c4, "0", Platform::ePadKind_PlayStation}, {0x057e, 0x2009, "0", Platform::ePadKind_Switch},
+		{0x28de, 0x1205, "0", Platform::ePadKind_Deck}, {0x28de, 0x11ff, "1", Platform::ePadKind_Deck},
+		{0x28de, 0x11ff, "0", Platform::ePadKind_Xbox}, {0x045e, 0x028e, "1", Platform::ePadKind_Xbox}};
+	for (unsigned int k = 0; k < sizeof(c_kinds) / sizeof(c_kinds[0]); k++) {
+		SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "SteamDeck", c_kinds[k].m_onDeck, true);
+		desc.vendor_id = c_kinds[k].m_vendor;
+		desc.product_id = c_kinds[k].m_product;
+		id = SDL_AttachVirtualJoystick(&desc);
+		Pump();
+		Platform::GetGamepadInfo(pad, &info);
+		if (info.m_Kind != c_kinds[k].m_kind) {
+			printf("pad %04x:%04x, SteamDeck=%s: kind %d\n", desc.vendor_id, desc.product_id, c_kinds[k].m_onDeck, info.m_Kind);
+		}
+		CHECK(id != 0 && info.m_Kind == c_kinds[k].m_kind);
+		SDL_DetachVirtualJoystick(id);
+		Pump();
+	}
+	SDL_UnsetEnvironmentVariable(SDL_GetEnvironment(), "SteamDeck");
 }
 
 static int Holds(const char* p_path, const char* p_text)
