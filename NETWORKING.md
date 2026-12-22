@@ -437,7 +437,7 @@ With one view each, `x86` = the Windows build under Wine, every final tick compa
 | x86, linux | the joiner's settings and window differ | simulated | all 2999 | |
 | x86, linux | Sandy Bay at normal speed | 60 ms, 15 ms jitter, 2% loss | all 900 | 110 (2) |
 
-Both cars drive by a script (Sandy Bay's waypoints, also in the other worlds, where they collide and get stuck more).
+Both cars drive by a script (Sandy Bay's waypoints, also in the other worlds).
 
 Not checked: real Windows, two computers, a real graphics card, people playing, the x64 build (it compiles), the web build.
 
