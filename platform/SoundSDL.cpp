@@ -585,6 +585,12 @@ struct Buffer : public IDirectSoundBuffer {
 			apart = apart > most ? most : apart < -most ? -most : apart;
 			*p_ratio = c_soundSpeed / (c_soundSpeed + apart);
 		}
+		// A position or speed that is no number (DirectSound refuses those) must not reach the play position, which
+		// indexes the samples.
+		if (!isfinite(*p_ratio) || !isfinite(*p_left) || !isfinite(*p_right)) {
+			*p_left = *p_right = 0;
+			*p_ratio = 1;
+		}
 	}
 
 	float Sample(DWORD p_frame, int p_channel) const
@@ -752,9 +758,15 @@ struct Device : public IDirectSound8 {
 		}
 
 		sData* data = (sData*) SDL_malloc(sizeof(sData));
+		BYTE* bits = (BYTE*) SDL_malloc(p_desc->dwBufferBytes);
+		if (!data || !bits) {
+			SDL_free(data);
+			SDL_free(bits);
+			return DSERR_OUTOFMEMORY;
+		}
 		data->m_Refs = 1;
 		data->m_Bytes = p_desc->dwBufferBytes;
-		data->m_Bits = (BYTE*) SDL_malloc(data->m_Bytes);
+		data->m_Bits = bits;
 		memset(data->m_Bits, format->wBitsPerSample == 8 ? 128 : 0, data->m_Bytes);
 		Buffer* b = NewBuffer(p_desc->dwFlags, data);
 		b->m_Rate = format->nSamplesPerSec;
@@ -799,6 +811,7 @@ void CloseOutput()
 	if (s_stream && !s_device && !s_source.m_Read) {
 		SDL_DestroyAudioStream(s_stream); // waits for the callback
 		s_stream = NULL;
+		SDL_QuitSubSystem(SDL_INIT_AUDIO); // SDL counts to 255
 	}
 }
 
@@ -860,8 +873,12 @@ int OpenOutput()
 		return 1;
 	}
 	SDL_AudioSpec spec = {SDL_AUDIO_F32, 2, c_deviceRate};
-	if (!SDL_InitSubSystem(SDL_INIT_AUDIO) ||
-		!(s_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Feed, NULL))) {
+	if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+		return 0;
+	}
+	s_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, Feed, NULL);
+	if (!s_stream) {
+		SDL_QuitSubSystem(SDL_INIT_AUDIO);
 		return 0;
 	}
 	SDL_ResumeAudioStreamDevice(s_stream);
