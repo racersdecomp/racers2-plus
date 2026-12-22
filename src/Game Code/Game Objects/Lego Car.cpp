@@ -1,4 +1,5 @@
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Objects/Lego Car.h"
@@ -465,12 +466,14 @@ void cLegoCar::InitialiseObject()
 		m_CamScale = 1.0f;
 	}
 	PlusVehicle::Load(this); // PLUS
+	PlusBrickWalker::Load(this); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x4425a0
 void cLegoCar::ShutDownObject()
 {
 	PlusVehicle::Unload(this); // PLUS
+	PlusBrickWalker::Unload(this); // PLUS
 	ManageTextureAnimation(0, pRenderObject);
 	int i;
 	for (i = 3; i >= 0; i--) {
@@ -735,6 +738,7 @@ int cLegoCar::UpdateObject(float p_time)
 		params->m_MagnaTrack.Reset();
 		m_pRacer->m_RacerFlags &= 0xfffffffb;
 	}
+	PlusBrickWalker::Update(this, p_time); // PLUS
 	return changed;
 }
 
@@ -980,6 +984,9 @@ int cLegoCar::SpecialCameraControl(cCamera* p_camera, int& p_result)
 		}
 	}
 	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance, scale);
+	if (PlusBrickWalker::Car == this) {
+		PlusBrickWalker::Look(p_camera); // PLUS
+	}
 	return 1;
 }
 

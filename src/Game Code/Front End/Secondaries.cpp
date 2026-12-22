@@ -4,6 +4,7 @@
 #include "Engine/Core/Text Case.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Engine/Render/Display Options.h"
@@ -1206,6 +1207,11 @@ void cSecondaryManager::SetRaceData()
 	}
 
 	ChooseCars();
+	if (gpRaceData->GameType == tGameTypeOnePlayer && PlusBrickWalker::Chosen()
+		&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
+			|| gpRaceData->RaceType == tRaceTypeLeague)) {
+		PlusBrickWalker::GiveBricks(&gpRaceData->RacerData[0].Bricks); // PLUS
+	}
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		int index = gpRaceData->RacerData[i].Bricks.ChassisIndex;
 		if (gpRaceData->RacerData[i].Bricks.VersionNumber < 3) {

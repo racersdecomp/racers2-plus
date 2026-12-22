@@ -4,6 +4,7 @@
 #include "Game Code/Weapons/Weapons Manager.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Lego Normal Racer.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 #include "Engine/Core/maths.h"
 
@@ -134,6 +135,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 	}
 	cLegoRacer::UpdateObject(p_time);
 	UpdateWheelie(p_time);
+	PlusBrickWalker::Test(this); // PLUS
 	switch (m_Mode) { // `sub eax,2; je`: a switch; the default body is laid out first
 	// The body object at mover+0x58 is reached as a member here, not via the inline accessor: the accessor binds
 	// the mover to a one-use temp, both arms then start with `lea edi` and c2 head-merges it above the branch.
