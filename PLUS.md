@@ -54,6 +54,8 @@ Connection design (agreed 2026-12-22):
 ## Steam Deck (owner, 2026-12-22): Plus is what gets played on the Deck (portable only for compatibility checks)
 - D-pad works in menus.
 - Menu hints show controller buttons, not keyboard keys.
+- Glyphs for all the major controllers (Xbox, PlayStation, Switch, Steam Deck; keyboard), following the pad in use,
+  with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
 - Native Linux build of Plus, widescreen at the Deck's 1280x800.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
