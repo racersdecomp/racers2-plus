@@ -7,9 +7,13 @@
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/AI/Berg AI.h" // sAIEventData
 #include "Game Code/Front End/Secondaries.h"
+#include "Engine/Physics/Rigid Physics.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Objects/Lego Car.h"
+#include "Game Code/Game Objects/Lego Normal Racer.h"
 #include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Game Code/Game Objects/Lego Racer.h"
+#include "Game Code/Game Objects/Lego Wheel.h"
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Weapons/Weapons Manager.h"
 
@@ -227,6 +231,41 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 	}
 }
 
+// The terrain mesh is only part of a track: bridges and raised road are objects, so the weapons' own terrain test
+// fails on them.
+int Tour::GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal)
+{
+	if (!Active() || p_racer->m_ControlType != tRacerControlHuman || p_racer->m_RacerType != tRacerTypeNormal) {
+		return 0;
+	}
+	cLegoCar* car = ((cLegoNormalRacer*) p_racer)->m_pCar;
+	Vector point(0.0f, 0.0f, 0.0f);
+	Vector normal(0.0f, 0.0f, 0.0f);
+	int count = 0;
+	for (int i = 0; i < 4; i++) {
+		cLegoWheel* wheel = car->m_Wheels[i];
+		cObject* ground = wheel->m_pTouchedObject;
+		if (!ground || ground->pPhysicsObject->IsMobile(0)) {
+			continue;
+		}
+		int end = wheel->m_Ends[0].m_pBody == car->pPhysicsObject ? 1 : 0;
+		Vector contact;
+		wheel->m_Ends[end].GetWorldPos(contact);
+		point += contact;
+		normal += wheel->m_ContactNormal;
+		count++;
+	}
+	float length = normal.GetLength();
+	if (!count || length == 0.0f) {
+		return 0;
+	}
+	p_point = point;
+	p_point *= 1.0f / (float) count;
+	p_normal = normal;
+	p_normal *= 1.0f / length;
+	return 1;
+}
+
 void Tour::Fire(cLegoRacer* p_racer)
 {
 	if (!Active() || p_racer->m_ControlType != tRacerControlHuman || p_racer->m_RacerType != tRacerTypeNormal
@@ -238,6 +277,11 @@ void Tour::Fire(cLegoRacer* p_racer)
 	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
 	if ((!oil && !ice) || weapons->DoesRacerHaveAWeapon(p_racer)) {
 		return;
+	}
+	Vector point;
+	Vector normal;
+	if (!GroundUnder(p_racer, point, normal)) {
+		return; // in the air: nothing to drop onto, and nothing is used up
 	}
 	// With both, they take turns.
 	int drop = oil && ice ? (s_IceNext++ & 1 ? tWeaponIceCrystal : tWeaponOilSlick) : oil ? tWeaponOilSlick

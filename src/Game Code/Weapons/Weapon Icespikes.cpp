@@ -349,10 +349,8 @@ int cWeaponIcespikes::DropASpike()
 	Vector spikePos = position;
 	Vector direction(0.0f, 1.0f, 0.0f);
 	if (tourCar) {
-		cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
-		if (!terrain)
+		if (!Tour::GroundUnder(owner, spikePos, direction))
 			return 0;
-		terrain->GetSupportPoint(position, spikePos, direction);
 	}
 	else {
 		spikePos = *((cLegoBergRacer*) owner)->GetLastGroundContact();

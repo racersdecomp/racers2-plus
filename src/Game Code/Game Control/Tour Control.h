@@ -7,6 +7,7 @@
 // replaces Arcade). Without it every function here answers "no tour".
 
 class cLegoRacer;
+class Vector;
 
 enum eTourCard {
 	tTourCardEngine,
@@ -51,6 +52,9 @@ void UpdateRacer(cLegoRacer* p_racer, float p_time);
 void Fire(cLegoRacer* p_racer);      // the fire button: drops oil or ice when no weapon is held
 int BlockHit(cLegoRacer* p_racer);   // 1: a weapon hit is absorbed
 int Blocking();                      // the MARS SHIELD is up
+// What the player's car stands on (the wheels' contacts with anything fixed): where a slick or a spike goes. 0: in the
+// air, or not the player's car in a tour.
+int GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal);
 } // namespace Tour
 
 #endif // TOUR_CONTROL_H

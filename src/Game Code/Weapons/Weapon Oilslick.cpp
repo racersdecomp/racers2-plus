@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Weapons/Weapon Oilslick.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Lego Normal Racer.h"
 
 #include "Engine/Core/maths.h"
@@ -165,20 +166,23 @@ int cWeaponOilslick::DropASplat()
 	Vector hit;
 	Vector from = *m_pOwnerRacer->GetPosition();
 	hit = from;
-	if (m_pOwnerRacer->m_RacerType != tRacerTypeNormal && m_pOwnerRacer->m_RacerType != tRacerTypeDinoBoss) {
-		return 0;
-	}
+	// PLUS: in a tour the player's slick lies on whatever the car stands on
+	if (!Tour::GroundUnder((cLegoRacer*) m_pOwnerRacer, hit, n)) {
+		if (m_pOwnerRacer->m_RacerType != tRacerTypeNormal && m_pOwnerRacer->m_RacerType != tRacerTypeDinoBoss) {
+			return 0;
+		}
 
-	if (!(((cOilOwnerPart*) ((cLegoNormalRacer*) m_pOwnerRacer)->m_pCar)->m_CarFlags & 8)) {
-		return 0;
-	}
+		if (!(((cOilOwnerPart*) ((cLegoNormalRacer*) m_pOwnerRacer)->m_pCar)->m_CarFlags & 8)) {
+			return 0;
+		}
 
-	cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
-	if (!terrain) {
-		return 0;
-	}
+		cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
+		if (!terrain) {
+			return 0;
+		}
 
-	terrain->GetSupportPoint(from, hit, n);
+		terrain->GetSupportPoint(from, hit, n);
+	}
 
 	m_Centre = n;
 	m_Centre *= 0.1f;
