@@ -1,6 +1,7 @@
 // Replay.h. The clock, key times and timers follow hook/hookmain.cpp's (fixed step 33333 us, key clock "active").
 
 #include "platform/Replay.h"
+#include "platform/Sound.h"
 
 #include <SDL3/SDL.h>
 
@@ -174,6 +175,7 @@ void Start()
 	const char* stop = getenv("LR2_REPLAY_FRAMES");
 	s_stop = stop ? (unsigned int) atoi(stop) : 0;
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
+	Platform::SoundUseDevice(0); // Frame() mixes: play positions follow the fake clock
 #ifdef _WIN32
 	AddVectoredExceptionHandler(1, Crash);
 #endif
@@ -282,10 +284,13 @@ void Frame()
 	s_reads = 0;
 	s_frames++;
 	RunTimers();
+	static float s_mixed[1470 * 2]; // a frame at 44100 Hz
+	Platform::SoundRender(s_mixed, 1470, 44100);
 	fprintf(s_file, "%u ", s_frames);
 	if (s_writer) {
 		s_writer(s_file);
 	}
+	fprintf(s_file, " S %08x", Platform::SoundStateHash());
 	fputc('\n', s_file);
 	if (s_frames % 64 == 0) {
 		fflush(s_file);

@@ -94,8 +94,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 42. Done (son455): the collision hull reader, `WriteTerrainData` in the file's layout, the pointer casts and written sizes
     (PLATFORMS.md says what is left: Direct3D's `int` interface, the build itself and a check for it).
-43. Done (son460): the x86_64 build and its replay check (PLATFORMS.md). Open: replay scenarios for the builder, options,
-    adventure and more tracks; draws and sound against x86.
+43. Done (son460): the x86_64 build and its replay check (PLATFORMS.md). Done (son464): every scenario in the replay check,
+    with state, pictures and sound buffer controls equal to x86.
 
 ## Movies (after the SDL3 audio mixer)
 

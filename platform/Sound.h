@@ -29,6 +29,10 @@ void StreamStop(void* p_user); // if that is what plays; p_read is not running a
 // Mixes the next p_frames stereo frames (floats, left then right) at p_rate, and moves the play positions on.
 void SoundRender(float* p_out, int p_frames, int p_rate);
 
+// For replays: a hash of what the game has asked of the mixer: the listener and every sound buffer's controls. The
+// streamed buffers are left out (their thread runs on its own), and so are the samples and the play positions.
+unsigned int SoundStateHash();
+
 } // namespace Platform
 
 #endif // PLATFORM_SOUND_H

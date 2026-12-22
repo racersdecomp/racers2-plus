@@ -40,6 +40,8 @@ PLAYER = ["racetype", "world", "track", "foyerstate", "actionsdone"] + [f"car.ro
 
 
 def column(i, row):
+    if "S" in row and i >= row.index("S"):
+        return "sound"
     mark = row.index("P") if "P" in row else len(row)
     if i > mark:
         return PLAYER[i - mark - 1]

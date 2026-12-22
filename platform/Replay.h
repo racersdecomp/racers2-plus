@@ -5,7 +5,8 @@
 // fixed-step clock, a hidden window and a state dump per presented frame. Off unless LR2_REPLAY is set, and in a harness
 // run these paths are never reached (it replaces the layer's functions at their entry points). tools/port_replay.py.
 //
-//   LR2_REPLAY=<file>      turns it on; the state of every frame goes there
+//   LR2_REPLAY=<file>      turns it on; the state of every frame goes there, then " S " and a hash of the sound
+//                          buffers' controls (platform/Sound.h SoundStateHash)
 //   LR2_REPLAY_KEYS=...    "6:ENTER/D,42:UP/D:20000": seconds : key [: hold ms]; /D keyboard state, /A key hits only
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
 //   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)

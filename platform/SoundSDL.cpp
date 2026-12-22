@@ -960,6 +960,35 @@ HRESULT SoundCreate(IDirectSound8** p_out)
 	return DS_OK;
 }
 
+static unsigned int Hash(unsigned int p_hash, const void* p_data, size_t p_bytes)
+{
+	for (size_t i = 0; i < p_bytes; i++) {
+		p_hash = (p_hash ^ ((const unsigned char*) p_data)[i]) * 16777619u;
+	}
+	return p_hash;
+}
+
+unsigned int SoundStateHash()
+{
+	unsigned int hash = 2166136261u;
+	if (!s_lock) {
+		return hash;
+	}
+
+	sLocked locked;
+	hash = Hash(hash, &s_listener, sizeof(s_listener));
+	for (Buffer* b = s_buffers; b; b = b->m_Link) {
+		if (b->m_NotifyCount || !b->m_Data) {
+			continue;
+		}
+		const int controls[] = {b->m_Playing, b->m_Loop, (int) b->m_Volume, (int) b->m_Pan, (int) b->m_Frequency,
+			(int) b->m_Data->m_Bytes};
+		hash = Hash(hash, controls, sizeof(controls));
+		hash = Hash(hash, &b->m_3D.m_Now, sizeof(b->m_3D.m_Now));
+	}
+	return hash;
+}
+
 void SoundRender(float* p_out, int p_frames, int p_rate)
 {
 	memset(p_out, 0, p_frames * 2 * sizeof(float));

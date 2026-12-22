@@ -107,6 +107,7 @@ would not show. Only a 64-bit build that loads every level proves it.
     python tools/port.py --x64 build          # build-port-x64/, SDL GPU backend only
     python tools/port.py build                # the x86 build it is compared with
     python tools/port_replay.py menu race     # both run the same replay; the game state of every frame, bit for bit
+    python tools/port_replay.py --shot 300,1500,3000,4500,6000 all   # every scenario, pictures too: about 11 min
 
 The 32-bit builds stay the default. `Engine/Direct3D`'s asm has C++ versions for x86_64.
 
@@ -115,12 +116,18 @@ whose pointer arrays were cleared by `* 4` became a cycle). `port_replay.py` sta
 2 GB, with a timeout; for anything else use `python tools/memcap.py --timeout 300 -- <full path of the exe>`.
 
 The harness reads the original's addresses, so it cannot drive this exe. `platform/Replay.h` is the check: `LR2_REPLAY`
-fixes the clock and the keys, skips movies and writes each frame's state (`port/replay_state.cpp`).
+fixes the clock and the keys, skips movies and writes each frame's state (`port/replay_state.cpp`). It also does the
+harness's autosteer, teleports and weapon grants (`LR2_REPLAY_STEER`, `LR2_REPLAY_ACTIONS`), and mixes a frame of sound
+per presented frame, so that play positions follow the fake clock.
 
-Equal to x86: the menu (600 frames) and a race (9000 frames), one track; the platform test passes (112 of 112).
+Equal to x86 (son464), all 40 scenarios of `tools/rt.py`: mode, race state, random generators, racers, the foyer / bonus
+player's car, a hash of every sound buffer's controls, and the pictures at the `--shot` frames, pixel for pixel. The
+platform test passes (112 of 112). One bug was found: `Water Courses.cpp` stepped its grids by `0x3c` (crash in `intro`).
 
-Not checked on x86_64: the builder, options and adventure screens, other tracks and race modes, draws and sound against
-x86, the `/options` dialog, the debug visualisation views, networking.
+Not compared on x86_64: the other game objects (the harness's per-class object trace reads the original's addresses),
+pictures between the sampled frames, the samples and the mixed output, the streamed music, the movies' pictures and
+sound, the Direct3D 8 backend (not in this build), the `/options` dialog, the debug visualisation views, networking,
+saving a game, a real window, device, keyboard or pad.
 
 Still true: the structs the engine reads by hand-written views (`Anim Master.h`, `Weapon Oilslick.h`, `Script Trigger.h`)
 are padded to the x86_64 layout by number. A field added to the class behind one of them moves it silently, except in
