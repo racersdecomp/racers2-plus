@@ -6,13 +6,14 @@ checkout; its git worktrees use the same copy.
   python -I tools/fetch_portable_toolchain.py --check    only report what is installed (exit 1 if anything is missing)
   python -I tools/fetch_portable_toolchain.py --shaders  also the shader compilers. Only needed to change a shader: the
                                                          compiled blobs are committed (tools/build_shaders.py)
-  python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py)
+  python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py);
+                                                         on Linux a pinned Chrome too
   python -I tools/fetch_portable_toolchain.py --linux    also the Steam Runtime's headers and libraries (1.2 GB, about 1 GB
                                                          kept), for the native Linux build (tools/linux.py; Linux hosts)
 
 Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
 unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide. On Linux (x86_64 host) only
-llvm-mingw and SDL3 are fetched; cmake and ninja are the system's.
+llvm-mingw and SDL3 are fetched without --web or --linux; cmake and ninja are the system's.
 """
 import argparse
 import concurrent.futures
@@ -96,6 +97,18 @@ WEB_TOOLS = {
              "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73", None),
 }
 
+# The same release for a Linux host, and Google's Chrome for Testing to run the build headless (on Windows the installed
+# Chrome or Edge does). Node's hash is the one nodejs.org publishes.
+if sys.platform.startswith("linux"):
+    WEB_TOOLS = {
+        "emscripten": (EMS + "linux/0c579737e35d4ae5609d3984dbda51ac113f7dff/wasm-binaries.tar.xz",
+                       "7f9040402eddaa48a673ba1d4268a83b3271222fe6534d7d579f8607e715ebd0", None),
+        "node": (EMS + "deps/node-v24.19.0-linux-x64.tar.xz",
+                 "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647", None),
+        "chrome": ("https://storage.googleapis.com/chrome-for-testing-public/159.0.8154.112/linux64/chrome-linux64.zip",
+                   "6b10f4a9d82f26bff4c2ad4884f3ff955245de7cd8c9ec0745eee485fdd2f4eb", None),
+    }
+
 # The native Linux build (tools/linux.py): headers and libraries of Valve's Steam Runtime 3 "sniper" (Debian 11, glibc 2.31),
 # so that the program also starts on a system older than the one it was built on. The compiler is llvm-mingw's clang.
 LINUX_TOOLS = {
@@ -139,6 +152,11 @@ def unpack(path, out):
             if not (out / n).resolve().is_relative_to(out.resolve()):
                 raise RuntimeError(f"unsafe path in archive: {n}")
         z.extractall(out)
+        if sys.platform != "win32":  # zipfile drops the modes: the programs could not be started
+            for i in z.infolist():
+                if (i.external_attr >> 16) & 0o111 and not i.is_dir():
+                    f = out / i.filename
+                    f.chmod(f.stat().st_mode | 0o111)
 
 
 def unpack_sysroot(path, out):

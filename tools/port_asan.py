@@ -9,7 +9,7 @@ replay scenarios (tools/port_replay.py) on the SDL GPU backend. Besides tools/rt
              both back
 
 On Linux it needs a 64-bit Wine (Debian: wine64) and a 64-bit WINEPREFIX; without one it only builds. (The 32-bit
-sanitizer does not start under Wine 10.0: its fixed shadow range is already reserved.) No run there yet.
+sanitizer does not start under Wine 10.0: its fixed shadow range is already reserved.)
   python tools/port_asan.py [SCENARIO ...] [--frames N] [--keep-going]     default: all of platform, movies, saveload,
                                                                            menu, race, adventure
 
@@ -83,7 +83,9 @@ def symbolized(report):
     exe = BUILD / "LEGORacers2.exe"
 
     def name(m):
-        p = subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={exe}", "--relative-address",
+        # Wine's runtime prints the whole address after "exe+", not the offset into the module
+        relative = [] if int(m[2], 16) >= 0x140000000 else ["--relative-address"]
+        p = subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={exe}", *relative,
                             "--demangle", "--basenames", "--no-inlines", m[2]], capture_output=True, text=True)
         return f"{m[1]} in " + " ".join(p.stdout.split("\n")[:2])
     return re.sub(r"(?m)^(\s*#\d+ 0x\w+)\s+\(.*LEGORacers2\.exe\+(0x\w+)\).*$", name, report)
@@ -120,6 +122,8 @@ def main():
         print(f"built {BUILD}; running it needs a 64-bit Wine (Debian: the package wine64)")
         return 2
     logs = BUILD / "asan"
+    if port.LINUX:  # the cap counts resident memory there, and the sanitizer's own is large under Wine (4.4 GB seen)
+        memcap.LIMIT_MB = 10240
     if not port.LINUX:
         os.environ["PATH"] = str(port.TOOLS / "llvm-mingw/bin") + os.pathsep + os.environ["PATH"]  # llvm-symbolizer
     worst = 0

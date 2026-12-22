@@ -35,6 +35,9 @@ endif()
 set(LINUX_BUILD OFF)
 set(SYSTEM_FLAGS "")
 set(UNWIND_FLAGS -fno-asynchronous-unwind-tables)
+if(X64) # Win64 unwinds by table alone: without one a stack walk or exception dispatch through the game reads garbage
+  set(UNWIND_FLAGS -fasynchronous-unwind-tables)
+endif()
 if(NOT WIN32)
   set(LINUX_BUILD ON)
   # -fshort-wchar: the game's text and its files are UTF-16. -fno-builtin-wcslen: clang turns the game's own length loops

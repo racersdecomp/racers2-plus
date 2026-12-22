@@ -109,7 +109,7 @@ void cWeaponsManager::InitialiseObject()
 		m_Items[i]->InitialiseObject();
 	}
 
-	for (i = 0; i < c_pairs; i++) {
+	for (i = 0; i < 80; i++) { // PORT: the longer table
 		Pair(i).m_pOwner = 0;
 		Pair(i).m_pItem = 0;
 	}
@@ -196,8 +196,8 @@ int cWeaponsManager::RacerDemandsAWeapon(cLegoRacer* p_racer, int p_type)
 cLegoWeapon* cWeaponsManager::DoesRacerHaveAWeapon(cLegoRacer* p_racer)
 {
 	for (int i = 0; i < m_PairCount; i++) {
-		cLegoWeapon* item = Pair(i).m_pItem;
-		if (item->m_State != tWeaponStateReleased && Pair(i).m_pOwner == p_racer) {
+		cLegoWeapon* item = Pair(i).m_pItem; // PORT: the longer table
+		if (item->m_State != tWeaponStateReleased && Pair(i).m_pOwner == p_racer) { // PORT: the longer table
 			return item;
 		}
 	}
@@ -208,11 +208,8 @@ cLegoWeapon* cWeaponsManager::DoesRacerHaveAWeapon(cLegoRacer* p_racer)
 // FUNCTION: LEGORACERS2 0x490170
 void cWeaponsManager::WeaponIsActive(cLegoWeapon* p_item, cLegoRacer* p_racer)
 {
-	if (m_PairCount >= c_pairs) { // PLUS
-		return;
-	}
-	Pair(m_PairCount).m_pOwner = p_racer;
-	Pair(m_PairCount).m_pItem = p_item;
+	Pair(m_PairCount).m_pOwner = p_racer; // PORT: the longer table
+	Pair(m_PairCount).m_pItem = p_item; // PORT: the longer table
 	m_PairCount++;
 }
 
@@ -222,7 +219,7 @@ void cWeaponsManager::WeaponIsInactive(cLegoWeapon* p_item, cLegoRacer* p_unused
 	int count = m_PairCount;
 	int i = 0;
 	for (; i < count; i++) {
-		if (Pair(i).m_pItem == p_item) {
+		if (Pair(i).m_pItem == p_item) { // PORT: the longer table
 			goto found;
 		}
 	}
@@ -231,8 +228,8 @@ void cWeaponsManager::WeaponIsInactive(cLegoWeapon* p_item, cLegoRacer* p_unused
 
 found:
 	if (i != count) {
-		Pair(i).m_pItem = Pair(count - 1).m_pItem;
-		Pair(i).m_pOwner = Pair(count - 1).m_pOwner;
+		Pair(i).m_pItem = Pair(count - 1).m_pItem; // PORT: the longer table
+		Pair(i).m_pOwner = Pair(count - 1).m_pOwner; // PORT: the longer table
 	}
 
 	m_PairCount--;
@@ -242,8 +239,8 @@ found:
 void cWeaponsManager::WeaponIsStolen(cLegoWeapon* p_item, cLegoRacer* p_unused)
 {
 	for (int i = 0; i < m_PairCount; i++) {
-		if (Pair(i).m_pItem == p_item) {
-			Pair(i).m_pOwner = 0;
+		if (Pair(i).m_pItem == p_item) { // PORT: the longer table
+			Pair(i).m_pOwner = 0; // PORT: the longer table
 			return;
 		}
 	}
@@ -253,8 +250,8 @@ void cWeaponsManager::WeaponIsStolen(cLegoWeapon* p_item, cLegoRacer* p_unused)
 void cWeaponsManager::GiveRacerStolenWeapon(cLegoWeapon* p_item, cLegoRacer* p_racer)
 {
 	for (int i = 0; i < m_PairCount; i++) {
-		if (Pair(i).m_pItem == p_item) {
-			Pair(i).m_pOwner = p_racer;
+		if (Pair(i).m_pItem == p_item) { // PORT: the longer table
+			Pair(i).m_pOwner = p_racer; // PORT: the longer table
 			return;
 		}
 	}
@@ -472,9 +469,9 @@ void cWeaponsManager::RemoveWeaponFromActiveList(cLegoWeapon* p_weapon)
 	fill++;
 
 	for (int i = 0; i < m_PairCount; i++) {
-		if (Pair(i).m_pItem == p_weapon) {
+		if (Pair(i).m_pItem == p_weapon) { // PORT: the longer table
 			m_PairCount--;
-			Pair(i) = Pair(m_PairCount);
+			Pair(i) = Pair(m_PairCount); // PORT: the longer table
 			return;
 		}
 	}

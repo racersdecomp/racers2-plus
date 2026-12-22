@@ -156,13 +156,13 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     driver's shader cache probably warm). The texture copies are what a lost device is made again from (50).
 59. Done (son469): with no menu open, `Selected` names the member the original reads (`cObject`'s radius) and the three
     switches on the open screen (`Screen`) take no case, as before.
-60. Partly (son469, son495). `port_asan.py` has cases for the game's own movie code (`movies`) and for saving and loading
-    (`saveload`); both ran in the normal build under Wine (frames looked at), **not yet under the sanitizers**. Fixed: on a
-    fresh `build-port-asan/`, `port.build()` configured again without `LR2_ASAN` (the new game resources), so the exe had no
-    sanitizer and every run was "clean"; the tool now refuses such an exe. **Any clean `port_asan` result from a build
-    folder of unknown age is in doubt: run it again on Windows.** This server cannot: no 64-bit Wine, and the 32-bit
-    sanitizer does not start under Wine 10.0. The use-after-return check does not exist on Windows; objects keep a pointer
-    to a description on the stack (`pDesc`) that may be gone.
+60. Partly (son469, son495, son497). `port_asan.py` has cases for the game's own movie code (`movies`) and for saving and
+    loading (`saveload`). son495 fixed: a fresh `build-port-asan/` could be built without the sanitizer, so every run was
+    "clean". **A clean `port_asan` result from a build folder of unknown age is in doubt: run it again on Windows.**
+    Run here with wine64 (son497): `platform`, `movies`, `saveload`, `menu` clean after one fix (the localisation buffer,
+    FIXES.md). The silent stack overflows of `race`, `adventure` and `demo` were the x64 build having no unwind tables
+    (son501, FIXES.md); all three now run to their last frame clean here. Not run on Windows. The use-after-return
+    check does not exist on Windows; objects keep a pointer to a description on the stack (`pDesc`) that may be gone.
 61. Kept (son469; FIXES.md). The original reads the deleted car too and its camera moves by it: clearing the camera's
     target makes `o.cCamera` differ (`bossmars` frame 2375). Right only while the freed block keeps its contents, so another
     heap must not be put under the game before this is dealt with.

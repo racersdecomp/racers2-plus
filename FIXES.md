@@ -8,6 +8,8 @@ Details: [PORTING.md](PORTING.md), `// PORT:` comments, the git log. "Original" 
 Start-up and crashes
 
 - Start-up with a saved game recursed for ever: a function-local static's constructor asked for it again (`cApplication::GetApp`).
+- The localisation buffer was as long as the file, but is copied by dwords: up to 3 bytes over (the original too; its
+  heap's 16-byte rounding hid it). Found by the address sanitizer.
 - Files layer allocated with the game's own `new`, which crashed (`demo`); it uses SDL's allocator.
 - Static constructors ran in reverse link order (MinGW), so a level load updated some objects a different number of times.
 - Under Wine only: the CRT's `fma`, `log2` and `log10` follow the x87's 24 bits or are another library's, so trig,
@@ -15,6 +17,8 @@ Start-up and crashes
 
 - x86_64: water courses stepped through their pieces by the 32-bit size (the Mars demo race crashed), and the lists of
   animated textures and materials had room for 16 instead of 32 (the demo wrote past the end).
+- x86_64 Windows exe: the game was built without unwind tables, which Win64 needs to walk its stack. A crash log lost the
+  stack, and the address sanitizer's own walk faulted and recursed until the stack overflowed (`race`, `adventure`, `demo`).
 
 Pictures
 
@@ -86,6 +90,8 @@ Harness only (the game was right, the check was not)
 
 ## Deliberate differences from the original
 
+- The table of active weapons holds every weapon. The original's holds 16 of the 42, unchecked, and the 17th overwrites the
+  pickup band's drawing object behind it (with 8 cars all armed and firing it crashes).
 - Built by clang with strict SSE2 floats and CORE-MATH trig by default (every checked frame is equal to the original, as with
   `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
