@@ -54,6 +54,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
+| `python tools/port.py frames NAME --at N,mN` | the back buffer of our exe at those frames with the D3D8 and the SDL backend (`LR2_GFX`), compared pixel by pixel (GRAPHICS.md step 4) | 1-4 min |
 | `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port.py calls NAME --frame N --io` | function tests: which functions give other outputs for equal inputs (below) | 1-5 min |

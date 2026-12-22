@@ -385,6 +385,11 @@ void GetWindowSize(int* p_width, int* p_height)
 	SDL_GetWindowSizeInPixels(s_window, p_width, p_height);
 }
 
+void* SdlWindow()
+{
+	return s_window;
+}
+
 int WindowVisible()
 {
 	return s_window && !(SDL_GetWindowFlags(s_window) & (SDL_WINDOW_HIDDEN | SDL_WINDOW_MINIMIZED));

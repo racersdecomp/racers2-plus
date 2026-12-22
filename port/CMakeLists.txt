@@ -61,7 +61,7 @@ add_library(plmpeg STATIC "${ROOT}/third_party/pl_mpeg/pl_mpeg.c")
 target_include_directories(plmpeg PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" "${ROOT}/gfx/Select.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
@@ -81,7 +81,8 @@ target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
-set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/gfx/DeviceSDL.cpp"
+  "${ROOT}/gfx/Pixels.cpp" APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
 # measured from DirectSound (tools/port.py gate).

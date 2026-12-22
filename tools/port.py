@@ -143,9 +143,9 @@ def jobs(args=()):
     return [] if any(x.startswith("-j") for x in args) else [f"-j{max(1, (os.cpu_count() or 4) * 3 // 4)}"]
 
 
-# The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list
-# (AUDIO, GPU); that builds another library next to the old one.
-SDL_OFF = ("GPU RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES VULKAN OFFSCREEN "
+# The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list;
+# that builds another library next to the old one.
+SDL_OFF = ("RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES OFFSCREEN "
            "DUMMYVIDEO SHARED TEST_LIBRARY TESTS EXAMPLES").split()
 
 
@@ -319,7 +319,7 @@ class Run:
             env["LR2HOOK_ACT_SLOT"] = "0x60"
             env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x554474>0x64>0x140;0x5544a4", syms)
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
-        cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10), "--result", str(self.dir / "result.txt"),
+        cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + getattr(self.a, "extra_time", 0)), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
                "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])]
         self.t0 = time.time()
@@ -1027,8 +1027,11 @@ def compare_bmps(a, b, out):
 
 def cmd_frames(a):
     """Frame dumps of our exe by frame number with two graphics backends (the real display), and how they differ."""
+    global STALL
     a.real_display = True
     rt = harness(a)
+    # No state is traced while a movie plays, and `boot` plays all of them (under two minutes) to the end.
+    STALL, a.extra_time = 180, 180
     at = a.at.split(",")
     numbered = [int(x) for x in at if not x.startswith("m")]
     a.frames = max(numbered) + 2 if numbered else None

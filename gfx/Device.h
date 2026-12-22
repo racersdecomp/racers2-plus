@@ -114,6 +114,7 @@ Device* GetDevice();
 
 // The backends.
 Device* GetD3D8Device();
+Device* GetSDLDevice();
 } // namespace gfx
 
 #endif // GFX_DEVICE_H

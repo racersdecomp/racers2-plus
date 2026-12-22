@@ -1,7 +1,8 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
-Status: steps 1 to 3 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
-(`gfx/DeviceD3D8.cpp`), no Direct3D header outside that backend, and the spike (SPIKE_WEBGPU.md). No SDL renderer yet.
+Status: steps 1 to 4 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
+(`gfx/DeviceD3D8.cpp`, the default), no Direct3D header outside that backend, the spike (SPIKE_WEBGPU.md), and the SDL GPU
+backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`) as far as the screen-space draws: menus and movies. No 3D yet.
 Sections 1 and 2 describe the code before step 1; section 3 is the design as written before the spike.
 Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
 compare against the original with the draw-call check and screenshots.
@@ -362,6 +363,37 @@ Needed before the first SDL triangle of the game:
   has to change.
 - A way to compare: a frame dump by frame number in both backends (section 4, below). `boot` cannot be one of the scenes
   (the original fails in it under the harness, PORT_QUEUE.md 18); `menu` and `intro` can.
+
+### Step 4: what there is (2026-12-21)
+
+- `LR2_GFX=sdl` picks the SDL backend (`gfx/Select.cpp`). `LR2_GFX_DEBUG=1`: the GPU API's debug mode.
+  `LR2_GFX_LOG=FILE`: the driver, errors, and at exit the presents and the skipped draws. SDL's `SDL_GPU_DRIVER`
+  picks `direct3d12` (the default here) or `vulkan`.
+- Draws are recorded and replayed at present (3.3) into an offscreen colour and depth-stencil target, blitted to the
+  window. Every draw's vertices are copied into the frame's arena, in one 40-byte layout; buffers are plain memory.
+- One shader, `gfx/shaders/screen.hlsl`: two stages (the ops the game can set, but not the bump ones), alpha test,
+  specular add, half pixel. The compiled DXIL, SPIR-V, MSL and WGSL are committed in `screen_shaders.h`;
+  `tools/build_shaders.py` makes it, with the compilers of `tools/fetch_portable_toolchain.py --shaders`.
+- Also there, ahead of their step and **not yet compared**: blend, depth, stencil, cull and wireframe state in the
+  pipelines, partial clears, the screen shot's front buffer, mip and sampler settings beyond the 2D quads'.
+- Draws of transformed geometry are skipped. Cube maps are bound as white.
+- The game replaces the global `operator new` with its own heap of a fixed size: the backend allocates from the C runtime
+  (the first run ran out in the middle of loading).
+
+The check is `tools/port.py frames SCENARIO --at N,...`: our exe twice on the real display, D3D8 then SDL, the back buffer
+dumped at those presented frames (`mN`: the Nth movie picture), under the harness's fixed clock. D3D8 against itself gives
+0 differing pixels, so every difference is the backend's. SDL (Direct3D 12) against D3D8, 630 x 447 (281,610 pixels), on
+an RTX 4080 Laptop:
+
+| scenario | frames | pixels differing |
+|---|---|---|
+| `menu` | 2, 100, 300, 598 | 0 (also on Vulkan: 2, 300) |
+| `intro` | m1, m10, m100, m300, m450; 2, 100, 300, 600 | 0 |
+| `boot` | m200, m520, m560, m900, m1500, m2400; 2, 60 | 0 |
+| `options` | 100, 400, 700 | 0 |
+| `options` | 1100 | 1, by 126: one text edge pixel (a rasteriser tie) |
+
+With `LR2_GFX=sdl`, `port.py check menu builder options race adventure` (game state against the original) passes.
 
 ## 5. Open questions for the owner
 

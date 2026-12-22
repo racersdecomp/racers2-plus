@@ -11,7 +11,8 @@ gfx::Device* gfx::GetDevice()
 	// No initialiser with code: the device can be asked for before the static constructors have run.
 	static Device* s_device;
 	if (!s_device) {
-		s_device = GetD3D8Device();
+		const char* name = getenv("LR2_GFX");
+		s_device = name && strcmp(name, "sdl") == 0 ? GetSDLDevice() : GetD3D8Device();
 	}
 	return s_device;
 }
