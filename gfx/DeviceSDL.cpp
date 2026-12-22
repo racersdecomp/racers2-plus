@@ -4,11 +4,12 @@
 // with the state they were drawn with. At present the arena is uploaded once and the list is replayed into an offscreen
 // colour and depth-stencil target, which keeps its contents from frame to frame and is then blitted to the window.
 //
-// So far (step 4): screen-space (XYZRHW) vertices, two texture stages, 2D textures, blends, depth and stencil state,
-// viewports, clears. Draws of transformed geometry are skipped and counted.
+// So far (step 5): screen-space (XYZRHW) and transformed, unlit vertices, two texture stages, 2D textures, blends, depth
+// and stencil state, culling, viewports, clears. No lighting or texture-coordinate generation.
 //
 // The environment: LR2_GFX_DEBUG=1 (the GPU API's debug mode), LR2_GFX_LOG=<file>, LR2_FRAMEDUMP /
-// LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames).
+// LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames), LR2_GFX_UNLIT=1 (both backends: no lighting, specular or
+// second stage, to compare geometry alone).
 
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
@@ -170,12 +171,19 @@ struct gfx::Texture : CrtObject {
 namespace
 {
 
-// The one vertex layout of screen-space draws.
+// The one vertex layout of all draws.
 struct sVertex {
 	float m_x, m_y, m_z, m_rhw;
 	unsigned int m_diffuse;
 	unsigned int m_specular;
 	float m_u0, m_v0, m_u1, m_v1;
+	float m_normal[3];
+};
+
+struct sVertexUniforms {
+	float m_viewport[4];
+	int m_mode[4];
+	float m_clip[4][4];
 };
 
 struct sFragmentUniforms {
@@ -195,6 +203,7 @@ struct sDraw {
 	int m_vertexOffset;
 	int m_indexed;
 	unsigned int m_stencilRef;
+	sVertexUniforms m_vertexUniforms;
 	sFragmentUniforms m_uniforms;
 	SDL_GPUTextureSamplerBinding m_textures[2];
 };
@@ -224,6 +233,7 @@ struct sPipelineState {
 	unsigned int m_cull, m_wireframe;
 	unsigned int m_stencil, m_stencilFunc, m_fail, m_zfail, m_pass, m_readMask, m_writeMask;
 	unsigned int m_colourWrite;
+	unsigned int m_depthClip; // transformed geometry: clipped at the near and far planes, not clamped
 
 	unsigned long long Key() const
 	{
@@ -231,7 +241,7 @@ struct sPipelineState {
 		const unsigned int fields[][2] = {{m_primitive, 3}, {m_blend, 1}, {m_srcBlend, 4}, {m_dstBlend, 4},
 			{m_zTest, 1}, {m_zWrite, 1}, {m_zFunc, 4}, {m_cull, 2}, {m_wireframe, 1}, {m_stencil, 1},
 			{m_stencilFunc, 4}, {m_fail, 4}, {m_zfail, 4}, {m_pass, 4}, {m_readMask, 8}, {m_writeMask, 8},
-			{m_colourWrite, 1}};
+			{m_colourWrite, 1}, {m_depthClip, 1}};
 		for (unsigned int i = 0; i < sizeof(fields) / sizeof(fields[0]); i++) {
 			key = key << fields[i][1] | (fields[i][0] & ((1u << fields[i][1]) - 1));
 		}
@@ -299,8 +309,10 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_skipped(0), m_draws(0)
+		  m_draws(0)
 	{
+		const char* unlit = getenv("LR2_GFX_UNLIT");
+		m_unlit = unlit && unlit[0] == '1';
 		ResetState();
 		ReadDumpList();
 	}
@@ -457,7 +469,7 @@ public:
 			SDL_ReleaseWindowFromGPUDevice(m_gpu, m_window);
 			m_claimed = 0;
 		}
-		Log("released after %u presents, %u draws of transformed geometry skipped", m_presents, m_skipped);
+		Log("released after %u presents, %u pipelines made", m_presents, m_pipelinesMade);
 	}
 	virtual Result TestCooperativeLevel() { return 0; }
 	virtual Result Reset(PresentParams* p_params)
@@ -555,8 +567,20 @@ public:
 		}
 		return 0;
 	}
-	// Transforms, material and lights come with transformed geometry (steps 5 and 6).
-	virtual Result SetTransform(int, const Matrix*) { return 0; }
+	virtual Result SetTransform(int p_state, const Matrix* p_matrix)
+	{
+		if (p_state == (int) D3DTS_WORLD) {
+			m_world = *p_matrix;
+		}
+		else if (p_state == (int) D3DTS_VIEW) {
+			m_view = *p_matrix;
+		}
+		else if (p_state == (int) D3DTS_PROJECTION) {
+			m_projection = *p_matrix;
+		}
+		return 0;
+	}
+	// Material and lights: step 6.
 	virtual Result SetMaterial(const Material*) { return 0; }
 	virtual Result SetLight(unsigned long, const Light*) { return 0; }
 	virtual Result LightEnable(unsigned long, int) { return 0; }
@@ -597,10 +621,6 @@ public:
 	virtual Result DrawPrimitiveUP(int p_type, unsigned int p_count, const void* p_vertices, unsigned int p_stride)
 	{
 		unsigned int count = VertexCount(p_type, p_count);
-		if (!(m_fvf & D3DFVF_XYZRHW)) {
-			m_skipped++;
-			return 0;
-		}
 		if (!count) {
 			return 0;
 		}
@@ -612,10 +632,6 @@ public:
 										unsigned int p_startIndex, unsigned int p_count)
 	{
 		unsigned int count = VertexCount(p_type, p_count);
-		if (!(m_fvf & D3DFVF_XYZRHW)) {
-			m_skipped++;
-			return 0;
-		}
 		if (!count || !m_stream || !m_indices || !m_stride) {
 			return 0;
 		}
@@ -863,6 +879,10 @@ private:
 		m_stride = 0;
 		m_indices = 0;
 		m_baseVertex = 0;
+		m_pipelinesMade = 0;
+		memset(&m_world, 0, sizeof(m_world));
+		m_world._11 = m_world._22 = m_world._33 = m_world._44 = 1.0f;
+		m_view = m_projection = m_world;
 		// Direct3D 8's defaults, where they are not 0.
 		m_states[D3DRS_ZENABLE] = 1;
 		m_states[D3DRS_ZWRITEENABLE] = 1;
@@ -1125,7 +1145,13 @@ private:
 	// Copies vertices of the current format into the arena. -> the first one's number
 	unsigned int Convert(const void* p_vertices, unsigned int p_stride, unsigned int p_count)
 	{
-		unsigned int diffuse = 0, specular = 0, coords = 0, offset = 16;
+		unsigned int diffuse = 0, specular = 0, coords = 0, normal = 0;
+		int screen = (m_fvf & D3DFVF_XYZRHW) != 0;
+		unsigned int offset = screen ? 16 : 12;
+		if (m_fvf & D3DFVF_NORMAL) {
+			normal = offset;
+			offset += 12;
+		}
 		if (m_fvf & D3DFVF_DIFFUSE) {
 			diffuse = offset;
 			offset += 4;
@@ -1141,7 +1167,14 @@ private:
 		const unsigned char* from = (const unsigned char*) p_vertices;
 		for (unsigned int i = 0; i < p_count; i++, from += p_stride) {
 			sVertex& vertex = m_vertices[first + i];
-			memcpy(&vertex.m_x, from, 16);
+			memcpy(&vertex.m_x, from, screen ? 16 : 12);
+			if (!screen) {
+				vertex.m_rhw = 1.0f;
+			}
+			memset(vertex.m_normal, 0, sizeof(vertex.m_normal));
+			if (normal) {
+				memcpy(vertex.m_normal, from + normal, 12);
+			}
 			vertex.m_diffuse = 0xffffffff;
 			vertex.m_specular = 0;
 			vertex.m_u0 = vertex.m_v0 = vertex.m_u1 = vertex.m_v1 = 0.0f;
@@ -1229,6 +1262,7 @@ private:
 			{2, 0, SDL_GPU_VERTEXELEMENTFORMAT_UBYTE4_NORM, 20},
 			{3, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 24},
 			{4, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 32},
+			{5, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 40},
 		};
 
 		SDL_GPUColorTargetDescription target;
@@ -1253,7 +1287,7 @@ private:
 		info.vertex_input_state.vertex_buffer_descriptions = &buffer;
 		info.vertex_input_state.num_vertex_buffers = 1;
 		info.vertex_input_state.vertex_attributes = attributes;
-		info.vertex_input_state.num_vertex_attributes = 5;
+		info.vertex_input_state.num_vertex_attributes = 6;
 		static const SDL_GPUPrimitiveType c_primitives[] = {SDL_GPU_PRIMITIVETYPE_TRIANGLELIST,
 			SDL_GPU_PRIMITIVETYPE_POINTLIST, SDL_GPU_PRIMITIVETYPE_LINELIST, SDL_GPU_PRIMITIVETYPE_LINESTRIP,
 			SDL_GPU_PRIMITIVETYPE_TRIANGLELIST, SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP};
@@ -1264,6 +1298,7 @@ private:
 		info.rasterizer_state.cull_mode = p_state.m_cull == D3DCULL_CCW  ? SDL_GPU_CULLMODE_BACK
 										  : p_state.m_cull == D3DCULL_CW ? SDL_GPU_CULLMODE_FRONT
 																		 : SDL_GPU_CULLMODE_NONE;
+		info.rasterizer_state.enable_depth_clip = p_state.m_depthClip != 0;
 		info.depth_stencil_state.enable_depth_test = p_state.m_zTest != 0;
 		info.depth_stencil_state.enable_depth_write = p_state.m_zWrite != 0;
 		info.depth_stencil_state.compare_op = (SDL_GPUCompareOp) p_state.m_zFunc;
@@ -1288,6 +1323,7 @@ private:
 			Log("pipeline %llx: %s", key, SDL_GetError());
 		}
 		m_pipelines[key] = pipeline;
+		m_pipelinesMade++;
 		return pipeline;
 	}
 
@@ -1353,6 +1389,9 @@ private:
 				 ((colour[i][2] & 15) == D3DTA_TEXTURE && colour[i][0] != D3DTOP_SELECTARG1))) {
 				colour[i][0] = D3DTOP_DISABLE;
 			}
+			if (m_unlit && i == 1) {
+				colour[i][0] = D3DTOP_DISABLE;
+			}
 			p_draw.m_textures[i].texture = bound ? texture->m_gpu : m_white;
 			p_draw.m_textures[i].sampler = Sampler(stage);
 		}
@@ -1360,7 +1399,7 @@ private:
 			uniforms.m_misc[0] = m_states[D3DRS_ALPHAFUNC];
 			uniforms.m_misc[1] = m_states[D3DRS_ALPHAREF] & 0xff;
 		}
-		uniforms.m_misc[2] = m_states[D3DRS_SPECULARENABLE] != 0;
+		uniforms.m_misc[2] = !m_unlit && m_states[D3DRS_SPECULARENABLE] != 0;
 	}
 
 	void Push(const sDraw& p_draw)
@@ -1373,8 +1412,12 @@ private:
 	{
 		sDraw draw;
 		memset(&draw, 0, sizeof(draw));
-		draw.m_pipeline = Pipeline(CurrentState(p_primitive));
+		int transformed = !(m_fvf & D3DFVF_XYZRHW);
+		sPipelineState state = CurrentState(p_primitive);
+		state.m_depthClip = transformed;
+		draw.m_pipeline = Pipeline(state);
 		draw.m_viewport = ClampedViewport();
+		VertexUniforms(draw, transformed);
 		draw.m_first = p_first;
 		draw.m_count = p_count;
 		draw.m_vertexOffset = p_vertexOffset;
@@ -1383,6 +1426,40 @@ private:
 		Stages(draw);
 		Push(draw);
 		m_draws++;
+	}
+
+	// The vertex shader's numbers for a draw with p_draw's viewport.
+	void VertexUniforms(sDraw& p_draw, int p_transformed)
+	{
+		sVertexUniforms& uniforms = p_draw.m_vertexUniforms;
+		uniforms.m_viewport[0] = (float) p_draw.m_viewport.X;
+		uniforms.m_viewport[1] = (float) p_draw.m_viewport.Y;
+		uniforms.m_viewport[2] = 2.0f / p_draw.m_viewport.Width;
+		uniforms.m_viewport[3] = 2.0f / p_draw.m_viewport.Height;
+		uniforms.m_mode[0] = p_transformed;
+		if (!p_transformed) {
+			p_draw.m_viewport.MinZ = 0.0f; // z is written as given
+			p_draw.m_viewport.MaxZ = 1.0f;
+			return;
+		}
+		Matrix worldView, clip;
+		Multiply(worldView, m_world, m_view);
+		Multiply(clip, worldView, m_projection);
+		for (int column = 0; column < 4; column++) {
+			for (int row = 0; row < 4; row++) {
+				uniforms.m_clip[column][row] = clip.m[row][column];
+			}
+		}
+	}
+
+	static void Multiply(Matrix& p_out, const Matrix& p_a, const Matrix& p_b)
+	{
+		for (int row = 0; row < 4; row++) {
+			for (int column = 0; column < 4; column++) {
+				p_out.m[row][column] = p_a.m[row][0] * p_b.m[0][column] + p_a.m[row][1] * p_b.m[1][column] +
+									   p_a.m[row][2] * p_b.m[2][column] + p_a.m[row][3] * p_b.m[3][column];
+			}
+		}
 	}
 
 	// A clear of part of the target: a quad that writes what the flags name.
@@ -1411,6 +1488,7 @@ private:
 		draw.m_first = (unsigned int) m_vertices.size();
 		draw.m_count = 4;
 		draw.m_stencilRef = p_stencil & 0xff;
+		VertexUniforms(draw, 0);
 		for (int i = 0; i < 4; i++) {
 			sVertex vertex;
 			memset(&vertex, 0, sizeof(vertex));
@@ -1614,11 +1692,11 @@ private:
 				}
 				SDL_BindGPUGraphicsPipeline(pass, draw.m_pipeline);
 				SDL_GPUViewport viewport = {(float) draw.m_viewport.X, (float) draw.m_viewport.Y,
-					(float) draw.m_viewport.Width, (float) draw.m_viewport.Height, 0.0f, 1.0f};
+					(float) draw.m_viewport.Width, (float) draw.m_viewport.Height, draw.m_viewport.MinZ,
+					draw.m_viewport.MaxZ};
 				SDL_SetGPUViewport(pass, &viewport);
 				SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
-				float vertexUniforms[4] = {viewport.x, viewport.y, 2.0f / viewport.w, 2.0f / viewport.h};
-				SDL_PushGPUVertexUniformData(commands, 0, vertexUniforms, sizeof(vertexUniforms));
+				SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
 				SDL_PushGPUFragmentUniformData(commands, 0, &draw.m_uniforms, sizeof(draw.m_uniforms));
 				SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 2);
 				if (draw.m_indexed) {
@@ -1776,7 +1854,10 @@ private:
 	SDL_GPUBuffer* m_vertexBuffer;
 	SDL_GPUBuffer* m_indexBuffer;
 	unsigned int m_vertexCapacity, m_indexCapacity;
-	unsigned int m_presents, m_skipped, m_draws;
+	unsigned int m_presents, m_draws;
+	unsigned int m_pipelinesMade;
+	int m_unlit;
+	Matrix m_world, m_view, m_projection;
 	Surface m_backBuffer, m_depthSurface;
 	List<DisplayMode> m_modes;
 	PipelineMap m_pipelines;

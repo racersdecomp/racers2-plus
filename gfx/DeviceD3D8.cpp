@@ -5,6 +5,7 @@
 #include <d3d8.h>
 #include <d3dx8tex.h>
 #include <stddef.h>
+#include <stdlib.h>
 
 // gfx/Types.h has Direct3D 8's layouts: the calls below only cast.
 #define LAYOUT(ours, theirs, last) \
@@ -75,6 +76,17 @@ inline IDirect3DSurface8* Native(Surface* p_surface)
 	return reinterpret_cast<IDirect3DSurface8*>(p_surface);
 }
 
+// LR2_GFX_UNLIT=1 (tools/port.py frames): no lighting, specular or second stage, in this backend as in the SDL one.
+int Unlit()
+{
+	static int s_unlit = -1;
+	if (s_unlit < 0) {
+		const char* value = getenv("LR2_GFX_UNLIT");
+		s_unlit = value && value[0] == '1';
+	}
+	return s_unlit;
+}
+
 class cD3D8Device : public Device {
 public:
 	virtual void* Open()
@@ -121,6 +133,9 @@ public:
 	{
 		Result result = m_d3d->CreateDevice(p_adapter, D3DDEVTYPE_HAL, (HWND) p_window, p_behaviour, Native(p_params),
 											&m_device);
+		if (m_device && Unlit()) {
+			m_device->SetRenderState(D3DRS_LIGHTING, 0);
+		}
 		*p_native = m_device;
 		return result;
 	}
@@ -156,10 +171,16 @@ public:
 
 	virtual Result SetRenderState(int p_state, unsigned long p_value)
 	{
+		if (Unlit() && (p_state == D3DRS_LIGHTING || p_state == D3DRS_SPECULARENABLE)) {
+			p_value = 0;
+		}
 		return m_device->SetRenderState((D3DRENDERSTATETYPE) p_state, p_value);
 	}
 	virtual Result SetTextureStageState(unsigned long p_stage, int p_type, unsigned long p_value)
 	{
+		if (Unlit() && p_stage == 1 && p_type == D3DTSS_COLOROP) {
+			p_value = D3DTOP_DISABLE;
+		}
 		return m_device->SetTextureStageState(p_stage, (D3DTEXTURESTAGESTATETYPE) p_type, p_value);
 	}
 	virtual Result SetTransform(int p_state, const Matrix* p_matrix)
