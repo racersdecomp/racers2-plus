@@ -71,7 +71,7 @@ cRegisterLegoCar RegisterLegoCar = cRegisterLegoCar("cLegoCar");
 
 // FUNCTION: LEGORACERS2 0x4408a0
 cLegoCar::cLegoCar(sInitLegoCar* p_desc)
-	: cCar(p_desc), m_pRacer(p_desc->m_pRacer), m_pSurface(0), m_TurboBoost(0), m_unk0x204(0),
+	: cCar(p_desc), m_pRacer(p_desc->m_pRacer), m_pSurface(0), m_TurboBoost(0), m_WheelSoundsMuted(0),
 	  m_CarFlags(0), m_TorqueBonus(0), m_GripBonus(0), m_SndWheelSpeed(0), m_SndWheelSlip(0), m_SkidFade(0),
 	  m_BoostSoundLevel(0), m_LastImpactSoundFrame(0), m_pBricks(p_desc->m_pBricks), m_pShellManager(0), m_JoltImpact(0),
 	  m_SfxImpact(0), m_ImpactSfx(0)
@@ -394,8 +394,8 @@ void cLegoCar::InitialiseObject()
 			dir = Vector(-0.8f, 0.0f, 1.5f);
 			break;
 		}
-		w->m_unk0x2a0 = dir;
-		w->m_unk0x294 = pos;
+		w->m_LayoutOffsetSub = dir;
+		w->m_LayoutOffsetAdd = pos;
 		WheelIniter.m_Body.InitAtomPhys.Pos = dir;
 		w->InitialiseObject();
 		w->LinkToParent(this, 0);
@@ -435,14 +435,14 @@ void cLegoCar::InitialiseObject()
 	cLegoRacer* params = m_pRacer;
 	m_UprightState = -1;
 	m_WheelsOnGround = 0;
-	m_unk0x1e0 = 0;
+	m_UprightStateFrames = 0;
 	m_TorqueBonus = params->m_EngineUpgrade + params->m_EngineUpgrade;
 	float f74 = params->m_WheelUpgrade;
 	m_GripBonus = f74;
 	float f78 = params->m_ShieldUpgrade;
 	m_DamageResistance = f78;
 	m_BareChassisHealth = 3.0f;
-	m_unk0x2b4 = 12.0f;
+	m_BricksHealth = 12.0f;
 	m_maxHealth = 15.0f;
 	m_Health = 15.0f;
 	m_CamDistance = cLegoCar::m_CloseCamDist;
@@ -450,7 +450,7 @@ void cLegoCar::InitialiseObject()
 	if (count == 0) {
 		count = 1;
 	}
-	m_unk0x2a4 = 0.0f;
+	m_PitFixAmount = 0.0f;
 	m_pSurface = &params->m_Surface;
 	m_HealthPerBrick = 12.0f / (float) count;
 	m_PitFixCooldown = 0.0f;
@@ -678,7 +678,7 @@ int cLegoCar::UpdateObject(float p_time)
 		}
 	}
 	float oldForward = m_TurboBoost;
-	m_TurboBoost = m_TurboBoost - g_unk0x531580 * p_time;
+	m_TurboBoost = m_TurboBoost - g_turboDrainRate * p_time;
 	if (m_TurboBoost < 0.0f) {
 		m_TurboBoost = 0.0f;
 	}
@@ -686,7 +686,7 @@ int cLegoCar::UpdateObject(float p_time)
 	if (speed < 28.0f) {
 		f2 = speed * 0.035714287f;
 	}
-	m_EngineTorque = (float) MulX87(MulX87(2.0f - f2 * m_pSurface->m_unk0x04, F32(m_EngineTorque)), 0.5f);
+	m_EngineTorque = (float) MulX87(MulX87(2.0f - f2 * m_pSurface->m_Drag, F32(m_EngineTorque)), 0.5f);
 	if ((m_ControlFlags & 4) == 4) {
 		m_BrakeTorqueMagnitude = m_maxBrakeTorque;
 	}
@@ -862,7 +862,7 @@ void cLegoCar::StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot)
 // FUNCTION: LEGORACERS2 0x443790
 void cLegoCar::SpeedBoost(float p_boost)
 {
-	p_boost = (g_unk0x531584 * p_boost) * Mass;
+	p_boost = (g_boostForceScale * p_boost) * Mass;
 	Matrix mat = *GetRotationMat();
 	Vector dir;
 	dir.x = mat.Get(2);
@@ -1010,11 +1010,11 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 	Vector up(0.0f, 1.0f, 0.0f);
 	if (count == 4) {
 		if (m_UprightState == 1) {
-			m_unk0x1e0++;
+			m_UprightStateFrames++;
 			return;
 		}
 		m_UprightState = 1;
-		m_unk0x1e0 = 0;
+		m_UprightStateFrames = 0;
 		return;
 	}
 	L *= 0.8f;
@@ -1026,13 +1026,13 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 			return;
 		}
 		if (state == 0) {
-			m_unk0x1e0++;
+			m_UprightStateFrames++;
 			from = m_RecoveryDirection;
 		}
 		else {
 			m_UprightState = 0;
-			m_unk0x1e0 = 0;
-			m_unk0x1e4 = rot;
+			m_UprightStateFrames = 0;
+			m_UprightRotation = rot;
 			from = Vel;
 			from.y = 0.0f;
 			if (from.x == 0.0f && from.z == 0.0f) {
@@ -1067,11 +1067,11 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 	}
 	else {
 		if (state == 1) {
-			m_unk0x1e0++;
+			m_UprightStateFrames++;
 		}
 		else {
 			m_UprightState = 1;
-			m_unk0x1e0 = 0;
+			m_UprightStateFrames = 0;
 		}
 		if (fwd.Dot(Vel) < 0.3f) {
 			return;
@@ -1090,7 +1090,7 @@ void cLegoCar::SendThatCarToTheFudgeFactory()
 // FUNCTION: LEGORACERS2 0x444280
 void cLegoCar::SndCalcBestWheelSpeed()
 {
-	if (m_unk0x204) {
+	if (m_WheelSoundsMuted) {
 		m_SndWheelSpeed = 0;
 		return;
 	}
@@ -1113,7 +1113,7 @@ void cLegoCar::SndCalcBestWheelSpeed()
 // FUNCTION: LEGORACERS2 0x444310
 void cLegoCar::SndCalcBestWheelSlip()
 {
-	if (m_unk0x204) {
+	if (m_WheelSoundsMuted) {
 		m_SndWheelSlip = 0;
 		return;
 	}
@@ -1214,7 +1214,7 @@ void cLegoCar::NotifyPitFix(float p_amount)
 	m_PitTimer = cLegoCar::m_CMaxPitTimer;
 	if (m_PitFixCooldown == 0.0f) {
 		m_PitFixCooldown = 0.1f;
-		m_unk0x2a4 = p_amount;
+		m_PitFixAmount = p_amount;
 		FixCar(p_amount);
 	}
 }
@@ -1414,7 +1414,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 					}
 					m_HitStrength = f;
 					m_HitCooldown = 0.2f;
-					m_unk0x234 = p_info->m_Normal;
+					m_CollisionNormal = p_info->m_Normal;
 				}
 			}
 			}

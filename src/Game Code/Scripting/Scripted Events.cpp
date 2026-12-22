@@ -346,14 +346,14 @@ void cSpinnerEvent::Execute()
 }
 
 // FUNCTION: LEGORACERS2 0x480d40
-cMobileMotionEvent::cMobileMotionEvent(sInitMobileMotionEvent& p_desc) : cScriptedEvent(tEventMobileMotion, p_desc), m_Linker(p_desc.m_Linker), m_pMobile(p_desc.m_pMobile), m_pSpline(p_desc.m_pSpline), m_unk0x1c(p_desc.m_Flag), m_Duration(p_desc.m_Duration)
+cMobileMotionEvent::cMobileMotionEvent(sInitMobileMotionEvent& p_desc) : cScriptedEvent(tEventMobileMotion, p_desc), m_Linker(p_desc.m_Linker), m_pMobile(p_desc.m_pMobile), m_pSpline(p_desc.m_pSpline), m_LinkerFlag(p_desc.m_Flag), m_Duration(p_desc.m_Duration)
 {
 }
 
 // FUNCTION: LEGORACERS2 0x480d90
 void cMobileMotionEvent::Execute()
 {
-	m_pList->StartSplineLinker(m_Linker, m_pMobile, m_pSpline, m_unk0x1c, m_Duration);
+	m_pList->StartSplineLinker(m_Linker, m_pMobile, m_pSpline, m_LinkerFlag, m_Duration);
 }
 
 // FUNCTION: LEGORACERS2 0x480db0
@@ -386,7 +386,7 @@ cJibberEvent::cJibberEvent(sInitJibberEvent& p_desc) : cScriptedEvent(tEventJibb
 // FUNCTION: LEGORACERS2 0x480e80
 void cJibberEvent::Execute()
 {
-	gTheGameManager.pNPCTextManager->m_unk0x6c = (eTextBoxJibberFlags) m_Jibber;
+	gTheGameManager.pNPCTextManager->m_VoiceMode = (eTextBoxJibberFlags) m_Jibber;
 }
 
 // FUNCTION: LEGORACERS2 0x480e90

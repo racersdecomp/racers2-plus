@@ -12,16 +12,15 @@
 // multidef; PS2 body = this SetAxis loop + the two button stores); its PC out-of-line copy 0x427470 has SetAxis
 // inlined and folded (one word store). Every record is cleared by its ctor -> ClearData (cLegoRacer's records before
 // its vptr store, the network packet after its type). The AI object ctors call 0x427470; the bonus AI ctor (no
-// member ctor sites of its own, larger nested share) expands ClearData and calls SetAxis (inp1).
+// member ctor sites of its own, larger nested share) expands ClearData and calls SetAxis.
 // SetAxis's inline body is in this header for every unit (PS2: every file that calls it emitted its own multidef
 // copy, Camera.cpp included). The original still CALLS 0x448750 from FlyCamera, the network packet and cLegoRacer's
-// UpdateObject: those callers now carry their real inline sites (cControlData accessors, sDpnPlayer ring members,
-// checkpoint progress accessors + cLegoRacer countdown), so the dead-debug pad inp3 added to this body is gone
-// (acc1 2026-12-10: all three hold without it).
+// UpdateObject, because of those callers' own inline sites (cControlData accessors, sDpnPlayer ring members,
+// checkpoint progress accessors and the cLegoRacer countdown).
 class cControlData {
 public:
 	cControlData() { ClearData(); }
-	// No user-declared dtor (inp3 NEG: `~cControlData() {}` adds a site per record and flips 0x497300 / 0x4c8030 /
+	// No user-declared dtor (`~cControlData() {}` adds a site per record and flips 0x497300 / 0x4c8030 /
 	// 0x408850 / 0x42b220 / 0x4f4600 to calls; ReadController's static NullData stays at 100 without it).
 
 	void SetAxis(int p_index, float p_value);

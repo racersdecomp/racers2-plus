@@ -77,7 +77,7 @@ struct scList16 {
 	inline int InsertSortedId(int p_id, sTriNode** p_cursor);                 // sorted insert of one id, from the cursor (scAABBtree AABBox Intersection.h)
 	inline void AppendToEmpty(const unsigned short* p_src, int p_count, sTriNode** p_cursor); // append p_count ids to an empty list
 
-	unsigned short m_unk0x00;      // 0x00 not initialised
+	unsigned short m_Head;      // 0x00 not initialised UNSURE-NAME
 	unsigned short m_First;        // 0x02
 	unsigned int* m_pPool;          // 0x04 500 * 4 bytes
 	unsigned short* m_pEnd;         // 0x08 0x3fffc bytes past m_pool
@@ -111,7 +111,7 @@ struct sNodeQueue {
 	sNodeEntry* m_pNext;     // 0x1004 entry to write next
 	int m_Head;             // 0x1008
 	int m_Tail;             // 0x100c
-	int m_unk0x1010;        // 0x1010
+	int m_Overflowed;        // 0x1010 UNSURE-NAME
 };
 
 // The terrain a terrain hull is built from (Terrain Generic.h).
@@ -253,14 +253,14 @@ struct scAABBtree {
 		int m_Subdivision[8];
 		struct {
 			unsigned int m_LongAxisMask; // eLongAxis* flags (x 4, y 2, z 1)
-			int m_unk0x98;               // number of long axes
+			int m_numLongAxes;               // number of long axes. UNSURE-NAME
 			struct { float x, y, z; } m_Min; // box minimum // PORT: was Vector (it has a constructor)
 			struct { float x, y, z; } m_Max; // box maximum
 		};
 	};
 	scFlatCorner m_FlatCorners[4]; // 0xb4 corners of a flat box in its plane
-	float m_unk0xd4[2];        // 0xd4 child offsets for one long axis
-	char m_unk0xdc[0x24];      // 0xdc
+	float m_LongAxisChildOffsets[2];        // 0xd4 child offsets for one long axis. UNSURE-NAME
+	char m_SubdivisionExtra[0x24];      // 0xdc UNSURE-NAME
 };
 
 // The model (cCollisionShell), its geometry (scShape) and node list (scChilds) are declared in scShell.h.

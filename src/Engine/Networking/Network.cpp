@@ -302,7 +302,7 @@ void cNetworkManager::SendPlayerId(int p_a, int p_b)
 
 // 0x4047a0 is the shared "return 0" body (ICF; annotated once in third_party/strmbase/library_folds.txt).
 // FUNCTION: LEGORACERS2 0x4047a0 FOLDED
-int cNetworkManager::FUN_004047a0(int p_id)
+int cNetworkManager::IsPlayerCongested(int p_id)
 {
 	return 0;
 }
@@ -335,7 +335,7 @@ int cNetworkManager::TransmitMessage(void* p_data, int p_size, int p_flags, int 
 	}
 
 	if (p_flags & 4) {
-		if (FUN_004047a0(dpnid) == 1) {
+		if (IsPlayerCongested(dpnid) == 1) {
 			return tSendSkipped;
 		}
 	}

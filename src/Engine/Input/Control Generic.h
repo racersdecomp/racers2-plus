@@ -154,7 +154,7 @@ struct sControlInterfaceData {
 		m_Rate = 0;
 		m_TicksPerFrame = 0;
 		m_numRecords = 0;
-		m_unk0x14 = 0;
+		m_ReplayMode = 0;
 		m_PhysicsTick = 0;
 		m_KeyRampStep = 0.1f;
 		m_KeyReturnStep = 0.1f;
@@ -169,10 +169,10 @@ struct sControlInterfaceData {
 		m_PauseTime.m_GameTicks = 0;
 		m_PausedTime.m_Sec = 0;
 		m_PausedTime.m_Usec = 0;
-		m_unk0x8c = 0;
-		m_unk0x90 = 0;
+		m_PausedGameSec = 0;
+		m_PausedGameUsec = 0;
 		m_PausedTicks = 0;
-		m_unk0x98 = 0;
+		m_PausedGameTicks = 0;
 		m_RetryStart.m_Real.m_Sec = 0;
 		m_RetryStart.m_Real.m_Usec = 0;
 		m_RetryStart.m_Game.m_Sec = 0;
@@ -181,10 +181,10 @@ struct sControlInterfaceData {
 		m_RetryStart.m_GameTicks = 0;
 		m_RetryElapsed.m_Sec = 0;
 		m_RetryElapsed.m_Usec = 0;
-		m_unk0xbc = 0;
-		m_unk0xc0 = 0;
-		m_unk0xc4 = 0;
-		m_unk0xc8 = 0;
+		m_RetryElapsedTicks = 0;
+		m_RetryGameSec = 0;
+		m_RetryGameUsec = 0;
+		m_RetryGameTicks = 0;
 		for (int i = 0; i < 12; i++) {
 			m_Records[i] = 0;
 		}
@@ -195,7 +195,7 @@ struct sControlInterfaceData {
 	unsigned int m_Rate;                    // 0x08 ticks per second
 	unsigned int m_TicksPerFrame;           // 0x0c
 	int m_numRecords;                       // 0x10
-	int m_unk0x14;                          // 0x14
+	int m_ReplayMode;                          // 0x14 UNSURE-NAME
 	volatile unsigned int m_PhysicsTick;    // 0x18 physics tick being simulated; selects the input frame to read. UNSURE-NAME
 	unsigned int m_FrameOffset;             // 0x1c
 	float m_KeyRampStep;                    // 0x20 0.1: key axis ramp per input frame. UNSURE-NAME
@@ -208,21 +208,21 @@ struct sControlInterfaceData {
 	int m_MirrorSteering;                   // 0x68 negate axis 0 (mirror mode cheat). UNSURE-NAME
 	cPhysicsTimeInfo m_PauseTime;            // 0x6c
 	sControllerTimeVal m_PausedTime;        // 0x84 time spent paused
-	int m_unk0x8c;                          // 0x8c
-	int m_unk0x90;                          // 0x90
+	int m_PausedGameSec;                          // 0x8c UNSURE-NAME
+	int m_PausedGameUsec;                          // 0x90 UNSURE-NAME
 	unsigned int m_PausedTicks;             // 0x94
-	int m_unk0x98;                          // 0x98
+	int m_PausedGameTicks;                          // 0x98 UNSURE-NAME
 	cPhysicsTimeInfo m_RetryStart;           // 0x9c time the retry interval started. UNSURE-NAME
 	sControllerTimeVal m_RetryElapsed;      // 0xb4 real time since m_retryStart. UNSURE-NAME
-	int m_unk0xbc;                          // 0xbc
-	int m_unk0xc0;                          // 0xc0
-	int m_unk0xc4;                          // 0xc4
-	int m_unk0xc8;                          // 0xc8
+	int m_RetryElapsedTicks;                // 0xbc UNSURE-NAME
+	int m_RetryGameSec;                     // 0xc0 UNSURE-NAME
+	int m_RetryGameUsec;                    // 0xc4 UNSURE-NAME
+	int m_RetryGameTicks;                   // 0xc8 UNSURE-NAME
 	int m_Timer;                            // 0xcc polling timer event (Control Interface.cpp)
-	int m_unk0xd0;                          // 0xd0
-	int m_unk0xd4;                          // 0xd4
+	int m_PollCount;                        // 0xd0 UNSURE-NAME
+	int m_PollErrors;                       // 0xd4 UNSURE-NAME
 	Platform::sLock* m_Mutex;               // 0xd8 "ATDControlInterfacePollMutex"
-	int m_unk0xdc;                          // 0xdc
+	int m_PollThreadId;                     // 0xdc UNSURE-NAME
 };
 
 // The controller manager gpControlInterface points at (0x679d48).

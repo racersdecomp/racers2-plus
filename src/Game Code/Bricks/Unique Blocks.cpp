@@ -229,7 +229,7 @@ int cLegoUniqueBlocks::ParseUniqueBricksLine(char** p_cursor, char* p_end, sUniq
 	return *p_cursor >= p_end;
 }
 
-// 0x4047a0, the shared "return 0" function; annotated as the stub ciCollisionSystem::FUN_004047a0
+// 0x4047a0, the shared "return 0" function; annotated as the stub ciCollisionSystem::IsPlayerCongested
 // (scInterface Implementation.cpp calls it).
 // FUNCTION: LEGORACERS2 0x4047a0 FOLDED
 int cLegoUniqueBlocks::UpdateObject(float p_time)

@@ -36,7 +36,7 @@ struct sInitWaterCourse : public sInitCObject {
 	float m_ScrollSpeed1;      // 0x19c texture scroll speed, layer 1
 	float m_RippleScale;       // 0x1a0 ripple amplitude of the drawn grid (x 0.1)
 	float m_RippleBuild;       // 0x1a4 ripple amplitude when the segment is built (x 0.05)
-	int m_unk0x1a8;            // 0x1a8
+	int m_RippleType;            // 0x1a8 UNSURE-NAME
 	int m_Detail;              // 0x1ac grid detail: the grid is (1 << (detail + 2)) + 1 vertices wide
 	int m_Reverse;             // 0x1b0 nonzero = textures scroll the other way
 	int m_numPoints;           // 0x1b4

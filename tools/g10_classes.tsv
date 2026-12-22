@@ -1,19 +1,57 @@
 # g10system --score: score of each G10 code class (fscore, pads at the scan position). Key = code hash (7th column; letters change at every rescan, op119).
 # unit	addr	pos	class	score	pads added to the scored tree	code hash
-Load World.cpp	0x49ae80	after	A	100.00	0	ab6e159d0e
-Load World.cpp	0x49ae80	after	B	100.00	6	89767933c4
-Load World.cpp	0x49ae80	top	A	100.00	0	ab6e159d0e
-Load World.cpp	0x49ae80	top	B	99.54	11	89767933c4
-Fonts.cpp	0x4c3540	after	A	99.01	11	be42e629d9
-Fonts.cpp	0x4c3540	after	B	99.86	0	d59b091c6e
-Fonts.cpp	0x4c3540	top	A	99.01	11	be42e629d9
-Fonts.cpp	0x4c3540	top	B	99.86	0	d59b091c6e
-Secondaries.cpp	0x428650	after	A	98.47	0	d9355112e9
-Secondaries.cpp	0x428650	after	B	99.49	24	2a89f7f7da
-Secondaries.cpp	0x428650	top	A	98.47	0	d9355112e9
-Secondaries.cpp	0x428650	top	B	99.49	24	2a89f7f7da
-Secondaries.cpp	0x4297d0	top	A	99.85	0	7e32f6f042
-Secondaries.cpp	0x4297d0	top	B	100.00	3	0a5a1ccc09
+D3D Render States.cpp	0x4e2850	after	A	97.16	0	368761a7d6
+D3D Render States.cpp	0x4e2850	after	B	95.48	1	d40fcd9301
+D3D Render States.cpp	0x4e2850	after	C	98.36	2	580baa06b0
+D3D Render States.cpp	0x4e2850	after	D	98.36	4	fc71f59f45
+D3D Render States.cpp	0x4e2850	after	E	98.12	10	44669d1a2c
+D3D Render States.cpp	0x4e2850	after	F	97.40	15	cea8b914d7
+D3D Render States.cpp	0x4e2850	after	G	98.12	21	a5da97f1a6
+D3D Render States.cpp	0x4e2850	after	H	96.68	23	53bd5df5ca
+D3D Render States.cpp	0x4e2850	after	I	95.00	24	f9ce3f4fe8
+D3D Render States.cpp	0x4e2850	after	J	96.68	25	ba3d08af02
+D3D Render States.cpp	0x4e2850	after	K	95.72	28	84c65e75e7
+D3D Render States.cpp	0x4e2850	after	L	96.68	31	751dd6a02d
+D3D Render States.cpp	0x4e2850	after	M	96.44	36	c5b424ab6c
+D3D Render States.cpp	0x4e2850	after	N	96.44	37	19622b7e3f
+D3D Render States.cpp	0x4e2850	after	O	95.72	43	871b560fd6
+D3D Render States.cpp	0x4e2850	after	P	95.00	57	5d7c7125f4
+D3D Render States.cpp	0x4e2850	after	Q	96.68	58	c06a6bb897
+D3D Render States.cpp	0x4e2850	after	R	95.72	61	cec0df4ef0
+D3D Render States.cpp	0x4e2850	top	A	97.16	0	368761a7d6
+D3D Render States.cpp	0x4e2850	top	B	95.48	1	d40fcd9301
+D3D Render States.cpp	0x4e2850	top	C	98.36	2	580baa06b0
+D3D Render States.cpp	0x4e2850	top	D	98.36	4	fc71f59f45
+D3D Render States.cpp	0x4e2850	top	E	98.12	10	44669d1a2c
+D3D Render States.cpp	0x4e2850	top	F	97.40	15	cea8b914d7
+D3D Render States.cpp	0x4e2850	top	G	98.12	21	a5da97f1a6
+D3D Render States.cpp	0x4e2850	top	H	96.68	23	53bd5df5ca
+D3D Render States.cpp	0x4e2850	top	I	95.00	24	f9ce3f4fe8
+D3D Render States.cpp	0x4e2850	top	J	96.68	25	ba3d08af02
+D3D Render States.cpp	0x4e2850	top	K	95.72	28	84c65e75e7
+D3D Render States.cpp	0x4e2850	top	L	96.68	31	751dd6a02d
+D3D Render States.cpp	0x4e2850	top	M	96.44	36	c5b424ab6c
+D3D Render States.cpp	0x4e2850	top	N	96.44	37	19622b7e3f
+D3D Render States.cpp	0x4e2850	top	O	95.72	43	871b560fd6
+D3D Render States.cpp	0x4e2850	top	P	95.00	57	5d7c7125f4
+D3D Render States.cpp	0x4e2850	top	Q	96.68	58	c06a6bb897
+D3D Render States.cpp	0x4e2850	top	R	95.72	61	cec0df4ef0
+Fonts.cpp	0x4c3540	after	A	99.15	0	9b1e582d9b
+Fonts.cpp	0x4c3540	after	B	100.00	10	45503d8b3c
+Fonts.cpp	0x4c3540	top	A	99.15	0	9b1e582d9b
+Fonts.cpp	0x4c3540	top	B	100.00	10	45503d8b3c
+Lego Mech Racer.cpp	0x446790	after	A	100.00	0	34c6c2fdf4
+Lego Mech Racer.cpp	0x446790	after	B	99.05	2	0848b4df2b
+Lego Mech Racer.cpp	0x446790	top	A	100.00	0	34c6c2fdf4
+Lego Mech Racer.cpp	0x446790	top	B	99.05	2	0848b4df2b
+Load World.cpp	0x49ae80	after	A	100.00	0	710a6f5571
+Load World.cpp	0x49ae80	after	B	99.54	21	c398706a11
+Load World.cpp	0x49ae80	top	A	100.00	0	710a6f5571
+Load World.cpp	0x49ae80	top	B	99.54	11	c398706a11
+Minifigs.cpp	0x450e70	after	A	100.00	0	b62d956e88
+Minifigs.cpp	0x450e70	after	B	99.54	25	c26bdedd13
+Minifigs.cpp	0x450e70	top	A	100.00	0	b62d956e88
+Minifigs.cpp	0x450e70	top	B	99.54	25	c26bdedd13
 Overlay Textures.cpp	0x4360d0	after	A	100.00	0	039c300b6c
 Overlay Textures.cpp	0x4360d0	after	B	94.01	1	f5c07087ce
 Overlay Textures.cpp	0x4360d0	after	C	93.39	2	03f20ee6cb
@@ -94,69 +132,25 @@ Overlay Textures.cpp	0x4360d0	top	e	94.73	48	63823b1e62
 Overlay Textures.cpp	0x4360d0	top	f	93.83	49	08379c6a29
 Overlay Textures.cpp	0x4360d0	top	g	96.16	50	2030420cdf
 Overlay Textures.cpp	0x4360d0	top	h	96.24	60	be6c26a425
-TGA Reader.cpp	0x4f54a0	after	A	100.00	0	0a464b97f2
-TGA Reader.cpp	0x4f54a0	after	B	99.76	35	79d697077b
-TGA Reader.cpp	0x4f54a0	top	A	100.00	0	0a464b97f2
-TGA Reader.cpp	0x4f54a0	top	B	99.76	35	79d697077b
-Lego Mech Racer.cpp	0x446790	after	A	100.00	0	34c6c2fdf4
-Lego Mech Racer.cpp	0x446790	after	B	99.05	4	0848b4df2b
-Lego Mech Racer.cpp	0x446790	top	A	100.00	0	34c6c2fdf4
-Lego Mech Racer.cpp	0x446790	top	B	99.05	4	0848b4df2b
-Minifigs.cpp	0x450e70	after	A	100.00	0	b62d956e88
-Minifigs.cpp	0x450e70	after	B	99.54	2	c26bdedd13
-Minifigs.cpp	0x450e70	top	A	100.00	0	b62d956e88
-Minifigs.cpp	0x450e70	top	B	99.54	2	c26bdedd13
-D3D Render States.cpp	0x4e2850	after	A	97.79	20	368761a7d6
-D3D Render States.cpp	0x4e2850	after	B	98.32	29	751dd6a02d
-D3D Render States.cpp	0x4e2850	after	C	96.63	26	84c65e75e7
-D3D Render States.cpp	0x4e2850	after	D	98.08	34	c5b424ab6c
-D3D Render States.cpp	0x4e2850	after	E	97.79	35	19622b7e3f
-D3D Render States.cpp	0x4e2850	after	F	100.00	0	580baa06b0
-D3D Render States.cpp	0x4e2850	after	G	99.71	2	fc71f59f45
-D3D Render States.cpp	0x4e2850	after	H	96.63	41	871b560fd6
-D3D Render States.cpp	0x4e2850	after	I	98.32	23	ba3d08af02
-D3D Render States.cpp	0x4e2850	after	J	99.76	8	44669d1a2c
-D3D Render States.cpp	0x4e2850	after	K	99.47	19	a5da97f1a6
-D3D Render States.cpp	0x4e2850	after	L	96.34	55	5d7c7125f4
-D3D Render States.cpp	0x4e2850	after	M	98.03	56	c06a6bb897
-D3D Render States.cpp	0x4e2850	after	N	96.34	59	cec0df4ef0
-D3D Render States.cpp	0x4e2850	after	O	96.10	63	d40fcd9301
-D3D Render States.cpp	0x4e2850	after	P	98.32	13	cea8b914d7
-D3D Render States.cpp	0x4e2850	after	Q	98.03	21	53bd5df5ca
-D3D Render States.cpp	0x4e2850	after	R	96.63	22	f9ce3f4fe8
-D3D Render States.cpp	0x4e2850	top	A	97.79	20	368761a7d6
-D3D Render States.cpp	0x4e2850	top	B	98.32	29	751dd6a02d
-D3D Render States.cpp	0x4e2850	top	C	96.63	26	84c65e75e7
-D3D Render States.cpp	0x4e2850	top	D	98.08	34	c5b424ab6c
-D3D Render States.cpp	0x4e2850	top	E	97.79	35	19622b7e3f
-D3D Render States.cpp	0x4e2850	top	F	100.00	0	580baa06b0
-D3D Render States.cpp	0x4e2850	top	G	99.71	2	fc71f59f45
-D3D Render States.cpp	0x4e2850	top	H	96.63	41	871b560fd6
-D3D Render States.cpp	0x4e2850	top	I	98.32	23	ba3d08af02
-D3D Render States.cpp	0x4e2850	top	J	99.76	8	44669d1a2c
-D3D Render States.cpp	0x4e2850	top	K	99.47	19	a5da97f1a6
-D3D Render States.cpp	0x4e2850	top	L	96.34	55	5d7c7125f4
-D3D Render States.cpp	0x4e2850	top	M	98.03	56	c06a6bb897
-D3D Render States.cpp	0x4e2850	top	N	96.34	59	cec0df4ef0
-D3D Render States.cpp	0x4e2850	top	O	96.10	63	d40fcd9301
-D3D Render States.cpp	0x4e2850	top	P	98.32	13	cea8b914d7
-D3D Render States.cpp	0x4e2850	top	Q	98.03	21	53bd5df5ca
-D3D Render States.cpp	0x4e2850	top	R	96.63	22	f9ce3f4fe8
-Shadows.cpp	0x4c5bb0	after	A	99.65	28	bdb514e097
-Shadows.cpp	0x4c5bb0	after	B	99.30	48	11c24a47e0
-Shadows.cpp	0x4c5bb0	after	C	99.82	52	661947a5e0
-Shadows.cpp	0x4c5bb0	after	D	100.00	5	b7de8953b1
-Shadows.cpp	0x4c5bb0	after	E	99.82	59	958d0ebd84
-Shadows.cpp	0x4c5bb0	after	F	99.91	62	bf2f946457
-Shadows.cpp	0x4c5bb0	after	G	100.00	0	79cb880727
-Shadows.cpp	0x4c5bb0	after	H	100.00	2	134b7f078d
-Shadows.cpp	0x4c5bb0	after	I	99.65	24	565c74f366
-Shadows.cpp	0x4c5bb0	top	A	99.65	28	bdb514e097
-Shadows.cpp	0x4c5bb0	top	B	99.30	48	11c24a47e0
-Shadows.cpp	0x4c5bb0	top	C	99.82	52	661947a5e0
-Shadows.cpp	0x4c5bb0	top	D	100.00	5	b7de8953b1
-Shadows.cpp	0x4c5bb0	top	E	99.82	59	958d0ebd84
-Shadows.cpp	0x4c5bb0	top	F	99.91	62	bf2f946457
-Shadows.cpp	0x4c5bb0	top	G	100.00	0	79cb880727
-Shadows.cpp	0x4c5bb0	top	H	100.00	2	134b7f078d
-Shadows.cpp	0x4c5bb0	top	I	99.65	24	565c74f366
+Secondaries.cpp	0x428650	after	A	100.00	0	2e4fc30485
+Secondaries.cpp	0x428650	after	B	98.98	8	8e1e988349
+Secondaries.cpp	0x428650	top	A	100.00	0	2e4fc30485
+Secondaries.cpp	0x428650	top	B	98.98	8	8e1e988349
+Secondaries.cpp	0x4297d0	top	A	100.00	0	6b69c0de45
+Secondaries.cpp	0x4297d0	top	B	99.85	7	d037b3b2cb
+Shadows.cpp	0x4c5bb0	after	A	99.65	0	04bbe3caa0
+Shadows.cpp	0x4c5bb0	after	B	99.30	4	31be724a5f
+Shadows.cpp	0x4c5bb0	after	C	99.82	8	a48065b1ec
+Shadows.cpp	0x4c5bb0	after	D	100.00	10	d1bb55f15e
+Shadows.cpp	0x4c5bb0	after	E	99.82	15	4e032f2b83
+Shadows.cpp	0x4c5bb0	after	F	99.91	16	43f9739b4e
+Shadows.cpp	0x4c5bb0	top	A	99.65	0	04bbe3caa0
+Shadows.cpp	0x4c5bb0	top	B	99.30	4	31be724a5f
+Shadows.cpp	0x4c5bb0	top	C	99.82	8	a48065b1ec
+Shadows.cpp	0x4c5bb0	top	D	100.00	10	d1bb55f15e
+Shadows.cpp	0x4c5bb0	top	E	99.82	15	4e032f2b83
+Shadows.cpp	0x4c5bb0	top	F	99.91	16	43f9739b4e
+TGA Reader.cpp	0x4f54a0	after	A	100.00	0	a63a2d1887
+TGA Reader.cpp	0x4f54a0	after	B	99.76	35	14f9014e9d
+TGA Reader.cpp	0x4f54a0	top	A	100.00	0	a63a2d1887
+TGA Reader.cpp	0x4f54a0	top	B	99.76	35	14f9014e9d

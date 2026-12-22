@@ -50,7 +50,7 @@ struct sOcclusionRow {
 	unsigned char* m_pCells;    // 0x00
 	unsigned char m_Level;     // 0x04
 	char m_Log2Width;          // 0x05 signed
-	short m_unk0x06;           // 0x06
+	short m_Padding;           // 0x06 UNSURE-NAME
 
 	// The 2-bit visibility of cell (p_x, p_y). UNSURE-NAME
 	unsigned int GetVisibility(int p_x, int p_y) const
@@ -148,7 +148,7 @@ public:
 	float m_invSizeX;                     // 0xe0
 	float m_invSizeZ;                     // 0xe4
 	int m_TilesPerCell;                   // 0xe8
-	int m_unk0xec;                        // 0xec height - 1
+	int m_HeightMask;                        // 0xec height - 1. UNSURE-NAME
 	int m_Log2Height;                     // 0xf0
 	int m_Log2TilesPerCell;               // 0xf4 (UNSURE-NAME)
 	sOcclusionGrid* m_pInvisible;          // 0xf8
@@ -157,8 +157,8 @@ public:
 	int m_VisibleCount;                   // 0x104
 	cCullingPlanes m_Frustum;          // 0x108
 	cRenderGroup* m_pMesh;                   // 0x1a0
-	int m_unk0x1a4;                       // 0x1a4
-	int m_unk0x1a8;                       // 0x1a8
+	int m_NumMeshVertices;                       // 0x1a4 UNSURE-NAME
+	int m_NumMeshTriangles;                       // 0x1a8 UNSURE-NAME
 	cSourceVertexBuffer* m_pVbA;           // 0x1ac terrain grid vertices
 	cSourceVertexBuffer* m_pVbB;           // 0x1b0 quads
 	void CalculateStatistics(); // PS2, dead-stripped; STAND-IN body

@@ -1,5 +1,5 @@
-#ifndef UNK0X684_H
-#define UNK0X684_H
+#ifndef CAMERA_SHAKER_H
+#define CAMERA_SHAKER_H
 
 #include "Game Code/Effects/Secondary Effects Manager.h"
 
@@ -47,4 +47,4 @@ public:
 	int m_Count;               // 0x680
 };
 
-#endif // UNK0X684_H
+#endif // CAMERA_SHAKER_H

@@ -327,7 +327,7 @@ void cSoundMono::Update(cSoundInstance* p_sound)
 				pos = p_sound->m_Position;
 			}
 
-			cSoundUnk0x34* listener = 0;
+			cSoundListener* listener = 0;
 			s_sound->FindNearestListener(&pos, &listener);
 
 			Vector listenerPos;

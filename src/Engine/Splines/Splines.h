@@ -48,7 +48,7 @@ struct sSplinePoint {
 struct sInitSpline : public sInitCObject {
 	int m_Closed;           // 0x34
 	int m_Count;            // 0x38
-	int m_unk0x3c;          // 0x3c
+	int m_Type;          // 0x3c UNSURE-NAME
 	float m_Tension;        // 0x40
 	sSplinePoint m_Points[1]; // 0x44
 };

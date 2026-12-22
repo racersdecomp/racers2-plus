@@ -14,7 +14,7 @@
 
 // STAND-IN: 8 bytes nothing refers to (0x578630), after the 4 bytes of D3D Display Unused.h's static (0x57862c).
 // UNSURE-NAME, UNSURE-TYPE.
-double g_unk0x578630 = 0.0;
+double g_movieReserved = 0.0; // UNSURE-NAME
 
 // FUNCTION: LEGORACERS2 0x49a390
 cGmMoviePlayer* GetVideoPlayer()

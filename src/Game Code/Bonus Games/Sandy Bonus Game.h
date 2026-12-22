@@ -43,8 +43,8 @@ public:
 	void PingThePassengerOutOfTheTaxi();
 
 	cBonusPerson* m_Targets[16]; // 0x15c drop-off targets, one per passenger. UNSURE-NAME
-	char m_unk0x19c[0x1a0 - 0x19c]; // 0x19c
-	int m_unk0x1a0;                 // 0x1a0 only ever cleared
+	char m_pad0x19c[0x1a0 - 0x19c]; // 0x19c
+	int m_PassengerCount;                 // 0x1a0 only ever cleared UNSURE-NAME
 	float m_StateTime;              // 0x1a4 time in the pick-up / drop-off state. UNSURE-NAME
 	float m_EjectedTime;            // 0x1a8 countdown after the passenger is knocked out. UNSURE-NAME
 	cBonusSound* m_pPickupEvents;    // 0x1ac "pickup%i" event list. UNSURE-NAME

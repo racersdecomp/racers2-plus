@@ -21,14 +21,14 @@ struct sBrickCreationWrapper;
 
 // Stand-in view of a saved car: GetDriverPos reads the record at [m_index] to find the seat.
 struct sCarBuilderRec {
-	int m_unk0x00[3];
+	int m_pad0x00[3];
 	int m_Brick; // 0x0c UNSURE-NAME
 	int m_Rot;   // 0x10 UNSURE-NAME
 };
 
 struct sCarBuilderListEntry {
 	int m_Index;               // 0x00
-	int m_unk0x04[3];          // 0x04
+	int m_pad0x04[3];          // 0x04
 	sCarBuilderRec m_Recs[1];  // 0x10
 };
 

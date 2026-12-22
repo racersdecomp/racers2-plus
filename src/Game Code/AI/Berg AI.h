@@ -18,7 +18,7 @@ class cCheckPointSupervisor;
 // cMechAIObject (Mech AI.h), cCarAIObject (Car AI.h) and cBonusAIObject (Bonusgame AI.h) derive from cLegoAIObject.
 //
 // cAISupervisor::RegisterObject creates one of these by class name and then fills in m_supervisor, m_car
-// and m_unk0x64. The supervisor keeps its agents as cAIObject.
+// and m_RegisterFlag. The supervisor keeps its agents as cAIObject.
 
 class cAISupervisor;
 class cAISection;
@@ -33,7 +33,7 @@ struct sAINear {
 
 // The car's control state is Secondary Controls.h cControlData (PS2 cControlData). Button bits the AI writes: 0
 // accelerate, 1 brake / reverse, 2 set while the car is being reset, 3 fire (cAIController only clears it,
-// when m_unk0x2d8 runs out).
+// when m_FireTimer runs out).
 
 // Pair passed as the data of the "PLAYER DEMANDS WEAPON" event.
 struct sAIEventData {
@@ -136,7 +136,7 @@ public:
 	cGeneralMobile* m_pCar;       // 0x58 the controlled car
 	cControlData m_Input;            // 0x5c the output: steering and buttons
 	cAISupervisor* m_pSupervisor; // 0x60
-	int m_unk0x64;               // 0x64 (the last argument of RegisterObject)
+	int m_RegisterFlag;               // 0x64 (the last argument of RegisterObject) UNSURE-NAME
 	cAISection* m_pSection;       // 0x68 the section the car is in (0 = none)
 	int m_Quad;                  // 0x6c the quad of that section
 	float m_RadiusSq;            // 0x70 squared search radius of PerceiveEnvironment (1400.0)
@@ -175,10 +175,10 @@ public:
 	int m_ReverseCount;          // 0x238 times it has started reversing; too many means stuck. UNSURE-NAME
 	float m_SaveTimer;           // 0x23c countdown to the next position save. UNSURE-NAME
 	float m_Skill;               // 0x240 skill, scaled by difficulty; chance of acting on a car. UNSURE-NAME
-	float m_unk0x244;            // 0x244
-	float m_unk0x248;            // 0x248
+	float m_CorneringSkill;            // 0x244 UNSURE-NAME
+	float m_BrakingSkill;            // 0x248 UNSURE-NAME
 	float m_PowerSkill;          // 0x24c skill at power start, rage and weapons. UNSURE-NAME
-	float m_unk0x250;            // 0x250
+	float m_AwarenessSkill;            // 0x250 UNSURE-NAME
 	float m_maxSpeed;            // 0x254 above this the car stops accelerating or brakes. UNSURE-NAME
 	float m_BonusStateTimer;     // 0x258 bonus AI: countdown that ends waiting / following. UNSURE-NAME
 	float m_LastTargetDist;      // 0x25c distance to the followed target last update. UNSURE-NAME
@@ -220,17 +220,17 @@ public:
 
 	// The same layout as cMechAIObject's members (Mech AI.h).
 	float m_StateTimer;          // 0x2a8 times the start delay, manoeuvres and time off line. UNSURE-NAME
-	int m_unk0x2ac;              // 0x2ac
+	int m_ManoeuvreCount;              // 0x2ac UNSURE-NAME
 	int m_State;                 // 0x2b0 1 = following the track, 2/5/6 = timed manoeuvre, 7 = recovering
 	float m_Speed;               // 0x2b4 length of the car's velocity
 	float m_WrongWayTime;        // 0x2b8 time the next checkpoint has been behind the car. UNSURE-NAME
 	float m_CheckpointTestTime;  // 0x2bc time since the last CheckpointTest. UNSURE-NAME
 	float m_SameQuadTime;        // 0x2c0 time spent in the same quad. UNSURE-NAME
-	int m_unk0x2c4;              // 0x2c4
+	int m_StuckCount;              // 0x2c4 UNSURE-NAME
 	Vector m_Vel;                // 0x2c8 the car's velocity, normalised
 	int m_Forward;               // 0x2d4 nonzero: driving along the track direction
-	float m_unk0x2d8;            // 0x2d8
-	float m_unk0x2dc;            // 0x2dc
+	float m_FireTimer;            // 0x2d8. UNSURE-NAME
+	float m_WeaponDelay;            // 0x2dc UNSURE-NAME
 	float m_WeaponTimer;         // 0x2e0 time since the last weapon use. UNSURE-NAME
 	float m_WeaponInterval;      // 0x2e4 weapon timer value that triggers a use. UNSURE-NAME
 };

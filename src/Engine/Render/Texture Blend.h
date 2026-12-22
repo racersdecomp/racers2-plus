@@ -66,11 +66,11 @@ struct cTextureBlends {
 	}
 
 	// Starts a new layer list (the original writes these three fields through a pointer to the layer block).
-	void FUN_inline_Reset(unsigned char p_unk)
+	void FUN_inline_Reset(unsigned char p_numCoords)
 	{
 		Effects = 0;
 		NumEffects = 0;
-		NumCoords = p_unk;
+		NumCoords = p_numCoords;
 	}
 
 	// Appends a layer (the texture is narrowed by the layer setter).

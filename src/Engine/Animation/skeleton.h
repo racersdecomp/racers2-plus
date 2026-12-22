@@ -16,10 +16,10 @@ class cRenderSkin; // Models.h
 
 // Header of the skeleton file (loaded into "skeleton buffer space").
 struct sSkelFileHeader {
-	char m_unk0x00[0x10];
+	char m_Magic[0x10]; // UNSURE-NAME
 	int m_numBones;   // 0x10
 	int m_BoneOffset; // 0x14 offset of the bone table (0x20 bytes per entry)
-	char m_unk0x18[8];
+	char m_Reserved[8]; // UNSURE-NAME
 	int m_Root;       // 0x20 index of the controlled bone
 };
 
@@ -102,17 +102,17 @@ public:
 	float m_HeadMaxViewCos;            // 0x1b8 cos of the look-at limit angle; UNSURE-NAME
 	Quaternion m_LastHeadRot;            // 0x1bc last orientation of the controlled bone; UNSURE-NAME
 	float m_HeadBlendTime;            // 0x1cc blend time; UNSURE-NAME
-	unsigned int m_unk0x1d0;     // 0x1d0 bit 0: restart the blend (tested and cleared, never set)
-	Quaternion m_unk0x1d4;            // 0x1d4 written, never read
+	unsigned int m_BlendFlags;     // 0x1d0 bit 0: restart the blend (tested and cleared, never set). UNSURE-NAME
+	Quaternion m_PrevHeadRot;            // 0x1d4 written, never read UNSURE-NAME
 	cAnimMaster* m_pAnimMaster;     // 0x1e4 the animation master (made by slot 4); UNSURE-NAME
-	int m_unk0x1e8;              // 0x1e8 no use in our source
+	int m_AnimReserved;              // 0x1e8 no use in our source UNSURE-NAME
 	Vector m_RootBoneOffset;            // 0x1ec position offset of the root bone; UNSURE-NAME
 	Vector m_Velocity;            // 0x1f8 velocity (in the body frame); UNSURE-NAME
 	sFileName m_Bsb;             // 0x204 skeleton file (from the description)
 	cRenderSkin* m_pRenderSkin;     // 0x284 the model's skin; UNSURE-NAME
 	Vector m_ExternalForce;            // 0x288
-	int m_unk0x294;              // 0x294 written when the physics freeze starts, never read
-	Vector m_unk0x298;            // 0x298 body position saved with m_unk0x294, never read
+	int m_FreezeTime;              // 0x294 written when the physics freeze starts, never read UNSURE-NAME
+	Vector m_FreezeBodyPos;            // 0x298 body position saved with m_FreezeTime, never read. UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x5365a4

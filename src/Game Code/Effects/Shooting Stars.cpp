@@ -211,7 +211,7 @@ int cShootingStars::UpdateObject(float p_time)
 		freeStar->m_Time = 0.0f;
 		freeStar->m_Speed = cRandom::GetRandomWrapper()->FUN_inline_Range(base * 0.75f, base);
 		float angle = RAND_SCALED(g_pi + g_pi);
-		float dist = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * 1536.0f + 3072.0f;
+		float dist = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(3072.0f, 4608.0f);
 		freeStar->m_Pos.y = 1536.0f;
 		freeStar->m_Pos.x = sinf(angle) * dist;
 		freeStar->m_Pos.z = cosf(angle) * dist;

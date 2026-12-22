@@ -13,7 +13,7 @@
 #include "Game Code/Front End/Select Racer.h" // cMiniFigSelect (0x42c410)
 
 // Unit 0x41c000 - 0x4239d0: the front-end menu manager (a cObject, vtable 0x5302fc, 0x2b4 bytes) = the
-// Game Manager's m_unk0xb0 "Menu Manager" (gTheGameManager.m_pMenuManager, Game Data.h). It keeps a stack of screens (each
+// Game Manager's 0xb0 "Menu Manager" (gTheGameManager.m_pMenuManager, Game Data.h). It keeps a stack of screens (each
 // level a screen id and an item selection), 14 overlay texts, one overlay sprite and 18 menu pages (the
 // cMenuItem widgets of Menu Items.h and others). The class name is a guess.
 //

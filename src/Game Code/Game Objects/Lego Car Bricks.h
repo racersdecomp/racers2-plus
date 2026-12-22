@@ -63,7 +63,7 @@ public:
 	unsigned int m_State; // 0x1b0 UNSURE-NAME: bits above
 	float m_LooseTime; // 0x1b4 UNSURE-NAME: time since it came loose
 	float m_ReturnTime; // 0x1b8 UNSURE-NAME: time left until it is back on the car
-	int m_unk0x1bc;               // 0x1bc
+	int m_ReturnState;               // 0x1bc UNSURE-NAME
 };
 
 // The ring of the last 16 bricks that came loose.
@@ -106,9 +106,9 @@ public:
 	int m_numBricks; // 0x60 UNSURE-NAME: the car body is not counted
 	cLegoCarBrick** m_ppBricks; // 0x64 UNSURE-NAME: one slot per layout entry
 	intptr_t m_CarModel; // 0x68 PORT: a cModel* UNSURE-NAME: the car's own model while the shell model is in use
-	int m_unk0x6c;              // 0x6c
+	int m_ShellModel;              // 0x6c UNSURE-NAME
 	int m_numBricksOnCar; // 0x70 UNSURE-NAME
-	int m_unk0x74;              // 0x74
+	int m_numBricksReturning;              // 0x74 UNSURE-NAME
 };
 
 #endif // LEGOBRICK_H

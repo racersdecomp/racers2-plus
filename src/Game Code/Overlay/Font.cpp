@@ -17,7 +17,7 @@ struct sFontDef {
 	int m_kind;         // 0x08 character set index
 	int m_a;            // 0x0c
 	int m_b;            // 0x10
-	float m_unk0x14;    // 0x14
+	float m_PixelsBetweenCharacters;    // 0x14 UNSURE-NAME
 	float m_scale;      // 0x18
 };
 
@@ -106,8 +106,8 @@ void cLegoFontManager::LoadFonts(eLegoFontMode FontMode)
 			}
 			cFont* font = m_pFonts[i];
 			font->SetSize(def->m_scale, def->m_scale);
-			float unk = def->m_unk0x14;
-			m_pFonts[i]->PixelsBetweenCharacters = unk;
+			float spacing = def->m_PixelsBetweenCharacters;
+			m_pFonts[i]->PixelsBetweenCharacters = spacing;
 		}
 	}
 }

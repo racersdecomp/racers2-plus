@@ -36,8 +36,7 @@ scPartitionerInfo::scPartitionerInfo(const Vector& p_centre, float p_radius)
 	m_maxZ = p_radius + p_centre.z;
 }
 
-// The destructor removes the entry from the collision world: 0x4fb680 is `jmp 0x4fb690`. It was an empty
-// generated stub, so a destroyed body stayed in the world's list (crash at the first race, rt2).
+// The destructor removes the entry from the collision world: 0x4fb680 is `jmp 0x4fb690`.
 // FUNCTION: LEGORACERS2 0x4fb680
 scPartitionerInfo::~scPartitionerInfo()
 {

@@ -13,10 +13,10 @@
 // 0x47e880 and 0x47e8b0 (the derived floats below), 0x47ede0 (the factory).
 
 // GLOBAL: LEGORACERS2 0x533258
-const float g_unk0x533258 = 3.0f;
+const float g_triggerCoolDownTime = 3.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53325c
-const float g_unk0x53325c = 3.0f;
+const float g_triggerMarkerHeight = 3.0f; // UNSURE-NAME
 
 // FUNCTION: LEGORACERS2 0x47e8d0
 cScriptTrigger::cScriptTrigger(sInitScriptTrigger* p_desc)
@@ -66,8 +66,8 @@ int cScriptTrigger::UpdateObject(float p_dt)
 {
 	int result = 0;
 	cTriggerManager* marker = cTriggerManager::Instance();
-	if (marker->m_unk0x58 != 0 && cEventList::m_bAnyScriptActive == 0 && FUN_inline_SecondaryManager()->SecState == tSSSleep) {
-		cTriggerPlayer* player = (cTriggerPlayer*) marker->m_unk0x5c;
+	if (marker->m_PlayerActive != 0 && cEventList::m_bAnyScriptActive == 0 && FUN_inline_SecondaryManager()->SecState == tSSSleep) {
+		cTriggerPlayer* player = (cTriggerPlayer*) marker->m_pPlayer;
 		int inside = 1;
 		if (player->m_RacerControl != 1) {
 			return 0;
@@ -116,7 +116,7 @@ int cScriptTrigger::UpdateObject(float p_dt)
 			break;
 		case tTriggerStateCoolingDown:
 			m_Timer = p_dt + m_Timer;
-			if (m_Timer > g_unk0x533258) {
+			if (m_Timer > g_triggerCoolDownTime) {
 				m_State = tTriggerStateWaiting;
 			}
 
@@ -133,7 +133,7 @@ void cScriptTrigger::Activate()
 {
 	cStoryManager* checker = gTheGameManager.pStoryManager;
 	int arg = m_pCutscene1->m_StoryScript;
-	void* player = cTriggerManager::Instance()->m_unk0x5c;
+	void* player = cTriggerManager::Instance()->m_pPlayer;
 	if (arg != 0) {
 		if (checker->PlayStoryContinuationScript((eStoryScript) arg) != 0) {
 			m_pCutscene1->Activate((cLegoRacer*) player, 1);
@@ -164,7 +164,7 @@ void cScriptTrigger::Render()
 		if ((flags.RenderSleep | flags.EditorSleepAll) == 0) {
 			cObject* object = (cObject*) m_pCutscene1->GetTriggerObject();
 			Vector pos = *object->pPhysicsObject->GetPosition();
-			pos.y = g_unk0x53325c + pos.y;
+			pos.y = g_triggerMarkerHeight + pos.y;
 			cParticle* node = cTriggerManager::Instance()->m_pNode;
 			node->GetPosition() = pos;
 			cRenderer* renderer = gpRenderer;

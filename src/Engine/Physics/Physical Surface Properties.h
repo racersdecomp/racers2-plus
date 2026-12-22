@@ -8,7 +8,7 @@
 // cAtomPhysics::GetSurfacePropsAtPos fills in. Every contact handler starts from the same defaults: the inline
 // default constructor.
 struct sPhysicalSurfaceProps {
-	sPhysicalSurfaceProps() : m_Grip(1.0f), m_unk0x04(0.0f), m_EffectScale(0.0f), m_Colour(0, 0, 0, 0), m_Type(0)
+	sPhysicalSurfaceProps() : m_Grip(1.0f), m_Drag(0.0f), m_EffectScale(0.0f), m_Colour(0, 0, 0, 0), m_Type(0)
 	{
 		m_flags.m_Bit0 = 0;
 		m_flags.m_Bit1 = 1;
@@ -20,12 +20,12 @@ struct sPhysicalSurfaceProps {
 	void FUN_inline_ResetGrip()
 	{
 		m_Type = 0;
-		m_unk0x04 = 1.0f;
+		m_Drag = 1.0f;
 		m_Grip = 1.0f;
 	}
 
 	float m_Grip;             // 0x00 UNSURE-NAME: grip factor, 1.0 = full grip
-	float m_unk0x04;          // 0x04
+	float m_Drag;          // 0x04 UNSURE-NAME
 	float m_EffectScale;      // 0x08 UNSURE-NAME: scales the spark effect colour; below 0.1 no sparks
 	cRGBA m_Colour;           // 0x0c
 	short m_Type;              // 0x10 priority; 100 = the surface that sets the wheel's m_specialSurfaceFrames to 5
@@ -44,7 +44,7 @@ struct sPhysicalSurfaceProps {
 struct sSurfaceManagerData {
 	sSurfaceManagerData(); // PS2, unreferenced (Physical Surface Properties.cpp): no PC code
 	sPhysicalSurfaceProps m_Surfaces[0x40];     // 0x00
-	char m_unk0x500[0x600];    // 0x500
+	char m_SurfaceExtra[0x600];    // 0x500 UNSURE-NAME
 };
 
 // Description passed to the surface manager's factory: the generic header, then the table.

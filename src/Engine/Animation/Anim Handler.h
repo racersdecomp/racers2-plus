@@ -10,12 +10,12 @@
 
 // First 0x20 bytes of a .bsa file.
 struct sAnmHeader {
-	int m_unk0x00[4];  // 0x00 "ANIMBIN" magic and version; never read
+	int m_Magic[4];  // 0x00 "ANIMBIN" magic and version; never read. UNSURE-NAME
 	short m_numFrames; // 0x10 UNSURE-NAME
 	short m_Flags;     // 0x12 bit 0: see sAnimLoaderEntry. UNSURE-NAME
 	float m_FrameRate; // 0x14 frames per second. UNSURE-NAME
 	int m_numBones;    // 0x18 UNSURE-NAME
-	float m_unk0x1c;   // 0x1c
+	float m_HeaderValue;   // 0x1c UNSURE-NAME
 };
 
 // SIZE 0x148
@@ -32,7 +32,7 @@ struct sAnimLoaderEntry {
 	int m_FrameSize;    // 0x134 bytes per frame: two Vectors and the rotations. UNSURE-NAME
 	float m_FrameRate;  // 0x138 frames per second. UNSURE-NAME
 	float m_FrameTime;  // 0x13c 1 / m_frameRate. UNSURE-NAME
-	float m_unk0x140;   // 0x140 header 0x1c; never read
+	float m_HeaderValue;   // 0x140 header 0x1c; never read UNSURE-NAME
 	float m_Duration;   // 0x144 seconds. UNSURE-NAME
 };
 

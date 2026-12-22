@@ -74,16 +74,16 @@ const float g_menuTitleGap = 0.06f; // gap below the menu title. UNSURE-NAME
 
 // Layout values of CreateMenu (it copies them into locals).
 // GLOBAL: LEGORACERS2 0x53029c
-const float g_unk0x53029c = 0.1f;
+const float g_menuTailGap = 0.1f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5302a0
-const float g_unk0x5302a0 = 0.5f;
+const float g_menuTitleScale = 0.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5302a4
-const float g_unk0x5302a4 = 0.7f;
+const float g_menuHintScale = 0.7f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5302a8
-const float g_unk0x5302a8 = 0.7f;
+const float g_menuHelpScale = 0.7f; // UNSURE-NAME
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x56123c
@@ -115,7 +115,7 @@ const sPoint SparkyFoyerMenuPos(0.3f, 0.5f);
 #define FE_SIZE_CHECK(name, cls, size) typedef char name[(sizeof(void*) != 4 || sizeof(cls) == (size)) ? 1 : -1]
 FE_SIZE_CHECK(chkVolume, cDial, 0x70);
 FE_SIZE_CHECK(chkChoice, cYesNo, 0x6c);
-FE_SIZE_CHECK(chkUnk60, cPostRaceInfo, 0x60);
+FE_SIZE_CHECK(chkPostRaceInfo, cPostRaceInfo, 0x60);
 FE_SIZE_CHECK(chkSlider, cSlider, 0x88);
 FE_SIZE_CHECK(chkToggle, cOnOff, 0x50);
 FE_SIZE_CHECK(chkNumber, cNumberSelect, 0x5c);
@@ -124,8 +124,8 @@ FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
 FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8);
 FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
 FE_SIZE_CHECK(chkMode, cControllerConfig, 0x18c);
-FE_SIZE_CHECK(chkUnk88, cLobbyDetailsDisplay, 0x88);
-FE_SIZE_CHECK(chkUnkC4, cLeagueTracks, 0xc4);
+FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);
+FE_SIZE_CHECK(chkLeagueTracks, cLeagueTracks, 0xc4);
 FE_SIZE_CHECK(chkSettings, sGameData, 0x7fbc);
 
 // The Game Manager members this unit reads (0x554470 cSecondaryManager, 0x554488, 0x5544b0, 0x5544c4, 0x554484,
@@ -1070,12 +1070,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 	}
 	// The layout values are copied into locals (the screens below change some of them).
 	float titleOffset = g_menuTitleYOffset;
-	float titleScale = g_unk0x5302a0;
+	float titleScale = g_menuTitleScale;
 	float titleGap = g_menuTitleGap;
 	float rowGap = g_menuRowGap;
-	float tail = g_unk0x53029c;
-	float hintScale = g_unk0x5302a4;
-	float helpScale = g_unk0x5302a8;
+	float tail = g_menuTailGap;
+	float hintScale = g_menuHintScale;
+	float helpScale = g_menuHelpScale;
 	sPoint helpPos = DefaultHelpTextOutMenuPos;
 	MenuHasTab = 0;
 	MenuCancellable = 1;

@@ -60,7 +60,7 @@ void cScriptActor::Initialise()
 	camera->InitialiseObject();
 	camera->GetControl().SetNoAutoDelete(1);
 	// Through a pointer to the field: the original reloads m_flags after this store (may-alias edge).
-	unsigned int* state = &camera->m_unk0x9c;
+	unsigned int* state = &camera->m_Flags;
 	*state &= ~2;
 	camera->GetControl().SetUpdateSleep(1);
 
@@ -223,7 +223,7 @@ void cScriptActor::Update(float p_dt)
 
 				if (m_Toggle) {
 					rf = &cRandom::GetRandomWrapper()->m_Float1;
-					m_NextTime = rf->FUN_inline_Next01() * 0.2f + m_NextTime + 0.1f;
+					m_NextTime = rf->GetScaledRand(0.2f) + m_NextTime + 0.1f;
 				} else {
 					m_NextTime = cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(0.2f) + m_NextTime + 0.05f;
 				}
@@ -284,7 +284,7 @@ void cScriptActor::SetNextExpression(int p_state, float p_length)
 
 	if (p_state == tExpressionTalk || p_state == tExpressionTalkSad) {
 		m_Toggle = 0;
-		m_NextTime = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * 0.2f + 0.1f;
+		m_NextTime = cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(0.2f) + 0.1f;
 		m_pNextExpression->PickExpression(tExpressionHappy1);
 		return;
 	}

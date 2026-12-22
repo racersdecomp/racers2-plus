@@ -37,8 +37,8 @@ struct sInitDirectionalLight : public sInitLight {
 // SIZE 0x80
 struct sInitPointLight : public sInitLight {
 	sInitPointLight(const sInitCObject& p_head, const sColour& p_ambient, const sColour& p_diffuse,
-		const sColour& p_specular, const Vector& p_position, const sColour& p_unk0x70)
-		: sInitLight(p_head, p_ambient, p_diffuse, p_specular), m_Position(p_position), m_RangeAttenuation(p_unk0x70)
+		const sColour& p_specular, const Vector& p_position, const sColour& p_rangeAttenuation)
+		: sInitLight(p_head, p_ambient, p_diffuse, p_specular), m_Position(p_position), m_RangeAttenuation(p_rangeAttenuation)
 	{
 	}
 

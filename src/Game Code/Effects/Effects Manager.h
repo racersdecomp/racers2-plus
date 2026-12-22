@@ -134,7 +134,7 @@ public:
 	cEffectIceCracks() : cEffectSkidmarks(tIceCracks, 0x80, 0x10) {}
 };
 
-// PS2 cEffectGeyser (ps2_types: size 0x24, cEffectsManager 0x7c m_pGeysers). The geysers (unit 0x4774e0): eight cGeyserObject objects created up front. m_unk0x7c of the effects
+// PS2 cEffectGeyser (ps2_types: size 0x24, cEffectsManager 0x7c m_pGeysers). The geysers (unit 0x4774e0): eight cGeyserObject objects created up front. m_pGeysers of the effects
 // manager. Geyser.h has cGeyserObject.
 class cGeyserObject;
 // SIZE 0x24

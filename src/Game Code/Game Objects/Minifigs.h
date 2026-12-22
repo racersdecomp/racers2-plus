@@ -30,8 +30,8 @@ class cLegoMiniFig;
 // Contact record passed to a collision effect callback.
 struct sMiniFigContact {
 	Vector m_RelPos;                // 0x00 contact point relative to m_mobileA. UNSURE-NAME
-	Vector m_unk0x0c;               // 0x0c
-	char m_unk0x18[0x28 - 0x18];    // 0x18
+	Vector m_Normal;               // 0x0c UNSURE-NAME
+	char m_pad0x18[0x28 - 0x18];    // 0x18
 	cMobilePhysics* m_pMobileA;      // 0x28 UNSURE-NAME
 	cMobilePhysics* m_pMobileB;      // 0x2c UNSURE-NAME
 	Vector m_Impact;                // 0x30 its length is the strength of the hit. UNSURE-NAME
@@ -43,7 +43,7 @@ class cLegoCollisionEffects {
 public:
 	void SpawnSparks(const Vector* p_pos, float p_strength, cBGRA p_colour, float p_scale); // 0x4403f0. UNSURE-NAME
 
-	cAtomPhysics m_unk0x00; // 0x00 UNSURE-NAME: never read on PC
+	cAtomPhysics m_pAtomPhysics; // 0x00 UNSURE-NAME: never read on PC
 };
 
 extern cLegoCollisionEffects* gpLegoCollisionEffects;
@@ -176,7 +176,7 @@ public:
 
 	int m_State;                  // 0x58 eMiniFigMode
 	cLegoRacer* m_pRacer;          // 0x5c UNSURE-NAME
-	int m_unk0x60;                // 0x60
+	int m_PreviousState;                // 0x60 UNSURE-NAME
 	cLegoSkeleton* m_pBody;        // 0x64 UNSURE-NAME
 	cLegoSkeleton* m_pHead;        // 0x68 UNSURE-NAME
 	cModel* m_pOriginalHeadModel;  // 0x6c saved before PickHead swaps the model. UNSURE-NAME
@@ -189,7 +189,7 @@ public:
 	int m_TorsoID;                // 0x88 UNSURE-NAME
 	int m_LegsID;                 // 0x8c UNSURE-NAME
 	int m_FaceID;                 // 0x90 UNSURE-NAME
-	int m_unk0x94;                // 0x94
+	int m_IsHeadSwapped;                // 0x94 UNSURE-NAME
 	int m_TorsoTexture;           // 0x98 texture now on the model. UNSURE-NAME
 	int m_LegsTexture;            // 0x9c UNSURE-NAME
 	int m_FaceTexture;            // 0xa0 UNSURE-NAME
@@ -201,7 +201,7 @@ public:
 	int m_DefaultLegsTexture;     // 0xe0 UNSURE-NAME
 	float m_SteerBlend;           // 0xe4 driving lean, -1..1. UNSURE-NAME
 	float m_CrashBlend;           // 0xe8 crash reaction, -1 rear .. 1 front. UNSURE-NAME
-	int m_unk0xec;                // 0xec
+	int m_DrivingAnimState;                // 0xec UNSURE-NAME
 	int m_CrashSlotAnim;          // 0xf0 animation in slot 2: 0 rear, 1 front, -1 none. UNSURE-NAME
 	int m_SteerSlotAnim;          // 0xf4 animation in slot 1: 0 left, 1 right, -1 none. UNSURE-NAME
 	int m_CrashFrontAnim;         // 0xf8 animation IDs. UNSURE-NAME
@@ -218,16 +218,16 @@ public:
 	float m_RunAmount;            // 0x124 0 standing .. 1 running, from the accelerate button. UNSURE-NAME
 	float m_TurnAmount;           // 0x128 -1..1, from steering. UNSURE-NAME
 	float m_RunAnimSpeed;         // 0x12c UNSURE-NAME
-	char m_unk0x130[0x138 - 0x130]; // 0x130
+	char m_pad0x130[0x138 - 0x130]; // 0x130
 	float m_BuilderAnimTime;      // 0x138 time since the builder animation changed. UNSURE-NAME
 	float m_BuilderAnimEnd;       // 0x13c UNSURE-NAME
 	char* m_pQueuedBuilderAnim;    // 0x140 played after the current cross-fade. UNSURE-NAME
 	int m_BuilderAnimSlot;        // 0x144 slot for the next builder animation, 0 or 1. UNSURE-NAME
-	int m_unk0x148;               // 0x148
+	int m_BuilderAnimState;               // 0x148 UNSURE-NAME
 	int m_Expression;             // 0x14c UNSURE-NAME
 	float m_ExpressionTime;       // 0x150 UNSURE-NAME
 	float m_ExpressionDelay;      // 0x154 UNSURE-NAME
-	char m_unk0x158[0x164 - 0x158]; // 0x158
+	char m_pad0x158[0x164 - 0x158]; // 0x158
 	float m_LookTime;             // 0x164 UNSURE-NAME
 	float m_LookDelay;            // 0x168 time until the next random head target. UNSURE-NAME
 	int m_HeadOverride;           // 0x16c last value passed to HeadOverride. UNSURE-NAME

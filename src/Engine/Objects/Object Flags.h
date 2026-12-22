@@ -28,7 +28,7 @@ struct cObjectControl {
 	void SetAIData(int p_value) { AIData = p_value; }
 	void SetNoAutoDelete(int p_value) { NoAutoDelete = p_value; }
 	// Guarded setters (the bit is written only when it changes; an int parameter gives the original's
-	// `and ecx,4; cmp cl,4`). Names are ours, UNSURE-NAME: PS2 emits no copy. sco16.
+	// `and ecx,4; cmp cl,4`). Names are ours, UNSURE-NAME: PS2 emits no copy.
 	void SetNeedsIniting(int p_value)
 	{
 		if (NeedsIniting != p_value) {

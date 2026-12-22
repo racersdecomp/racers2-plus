@@ -114,7 +114,7 @@ struct sFxTrailQuad : public sFxTrailQuadHead {
 	sFxTrailQuad() : sFxTrailQuadHead(2), m_Flags(0) {}
 
 	short m_Flags;          // 0x08 bit 7: m_tex is a raw texture slot. UNSURE-NAME
-	short m_unk0x0a;        // 0x0a
+	short m_pad0x0a;        // 0x0a
 	int m_Tex;              // 0x0c
 	sFxTrailVertex m_V[4];  // 0x10
 };
@@ -144,8 +144,8 @@ public:
 	float m_maxRadius;                    // 0xa98 UNSURE-NAME
 	float m_Width;                        // 0xa9c outer radius minus inner. UNSURE-NAME
 	float m_RadiusStep;                   // 0xaa0 added to m_radius every update. UNSURE-NAME
-	float m_unk0xaa4;                     // 0xaa4 accumulates m_unk0xaa8; never read
-	float m_unk0xaa8;                     // 0xaa8
+	float m_Spin;                     // 0xaa4 accumulates m_SpinStep; never read UNSURE-NAME
+	float m_SpinStep;                     // 0xaa8 UNSURE-NAME
 	int m_Phase;                          // 0xaac texture frame counter, 16.16. UNSURE-NAME
 	int m_Step;                           // 0xab0 added to m_phase every update. UNSURE-NAME
 	int m_Limit;                          // 0xab4 m_phase wraps here. UNSURE-NAME
@@ -235,7 +235,7 @@ public:
 	float m_Time;                   // 0x1d0 milliseconds (mode 0). UNSURE-NAME
 	// cBGRA: its empty inline constructor keeps this class's constructor out of line.
 	cBGRA m_Color;                  // 0x1d4 particle colour. UNSURE-NAME
-	int m_unk0x1d8;                 // 0x1d8
+	int m_SpawnCount;                 // 0x1d8 UNSURE-NAME
 	int m_NewParticle;                 // 0x1dc mode: 0 puffs at a rate, else steps through the frames
 	unsigned int m_FrameMask;       // 0x1e0 wraps a particle's frame counter. UNSURE-NAME
 	int m_Tex;                      // 0x1e4 texture. UNSURE-NAME

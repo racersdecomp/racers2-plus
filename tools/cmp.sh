@@ -13,6 +13,7 @@
 #   LR2_ONLY without LR2_BUILD builds in build-only/ (perfB): a subset build in build/ left it with a partial exe,
 #              a view/ project and a subset reccmp.json, unusable for diff.sh / triage / scratch scoring until the
 #              next full cmp.sh. Set LR2_BUILD=build explicitly for the old behaviour.
+#   LR2_NORECCMP=1  build only, no reccmp (tools/land.py's fast path: the exe hash is the proof there).
 #   LR2_RECCMP_ALWAYS=1  always rerun reccmp; by default the summary run is skipped when build/reccmp.json is newer
 #              than the exe, pdb and every source (tools/reccmp_fresh.py: nothing reccmp reads changed since it ran).
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -116,7 +117,8 @@ if [ -d "$bdir/srcsnap.new" ]; then   # stubs_auto.cpp and the fold annotations 
   rm -rf "$bdir/srcsnap"; mv "$bdir/srcsnap.new" "$bdir/srcsnap"
 fi
 _lap autostub+foldsyms
-if [ -n "$1" ]; then reccmp-reccmp --target LEGORACERS2 --verbose "$1" 2>&1 | sed 's/\x1b\[[0-9;]*m//g'
+if [ -n "$LR2_NORECCMP" ]; then echo "reccmp: skipped (LR2_NORECCMP=1; build/reccmp.json is out of date)"
+elif [ -n "$1" ]; then reccmp-reccmp --target LEGORACERS2 --verbose "$1" 2>&1 | sed 's/\x1b\[[0-9;]*m//g'
 elif python "$root/tools/reccmp_fresh.py" "$bdir" "$proj"; then
   echo "reccmp: $bdir/reccmp.json is up to date (nothing it reads changed since it ran; LR2_RECCMP_ALWAYS=1 reruns it)"
 else touch "$bdir/reccmp.start"; reccmp-reccmp --target LEGORACERS2 --json "$bdir/reccmp.json" 2>&1 | sed 's/\x1b\[[0-9;]*m//g'

@@ -145,7 +145,7 @@ inline cGfSaveSystem* GfSave()
 
 struct sLegoControllerMappings; // PS2 type
 
-// The Game Manager's m_unk0x78 (gTheGameManager.m_pSecondaryManager, ctor 0x426f20); HUD Widget.h and the other users
+// The Game Manager's 0x78 (gTheGameManager.m_pSecondaryManager, ctor 0x426f20); HUD Widget.h and the other users
 // reach it through gTheGameManager.m_pSecondaryManager.
 // SIZE 0x4f8
 // PS2 enums of cSecondaryManager.
@@ -315,7 +315,7 @@ public: // PS2 method with no PC body
 };
 
 // cCarDisplay's default constructor takes the unique-brick table at 0x74 of this object.
-inline cCarDisplay::cCarDisplay() : m_unk0x04((char*) gTheGameManager.pSecondaryManager->pUniqueBlocksManager), m_Count(0), m_pNewCar(0) {}
+inline cCarDisplay::cCarDisplay() : m_pUniqueBricks((char*) gTheGameManager.pSecondaryManager->pUniqueBlocksManager), m_Count(0), m_pNewCar(0) {}
 
 extern int UnlockableCars[2];
 extern const char* DefaultCarNames[46];

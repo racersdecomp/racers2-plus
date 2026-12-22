@@ -23,7 +23,7 @@ cContactForceController ContactController;
 // FUNCTION: LEGORACERS2 0x4e67c0
 void cObjectList::MoveAllObjects(float p_time)
 {
-	if (m_unk0x04) {
+	if (m_MotionFrozen) {
 		return;
 	}
 

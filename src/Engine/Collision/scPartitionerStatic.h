@@ -103,8 +103,8 @@ public:
 	cCollisionObject* m_pA;         // 0x4c04
 	cCollisionObject* m_pB;         // 0x4c08
 	scPhysics m_Rel;        // 0x4c0c m_b relative to m_a, in m_a's frame
-	scPhysics m_unk0x4c3c;     // 0x4c3c
-	int m_unk0x4c6c;           // 0x4c6c
+	scPhysics m_PrevRel;     // 0x4c3c UNSURE-NAME
+	int m_PairContactCount;           // 0x4c6c UNSURE-NAME
 };
 
 extern scCollisionManager* pCollisionManager;

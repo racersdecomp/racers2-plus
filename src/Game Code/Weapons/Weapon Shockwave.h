@@ -33,7 +33,7 @@ struct sShockRingEntry { // member names: UNSURE-NAME
 	float m_Height;     // 0x18 height
 };
 
-// The effect spawner at gTheGameManager.m_pEffectsManager->m_unk0x64 is Effects Manager.h cExplosionManager (Explosion Manager.cpp).
+// The effect spawner at gTheGameManager.m_pEffectsManager->m_pExplosionManager is Effects Manager.h cExplosionManager (Explosion Manager.cpp).
 
 // The expanding rings. Slots: init, update, (queue: empty), draw, shut down.
 // SIZE 0xbc

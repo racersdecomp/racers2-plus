@@ -19,7 +19,6 @@
 #include <string.h>
 #include "Engine/Physics/Physical Surface Properties.h"
 #include "Engine/Render/TGA Reader.h"
-#include "Engine/Direct3D/D3D Buffers.h"
 #include "Engine/Core/Debug Handling.h"
 #include "Engine/Windows/Platform Support.h"
 
@@ -31,8 +30,8 @@ cRegisterTerrain2 RegisterTerrain2 = cRegisterTerrain2("cTerrain2");
 // FUNCTION: LEGORACERS2 0x4c81e0
 cTerrain2::cTerrain2(sInitTerrain2* p_desc)
 	: cObject(tGeneral, (sObjectDesc*) p_desc, this), cAtomPhysics(this, &p_desc->m_Placement), m_minHeight(-1), m_maxHeight(-1), m_HoleMaxLevel(-1),
-	  m_unk0x4a08(0), m_MaterialId(-1), m_MipMaterialId(-1), m_unk0x4a14(-1), m_RockTextureId(-1), m_pCollisionShell(0), m_pOcclusion(0),
-	  m_pHeightMods(0), m_pPreOffsetHeights(0), m_unk0x4ad0(0), m_unk0x4ad4(0), m_unk0x4ad8(0)
+	  m_pRenderGroup(0), m_MaterialId(-1), m_MipMaterialId(-1), m_MipTextureId(-1), m_RockTextureId(-1), m_pCollisionShell(0), m_pOcclusion(0),
+	  m_pHeightMods(0), m_pPreOffsetHeights(0), m_pModDataBackup(0), m_pHolesBackup(0), m_WriteOnShutdown(0)
 {
 
 	cAtomPhysics::SetPosition(p_desc->m_Placement.Pos);
@@ -43,14 +42,14 @@ cTerrain2::cTerrain2(sInitTerrain2* p_desc)
 	m_TilesX = p_desc->m_TilesX;
 	m_TilesY = p_desc->m_TilesY;
 	m_TileCount = m_TilesY * m_TilesX;
-	memcpy(m_TextureRect, p_desc->m_unk0xf4, sizeof(m_TextureRect));
+	memcpy(m_TextureRect, p_desc->m_TextureRect, sizeof(m_TextureRect));
 	m_Dir = p_desc->m_Dir;
 	m_Material = p_desc->m_Material;
 	m_Material.m_Blend = (eTransparencyType) (m_Material.m_Opacity != 0.0f);
 	m_UseTempModData = p_desc->m_Flags & 1;
 	m_UseTempHoles = (p_desc->m_Flags >> 2) & 1;
 	for (int i = 0; i < 16; i++) {
-		m_SurfacePropsCoverage[i] = p_desc->m_unk0x124[i];
+		m_SurfacePropsCoverage[i] = p_desc->m_SurfacePropsCoverage[i];
 	}
 }
 
@@ -70,8 +69,8 @@ void cTerrain2::InitialiseObject()
 		pRenderObject = new cRenderTerrain(this, "");
 
 		m_MaterialId = cRenderer::Instance()->LoadMaterial(m_Material, 1);
-		m_unk0x4a08 = new cRenderGroup;
-		m_unk0x4a08->FUN_inline_SetMaterial(m_MaterialId);
+		m_pRenderGroup = new cRenderGroup;
+		m_pRenderGroup->FUN_inline_SetMaterial(m_MaterialId);
 
 		int load = 1;
 		if (cApplication::GetApp()->IsEditor()) {
@@ -121,7 +120,7 @@ void cTerrain2::InitialiseObject()
 			m_LayerIds[i] = cRenderer::Instance()->LoadTexture(path.Name, tMapTypeBase, -1, 1, 1);
 		}
 
-		m_unk0x4a08->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_LayerIds[0], 0, 0);
+		m_pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_LayerIds[0], 0, 0);
 
 		cAtomPhysics* body;
 		if (load != 0) {
@@ -327,7 +326,7 @@ void cTerrain2::ShutDownObject()
 
 		cRenderer::Instance()->UnloadTexture(m_RockTextureId, 1);
 		if (m_pPreOffsetHeights != 0) {
-			if (m_unk0x4ad8 != 0) {
+			if (m_WriteOnShutdown != 0) {
 				eWriteDataToDisk(0);
 			}
 
@@ -342,7 +341,7 @@ void cTerrain2::ShutDownObject()
 			m_pHeightMods = 0;
 		}
 
-		cRenderGroup* mesh = m_unk0x4a08;
+		cRenderGroup* mesh = m_pRenderGroup;
 		if (mesh != 0) {
 			delete mesh;
 		}
@@ -832,7 +831,7 @@ void cTerrain2::CreateMip4Accels(cFile* p_file)
 		mesh->FUN_inline_GetLayers()->Effects = 0;
 		mesh->FUN_inline_GetLayers()->NumEffects = 0;
 		mesh->FUN_inline_GetLayers()->NumCoords = 1;
-		mesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_unk0x4a14, 0, 0);
+		mesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_MipTextureId, 0, 0);
 
 		cVertexBuffer* vb = mesh->pVertexBuffer;
 		vb->Open(0, 0, 1, 0);
@@ -1338,7 +1337,7 @@ void cTerrain2::SetupMipDists()
 		}
 	}
 
-	m_unk0x1f4 = flat;
+	m_TileFlatDiagonal = flat;
 	float half = diagonal * 0.5f;
 	m_TileDiagonal = diagonal;
 	m_NegTileRadius = -half;
@@ -1462,7 +1461,7 @@ void cTerrain2::GetSurfacePropsCoverage(int p_xMin, int p_zMin, int p_xMax, int 
 				total = weight + total;
 				sPhysicalSurfaceProps* surface = ((cSurfaceManagerBase*) cSurfaceManagerBase::pSurfaceManager)->GetpSurface(m_SurfacePropsCoverage[layer]);
 				nx = weight * surface->m_Grip + nx;
-				ny = weight * surface->m_unk0x04 + ny;
+				ny = weight * surface->m_Drag + ny;
 				nz = weight * surface->m_EffectScale + nz;
 				red = (float) surface->m_Colour.Red * weight + red;
 				green = (float) surface->m_Colour.Green * weight + green;
@@ -1496,7 +1495,7 @@ void cTerrain2::GetSurfacePropsCoverage(int p_xMin, int p_zMin, int p_xMax, int 
 
 	float inv = 1.0f / total;
 	p_out.m_Grip = inv * nx;
-	p_out.m_unk0x04 = inv * ny;
+	p_out.m_Drag = inv * ny;
 	p_out.m_EffectScale = inv * nz;
 	p_out.m_Colour.Red = (unsigned char) FloatToInt(inv * red);
 	p_out.m_Colour.Green = (unsigned char) FloatToInt(inv * green);

@@ -87,7 +87,7 @@ public:
 	virtual cCamera* GetViewportCamera(int p_slot);
 	virtual int BuildShotList(int p_slot, int p_count, sCinematicShot* p_entries);
 
-	int m_unk0x04; // 0x04
+	int m_ViewportCount; // 0x04 UNSURE-NAME
 };
 
 // Set the camera's field of view. The float parameter makes the copy go through the FPU. UNSURE-NAME
@@ -104,7 +104,7 @@ struct sCinematicShot {
 	int m_Priority;              // 0x04
 	int m_ZoomMode;              // 0x08 eShotZoom
 	float m_ZoomValue;             // 0x0c
-	int m_unk0x10;               // 0x10
+	int m_ZoomFlags;               // 0x10 UNSURE-NAME
 	cAtomPhysics* m_pLookAtTarget; // 0x14
 	int m_StartMode;             // 0x18 eShotStart
 	Vector m_StartOffset;             // 0x1c
@@ -176,7 +176,7 @@ public:
 
 	int m_State;                  // 0x00 eViewportState
 	cCamera* m_pCamera;            // 0x04
-	int m_unk0x08;                // 0x08
+	int m_SavedCamera;                // 0x08 UNSURE-NAME
 	float m_BaseFov;              // 0x0c restored when the director lets go of the camera
 	float m_Fov;                  // 0x10 current field of view
 	float m_FollowRadius;              // 0x14
@@ -221,7 +221,7 @@ struct cCinematicDirectorImp {
 	int m_SlotCount;                   // 0x404
 	cCinematicCamera* m_Cameras[0x40]; // 0x408
 	int m_CameraCount;                 // 0x508
-	char m_unk0x50c[0x610 - 0x50c];    // 0x50c
+	char m_pad0x50c[0x610 - 0x50c];    // 0x50c
 	sCinematicShot m_Entries[16];          // 0x610
 	sCinematicShot* m_Sorted[16];          // 0xbd0
 	int m_SortedCount;                 // 0xc10

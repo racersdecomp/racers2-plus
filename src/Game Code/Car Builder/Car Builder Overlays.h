@@ -1,9 +1,9 @@
-#ifndef UNK4658D0_H
-#define UNK4658D0_H
+#ifndef CAR_BUILDER_OVERLAYS_H
+#define CAR_BUILDER_OVERLAYS_H
 
 #include "Game Code/Character Builder/Builder Common.h"
 
 extern sInitOverlayProps CarBuilderProps[26];
 extern int NumCarBuilderProps;
 
-#endif // UNK4658D0_H
+#endif // CAR_BUILDER_OVERLAYS_H

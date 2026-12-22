@@ -36,7 +36,7 @@ public:
 	int m_DemoIndex;    // 0x5c next entry of the demo table, 0 - 4
 	float m_Timer;      // 0x60 seconds left
 	cTextString* m_pText;   // 0x64
-	int m_unk0x68;          // 0x68 not used by this unit (the original allocates 0x6c bytes: 0x407250)
+	int m_unused0x68;          // 0x68 not used by this unit (the original allocates 0x6c bytes: 0x407250) UNSURE-NAME
 };
 
 struct sIdleDemo;

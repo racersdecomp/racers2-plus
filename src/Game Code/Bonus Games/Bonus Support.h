@@ -22,7 +22,7 @@ typedef cEventList cBonusSound; // (Script Trigger.h; g13's Scripted Event List.
 
 // View of the particle that cTriggerManager::m_node points to (the marker over the nearest passenger).
 struct sBonusListener {
-	char m_unk0x00[0x10]; // 0x00
+	char m_pad0x00[0x10]; // 0x00
 	Vector m_Position;     // 0x10 cParticle position. UNSURE-NAME
 };
 

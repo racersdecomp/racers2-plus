@@ -29,12 +29,12 @@ struct sTerrainVertex {
 };
 
 // GLOBAL: LEGORACERS2 0x54b07c
-static unsigned int g_unk0x54b07c[16] = {0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050,
+static unsigned int g_greyColorsA[16] = {0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050,
 										0xff606060, 0xff707070, 0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0,
 										0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0};
 
 // GLOBAL: LEGORACERS2 0x54b0bc
-static unsigned int g_unk0x54b0bc[16] = {0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050,
+static unsigned int g_greyColorsB[16] = {0xff000000, 0xff101010, 0xff202020, 0xff303030, 0xff404040, 0xff505050,
 										0xff606060, 0xff707070, 0xff808080, 0xff909090, 0xffa0a0a0, 0xffb0b0b0,
 										0xffc0c0c0, 0xffd0d0d0, 0xffe0e0e0, 0xfff0f0f0};
 
@@ -97,7 +97,7 @@ float g_tileOffsetZ = 0.0f;
 // STAND-IN: 4 zero bytes at 0x6e4550 that nothing refers to, between this unit's last variable and Mouse Device.cpp's first.
 // They may equally be Mouse Device.cpp's; put here because this unit's variables are floats with an explicit 0 in this order.
 // UNSURE-NAME, UNSURE-TYPE
-float g_unk0x6e4550 = 0.0f;
+float g_unusedTileOffset = 0.0f;
 
 // FUNCTION: LEGORACERS2 0x4ea550
 void MarkCoarserNeighbours(cTerrain2* p_terrain)
@@ -311,7 +311,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 #endif
 
 			if ((*(unsigned int*) &depth & 0x80000000) == 0) {
-				if ((grid->GetTerrainGridVisibility(i >> grid->m_Log2Height, grid->m_unk0xec & i) & 7) == 0) {
+				if ((grid->GetTerrainGridVisibility(i >> grid->m_Log2Height, grid->m_HeightMask & i) & 7) == 0) {
 					float distance[3];
 					int lod = maxLod;
 					float* f = thresholds;
@@ -454,11 +454,11 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 														mov edx, vertex
 														shr eax, cl
 														and eax, 0xf
-														mov eax, dword ptr g_unk0x54b07c[eax * 4]
+														mov eax, dword ptr g_greyColorsA[eax * 4]
 														mov dword ptr [edx + 0x18], eax
 													}
 #else // PORT: x86_64, the same operations in the same order
-													*(unsigned int*) (vertex + 0x18) = g_unk0x54b07c[(point->m_Nibbles >> shift) & 0xf];
+													*(unsigned int*) (vertex + 0x18) = g_greyColorsA[(point->m_Nibbles >> shift) & 0xf];
 #endif
 													write += 0x24;
 													point++;
@@ -608,7 +608,7 @@ inline void TerrainVertexTable(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 		fstp dword ptr [edx + 0x10]
 		and eax, 0xf
 		fstp dword ptr [edx + 0x14]
-		mov eax, dword ptr g_unk0x54b0bc[eax * 4]
+		mov eax, dword ptr g_greyColorsB[eax * 4]
 		fstp dword ptr [edx + 0xc]
 		mov dword ptr [edx + 0x18], eax
 	}
@@ -622,7 +622,7 @@ inline void TerrainVertexTable(sTerrainVertex* p_v, sHMapPoint* p_point, int p_c
 	*(float*) (v + 0x0c) = (signed char) p_point->m_NormalX * g_normalScaleX;
 	*(float*) (v + 0x10) = (signed char) p_point->m_NormalY * g_normalScaleY;
 	*(float*) (v + 0x14) = (signed char) p_point->m_NormalZ * g_normalScaleZ;
-	*(unsigned int*) (v + 0x18) = g_unk0x54b0bc[p_point->m_Nibbles & 0xf];
+	*(unsigned int*) (v + 0x18) = g_greyColorsB[p_point->m_Nibbles & 0xf];
 #endif
 }
 

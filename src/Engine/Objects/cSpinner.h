@@ -22,7 +22,7 @@ struct sInitSpinner : public sInitCObject {
 	float m_Range;          // 0x50 movement range (offsets are kept in 0 .. m_range)
 	float m_MoveSpeed;      // 0x54 movement speed
 	float m_Start;          // 0x58 starting offset
-	int m_unk0x5c;           // 0x5c (not set by the initialiser)
+	int m_Flags;           // 0x5c (not set by the initialiser) UNSURE-NAME
 };
 
 // Object that spins its parent about an axis and moves it back and forth, 0x90 bytes. The name is

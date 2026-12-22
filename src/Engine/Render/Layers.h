@@ -10,7 +10,7 @@
 // masks at 0x2f8 and the names at 0x438.
 // SIZE 0x528
 struct sInitLayerManager : public sInitCObject {
-	char m_unk0x34[0x2c4];     // 0x034
+	char m_DescPadding[0x2c4];     // 0x034 UNSURE-NAME
 	cLayerMask m_Masks[10];      // 0x2f8
 	String24 m_LayerNames[10]; // 0x438
 };
@@ -67,9 +67,9 @@ public:
 // Header of each object record in the file loaded by cWorld::InitialiseObject.
 // SIZE 0x20
 struct sObjectRecordHeader {
-	int m_unk0x00;  // 0x00
+	int m_RecordType;  // 0x00 UNSURE-NAME
 	String24 m_Name; // 0x04 class name
-	int m_unk0x1c;  // 0x1c
+	int m_DataSize;  // 0x1c UNSURE-NAME
 };
 
 extern cObjectFactory* pRegisterLayerManager;

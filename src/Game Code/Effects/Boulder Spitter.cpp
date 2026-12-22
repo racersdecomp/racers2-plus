@@ -71,7 +71,7 @@ int cBoulderSpitter::UpdateObject(float p_time)
 					f = 0.0f;
 				}
 				else {
-					f = r->m_Float0.FUN_inline_Next01() * f;
+					f = r->m_Float0.GetScaledRand(f);
 				}
 				m_Interval = (params->m_Rate * 0.5f + f) * 1000.0f;
 			}

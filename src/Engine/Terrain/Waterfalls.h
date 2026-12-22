@@ -107,7 +107,7 @@ struct sInitSteamPoint : public sInitCObject {
 	float m_BaseSize;          // 0x5c size at age 0
 	float m_EmitRadius;        // 0x60 radius the particles are emitted in
 	float m_Height;            // 0x64 height of the cone
-	float m_unk0x68;           // 0x68 particle count / 16
+	float m_ParticleDensity;           // 0x68 particle count / 16 UNSURE-NAME
 	float m_Speed;             // 0x6c emission speed
 	float m_Spin;              // 0x70 spin per unit of age
 	float m_Opacity;           // 0x74 opacity of the colour

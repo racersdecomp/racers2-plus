@@ -64,12 +64,12 @@ void cModel::Render(cRenderObject& p_inst)
 	Vector pos;
 	p_inst.Bit3 = IsVisible(Radius, &p_inst.Pos);
 
-	int unk;
+	int zOrder;
 	if (p_inst.pBounds) {
-		unk = gpRenderer->GetZOrder(p_inst.GetCentreOffset());
+		zOrder = gpRenderer->GetZOrder(p_inst.GetCentreOffset());
 	}
 	else {
-		unk = GetZOrder(p_inst.Dist);
+		zOrder = GetZOrder(p_inst.Dist);
 	}
 
 	p_inst.pOwner->PreRenderFunc();
@@ -103,7 +103,7 @@ void cModel::Render(cRenderObject& p_inst)
 		}
 		else {
 			for (; mesh < end; mesh++) {
-				DrawMesh(gpRenderer, &p_inst, mesh, unk);
+				DrawMesh(gpRenderer, &p_inst, mesh, zOrder);
 			}
 		}
 	}
@@ -113,7 +113,7 @@ void cModel::Render(cRenderObject& p_inst)
 
 		for (; mesh < end; mesh++) {
 			if (gpRenderer->GetMaterial(mesh->Material)->m_TransparencyType) {
-				DrawMesh(gpRenderer, &p_inst, mesh, unk);
+				DrawMesh(gpRenderer, &p_inst, mesh, zOrder);
 			}
 			else {
 				cTextureBlend* layer = mesh->FUN_inline_GetLayers()->FUN_inline_FindBlend(0);
@@ -129,9 +129,9 @@ void cModel::Render(cRenderObject& p_inst)
 
 // The radius goes through a by-value float parameter (X6): the original copies it through a stack slot, so
 // this was an inline in the original (restored; name UNSURE).
-inline void SetupObjectLights(cRenderObject* p_inst, float p_radius, int p_unk, cActiveLights& p_result)
+inline void SetupObjectLights(cRenderObject* p_inst, float p_radius, int p_computeDir, cActiveLights& p_result)
 {
-	gpRenderer->SetupLights(p_inst->GetCentreOffset(), p_radius, p_unk, p_result);
+	gpRenderer->SetupLights(p_inst->GetCentreOffset(), p_radius, p_computeDir, p_result);
 }
 
 // FUNCTION: LEGORACERS2 0x4a7510
@@ -272,7 +272,7 @@ void sModelCacheEntry::StoreNewRecord(cModel* p_model, const char* p_name)
 }
 
 // FUNCTION: LEGORACERS2 0x4a79e0
-cModel* cModelCache::GetLoadedModelPointer(const char* p_name)
+cModel* cModelTracker::GetLoadedModelPointer(const char* p_name)
 {
 	for (unsigned int i = 0; i < m_Count; i++) {
 		if (!m_Entries[i].m_pModel) {
@@ -288,7 +288,7 @@ cModel* cModelCache::GetLoadedModelPointer(const char* p_name)
 }
 
 // FUNCTION: LEGORACERS2 0x4a7a30
-void cModelCache::StoreNewModel(cModel* p_model, const char* p_name)
+void cModelTracker::StoreNewModel(cModel* p_model, const char* p_name)
 {
 	unsigned int i;
 	for (i = 0; i < 0x200; i++) {
@@ -302,7 +302,7 @@ void cModelCache::StoreNewModel(cModel* p_model, const char* p_name)
 }
 
 // FUNCTION: LEGORACERS2 0x4a7a70
-int cModelCache::DeleteModel(cModel* p_model)
+int cModelTracker::DeleteModel(cModel* p_model)
 {
 	unsigned int i;
 	for (i = 0; i < m_Count; i++) {
@@ -328,7 +328,7 @@ int cModelCache::DeleteModel(cModel* p_model)
 }
 
 // FUNCTION: LEGORACERS2 0x4a7b20
-void cModelCache::AddNewReference(cModel* p_model)
+void cModelTracker::AddNewReference(cModel* p_model)
 {
 	unsigned int i;
 	for (i = 0; i < m_Count; i++) {
@@ -342,7 +342,7 @@ void cModelCache::AddNewReference(cModel* p_model)
 
 // Built by the compiler-generated static initialiser at 0x4a7b60 / 0x4a7b70.
 // GLOBAL: LEGORACERS2 0x579168
-cModelCache ModelTracker;
+cModelTracker ModelTracker;
 
 // FUNCTION: LEGORACERS2 0x4a7ba0
 cModel::~cModel()
@@ -427,7 +427,7 @@ inline int ReadChunkHeader(cFile* p_file, int* p_tag, unsigned int* p_size)
 }
 
 // FUNCTION: LEGORACERS2 0x4a7d40
-cModel* cModel::Read(const char* p_name, int p_collision, int p_unique, int p_unk)
+cModel* cModel::Read(const char* p_name, int p_collision, int p_unique, int p_flags)
 {
 	cModel* model;
 	if (!p_unique && (model = ModelTracker.GetLoadedModelPointer(p_name)) != 0) {
@@ -444,7 +444,7 @@ cModel* cModel::Read(const char* p_name, int p_collision, int p_unique, int p_un
 	}
 
 	cRenderer::Instance()->SetDelayedTextureLoading(1);
-	model->ReadModel(p_name, file, p_unique, p_unk);
+	model->ReadModel(p_name, file, p_unique, p_flags);
 
 	int regenerate = 0;
 	int tag;
@@ -570,7 +570,7 @@ int cModel::ReadCollisionData(cFile& p_file, unsigned int p_tag, int p_size)
 
 // Info read before the indices of a mesh (MDL1 and later).
 struct sModelIndexInfo {
-	int m_unk0x00;
+	int m_Flags; // UNSURE-NAME
 	ePrimitiveType m_type;  // PS2 ePrimitiveType
 	int m_count; // number of indices
 };
@@ -835,7 +835,7 @@ inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_
 // Reads the model (MDL0 / MDL1 / MDL2) from the file: header, bounds, the bitmap and material
 // tables, then the geometry groups with their meshes (vertex and index buffers).
 // FUNCTION: LEGORACERS2 0x4a8140
-void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_unk)
+void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_flags)
 {
 	cFile* file = &p_file;
 	int streamed = 0;
@@ -937,7 +937,7 @@ void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_un
 		geoTag = 0x304f4547;
 	}
 	if (geoTag == 0x30473250) {
-		if (gpRenderer->InitialisePlatformSpecificGeometry(file, this, 0x30473250, chunkSize, p_unique, p_unk) != 0) {
+		if (gpRenderer->InitialisePlatformSpecificGeometry(file, this, 0x30473250, chunkSize, p_unique, p_flags) != 0) {
 			streamed = 1;
 			file->Read(&geoTag, 4, 1);
 			file->Read(&chunkSize, 4, 1);
@@ -955,9 +955,9 @@ void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_un
 
 	pSortedDetail = FUN_inline_FindGroup(tGeometrySortedDetail);
 
-	// match-only DEAD-DEBUG-PAD (policy cfs1, user 2026-12-08): the compiled-out load report of the model.
+	// match-only DEAD-DEBUG-PAD: the compiled-out load report of the model.
 	// THE BLOCK IS SIZE-FITTED: its statements (and their count) are chosen to reach the F.size window below, not recovered
-	// from the original; the text and the choice of printed members are a plausible reconstruction only (user 2026-12-15).
+	// from the original; the text and the choice of printed members are a plausible reconstruction only.
 	// Evidence that ReadModel had one: p_name is never used and the vertex / mesh totals are summed but never read, in
 	// the PC and the PS2 build alike (PS2 0x20ae70 never reads a1 and keeps the zeroed totals); a dead block's string
 	// literals are not emitted (probe), so the exe cannot show its text. The statements are a reconstruction. What
@@ -1074,13 +1074,13 @@ cModel& cModel::operator=(const cModel& p_other)
 
 // A new vertex buffer with the format and size of the group's buffer. The member is read at each use
 // through p_group inside the helper: the inlined parameter is a separate value-numbering base, so the caller's
-// earlier read of m_unk0x0c is not reused and each call site loads it afresh (LOAD-REMAT, lrm1).
+// earlier read of pVertexBuffer is not reused and each call site loads it afresh (LOAD-REMAT, lrm1).
 static inline cVertexBuffer* NewVertexBufferLike(cRenderGroup* p_group, int p_unique)
 {
 	return gpRenderer->CreateVertexBuffer(p_group->pVertexBuffer->GetFlags(), p_group->pVertexBuffer->GetNumVertices(), p_group->pVertexBuffer->GetNumTextureCoords(), p_unique);
 }
 
-// The same, keeping the buffer's own m_unk0x04.
+// The same, keeping the buffer's own Modifiable.
 static inline cVertexBuffer* CloneVertexBuffer(cRenderGroup* p_group)
 {
 	return gpRenderer->CreateVertexBuffer(
@@ -1267,16 +1267,17 @@ void cModelResources::SetMaterial(int p_index, int p_id)
 	pIndices[NumTextureIndices + p_index] = (short) p_id;
 }
 
-// STAND-IN: PS2 class that no PC code uses; only its discarded functions are declared.
-class cModelTracker {
+// STAND-IN: carries cModelTracker's discarded function, apart from the class. Declaring it in Models.h is one symbol more
+// for every includer, which reorders the this-adjusting thunks of Weapon Slizer.cpp. The class name here is invented.
+class sModelTrackerStandIn {
 public:
 	void DeleteAllModels();
 };
 
 // STAND-IN, size fitted: PS2 cModelTracker::DeleteAllModels is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (32 bytes, 0 relocations) and its place decide which copy of a folded function survives; both are fitted,
-// not evidence (layout rules section 12). Only the name and parameters are PS2's.
-void cModelTracker::DeleteAllModels()
+// not evidence (layout rules section 12). Only the method name and parameters are PS2's.
+void sModelTrackerStandIn::DeleteAllModels()
 {
 	volatile int fill;
 
@@ -1285,7 +1286,7 @@ void cModelTracker::DeleteAllModels()
 
 // STAND-IN, size fitted: PS2 cModel::CalculateBoundingBox is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (80 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
-// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+// not evidence (layout rules section 12). Only the method name and parameters are PS2's.
 void cModel::CalculateBoundingBox(Vector& p_min, Vector& p_max, Vector& p_centre, float& p_radius)
 {
 	volatile int fill;
@@ -1297,7 +1298,7 @@ void cModel::CalculateBoundingBox(Vector& p_min, Vector& p_max, Vector& p_centre
 
 // STAND-IN, size fitted: PS2 cModel::FindSupportVertex is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (16 bytes, 2 relocations) and its place decide which copy of a folded function survives; both are fitted,
-// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+// not evidence (layout rules section 12). Only the method name and parameters are PS2's.
 void cModel::FindSupportVertex(const Vector& p_dir, Vector& p_out) const
 {
 	rand(); rand();
@@ -1305,7 +1306,7 @@ void cModel::FindSupportVertex(const Vector& p_dir, Vector& p_out) const
 
 // STAND-IN, size fitted: PS2 cRenderGroup::FindSupportVertex is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
-// not evidence (layout rules section 12). Only the name and parameters are PS2's.
+// not evidence (layout rules section 12). Only the method name and parameters are PS2's.
 void cRenderGroup::FindSupportVertex(const Vector& p_dir, Vector& p_out, float& p_dot) const
 {
 	rand();

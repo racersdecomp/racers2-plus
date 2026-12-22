@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Core/Math Macros.h"
 #include "Engine/Terrain/Terrain Generic.h"
 
 #include "Engine/Collision/Hull Model.h"
@@ -189,8 +190,7 @@ int cTerrain2::GetSupportPoint(const Vector& p_pos, Vector& p_a, Vector& p_b)
 	}
 
 	p_a = pos;
-	// UNSURE-PAREN: both dot products bracketed, like the arguments of a subtraction macro
-	p_a.AddScaled(up, ((n.Dot(verts[0])) - (pos.Dot(n))) / ny);
+	p_a.AddScaled(up, FSUB(n.Dot(verts[0]), pos.Dot(n)) / ny);
 	n.Normalise();
 	p_b = n;
 	TerrainToWorld(terrain, &p_a, &p_b);

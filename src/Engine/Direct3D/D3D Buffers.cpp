@@ -16,7 +16,7 @@
 // A table of 18 small values (0..2) that nothing reads: this unit's only initialised variable, ahead of its
 // strings. Element type and grouping unknown. UNSURE-NAME UNSURE-TYPE
 // GLOBAL: LEGORACERS2 0x54b000
-int g_unk0x54b000[18] = { 0, 1, 1, 2, 2, 0, 0, 0, 2, 0, 0, 1, 2, 0, 1, 2, 1, 0 };
+int g_unusedBufferTable[18] = { 0, 1, 1, 2, 2, 0, 0, 0, 2, 0, 0, 1, 2, 0, 1, 2, 1, 0 };
 
 // FUNCTION: LEGORACERS2 0x4e9420
 int cDisplay::ReuseVertexBuffer(int p_flags, int p_count, int p_texCount, int p_dynamic, cD3DVertexBuffer* p_vertexBuffer)

@@ -20,11 +20,11 @@
 #include "Engine/Sound/PC Sound Engine.h"
 // (0x452360 / 0x452370).
 
-static const float k_unk0x52f2d0 = 1.0f;
+static const float k_walkerUnusedOne = 1.0f; // UNSURE-NAME
 
-static const float k_unk0x52f440 = 3.0f;
+static const float k_walkerUnusedThree = 3.0f; // UNSURE-NAME
 
-static const float k_unk0x52f2f0 = 0.0f;
+static const float k_walkerUnusedZero = 0.0f; // UNSURE-NAME
 
 static inline Vector Add(Vector p_a, const Vector& p_b)
 {
@@ -71,7 +71,7 @@ void cWalkerSkeleton::InitialiseWalkingValues(cLegoRacer* p_owner, int p_a)
 	m_Traction = 1.0f;
 	m_TargetUpDir = m_UpDir;
 	m_pRacer = p_owner;
-	m_unk0x2ec = p_a;
+	m_AlignToGround = p_a;
 	m_LastGroundContact = Vector(0.0f, 0.0f, 0.0f);
 	m_ContactTimer = 0;
 }
@@ -216,7 +216,7 @@ int cWalkerSkeleton::PreventCollisionImpulse(cCollisionInfo* p_contact)
 			gpRaceData->m_pBaseTerrain->GetSupportPoint(pos, scratch, out);
 			m_SurfaceNormal = out;
 			m_ContactFlags |= 2;
-			if (m_unk0x2ec) {
+			if (m_AlignToGround) {
 				m_UpDir = m_SurfaceNormal;
 			}
 			else {

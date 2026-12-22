@@ -288,7 +288,7 @@ void cWeaponCorkScrew::UseWeapon()
 
 	cCollisionSystem::EnableCollisions(GetCollisionObject());
 	cCollisionSystem::EnableCollisions(m_pSensor->GetCollisionObject());
-	m_unk0x1f0 = 0;
+	m_SteerTime = 0;
 	m_WantedHeading = m_Heading;
 	m_Sounds[0]->StartSound();
 	m_Sounds[1]->StartSound();
@@ -674,7 +674,7 @@ int cWeaponCorkScrew::UpdatePhysics()
 		if (random->m_CriticalEnabled == 0) {
 			jitter = 0.0f;
 		} else {
-			jitter = (random->m_Float0.FUN_inline_Next() - 1.0f) * 0.5f;
+			jitter = random->m_Float0.GetScaledRand(0.5f);
 		}
 
 		Vector diff = m_WantedVel;

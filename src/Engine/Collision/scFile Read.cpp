@@ -12,7 +12,7 @@
 // FUNCTION: LEGORACERS2 0x4fa8f0
 char* cCollisionShell::Read(char* p_base)
 {
-	((cCollisionShell*) p_base)->m_unk0x4c = 0;
+	((cCollisionShell*) p_base)->m_pUserData = 0;
 	if (m_Type != 0x82) {
 		return 0;
 	}
@@ -106,7 +106,7 @@ struct sShellFile {
 	int m_numChildren;
 	unsigned int m_ppShells;
 	int m_numShells;
-	int m_unk0x4c;
+	int m_pUserData;
 };
 
 struct sTreeFile {
@@ -234,7 +234,7 @@ struct sHullConverter {
 			to->m_Childs.m_numChildren = from.m_numChildren;
 			to->m_Childs.m_ppShells = (cCollisionShell**) Slot(from.m_ppShells);
 			to->m_Childs.m_numShells = from.m_numShells;
-			to->m_unk0x4c = from.m_unk0x4c;
+			to->m_pUserData = from.m_pUserData;
 		}
 		m_Out += sizeof(cCollisionShell);
 		if (from.m_Type != 0x82) {

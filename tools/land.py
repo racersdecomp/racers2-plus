@@ -1,7 +1,15 @@
 #!/usr/bin/env python
 """Integrator helper: land a worker branch on `integration` when it merges cleanly and does not regress.
 
-  tools/land.sh <branch|commit> [--wt DIR] [--no-build] [--name LABEL] [--expect-drops FILE]
+  tools/land.sh <branch|commit> [--wt DIR] [--no-build] [--name LABEL] [--expect-drops FILE] [--allow-exe-diff]
+  tools/land.sh --check [--wt DIR] [--expect-drops FILE]   the fast checks on a worktree as it is (no merge)
+
+FAST PATH (son451): the byte-identical exe is the proof. After the artifact check and the merge, build without reccmp
+(LR2_NORECCMP=1 tools/cmp.sh), relink without /debug and compare SHA-256; then check that every annotated address of the
+base is still annotated (removals listed in the expected drops are excused). Identical: that is the whole land (no fold
+sync, pad re-solve, precheck, equiv, runtime smoke or reccmp; reccmp pairing and the "all at 100%" claim are checked by
+tools/ship.py before anything is pushed). Not identical, build failed, --allow-exe-diff, LR2_LAND_FULL=1 or gating off:
+the full gates below run.
 
 --expect-drops FILE (hdr1): FILE is committed on the branch (tools/expected_drops.py has the format); check e drops of the
 listed addresses become INFO, unlisted drops still fail; accepted drops go to tools/repair_ledger.tsv in the land commit.
@@ -12,7 +20,7 @@ the flag): a branch's own <tag>.tsv and the lists of the branches it carries.
 sco30: EVERY land runs equiv.py on every changed function below 100% (precheck --equiv: no 8-function cap) and fails on a
 DIFFERENT whose (address, class) is not judged in tools/equiv_known.txt, or on no result. LR2_LAND_NOEQUIV=1 turns it off.
 
-Works in the integrator worktree (default ../lr2-wt/integrator, branch integration; --wt or LR2_INTEGRATOR
+FULL GATES. Works in the integrator worktree (default ../lr2-wt/integrator, branch integration; --wt or LR2_INTEGRATOR
 selects another worktree, e.g. a scratch worktree for testing). Steps:
   1. refuse if the worktree has tracked modifications; remember ORIG = HEAD; run `precheck --static` (baseline)
   2. git merge <branch>: fast-forward or clean merge only. Any conflict -> `git merge --abort`, list the
@@ -25,6 +33,10 @@ selects another worktree, e.g. a scratch worktree for testing). Steps:
   4. all good -> commit the regenerated stubs (amended into the merge commit, or a new commit after a
      fast-forward), print the delta, exit 0. Anything bad -> `git reset --hard ORIG`, print a short report, exit 1.
 Nothing is ever pushed.
+The WHOLE exe check: it is relinked without /debug (tools/liblink.py --nodebug, never
+reusing an old output) and its SHA-256 compared with the original's. A mismatch fails the land with the number of
+differing bytes; --allow-exe-diff (queue: submit --allow-exe-diff) reports it and lands anyway. A link that fails or an
+unreadable original fails the land with or without the flag.
 UNIT-COUNT-PADs belong to this script (son212): pad lines a branch changed are put back to integration's (also when they
 conflict), and after a merge that changes a header or a padded unit `g10solve --system --resolve-pads` re-solves them;
 the result goes into the land commit.
@@ -42,6 +54,7 @@ Kill switch: the file notes/landq/NOGATE (or LR2_LAND_NOGATE=1) -> the old in-pl
 branch, reset on failure). A final machine-readable line `LAND-DETAIL: {json}` carries the full problem lists
 (the LAND-RESULT line is cut at 300 characters) for tools/shipwatch.py's auto-retry.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -421,6 +434,87 @@ def resolve_pads(wt, orig):
     return files, note
 
 
+def exe_check(wt):
+    """relink wt's build without /debug and compare with the original -> (identical, text); identical is None when
+    there is no verdict (link failed, original missing), which --allow-exe-diff does not excuse"""
+    out = os.path.join(wt, 'build', 'nodebug', 'LEGORacers2.exe')
+    original = os.path.join(SHARED, 'iso', 'install', 'LEGO Racers 2.exe')
+    try:
+        if os.path.exists(out):
+            os.remove(out)      # liblink keeps an output newer than the /debug exe
+        p = sh(['bash', '-c', 'source tools/env.sh && python tools/liblink.py --nodebug build'], wt)
+        if p.returncode:
+            return None, 'link without /debug failed: ' + (p.stdout + p.stderr).strip()[-600:]
+        with open(out, 'rb') as f:
+            ours = f.read()
+        with open(original, 'rb') as f:
+            theirs = f.read()
+    except OSError as ex:
+        return None, str(ex)
+    sha, want = hashlib.sha256(ours).hexdigest(), hashlib.sha256(theirs).hexdigest()
+    if sha == want:
+        return True, 'exe identical'
+    diff = [i for i, (a, b) in enumerate(zip(ours, theirs)) if a != b]
+    n = len(diff) + abs(len(ours) - len(theirs))
+    return False, 'exe DIFFERS from the original in %d bytes%s (size %d, original %d; SHA-256 %s)' % (
+        n, ', first at file offset 0x%x' % diff[0] if diff else '', len(ours), len(theirs), sha[:16])
+
+
+ANN_RE = r'// (FUNCTION|LIBRARY|SYNTHETIC|TEMPLATE|GLOBAL|STRING|VTABLE): LEGORACERS2 (0x[0-9a-fA-F]+)'
+
+
+def annotations(wt, rev=None):
+    """{(family, address)} annotated in src/ and third_party/ at rev (None: the working tree). The family is GLOBAL,
+    STRING, VTABLE or code (FUNCTION / LIBRARY / SYNTHETIC / TEMPLATE; a FUNCTION turned STUB counts as removed)."""
+    p = sh(['git', 'grep', '-h', '-E', ANN_RE] + ([rev] if rev else []) + ['--', 'src', 'third_party'], wt)
+    if p.returncode > 1:
+        raise RuntimeError('git grep failed: ' + p.stderr.strip()[-200:])
+    return {(k if k in ('GLOBAL', 'STRING', 'VTABLE') else 'code', int(a, 16)) for k, a in re.findall(ANN_RE, p.stdout)}
+
+
+def lost_annotations(wt, orig, head, excused):
+    lost = sorted(annotations(wt, orig) - annotations(wt, head), key=lambda x: x[1])
+    lost = ['%s 0x%x' % x for x in lost if x[1] not in excused]
+    if not lost:
+        return []
+    return ['annotation(s) removed (%d; restore them, or list the address with a reason in tools/expected_drops/): %s' % (
+        len(lost), ', '.join(lost[:20]))]
+
+
+def light_check(wt):
+    """build without reccmp + whole-exe hash -> (identical, text)"""
+    with PH('build (cmp.sh, no reccmp)'):
+        p = sh(['bash', '-c', 'source tools/env.sh && LR2_NORECCMP=1 tools/cmp.sh'], wt)
+    if p.returncode:
+        return None, 'build failed: ' + (p.stdout + p.stderr).strip()[-600:]
+    with PH('whole-exe check (link --nodebug)'):
+        return exe_check(wt)
+
+
+def check_only(wt, path):
+    """--check: the fast land checks on wt as it stands, against its merge base with integration"""
+    onto = 'integration'
+    if sh(['git', 'rev-parse', '--verify', '-q', onto], wt).returncode:
+        onto = 'origin/main'   # a plain clone has no integration branch
+    base = git(wt, 'merge-base', 'HEAD', onto)
+    excused = set()
+    if path:
+        import expected_drops
+        excused = set(expected_drops.load(os.path.join(wt, path))[0])
+    for f in git(wt, 'diff', '--name-only', '--diff-filter=AM', base, '--', XD_DIR).splitlines():
+        import expected_drops
+        excused |= set(expected_drops.load(os.path.join(wt, f))[0])
+    problems = lost_annotations(wt, base, None, excused)
+    same, text = light_check(wt)
+    print('  whole-exe check: ' + text)
+    if not same:
+        problems.append('exe not identical: a land of this runs the full gates (tools/precheck.sh --quick shows what broke)')
+    for x in problems:
+        print('  - ' + x)
+    print('check %s (base %s)' % ('FAILED' if problems else 'OK', base[:7]))
+    return 1 if problems else 0
+
+
 def record_fixes(wt, orig, head, tag):
     """append the per-function fix records of this land to notes/fixledger/fixes.jsonl (tools/fixledger.py); never fails a land"""
     if os.environ.get('LR2_LAND_NOFIXLEDGER'):      # perfB2: replays/measurements of a land must not record fixes
@@ -455,6 +549,11 @@ def main():
     name = a[a.index('--name') + 1] if '--name' in a else None
     if '--expect-drops' in a:
         EXPECT['path'] = a[a.index('--expect-drops') + 1]
+    ALLOW['exe_diff'] = '--allow-exe-diff' in a
+    if '--check' in a:
+        if '--wt' not in a:
+            wt = ROOT
+        return check_only(os.path.abspath(wt), EXPECT['path'])
     args = [x for i, x in enumerate(a) if not x.startswith('--') and (i == 0 or a[i - 1] not in ('--wt', '--name', '--expect-drops'))]
     if not os.environ.get('LR2_LAND_LOCKED'):
         # one land per integrator worktree at a time (queue runner, hand-run land.sh, ...): slot pool land-<dir>
@@ -506,8 +605,10 @@ def main():
         print('LAND-RESULT: ARTIFACT ' + artifactcheck.summary(bad))
         return 1
     print('land %s into %s @ %s (%s)%s' % (branch, head_name, orig[:7], wt, ' on a detached candidate' if gate else ''), flush=True)
-    with PH('static baseline (precheck --static)'):
-        before = parse(precheck(wt, '--static'))
+    # the fast path computes the static baseline only if it ends up running the full gates
+    fast = gate and not (nobuild or ALLOW['exe_diff'] or os.environ.get('LR2_LAND_FULL')) and all(
+        os.path.exists(os.path.join(wt, 'tools', f)) for f in ('cmp.sh', 'liblink.py'))
+    before = None if fast else static_baseline(wt)
     if not gate:
         rc = land_steps(wt, branch, name, nobuild, orig, before, None)
         PH.finish({0: 'OK', 1: 'FAILED', 2: 'CONFLICT'}.get(rc, str(rc)))
@@ -524,6 +625,11 @@ def main():
         PH.finish({0: 'OK', 1: 'FAILED', 2: 'CONFLICT'}.get(rc, str(rc)))
 
 
+def static_baseline(wt):
+    with PH('static baseline (precheck --static)'):
+        return parse(precheck(wt, '--static'))
+
+
 def detail(**kw):
     print('LAND-DETAIL: ' + json.dumps(kw))
 
@@ -533,6 +639,7 @@ def detail(**kw):
 # A queue runner started before mergequeue.py knew the flag does not pass it: then the RUNNING queue entry of this
 # commit is asked for its `expect_drops`.
 EXPECT = {'path': None}
+ALLOW = {'exe_diff': False}
 
 
 def expect_path(commit):
@@ -645,7 +752,7 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
         return 2
     new = git(wt, 'rev-parse', 'HEAD')
     ff = len(git(wt, 'rev-list', '--parents', '-n', '1', 'HEAD').split()) == 2
-    print('  merged cleanly (%s), running precheck + build ...' % ('fast-forward' if ff else 'merge commit'), flush=True)
+    print('  merged cleanly (%s), checking ...' % ('fast-forward' if ff else 'merge commit'), flush=True)
 
     problems = []
     full = {'precheck': {}, 'regressions': []}
@@ -656,7 +763,21 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
         problems.append(exp_err)
     elif exp_path:
         print('  expected drops: %d listed in %s' % (len(expected), exp_path), flush=True)
-    if not nobuild:
+    problems += lost_annotations(wt, orig, 'HEAD', set(expected))
+    light, exe_note, delta = False, '', ''
+    if before is None:
+        same, text = light_check(wt)
+        print('  whole-exe check: ' + text, flush=True)
+        if same:
+            light, exe_note, delta = True, text, 'fast path'
+        else:
+            print('  running the full gates', flush=True)
+            # the static baseline is of ORIG: visit it, then return to the candidate (-f: only build outputs are dirty)
+            sh(['git', 'checkout', '-q', '-f', '--detach', orig], wt)
+            before = static_baseline(wt)
+            sh(['git', 'checkout', '-q', '-f', '--detach', new], wt)
+    full_gates = not (nobuild or light)
+    if full_gates:
         # ICF fold-annotation sync: which copy of a folded inline / compiler-generated function the linker keeps depends on
         # the objects and link order, so after ANY merge the FOLDED annotations (and the names of SYNTHETIC folded bodies)
         # may have to follow. Build, re-run tools/icffold.py --members --apply, and keep what it changes in the land commit.
@@ -666,9 +787,8 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
     rts = None
     pad_note = ''
     rt_note = ''
-    delta = ''
     order_note, order_detail, equiv_note, g10_note = '', [], '', ''
-    if not nobuild:
+    if full_gates:
         with PH('unit-count pads (resolve-pads)'):
             pad_files, pad_note = resolve_pads(wt, orig)
         if pad_files:
@@ -737,8 +857,15 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
         if g10_lines:
             print('%s (tools/g10watch.txt; base %s):' % (g10_note, orig[:7]))
             print(chr(10).join(g10_lines), flush=True)
-    else:
-        before = {}
+        if os.path.exists(os.path.join(wt, 'tools', 'liblink.py')):
+            with PH('whole-exe check (link --nodebug)'):
+                same, text = exe_check(wt)
+            print('  whole-exe check: ' + text, flush=True)
+            if same is None or not (same or ALLOW['exe_diff']):
+                problems.insert(0, 'whole-exe check: %s%s' % (
+                    text, '' if same is None else ' (intended: resubmit with --allow-exe-diff)'))
+            else:
+                exe_note = text if same else text.split(' (')[0] + ' (allowed)'
     rt_word, rt_lines = rtsmoke_finish(rts)
     if rt_word:
         rt_note = 'rtsmoke ' + rt_word
@@ -801,7 +928,7 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
             return 1
     # the built tree is the new HEAD (only generated stubs differ): share its reccmp JSON as HEAD's base cache
     cur = os.path.join(wt, 'build', 'precheck_cur.json')
-    if not nobuild and os.path.exists(cur):
+    if full_gates and os.path.exists(cur):
         cache = os.path.join(SHARED, 'notes', 'reccmp_cache', git(wt, 'rev-parse', 'HEAD') + '.json')
         try:
             os.makedirs(os.path.dirname(cache), exist_ok=True)
@@ -809,10 +936,10 @@ def land_steps(wt, branch, name, nobuild, orig, before, target):
             os.replace(cache + '.tmp', cache)
         except OSError:
             pass
-    if not nobuild:
+    if full_gates:
         with PH('fixledger'):
             record_fixes(wt, orig, git(wt, 'rev-parse', 'HEAD'), name or branch)
-    extra = '; '.join(x for x in (order_note, equiv_note, rt_note, drop_note, pad_note, g10_note) if x)
+    extra = '; '.join(x for x in (exe_note, order_note, equiv_note, rt_note, drop_note, pad_note, g10_note) if x)
     if order_detail:
         print('ordercheck WARNs (advisory: a load/store crossed a call differently from the original; read the original order):')
         print(chr(10).join('  ' + x for x in order_detail))

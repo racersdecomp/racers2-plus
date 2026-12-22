@@ -162,7 +162,7 @@ void cCompressedChunkCache::LoadChunk(int p_index)
 }
 
 // FUNCTION: LEGORACERS2 0x4a49f0
-BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_unk)
+BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_mode)
 {
 	int chunk = p_offset >> 17;
 	int chunkOffset = p_offset & 0x1ffff;
@@ -193,18 +193,18 @@ BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_unk)
 }
 
 // FUNCTION: LEGORACERS2 0x4a4a90
-BOOL cFile::InternalRead(void* p_buf, DWORD p_size, int p_offset, int p_unk)
+BOOL cFile::InternalRead(void* p_buf, DWORD p_size, int p_offset, int p_mode)
 {
 	if (m_Compressed) {
-		ReadCompressed(p_buf, p_size, p_offset, p_unk);
+		ReadCompressed(p_buf, p_size, p_offset, p_mode);
 		return TRUE;
 	}
 
-	return ReadRaw(p_buf, p_size, p_offset, p_unk);
+	return ReadRaw(p_buf, p_size, p_offset, p_mode);
 }
 
 // FUNCTION: LEGORACERS2 0x4a4ac0
-BOOL cFile::ReadRaw(void* p_buf, DWORD p_size, int p_offset, int p_unk)
+BOOL cFile::ReadRaw(void* p_buf, DWORD p_size, int p_offset, int p_mode)
 {
 	return Platform::FileRead(m_Handle, p_buf, p_size) == (int) p_size;
 }

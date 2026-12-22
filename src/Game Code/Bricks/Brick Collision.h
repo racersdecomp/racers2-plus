@@ -29,7 +29,7 @@ struct sBCDGridVector {
 // Header of a brick's collision file (<model>.BCD); the cells follow it.
 // SIZE 0x0c
 struct sBrickCollisionHeader {
-	int m_unk0x00;     // 0x00
+	int m_Version;     // 0x00 UNSURE-NAME
 	sBCDGridVector m_Origin; // 0x04 (Brick Builder.cpp)
 	sBCDGridVector m_Size; // 0x08
 };

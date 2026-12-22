@@ -89,7 +89,7 @@ void cLegoBergRacer::InitialiseObject()
 	m_pAnim->SetManualParameters(1, 1.0f, 0.0f, 0);
 	m_RunScale = cLegoBergRacer::m_MinRunScale;
 	m_RunBlend = 0.0f;
-	m_unk0x214 = Vector(0.0f, 0.0f, 0.0f);
+	m_MoveVelocity = Vector(0.0f, 0.0f, 0.0f);
 	m_pBody->InitialiseWalkingValues(0, 0);
 	cLegoRacer::InitialiseObject();
 	SetDefaultMode();
@@ -295,8 +295,8 @@ void cLegoBergRacer::SetupFootsteps()
 	voice->m_Voices[0]->SetPitch(1.0f);
 	voice->m_Voices[0]->SetFlags(0x80);
 	voice->m_Voices[0]->StopSound();
-	voice->m_Steps[0].m_unk0x04 = 1.0f;
-	voice->m_Steps[1].m_unk0x04 = 1.0f;
+	voice->m_Steps[0].m_Dust = 1.0f;
+	voice->m_Steps[1].m_Dust = 1.0f;
 	voice->m_numSteps = 2;
 	voice->m_Steps[0].m_Frame = 0;
 	voice->m_Steps[0].m_VoiceIndex = 0;

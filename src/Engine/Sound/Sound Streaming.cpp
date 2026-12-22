@@ -135,7 +135,7 @@ void cPS2SoundInterface::MediaStreamInit(intptr_t p_format) // PORT
 	m_StreamBufferSize = 0x15888;
 	m_StreamWritePos = 0;
 	m_StreamPlaying = 0;
-	m_unk0x24c18 = 1;
+	m_StreamActive = 1;
 	g_commentaryStarted = 1;
 
 	DSBUFFERDESC desc;

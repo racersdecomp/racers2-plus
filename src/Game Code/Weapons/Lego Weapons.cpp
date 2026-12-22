@@ -9,7 +9,7 @@
 // Static initialisers: 0x481030 (2 pi, maths.h), 0x481050 and 0x481210 (the descriptions below).
 
 // GLOBAL: LEGORACERS2 0x533498
-const float g_unk0x533498 = 5.0f;
+const float g_weaponUseTime = 5.0f; // UNSURE-NAME
 
 
 // GLOBAL: LEGORACERS2 0x572fc0
@@ -84,7 +84,7 @@ int cLegoWeapon::UpdateObject(float p_dt)
 void cLegoWeapon::ActivateWeapon(cLegoRacer* p_a)
 {
 	m_State = tWeaponStateSelecting;
-	m_Timer = g_unk0x533498;
+	m_Timer = g_weaponUseTime;
 	m_pOwnerRacer = (cLegoRacer*) p_a;
 	gTheGameManager.pWeaponsManager->WeaponIsActive(this, (cLegoRacer*) p_a);
 	GetControl().SetUpdateSleep(0);

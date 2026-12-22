@@ -42,13 +42,13 @@
 
 // Constants of this unit (.rdata, loaded rather than folded).
 // GLOBAL: LEGORACERS2 0x5327b0
-const float g_unk0x5327b0 = 0.015f;
+const float g_cbPreviewX = 0.015f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327b4
-const float g_unk0x5327b4 = 0.315f;
+const float g_cbPreviewY = 0.315f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327b8
-const float g_unk0x5327b8 = 0.585f;
+const float g_cbPreviewWidth = 0.585f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327bc
-const float g_unk0x5327bc = 0.5f;
+const float g_cbPreviewHeight = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327c0
 const float g_cb3DViewX = 0.615f; // second view rectangle x (screen fraction). UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327c4
@@ -56,7 +56,7 @@ const float g_cb3DViewY = 0.36f; // second view rectangle y (screen fraction). U
 // GLOBAL: LEGORACERS2 0x5327c8
 const float g_cb3DViewWidth = 0.365f; // second view rectangle width (screen fraction). UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5327cc
-const float g_unk0x5327cc = 0.455f;
+const float g_cb3DViewHeight = 0.455f; // UNSURE-NAME
 
 // Float pairs (size, offset) per car.
 // GLOBAL: LEGORACERS2 0x5327d0
@@ -82,23 +82,24 @@ const float g_cbSubtitleY = 0.055f; // y of the second heading. UNSURE-NAME
 const float g_cbSubtitleX = 0.9f; // x of the second heading. UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53290c
-const float g_unk0x53290c = 0.5f;
+const float g_cbTitleMinMargin = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532910
 const float g_cbTextShadowOffset = 0.005f; // offset of a heading's shadow text. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532914
-const float g_unk0x532914 = 0.71428573f;
+const float g_cbTextScale = 0.71428573f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532918
-const float g_unk0x532918 = 0.3f;
+const float g_cbCounterScale = 0.3f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53291c
-const float g_unk0x53291c = 15.0f;
+const float g_cbPreviewFov = 15.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532920
-const float g_unk0x532920 = 15.0f;
+const float g_cb3DViewFov = 15.0f; // UNSURE-NAME
+// UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532924
-const float g_unk0x532924 = 30.0f;
+const float g_carBuilderOrbitRadius = 30.0f;
 // GLOBAL: LEGORACERS2 0x532928
-const float g_unk0x532928 = 20.0f;
+const float g_cbBackTimeLimit = 20.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53292c
-const float g_unk0x53292c = 5.0f;
+const float g_cbFinishTime = 5.0f; // UNSURE-NAME
 
 // 0x532984 (6.0) is shared with other units: used as a literal.
 // 0x532988 (1 / 2.2) and 0x53298c (2.2) are literals in UpdateCameras.
@@ -297,7 +298,7 @@ cCarBuilderManager::~cCarBuilderManager()
 {
 }
 
-#define g_unk0x56d998 ((char (*)[0x80]) gLegoWheelModelFileNames)
+#define g_wheelModelFileNameRows ((char (*)[0x80]) gLegoWheelModelFileNames)
 
 // FUNCTION: LEGORACERS2 0x467ba0
 void cCarBuilderManager::Initialise(cFont* p_font, int p_player)
@@ -341,8 +342,8 @@ void cCarBuilderManager::LoadWheelModels()
 {
 	m_ppWheelModels = (cModel**) cMemorySystem::GetMemorySys()->GetMemory(14 * sizeof(cModel*), "Stored wheel models for car builder") /* PORT: was 0x38 */;
 	for (int i = 0; i < 14; i++) {
-		if (g_unk0x56d998[i][0]) {
-			m_ppWheelModels[i] = cModel::Read(g_unk0x56d998[i], 0, 0, 0);
+		if (g_wheelModelFileNameRows[i][0]) {
+			m_ppWheelModels[i] = cModel::Read(g_wheelModelFileNameRows[i], 0, 0, 0);
 		} else {
 			m_ppWheelModels[i] = 0;
 		}
@@ -483,7 +484,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	float size;
 	i = 0;
 	desc.m_font = m_pFont;
-	desc.Scale = g_unk0x532914;
+	desc.Scale = g_cbTextScale;
 
 	cTextString** text = m_Texts;
 	for (; i < 4; i++, text++) {
@@ -506,7 +507,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	if (size > g_maxCarModelSize) {
 		size = g_maxCarModelSize;
 	}
-	float lower = width0 + g_unk0x53290c;
+	float lower = width0 + g_cbTitleMinMargin;
 	if (size < lower) {
 		size = lower;
 	}
@@ -523,7 +524,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	m_Counters[1] = gOverlayManager.GetTextString(desc, -1);
 	m_Counters[1]->SetPosition(CarBuilderStringBricksLeftPos, -1);
 	m_Counters[1]->SetLayer(6);
-	m_Counters[1]->SetScale(g_unk0x532918);
+	m_Counters[1]->SetScale(g_cbCounterScale);
 	SetBricksLeftText();
 }
 
@@ -567,7 +568,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			break;
 		}
 		m_Timer = p_time + m_Timer;
-		if (m_Timer <= g_unk0x532928 && !(input.EdgeButtons & 1)) {
+		if (m_Timer <= g_cbBackTimeLimit && !(input.EdgeButtons & 1)) {
 			if ((input.EdgeButtons & 0x202) && m_CanGoBack != 0) {
 				result = CBRes_Back;
 			}
@@ -873,7 +874,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 		}
 		else {
 			m_Timer = p_time + m_Timer;
-			if (m_Timer > g_unk0x53292c || (input.EdgeButtons & 1)) {
+			if (m_Timer > g_cbFinishTime || (input.EdgeButtons & 1)) {
 				result = CBRes_Finished;
 			}
 		}
@@ -1396,21 +1397,21 @@ void cCarBuilderManager::SetUpCameras()
 	float width = (float) gpDisplayChars->m_Width;
 	cCamera* camera = m_Ptrs2[0];
 	float height = (float) gpDisplayChars->m_Height;
-	int y1 = FloatToInt(g_unk0x5327bc * height);
-	int x1 = FloatToInt(g_unk0x5327b8 * width);
-	int y0 = FloatToInt(g_unk0x5327b4 * height);
-	int x0 = FloatToInt(g_unk0x5327b0 * width);
+	int y1 = FloatToInt(g_cbPreviewHeight * height);
+	int x1 = FloatToInt(g_cbPreviewWidth * width);
+	int y0 = FloatToInt(g_cbPreviewY * height);
+	int x0 = FloatToInt(g_cbPreviewX * width);
 	camera->SetDimensions(cRect(x0, y0, x1, y1));
-	{ float fov = g_unk0x53291c; camera->Zoom = fov; }
+	{ float fov = g_cbPreviewFov; camera->Zoom = fov; }
 	camera->SetCameraActive();
 
 	camera = m_Ptrs2[1];
-	y1 = FloatToInt(g_unk0x5327cc * height);
+	y1 = FloatToInt(g_cb3DViewHeight * height);
 	x1 = FloatToInt(g_cb3DViewWidth * width);
 	y0 = FloatToInt(g_cb3DViewY * height);
 	x0 = FloatToInt(g_cb3DViewX * width);
 	camera->SetDimensions(cRect(x0, y0, x1, y1));
-	{ float fov = g_unk0x532920; camera->Zoom = fov; }
+	{ float fov = g_cb3DViewFov; camera->Zoom = fov; }
 	camera->SetCameraActive();
 
 	m_OrbitAngle = 0.0f;
@@ -1498,7 +1499,7 @@ void cCarBuilderManager::UpdateCameras(float p_dt)
 	m_Ptrs2[0]->PointAtThereFromHere(a, b, TopDownCameraUpDir);
 
 	Vector orbit;
-	orbit.Set(cos(m_OrbitAngle) * g_unk0x532924, 0.0f, sinf(m_OrbitAngle) * g_unk0x532924);
+	orbit.Set(cos(m_OrbitAngle) * g_carBuilderOrbitRadius, 0.0f, sinf(m_OrbitAngle) * g_carBuilderOrbitRadius);
 	orbit.x += ThreeDCameraCircleCentre.x;
 	orbit.y += ThreeDCameraCircleCentre.y;
 	orbit.z += ThreeDCameraCircleCentre.z;

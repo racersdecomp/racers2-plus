@@ -53,7 +53,7 @@ const float cLegoMiniFig::m_FigRunSpeedHigh = 3.0f;
 const float cLegoMiniFig::m_FigRunSpeedHighest = 4.0f;
 
 // GLOBAL: LEGORACERS2 0x531b3c
-const float g_unk0x531b3c = 1.75f;
+const float g_figRunSpeedBias = 1.75f; // UNSURE-NAME
 
 // FUNCTION: LEGORACERS2 0x44e420
 sInitLegoMiniFig::sInitLegoMiniFig(cLegoRacer* p_a, int p_b, int p_c, int p_d, int p_e, const String24& p_name)
@@ -175,7 +175,7 @@ void cLegoMiniFig::InitialiseObject()
 	cObject::InitialiseObject();
 	cObjectControl& flags = GetControl(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	flags.SetAIData(tAIDataWalker);
-	m_unk0x94 = 0;
+	m_IsHeadSwapped = 0;
 	m_pOriginalHeadModel = 0;
 	m_pBody->InitialiseObject();
 	if (created == 1) {
@@ -219,7 +219,7 @@ void cLegoMiniFig::InitialiseObject()
 		m_pBody->PhysicsGroup = m_pRacer->m_PhysicsGroup;
 	}
 
-	m_unk0x60 = 0;
+	m_PreviousState = 0;
 	ChangeMiniFigMode(m_State);
 	m_FootContactPos = Vector(0.0f, 0.0f, 0.0f);
 }
@@ -490,7 +490,7 @@ void cLegoMiniFig::PositionFigHead()
 void cLegoMiniFig::ModeInitDriving()
 {
 	m_State = tMiniFigModeDriving;
-	m_unk0xec = 0;
+	m_DrivingAnimState = 0;
 	m_SteerBlend = 0.0f;
 	m_CrashBlend = 0.0f;
 	m_CrashTime = 0.0f;
@@ -657,7 +657,7 @@ void cLegoMiniFig::ModeInitBuilder()
 	anim->SetManualBlend(0.0f);
 	m_pBody->SetPosition(Vector(0.0f, 0.0f, 0.0f));
 	PositionFigHead();
-	m_unk0x148 = 0;
+	m_BuilderAnimState = 0;
 	m_pQueuedBuilderAnim = 0;
 	m_BuilderAnimSlot = 1;
 	m_BuilderAnimTime = 100.0f;
@@ -943,7 +943,7 @@ void cLegoMiniFig::ModeOnFoot(float p_time)
 		anim->SetManualSpeed(1, m_RunAnimSpeed);
 		anim->SetManualSpeed(2, m_RunAnimSpeed);
 		anim->SetManualSpeed(3, m_RunAnimSpeed);
-		m_pBody->MoveWalkerSkeleton(((g_unk0x531b3c + cLegoMiniFig::m_FigRunSpeedDefault) / (g_unk0x531b3c + m_RunAnimSpeed)) * 5.0f, 1);
+		m_pBody->MoveWalkerSkeleton(((g_figRunSpeedBias + cLegoMiniFig::m_FigRunSpeedDefault) / (g_figRunSpeedBias + m_RunAnimSpeed)) * 5.0f, 1);
 		if (m_RunAmount > 0.05f) {
 			m_pBody->ProcessFootsteps(1);
 		}
@@ -1077,10 +1077,10 @@ void cLegoMiniFig::SetupLegodudeFootsteps()
 	steps->m_numVoices = 2;
 	steps->m_numSteps = 2;
 	steps->m_Steps[0].m_Frame = 6.0f;
-	steps->m_Steps[0].m_unk0x04 = 0;
+	steps->m_Steps[0].m_Dust = 0;
 	steps->m_Steps[0].m_VoiceIndex = 0;
 	steps->m_Steps[1].m_Frame = 16.0f;
-	steps->m_Steps[1].m_unk0x04 = 0;
+	steps->m_Steps[1].m_Dust = 0;
 	steps->m_Steps[1].m_VoiceIndex = 1;
 }
 
@@ -1137,15 +1137,15 @@ struct sShMat {
 	sShCol m_specular;
 	sShCol m_emissive;
 	float m_power;
-	float m_unk0x44;
-	int m_unk0x48;
+	float m_Transparency; // UNSURE-NAME
+	int m_TransparencyType; // UNSURE-NAME
 	char m_name[8];
 	void* m_cb;
 	sShMat()
 	{
 		m_power = 0.0f;
-		m_unk0x44 = 0.0f;
-		m_unk0x48 = 0;
+		m_Transparency = 0.0f;
+		m_TransparencyType = 0;
 		m_name[0] = 0;
 		m_cb = 0;
 	}
@@ -1267,7 +1267,7 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo* p_contact_arg)
 		gpLegoCollisionEffects->SpawnSparks(&point, sqrtf(normal->DotXYZ(*normal)), params.m_Colour, params.m_EffectScale);
 		if (m_pMiniFig) {
 			if (other->IsMobile(0)
-				&& normal->z * contact->m_unk0x0c.z + normal->y * contact->m_unk0x0c.y + contact->m_unk0x0c.x * normal->x
+				&& normal->z * contact->m_Normal.z + normal->y * contact->m_Normal.y + contact->m_Normal.x * normal->x
 					< -10.0f) {
 				m_pMiniFig->TriggerShield(5.0f);
 			}

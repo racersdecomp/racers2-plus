@@ -81,7 +81,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 	}
 	else {
 		sBrickCreationInfo* last = &p_data->BrickData[p_data->ActiveBricks - 1];
-		Vector centre = ((cLegoUniqueBlocks*) m_unk0x04)->m_Bricks[last->UniqueID].m_Variants[last->UniqueRotation].m_Offset;
+		Vector centre = ((cLegoUniqueBlocks*) m_pUniqueBricks)->m_Bricks[last->UniqueID].m_Variants[last->UniqueRotation].m_Offset;
 		off.x = centre.x + off.x;
 		off.y = centre.y + off.y;
 		off.z = centre.z + off.z;
@@ -92,7 +92,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 	sBrickCreationInfo* entry = p_data->BrickData;
 	for (i = 0; i < m_Count; i++, entry++) {
 		cCarBrick* brick = (cCarBrick*) m_ppBricks[i];
-		brick->ChangeBrickModel(entry->UniqueID, entry->UniqueRotation, ((cLegoUniqueBlocks*) m_unk0x04)->GetUniqueModel(entry->UniqueID, entry->UniqueRotation));
+		brick->ChangeBrickModel(entry->UniqueID, entry->UniqueRotation, ((cLegoUniqueBlocks*) m_pUniqueBricks)->GetUniqueModel(entry->UniqueID, entry->UniqueRotation));
 		Vector pos = entry->Position;
 		Matrix matrix;
 		matrix = p_rot;

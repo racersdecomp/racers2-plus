@@ -169,7 +169,7 @@ int cGeyserObject::Update()
 
 				if (p->GetVelocity().y > 0.5f) {
 					if ((cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 0x7f) > 0x78) {
-						float size = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * 0.5f) + 0.5f;
+						float size = (cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(0.5f)) + 0.5f;
 						gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(p->GetPosition(), cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
 					}
 				}
@@ -199,7 +199,7 @@ int cGeyserObject::Update()
 			p->SetColour(c);
 
 			if ((i & 0xf) == 0) {
-				float size = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * 0.5f) + 0.5f;
+				float size = (cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(0.5f)) + 0.5f;
 				gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(pos, cBGRA(0x40, 0x40, 0x40, 0), size + 2.0f, size);
 			}
 

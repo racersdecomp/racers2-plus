@@ -144,10 +144,10 @@ void cLegoPauseController::UpdatePauseMode(float p_dt)
 void cLegoPauseController::BeginPauseMode(cObject* p_a)
 {
 	cPauseModeController::BeginPauseMode(p_a);
-	m_unk0x14 = 0;
-	m_unk0x10 = 0;
-	m_unk0x0c = 0;
-	m_unk0x08 = 0;
+	m_unused0x14 = 0;
+	m_unused0x10 = 0;
+	m_unused0x0c = 0;
+	m_unused0x08 = 0;
 	gTheGameManager.pSecondaryManager->StartMenu(gTheGameManager.GetGameState() == tGSFoyer ? tMenuFoyerPause : tMenuRacePause);
 	if (m_pSprite == 0) {
 		sOverlayProps desc;

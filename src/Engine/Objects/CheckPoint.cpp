@@ -176,7 +176,7 @@ cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor& p_desc)
 	: cObject(tGeneral, &p_desc, 0), m_pLapTimer(0), m_Reset(1), m_Laps(1), m_Loop(0),
 	  m_Count(p_desc.m_Count),
 	  m_Start(p_desc.m_Start),
-	  m_RacerCount(0), m_HumanCount(0), m_Finished(0), m_unk0x364(0)
+	  m_RacerCount(0), m_HumanCount(0), m_Finished(0), m_LeaderIndex(0)
 {
 	for (int i = 0; i < 50; i++) {
 		m_CheckPoints[i] = 0;

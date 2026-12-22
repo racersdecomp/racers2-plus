@@ -146,7 +146,7 @@ struct sSkinVertex {
 	sSkinInfluence m_Inf[2]; // 0x00
 	Vector m_Out;            // 0x20 the skinned position
 	short m_Count;           // 0x2c number of influences
-	short m_unk0x2e;         // 0x2e cleared
+	short m_Padding;         // 0x2e cleared UNSURE-NAME
 };
 
 // Skin of a model (the "SKN0" chunk). Unit 0x4e7ef0 (Skin Process.cpp).
@@ -161,7 +161,7 @@ public:
 
 	cSkeleton* m_pSkeleton;       // 0x00 owner skeleton, set when its render object links the skin (UNSURE-NAME)
 	cModel* m_pModel;              // 0x04
-	int m_unk0x08;                // 0x08
+	int m_Enabled;                // 0x08 UNSURE-NAME
 	int m_numBlendVertices;       // 0x0c number of sSkinVertex in m_blend (UNSURE-NAME)
 	int m_numVertices;            // 0x10 number of meshes (entries of m_vertices)
 	int m_BlendDirty;             // 0x14 set when the skeleton moved; the blend output is rebuilt then (UNSURE-NAME)
@@ -217,14 +217,14 @@ public:
 	void Render(cRenderObject& p_inst);
 	void RenderDirectly(cRenderObject& p_obj) const; // PS2 RenderDirectly(cRenderObject&) const
 	void ResetCollData(cCollisionShell* p_data, unsigned int p_size);
-	static cModel* Read(const char* p_name, int p_collision, int p_unique, int p_unk); // UNSURE-NAME: PS2 cModel::Read?
+	static cModel* Read(const char* p_name, int p_collision, int p_unique, int p_flags); // UNSURE-NAME: PS2 cModel::Read?
 
 	static const float MAX_RADIUS; // PS2 name: the radius of the generated models (spline, AI quad)
 	// Mip selection (PS2 cModel statics, set by cRenderer::SetOptions).
 	static float MipScreenSize; // instances whose screen size is below it draw their second group
 	static int NoMipping;       // 1: the lowest detail levels (radius > 25 still uses the far group)
 	int ReadCollisionData(cFile& p_file, unsigned int p_tag, int p_size);
-	void ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_unk);
+	void ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_flags);
 	inline void ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_unique, int& totalVertices, int& totalMeshes);
 	inline void SetBounds(const struct sModelBoundsRecord& p_box, float p_angle);
 	void FinaliseRenderGroups();
@@ -315,10 +315,10 @@ struct sModelCacheEntry {
 	unsigned int m_RefCount; // 0x84
 };
 
-// Cache of loaded models, shared by name and reference counted. The name is a guess.
-class cModelCache {
+// Cache of loaded models, shared by name and reference counted.
+class cModelTracker {
 public:
-	cModelCache() : m_Count(0) {}
+	cModelTracker() : m_Count(0) {}
 
 	cModel* GetLoadedModelPointer(const char* p_name);
 	void StoreNewModel(cModel* p_model, const char* p_name);
@@ -329,7 +329,7 @@ public:
 	sModelCacheEntry m_Entries[0x200]; // 0x04
 };
 
-extern cModelCache ModelTracker;
+extern cModelTracker ModelTracker;
 
 
 #endif // MODEL_H

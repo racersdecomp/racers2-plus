@@ -16,7 +16,7 @@ enum eScreenFadeMode {
 // SIZE 0x18 or more
 class cEffectScreenFades {
 public:
-	// Constructed inline by cSecondaryEffectsManager (its m_unk0x58).
+	// Constructed inline by cSecondaryEffectsManager (its m_pScreenFades).
 	cEffectScreenFades() : m_State(0), m_pOverlay(0), m_Speed(1.0f) {}
 	~cEffectScreenFades() {}
 

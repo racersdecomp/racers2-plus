@@ -31,11 +31,11 @@ struct sGuardPad {
 // FUNCTION: LEGORACERS2 0x46b310
 void sRainSplash::Regenerate(float p_aspect)
 {
-	float x = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f) * 0.01f;
+	float x = (gRandom()->m_Float1.FUN_inline_Next01()) * 0.01f;
 	x += 0.015f;
 	// PORT: y drawn before x, as VC6 evaluates arguments (right to left)
-	float posY = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;
-	float posX = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;
+	float posY = ((gRandom()->m_Float1.FUN_inline_Next01()) - 0.1f) * 1.2f;
+	float posX = ((gRandom()->m_Float1.FUN_inline_Next01()) - 0.1f) * 1.2f;
 	sPoint pos(posX, posY);
 	m_pA->SetPosition(pos);
 
@@ -47,7 +47,7 @@ void sRainSplash::Regenerate(float p_aspect)
 	m_pB->SetPosition(pos);
 	m_pB->SetSize(sPoint(x, x * p_aspect));
 
-	m_Life = FloatToInt(((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) * 100.0f) + 100.0f);
+	m_Life = FloatToInt((gRandom()->m_Float1.GetScaledRand(100.0f)) + 100.0f);
 	m_Cur = 0;
 	m_Age = 0;
 	m_Target = 0;
@@ -279,7 +279,7 @@ int cWorldRain::Update()
 			// UNSURE-FORM: the two draws are spelled differently because only that gives the original's operand order.
 			// PORT: z drawn before x, as VC6 evaluates arguments (right to left)
 			float gustZ = (((gRandom()->FUN_inline_RandNext() - 1.0f) - 0.5f) * 0.15f);
-			float gustX = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.5f) * 0.15f;
+			float gustX = ((gRandom()->m_Float1.FUN_inline_Next01()) - 0.5f) * 0.15f;
 			m_Gust = Vector(gustX, -0.3f, gustZ);
 			m_Gust -= m_Vel;
 			m_GustTimer = 400;
@@ -662,9 +662,9 @@ void cWorldRain::SetupRainDrops()
 	Vector* drop = m_pDrops;
 	for (i = 0; i < m_numDrops; i++, drop++) {
 		// PORT: z drawn first, as VC6 evaluates arguments (right to left)
-		float offsetZ = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
-		float offsetY = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
-		float offsetX = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 20.0f;
+		float offsetZ = (gRandom()->m_Float1.FUN_inline_Next01() - 0.5f) * 20.0f;
+		float offsetY = (gRandom()->m_Float1.FUN_inline_Next01() - 0.5f) * 20.0f;
+		float offsetX = (gRandom()->m_Float1.FUN_inline_Next01() - 0.5f) * 20.0f;
 		Vector offset(offsetX, offsetY, offsetZ);
 		*drop = m_Pos;
 		*drop += offset;

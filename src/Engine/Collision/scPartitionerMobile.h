@@ -25,7 +25,7 @@ enum ePhysicsGroup {
 };
 
 // Entry kept in the collision lists (the data of their nodes): a body's link into the collision
-// world (cCollisionObject::m_unk0x3c), or a query volume (0x4fb4d0 - 0x4fb7d0).
+// world (cCollisionObject::m_PartitionerInfo), or a query volume (0x4fb4d0 - 0x4fb7d0).
 // SIZE 0x34
 struct scPartitionerInfo {
 	scPartitionerInfo(cCollisionObject* p_owner);                 // 0x4fb4f0

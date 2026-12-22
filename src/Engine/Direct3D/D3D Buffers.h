@@ -128,7 +128,7 @@ public:
 struct sVertexBufferObjectFlags {
 	unsigned int m_DirectAccessRequested : 1; // SetDirectAccess argument
 	unsigned int m_DirectAccess : 1;          // Open locks the Direct3D buffer itself
-	unsigned int m_unk : 2;
+	unsigned int m_UnusedBits : 2; // UNSURE-NAME
 	unsigned int m_Locked : 2;
 };
 

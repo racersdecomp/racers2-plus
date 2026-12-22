@@ -1,5 +1,5 @@
-// UNIT-COUNT-PAD: 28 symbols; the file-context tie (G10) of SetRaceData 0x428650 (tools/header_pads.tsv).
-extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, g_tempSecondariesPad3, g_tempSecondariesPad4, g_tempSecondariesPad5, g_tempSecondariesPad6, g_tempSecondariesPad7, g_tempSecondariesPad8, g_tempSecondariesPad9, g_tempSecondariesPad10, g_tempSecondariesPad11, g_tempSecondariesPad12, g_tempSecondariesPad13, g_tempSecondariesPad14, g_tempSecondariesPad15, g_tempSecondariesPad16, g_tempSecondariesPad17, g_tempSecondariesPad18, g_tempSecondariesPad19, g_tempSecondariesPad20, g_tempSecondariesPad21, g_tempSecondariesPad22, g_tempSecondariesPad23, g_tempSecondariesPad24, g_tempSecondariesPad25, g_tempSecondariesPad26, g_tempSecondariesPad27;
+// UNIT-COUNT-PAD: 16 symbols; the file-context tie (G10) of SetRaceData 0x428650 (tools/header_pads.tsv).
+extern int g_tempSecondariesPad0, g_tempSecondariesPad1, g_tempSecondariesPad2, g_tempSecondariesPad3, g_tempSecondariesPad4, g_tempSecondariesPad5, g_tempSecondariesPad6, g_tempSecondariesPad7, g_tempSecondariesPad8, g_tempSecondariesPad9, g_tempSecondariesPad10, g_tempSecondariesPad11, g_tempSecondariesPad12, g_tempSecondariesPad13, g_tempSecondariesPad14, g_tempSecondariesPad15;
 
 #include "platform/Platform.h"
 #include "Engine/Render/Display Options.h"
@@ -1295,7 +1295,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo* p_characters, int* p_mode
 			}
 
 			characters->GetCharacterInfo((char*) g_textBoxSpeakers[index].m_pName, *pc);
-			int model = g_textBoxSpeakers[index].m_unk0x10;
+			int model = g_textBoxSpeakers[index].m_Model;
 			*pm = model;
 			if (model == -2) {
 				*pm = i % count + base;

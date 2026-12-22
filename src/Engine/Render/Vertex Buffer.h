@@ -78,7 +78,7 @@ public:
 	unsigned short m_Format;    // 0x18 flags passed to the layout
 	unsigned short m_numVertices; // 0x1a
 	unsigned short m_Owned;     // 0x1c m_data was allocated by the buffer
-	unsigned short m_unk0x1e;   // 0x1e
+	unsigned short m_Padding;   // 0x1e UNSURE-NAME
 	char* m_pData;               // 0x20
 	char* m_pCursor;             // 0x24
 };

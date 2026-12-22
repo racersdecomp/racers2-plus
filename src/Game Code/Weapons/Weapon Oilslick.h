@@ -8,9 +8,9 @@
 class cOilOwnerPart {
 public:
 #ifdef _WIN64 // PORT: cLegoCar::m_CarFlags moves with the pointers before it
-	char m_unk0x00[612];
+	char m_pad0x00[612];
 #else
-	char m_unk0x00[0x214];     // 0x00
+	char m_pad0x00[0x214];     // 0x00
 #endif
 	unsigned char m_CarFlags;  // 0x214 cLegoCar::m_carFlags; bit 8 is tested before a splat. UNSURE-NAME
 };
@@ -54,7 +54,7 @@ public:
 	int m_Texture;       // 0x194 texture handle. UNSURE-NAME
 	sOilQuad m_Quad;     // 0x198
 	Vector m_Centre;     // 0x208 centre of the slick, just above the ground. UNSURE-NAME
-	Vector m_unk0x214;   // 0x214 ground normal under the slick (written, never read)
+	Vector m_GroundNormal;   // 0x214 ground normal under the slick (written, never read). UNSURE-NAME
 };
 
 #endif // OILSLICK_H

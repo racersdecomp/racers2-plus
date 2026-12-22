@@ -10,7 +10,7 @@ struct cCollisionInfo;
 
 class cPhysicsCollInfo;
 
-// gTheGameManager.m_pEffectsManager (cFlare.h) is the cEffectsManager; its m_unk0x64 (cExplosionManager) spawns the effects.
+// gTheGameManager.m_pEffectsManager (cFlare.h) is the cEffectsManager; its m_pExplosionManager (cExplosionManager) spawns the effects.
 // cCollisionInfo: scPartitionerStatic.h (m_objects[0] / [1]->m_owner = the two objects); Vector: Camera.h.
 
 // Two vectors (0x18 bytes); arrays of them are built by the vector constructor iterator, the
@@ -38,7 +38,7 @@ struct sSlizerVertex : public sSlizerVertexHead {
 	sSlizerVertex() : sSlizerVertexHead(2), m_Flags(0) {}
 
 	short m_Flags;                // 0x08 0. UNSURE-NAME
-	short m_unk0x0a;              // 0x0a
+	short m_pad0x0a;              // 0x0a
 	int m_Texture;                // 0x0c effect handle
 	sSlizerVecPair m_Corners[4];  // 0x10
 };

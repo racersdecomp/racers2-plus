@@ -22,20 +22,20 @@ const float g_loadingBarLength = 0.68f; // full loading bar length. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5309c0
 const float g_equaliserBrickTopHeight = 0.015625f; // height of an equaliser bar's top brick. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5309c4
-const float g_unk0x5309c4 = 0.01171875f;
+const float g_equaliserBrickGap = 0.01171875f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5309c8
-const float g_unk0x5309c8 = 0.8489583f;
+const float g_loadingBarY = 0.8489583f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5309cc
-const float g_unk0x5309cc = 0.6770833f;
+const float g_equaliserBrickY = 0.6770833f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x56be80
-const sPoint LoadingBarPosLeft(0.029296875f, g_unk0x5309c8 + g_loadingScreenOffsetY);
+const sPoint LoadingBarPosLeft(0.029296875f, g_loadingBarY + g_loadingScreenOffsetY);
 
 // GLOBAL: LEGORACERS2 0x56be60
 const sPoint LoadingBarSizeSides(0.044921875f, 0.125f);
 
 // GLOBAL: LEGORACERS2 0x56be78
-const sPoint FirstEqualiserBrickPosition(0.60546875f, g_unk0x5309cc + g_loadingScreenOffsetY);
+const sPoint FirstEqualiserBrickPosition(0.60546875f, g_equaliserBrickY + g_loadingScreenOffsetY);
 
 // GLOBAL: LEGORACERS2 0x56be68
 const sPoint EqualiserBrickSize(0.0625f, 50.0f / 768.0f);
@@ -291,7 +291,7 @@ void cLoadingScreensManager::SetBrickPositionAndSize(int BrickIndex, float Val)
 	sPoint Size(EqualiserBrickSize);
 	Size.m_Y = (EqualiserBrickSize.m_Y - g_equaliserBrickTopHeight) * Val;
 	sPoint Pos(FirstEqualiserBrickPosition);
-	Pos.m_X = (g_unk0x5309c4 + EqualiserBrickSize.m_X) * BrickIndex + FirstEqualiserBrickPosition.m_X;
+	Pos.m_X = (g_equaliserBrickGap + EqualiserBrickSize.m_X) * BrickIndex + FirstEqualiserBrickPosition.m_X;
 	Pos.m_Y = Pos.m_Y - Size.m_Y;
 	int Index = BrickIndex * 2 + 9;
 	cOverlay* pOverlay = m_pOverlays[Index];

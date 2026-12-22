@@ -9,7 +9,7 @@
 
 // Unit 0x4774e0 - 0x4780f0: cGeyserObject, a particle effect (the five-slot client interface of
 // Particles.h) that throws up to 128 particles in a fountain. Eight of them are created up front
-// by cEffectGeyser (Effects Manager.h, the effects manager's m_unk0x7c); the object factory "cGeyser"
+// by cEffectGeyser (Effects Manager.h, the effects manager's m_pGeysers); the object factory "cGeyser"
 // (0x532f70) only starts the next free one from the description (0x477520).
 // Textures: game data\common\textures\geyser01.tga - geyser04.tga
 

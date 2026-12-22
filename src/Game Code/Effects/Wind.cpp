@@ -2,7 +2,7 @@
 #include "Game Code/Effects/Effects Manager.h"
 #include "Engine/Core/Random.h"
 
-// The wind of the effects manager (m_unk0x5c): a position that drifts with a random gust velocity,
+// The wind of the effects manager (m_pFXWind): a position that drifts with a random gust velocity,
 // re-rolled every m_interval seconds. The smoke and geyser particles move with it. Unit
 // 0x47b210 - 0x47b4f0; no static initialisers.
 
@@ -25,7 +25,7 @@ cEffectWind::cEffectWind()
 // last argument, so the wrapper is fetched before the scale is read. UNSURE-NAME
 inline float WindScaledRand(float p_scale, cRandqfloat* p_stream)
 {
-	return (p_stream->FUN_inline_Next() - 1.0f) * p_scale;
+	return (p_stream->FUN_inline_Next01()) * p_scale;
 }
 
 // A value in [-p_scale, p_scale). UNSURE-NAME
@@ -61,11 +61,11 @@ Vector* cEffectWind::GetGust(float p_scale)
 {
 	float scale = p_scale * 0.003f;
 	Vector v;
-	float rx = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * scale;
+	float rx = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
 	v.x = (rx + rx) - scale;
-	float ry = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * scale;
+	float ry = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
 	v.y = (ry + ry) - scale;
-	float rz = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * scale;
+	float rz = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
 	v.z = (rz + rz) - scale;
 	m_Gust = v;
 	return &m_Gust;

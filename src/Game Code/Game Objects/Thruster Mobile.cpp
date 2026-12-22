@@ -39,7 +39,7 @@ void cThrusterMobile::InitialiseObject()
 	if (!(GetControl().GetMemAlloced())) {
 		sInitSteamPoint desc;
 		desc.m_Color = m_SteamColour;
-		desc.m_unk0x68 = 1.0f;
+		desc.m_ParticleDensity = 1.0f;
 		desc.m_SizeGrowth = -0.45f;
 		desc.m_Lifetime = 0.5f;
 		desc.m_Speed = 0.15f;

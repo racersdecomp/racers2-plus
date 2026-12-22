@@ -27,7 +27,7 @@ struct sInitWaterSheet : public sInitCObject {
 	int m_GridH;   // 0x154 likewise; the constructor stores height + 1
 	float m_SizeX; // 0x158
 	float m_SizeZ; // 0x15c
-	float m_UScale; // 0x160
+	float m_UScale; // 0x160. UNSURE-NAME
 	float m_vScale; // 0x164
 	float m_DropStrength; // 0x168 strength of a drop
 	int m_DropInterval;   // 0x16c interval of the drops, 0 = none
@@ -104,8 +104,8 @@ public:
 
 	float m_SheetSizeX;                // 0x58 UNSURE-NAME
 	float m_SheetSizeZ;                // 0x5c UNSURE-NAME
-	float m_unk0x60;                   // 0x60 U scale over X size, never read
-	float m_unk0x64;                   // 0x64 V scale over Z size, never read
+	float m_UScale;                   // 0x60 U scale over X size, never read. UNSURE-NAME
+	float m_VScale;                   // 0x64 V scale over Z size, never read. UNSURE-NAME
 	float m_Radius;                    // 0x68 bounding sphere. UNSURE-NAME
 	float m_GridAspect;                // 0x6c width / height, picks the edge for drops. UNSURE-NAME
 	float m_AverageHeight;             // 0x70 subtracted from every sample after a step. UNSURE-NAME

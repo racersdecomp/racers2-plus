@@ -10,10 +10,10 @@
 // (0x4239d0 / 0x4239e0).
 
 // GLOBAL: LEGORACERS2 0x5303b8
-static const float k_unk0x5303b8 = 0.6f;
+static const float k_messageTextScale = 0.6f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5303bc
-static const float k_unk0x5303bc = 0.1f;
+static const float k_messageLineSpacing = 0.1f; // UNSURE-NAME
 
 // FUNCTION: LEGORACERS2 0x4239f0
 cMessageBox::cMessageBox()
@@ -72,7 +72,7 @@ void cMessageBox::Begin(int p_id, const sPoint& p_pos, float p_maxWidth)
 	gTheGameManager.pLocalisationStringsManager->GetString(p_id, str);
 	if (str) {
 		pos = p_pos;
-		float scale = k_unk0x5303b8;
+		float scale = k_messageTextScale;
 		m_Texts[0]->SetScale(scale);
 		m_Texts[0]->SetPosition(pos, -1);
 		m_Texts[0]->SetText(str, 9, 0);
@@ -125,7 +125,7 @@ void cMessageBox::Begin(int p_id, const sPoint& p_pos, float p_maxWidth)
 			m_Texts[0]->SetScale(scale);
 			m_Texts[0]->SetPosition(pos, -1);
 			m_Texts[0]->SetText(TextBuffer, 9, 0);
-			pos.m_Y = k_unk0x5303bc * scale + pos.m_Y;
+			pos.m_Y = k_messageLineSpacing * scale + pos.m_Y;
 			m_Texts[1]->SetScale(scale);
 			m_Texts[1]->SetPosition(pos, -1);
 			m_Texts[1]->SetText(second, 9, 0);

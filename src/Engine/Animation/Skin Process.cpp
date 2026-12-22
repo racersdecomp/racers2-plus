@@ -10,7 +10,7 @@ cRenderSkin::cRenderSkin(cModel* p_model, cFile& p_file)
 {
 	m_pSkeleton = 0;
 	m_pModel = p_model;
-	m_unk0x08 = 1;
+	m_Enabled = 1;
 	p_file.Read(&m_numBlendVertices, 4, 1);
 
 	int size;

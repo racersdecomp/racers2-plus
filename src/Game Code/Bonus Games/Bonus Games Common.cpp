@@ -44,19 +44,19 @@ struct sGuardPad {
 // 0x4964d0 / 0x4964e0: the maths.h 2 pi initialiser of this unit (TWOPI copy at 0x5784b0).
 
 // GLOBAL: LEGORACERS2 0x534558
-const float c_unk0x534558 = 1.0f;
+const float c_bonusFadeDuration = 1.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53455c
-const float c_unk0x53455c = 5.0f;
+const float c_endPauseDuration = 5.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x534560
-const float c_unk0x534560 = 3.0f;
+const float c_postAwardDelay = 3.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x534564
-const float c_unk0x534564 = 0.01f;
+const float c_carriedIconSpacing = 0.01f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x534568
-const float c_unk0x534568 = 500.0f;
+const float c_dropZoneRadiusSq = 500.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53456c
-const float c_unk0x53456c = 0.5f;
+const float c_dropInterval = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x534570
-const float c_unk0x534570 = 10.0f;
+const float c_scatterSpeed = 10.0f; // UNSURE-NAME
 
 // Tables in .data (0x549348 ...). The countdown table is indexed by the warning beeps already
 // played; its entries are the times left (seconds) at which a warning sounds.
@@ -204,7 +204,7 @@ int cBonusGameManager::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x496f00
 void cBonusGameManager::Begin(int p_flag)
 {
-	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_unk0x534558);
+	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_bonusFadeDuration);
 	cSoundInterface::GetSoundSystem(1)->MasterPauseSounds(0);
 	m_Timer = 0;
 	m_DropTimer = 0;
@@ -254,7 +254,7 @@ void cBonusGameManager::Restart()
 {
 	gTheGameManager.StopMusic();
 	gTheGameManager.pHUDManager->ClearAllHUDs();
-	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_unk0x534558);
+	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_bonusFadeDuration);
 	cSoundInterface::GetSoundSystem(1)->FlushCache(2);
 	m_Timer = 0;
 	m_DropTimer = 0;
@@ -384,10 +384,10 @@ int cBonusGameManager::StateActive(float p_time)
 		Vector* pos = m_pRacer->GetPosition();
 		target -= *pos;
 		float distSq = target.GetLengthSquared();
-		if (distSq < c_unk0x534568) {
+		if (distSq < c_dropZoneRadiusSq) {
 			m_DropTimer = m_DropTimer - p_time;
 			if (m_DropTimer < 0.0f) {
-				m_DropTimer = c_unk0x53456c;
+				m_DropTimer = c_dropInterval;
 				DropPickup();
 			}
 		}
@@ -443,12 +443,12 @@ void cBonusGameManager::DropAllPickups()
 				pickup->SetPosition(spawn);
 
 				Vector velocity;
-				float vy = c_unk0x534570;
+				float vy = c_scatterSpeed;
 				velocity.y = vy;
 				float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next();
 				float rx = r - 1.0f;
-				velocity.x = (rx - 0.5f) * c_unk0x534570 * 2.0f;
-				velocity.z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * c_unk0x534570 * 2.0f;
+				velocity.x = (rx - 0.5f) * c_scatterSpeed * 2.0f;
+				velocity.z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * c_scatterSpeed * 2.0f;
 				pickup->cMobilePhysics::P = velocity;
 				pickup->GetVel() = velocity;
 				m_numCarriedItems--;
@@ -499,7 +499,7 @@ int cBonusGameManager::StateEndPause(float p_time)
 	p_time = p_time + m_Timer;
 	m_Timer = p_time;
 
-	if (p_time < c_unk0x53455c) {
+	if (p_time < c_endPauseDuration) {
 		m_pEndString->SetVisibility((int) (p_time * 3.0f) & 1);
 		return 1;
 	}
@@ -560,7 +560,7 @@ int cBonusGameManager::StatePostAwardMenu(float p_time)
 {
 	p_time = p_time + m_Timer;
 	m_Timer = p_time;
-	if (p_time > c_unk0x534560) {
+	if (p_time > c_postAwardDelay) {
 		FUN_inline_SecondaryManager()->StartMenu(tMenuPostRace);
 		m_State = tBonusStatePostRaceMenu;
 	}
@@ -643,7 +643,7 @@ void cBonusGameManager::InitCarriedHUDItems()
 		sprite->SetPosition(step.m_pos);
 		sprite->SetSize(step.m_size);
 		sprite->SetVisibility(0);
-		step.m_pos.m_X = step.m_size.m_X + step.m_pos.m_X + c_unk0x534564;
+		step.m_pos.m_X = step.m_size.m_X + step.m_pos.m_X + c_carriedIconSpacing;
 	}
 }
 

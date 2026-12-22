@@ -25,11 +25,11 @@
 // FUNCTION: LEGORACERS2 0x4ef930
 cSound3D::cSound3D(HWND p_hwnd)
 {
-	m_unk0x10 = 0;
+	m_pNotify = 0;
 	m_pListener = 0;
-	m_unk0x18 = 0;
-	m_unk0x20 = 0;
-	m_unk0x1c = 0;
+	m_pPropertySet = 0;
+	m_pSoundBuffer = 0;
+	m_pBuffer3D = 0;
 	m_pPrimary = 0;
 	m_Ok = 0;
 	m_pDs = 0;
@@ -90,24 +90,24 @@ void cSound3D::Init(HWND p_hwnd)
 void cSound3D::Shutdown()
 {
 	if (m_pPrimary) {
-		IUnknown* unk = m_unk0x18;
-		if (unk) {
-			unk->Release();
+		IUnknown* object = m_pPropertySet;
+		if (object) {
+			object->Release();
 		}
 
-		unk = m_pListener;
-		if (unk) {
-			unk->Release();
+		object = m_pListener;
+		if (object) {
+			object->Release();
 		}
 
-		unk = m_unk0x20;
-		if (unk) {
-			unk->Release();
+		object = m_pSoundBuffer;
+		if (object) {
+			object->Release();
 		}
 
-		unk = m_unk0x1c;
-		if (unk) {
-			unk->Release();
+		object = m_pBuffer3D;
+		if (object) {
+			object->Release();
 		}
 
 		m_pPrimary->Release();
@@ -229,9 +229,9 @@ void cSound3D::ReleaseSound(cSoundInstance* p_sound)
 	if (voice->m_Buffer) {
 		StopBuffer(voice->m_Buffer);
 
-		if (voice->m_unk0xc8) {
-			((IUnknown*) voice->m_unk0xc8)->Release();
-			voice->m_unk0xc8 = 0;
+		if (voice->m_p3DBuffer) {
+			((IUnknown*) voice->m_p3DBuffer)->Release();
+			voice->m_p3DBuffer = 0;
 		}
 
 		if (voice->m_pBuffer3D) {
@@ -369,7 +369,7 @@ void cSound3D::Update(cSoundInstance* p_sound)
 
 	IDirectSound3DBuffer* buf3d = (IDirectSound3DBuffer*) p_sound->m_pBuffer3D;
 	// One pointer serves as both the nearest listener and the manager's first listener.
-	cSoundUnk0x34* listener = 0;
+	cSoundListener* listener = 0;
 	{
 	Vector pos;
 

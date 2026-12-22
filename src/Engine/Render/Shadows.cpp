@@ -1,5 +1,5 @@
-// UNIT-COUNT-PAD: 5 symbols; the file-context tie (G10) of ProduceShadowInfo 0x4c5bb0 (tools/header_pads.tsv).
-extern int g_tempShadowsPad0, g_tempShadowsPad1, g_tempShadowsPad2, g_tempShadowsPad3, g_tempShadowsPad4;
+// UNIT-COUNT-PAD: 15 symbols; the file-context tie (G10) of ProduceShadowInfo 0x4c5bb0 (tools/header_pads.tsv).
+extern int g_tempShadowsPad0, g_tempShadowsPad1, g_tempShadowsPad2, g_tempShadowsPad3, g_tempShadowsPad4, g_tempShadowsPad5, g_tempShadowsPad6, g_tempShadowsPad7, g_tempShadowsPad8, g_tempShadowsPad9, g_tempShadowsPad10, g_tempShadowsPad11, g_tempShadowsPad12, g_tempShadowsPad13, g_tempShadowsPad14;
 
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Models.h"
@@ -35,7 +35,7 @@ struct sShadowEdge {
 	int m_count;       // 0x38 number of faces
 };
 
-// The edge as the shadow data keeps it (sShadowInfo::m_unk0x00).
+// The edge as the shadow data keeps it (sShadowInfo::pEdges).
 // SIZE 0x24
 struct sShadowOutEdge {
 	Vector m_v[2];   // 0x00 the two end points
@@ -769,7 +769,7 @@ void sShadowInfo::SetNoOffset()
 }
 
 // The four corners of the projected shadow quad, in a strip order, around the centre (x and z) with
-// the half extents m_unk0x14 / m_unk0x18.
+// the half extents Width / Length.
 // FUNCTION: LEGORACERS2 0x4c7740
 void sShadowInfo::GetCorners(Vector* p_out)
 {

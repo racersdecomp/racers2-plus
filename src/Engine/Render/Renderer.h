@@ -174,6 +174,7 @@ public:
 	// p_flags is an int: only its low byte is read (`mov cl,[esp+4]; and ecx,0xf`), computed in 32 bits.
 	// FUNCTION: LEGORACERS2 0x4be2f0
 	cBaseTexture(int p_flags) { m_inUse = 0; m_delayed = 0; m_type = p_flags; m_nameHash = 0; }
+	static int ComputeHash(const char* p_str); // name hash (byte sum)
 
 	virtual int Initialise(const char* p_name) = 0;         // init (0x49a640 / 0x4c0070)
 	virtual int Load() = 0;                                 // load (0x4bfd70 / 0x4c00c0)
@@ -426,7 +427,7 @@ public:
 	virtual void RenderShadowVolume(int) = 0; // 0x150
 	virtual void RenderShadow() = 0; // 0x154
 	virtual cVertexBuffer* GetShadowBuffer() = 0; // 0x158 PS2 GetShadowBuffer
-	virtual int InitialisePlatformSpecificGeometry(cFile* p_file, cModel* p_model, int p_tag, int p_size, int p_unique, int p_unk) = 0; // 0x15c load a model chunk (P2G0) in the renderer's format
+	virtual int InitialisePlatformSpecificGeometry(cFile* p_file, cModel* p_model, int p_tag, int p_size, int p_unique, int p_flags) = 0; // 0x15c load a model chunk (P2G0) in the renderer's format
 	virtual void DeletePlatformSpecificGeometry(cModel* p_model) = 0; // 0x160 forget a model that is being destroyed
 	virtual intptr_t GetPlatformSpecificGeometry(intptr_t, int, int) = 0; // PORT: pointer-sized; // 0x164
 	virtual void SetMapTypeTransform(int, const Matrix*, const Vector*) = 0; // 0x168

@@ -7,8 +7,8 @@
 #include "Engine/Direct3D/D3D Renderer Setup.h"
 #include "Engine/Direct3D/D3D Render States.h"
 
-// UNIT-COUNT-PAD: 3 symbols; the file-context tie (G10) of BuildSingleMapMaterial 0x4e2850 (tools/header_pads.tsv).
-extern int g_tempRenderStatePad0, g_tempRenderStatePad1, g_tempRenderStatePad2;
+// UNIT-COUNT-PAD: 5 symbols; the file-context tie (G10) of BuildSingleMapMaterial 0x4e2850 (tools/header_pads.tsv).
+extern int g_tempRenderStatePad0, g_tempRenderStatePad1, g_tempRenderStatePad2, g_tempRenderStatePad3, g_tempRenderStatePad4;
 
 // Size of cMaterialList::m_Index in the ints it is cleared by. UNSURE-NAME
 static const int MaterialIndexSize = 0x200;
@@ -365,17 +365,17 @@ int sRenderPass::Apply(cTextureBlends* p_tex)
 			switch (rs->m_Type) {
 			case c_renderStateSource2:
 				// An empty display member (FOLDED 0x479030), called before the value is fetched.
-				g_display.FUN_00479030();
+				g_display.FlushTextureFactor();
 				{
 				state = rs->m_State;
-				g_display.SetRenderState((D3DRENDERSTATETYPE) state, g_display.FUN_004dff90());
+				g_display.SetRenderState((D3DRENDERSTATETYPE) state, g_display.GetTextureFactor());
 				}
 				break;
 			case c_renderStateSource3:
-				g_display.FUN_00479030();
+				g_display.FlushTextureFactor();
 				{
 				state = rs->m_State;
-				g_display.SetRenderState((D3DRENDERSTATETYPE) state, g_display.FUN_004dffa0());
+				g_display.SetRenderState((D3DRENDERSTATETYPE) state, g_display.GetInverseTextureFactor());
 				}
 				break;
 			case c_renderStateAlpha:

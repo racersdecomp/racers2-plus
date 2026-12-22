@@ -360,7 +360,7 @@ public:
 	int m_Linker;   // 0x10 // UNSURE-NAME
 	cGeneralMobile* m_pMobile; // 0x14 // UNSURE-NAME
 	cSpline* m_pSpline;        // 0x18 // UNSURE-NAME
-	int m_unk0x1c;   // 0x1c
+	int m_LinkerFlag;   // 0x1c UNSURE-NAME
 	float m_Duration; // 0x20 // UNSURE-NAME
 };
 

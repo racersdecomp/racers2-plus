@@ -17,6 +17,7 @@ reccmp-build.yml
 /tools/msvc600/
 /tools/dx8sdk/
 /.venv/
+/tools/winehost/
 /tools/vs6sp5/
 /tools/msvc600-*/
 /tools/vs6sp6/

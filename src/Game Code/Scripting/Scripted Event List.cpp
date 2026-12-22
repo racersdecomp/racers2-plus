@@ -48,10 +48,10 @@ struct sGuardPad {
 static sInitCObject init = sInitCObject(cObjectControl(1, 1, 0, 0, 0, 0, 0, 0, 0, 0), &String24("NoName"), &String24(""));
 
 // GLOBAL: LEGORACERS2 0x5332d8
-extern const float g_unk0x5332d8 = 0.5f;
+extern const float g_eventPreRollTime = 0.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5332dc
-extern const float g_unk0x5332dc = 0.25f;
+extern const float g_fastForwardDelay = 0.25f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5332e0
 extern const float g_ffRampTime = 1.25f; // fast forward speed-up time. UNSURE-NAME
@@ -91,7 +91,7 @@ int cEventList::m_bAnyScriptActive = 0;
 cEventList::cEventList(sFileName& p_name)
 	: cObject(tGeneralM2, &init, 0), m_State(tEventListStateInactive), m_ValidTriggerObject(0), m_ActorCount(0), m_SoundCount(0),
 	  m_numEvents(0), m_EndTime(0), m_CanCancel(1), m_FadeIn(1), m_HasCarPosition(0), m_HasFigPosition(0), m_SavePositions(0),
-	  m_unk0xa2c(), m_Name(p_name), m_ScriptName("noname"), m_StoryScript(0), m_JumpPointWorld(0)
+	  m_LinkerData(), m_Name(p_name), m_ScriptName("noname"), m_StoryScript(0), m_JumpPointWorld(0)
 {
 }
 
@@ -435,7 +435,7 @@ void cEventList::Activate(cLegoRacer* p_target, int p_a)
 				startTime = -1.0f / 30.0f;
 			}
 			else {
-				startTime = -g_unk0x5332d8;
+				startTime = -g_eventPreRollTime;
 			}
 
 			m_Time = startTime;
@@ -575,7 +575,7 @@ void cEventList::ProcessFastForward(float& p_time)
 		}
 
 		m_FastForwardTime += p_time;
-		if (m_FastForwardTime > g_unk0x5332dc) {
+		if (m_FastForwardTime > g_fastForwardDelay) {
 			m_FastForwardState = tFastForwardOn;
 			m_FastForwardTime = 0;
 			cTriggerManager::Instance()->SetFFEffectEnabled(1);
@@ -632,7 +632,7 @@ void cEventList::EnterYesNoState()
 	pos.Set(0.5f, 0.65f);
 	FUN_inline_SecondaryManager()->StartYesNoSubMenu(pos, 0, -1, -1, -1, -1);
 	m_State = tEventListStateYesNo;
-	m_unk0xa2c.FUN_inline_Clear();
+	m_LinkerData.FUN_inline_Clear();
 	cTriggerManager::Instance()->SetFFEffectEnabled(0);
 	m_FastForwardState = tFastForwardOff;
 	SetSpeed(1.0f);

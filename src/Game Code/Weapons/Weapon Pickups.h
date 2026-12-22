@@ -14,16 +14,16 @@ class cSoundVoice;
 // The brick's visual child object at +0xc0 (an object created from a description).
 class cPickupChild : public cObject {
 public:
-	char m_unk0x58[0x08];
+	char m_pad0x58[0x08];
 };
 
 struct sHitParty {
-	int m_unk0x00;
+	int m_pad0x00;
 	cObject* m_pOwner; // 0x04
 };
 
 struct sHitInfo {
-	char m_unk0x00[0x28];
+	char m_pad0x00[0x28];
 	sHitParty* m_pA; // 0x28
 	sHitParty* m_pB; // 0x2c
 };
@@ -61,7 +61,7 @@ public:
 
 	int m_State;      // 0xb4
 	float m_Timer;    // 0xb8
-	int m_unk0xbc;    // 0xbc
+	int m_PickupType;    // 0xbc UNSURE-NAME
 	cGeneralMobile* m_pChild; // 0xc0 the spinning brick model
 	float m_SpinAngle; // 0xc4 angle of the brick's spin about the vertical. UNSURE-NAME
 	float m_BobTime;  // 0xc8 phase of the up-and-down bobbing. UNSURE-NAME

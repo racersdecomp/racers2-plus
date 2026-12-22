@@ -31,7 +31,7 @@ public:
 	const char* m_pDataName;     // 0x04
 	const char* m_pListName;     // 0x08
 	const char* m_pCompressName; // 0x0c
-	int m_unk0x10;              // 0x10
+	int m_CatHandle;              // 0x10 UNSURE-NAME
 	int m_DataSize;             // 0x14
 	sFileName* m_pUniqueNames;   // 0x18
 	int m_numUniqueNames;       // 0x1c

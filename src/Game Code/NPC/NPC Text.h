@@ -11,7 +11,7 @@
 
 // A bubble created by the speech bubble system: the text box (Text Box.h); m_active is non-zero while it exists.
 
-// The speech bubble system: the Game Manager's "Text Box Manager" (m_unk0x94, gTheGameManager.m_pTextBoxManager;
+// The speech bubble system: the Game Manager's "Text Box Manager" (0x94, gTheGameManager.m_pTextBoxManager;
 // 0x5c bytes, ctor 0x438e50).
 // It is Text Box.h's cTextBoxManager (w/u16).
 
@@ -70,7 +70,7 @@ public:
 	cTextBox* m_pBubble; // 0x60
 	float m_Time;                // 0x64 time left
 	float m_Speed;               // 0x68
-	eTextBoxJibberFlags m_unk0x6c; // 0x6c voice mode of the bubbles
+	eTextBoxJibberFlags m_VoiceMode; // 0x6c voice mode of the bubbles. UNSURE-NAME
 };
 
 int mywcslen(wchar_t* p_text);

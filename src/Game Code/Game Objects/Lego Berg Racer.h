@@ -98,10 +98,10 @@ public:
 	cBergBody* m_pBody;    // 0x1f4
 	cAnimMaster* m_pAnim; // 0x1f8
 	int m_IdleAnimID;    // 0x1fc IDLE_LOOP animation. UNSURE-NAME
-	int m_unk0x200;      // 0x200
+	int m_WalkAnimID;      // 0x200 UNSURE-NAME
 	int m_RunAnimID;     // 0x204 RUN_LOOP animation. UNSURE-NAME
-	char m_unk0x208[0x214 - 0x208];
-	Vector m_unk0x214;    // 0x214
+	char m_pad0x208[0x214 - 0x208];
+	Vector m_MoveVelocity;    // 0x214 UNSURE-NAME
 	float m_RunScale;    // 0x220 playback speed of the run animation. UNSURE-NAME
 	float m_RunBlend;    // 0x224 idle to run blend, 0 - 1. UNSURE-NAME
 };

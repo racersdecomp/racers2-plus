@@ -1,7 +1,12 @@
 #!/usr/bin/env python
 """The coordinator's verify step as one command.
 
-  tools/ship.sh <ref> [--push] [--no-build] [--keep-going] [--no-cache] [--force]
+  tools/ship.sh <ref> [--push] [--no-build] [--keep-going] [--no-cache] [--force] [--full]
+
+IDENTICAL EXE (son451): the clean build is relinked without /debug and compared with the original. Identical: sizecheck
+and the runtime gate are skipped (the bytes are the original's), and the public claim is checked instead: at least as
+many functions as README.md states, every function and vtable at 100%. Different, --no-build, --full or
+LR2_SHIP_FULL=1: the gates of step 3 run.
 
 1. updates ../lr2-wt/verify to <ref> (detached), clean build (rm -rf build; tools/cmp.sh)
 2. reccmp -> notes/reccmp.json (shared notes); prints implemented/annotated and game functions at 100%
@@ -117,6 +122,23 @@ def funcs(path):
     e = [x for x in reccmp_noise.normalize(d['data'])
          if x.get('type') == 1 and not x.get('stub') and not x.get('library') and int(x['address'], 16) not in waived]
     return d, {int(x['address'], 16): (x.get('name'), x.get('matching', 0.0)) for x in e}
+
+
+def claim_fails(doc, readme_text, waived):
+    """the README's "N functions, library code included, all at 100%" against this reccmp JSON -> [failures]"""
+    low = ['0x%x %s' % (int(x['address'], 16), x.get('name')) for x in doc['data']
+           if x.get('type') in (1, 5) and (x.get('stub') or x.get('matching', 0.0) < 1.0) and int(x['address'], 16) not in waived]
+    out = []
+    if low:
+        out.append('%d function(s) / vtable(s) below 100%% although the exe is identical (annotation / pairing broken): %s'
+                   % (len(low), '; '.join(low[:20])))
+    m = re.search(r'([\d,]+) functions, library code included, all at 100%', readme_text)
+    n = sum(1 for x in doc['data'] if x.get('type') == 1)
+    if not m:
+        out.append('README.md no longer states the function count in the form claim_fails() reads')
+    elif n < int(m.group(1).replace(',', '')):
+        out.append('reccmp pairs %d functions, README.md says %s' % (n, m.group(1)))
+    return out
 
 
 def check_tracked(sha):
@@ -252,6 +274,14 @@ def main():
             return 1
         print('  build %d s' % (time.time() - t0), flush=True)
         lap('checkout + clean build')
+    identical = False
+    if not nobuild:
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import land
+        same, text = land.exe_check(VERIFY)
+        print('  whole-exe check: ' + text, flush=True)
+        identical = bool(same) and '--full' not in a and not os.environ.get('LR2_SHIP_FULL')
+        lap('whole-exe check')
     cache = os.path.join(NOTES, 'reccmp_cache', sha + '.json')
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     tmp = cache + '.tmp'
@@ -321,14 +351,18 @@ def main():
             print('  INFO accepted drop (repair_ledger): %s  [%s]' % (l, why))
     if lost:
         fails.append('%d function(s) lost 100%% since ship %s' % (len(lost), prev['commit']))
+    if identical:
+        import expected_drops
+        readme = open(os.path.join(VERIFY, 'README.md'), encoding='utf-8', errors='replace').read()
+        fails += claim_fails(doc, readme, expected_drops.waived(ROOT))
     # independent full-extent test of every 100% function (reccmp compares the original only over OUR length)
-    sc = run([sys.executable, os.path.join(ROOT, 'tools', 'sizecheck.py'), '--build', bdir, '--json', cache],
+    sc = None if identical else run([sys.executable, os.path.join(ROOT, 'tools', 'sizecheck.py'), '--build', bdir, '--json', cache],
              env=dict(os.environ, LR2_SHARED=SHARED), check=False)
-    sc_lines = [l for l in sc.stdout.splitlines() if l.strip()]
-    print('  ' + (sc_lines[0] if sc_lines else 'sizecheck: no output'))
+    sc_lines = [l for l in sc.stdout.splitlines() if l.strip()] if sc else []
+    print('  ' + (sc_lines[0] if sc_lines else 'sizecheck: ' + ('skipped (exe identical)' if identical else 'no output')))
     for l in sc_lines[1:8]:
         print('  ' + l)
-    if sc.returncode:
+    if sc and sc.returncode:
         fails.append('sizecheck: function(s) at 100%% fail the independent full-extent test (tools/sizecheck.py): %s' %
                      '; '.join(l.strip() for l in sc_lines if ' FAIL ' in l or l.strip().startswith('FAIL'))[:600])
     lap('regression + sizecheck')
@@ -340,7 +374,7 @@ def main():
     # tools/rtgate_baseline.json). ~2.5-3.5 min; on by default, LR2_RTGATE=0 or --no-rtgate skips it. Exit 2 (no
     # verdict after its bounded retries: harness/black-start trouble) is reported but does not fail the ship.
     if os.path.exists(os.path.join(VERIFY, 'tools', 'rtgate.py')) and '--no-rtgate' not in a \
-            and os.environ.get('LR2_RTGATE', '1') != '0' and not nobuild:
+            and os.environ.get('LR2_RTGATE', '1') != '0' and not nobuild and not identical:
         tg = time.time()
         with open(os.path.join(VERIFY, 'ship_rtgate.txt'), 'w') as f:
             # --ship (perfA): + the real-clock race (the path a player uses) and a fresh check of the cached reference

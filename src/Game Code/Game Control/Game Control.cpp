@@ -83,11 +83,11 @@ sRaceData* gpRaceData = &gTheGameManager.RaceData;
 char LocalisationFileExtensions[9][4] = {"dan", "dut", "bri", "ame", "fre", "ger", "ita", "spa", "swe"};
 
 // GLOBAL: LEGORACERS2 0x53e3e8
-static char g_unk0x53e3e8[] = "Software\\LEGO media\\games\\LEGO Racers 2";
+static char g_registryKeyA[] = "Software\\LEGO media\\games\\LEGO Racers 2"; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53e410
-static char g_unk0x53e410[] = "Software\\LEGO media\\games\\LEGO Racers 2";
+static char g_registryKeyB[] = "Software\\LEGO media\\games\\LEGO Racers 2"; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53e438
-static char g_unk0x53e438[] = "Config";
+static char g_registryConfigValue[] = "Config"; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53e440
 static char g_regKeyUser[] = "Software\\LEGO media\\games\\LEGO Racers 2"; // HKEY_CURRENT_USER key path. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53e468
@@ -783,7 +783,7 @@ void cGameManager::CreateInGameManagers(float p_start, float p_end)
 	pLoadingScreensManager->SetLoadingProgress(second);
 	pLoadingScreensManager->Update(0);
 
-	// original: the address of this STACK array is stored in the object (m_gameData.m_unk0x1e0); nothing in the
+	// original: the address of this STACK array is stored in the object (cLegoUniqueBlocks::m_ppCars); nothing in the
 	// unique-bricks unit reads +0x1e0 back, so the dangling pointer is never used.
 	sBrickCreationWrapper* players[8];
 	for (int i = 0; i < 8; i++) {
@@ -824,15 +824,15 @@ void cGameManager::CreateInGameManagers(float p_start, float p_end)
 // one of the original's identical empty functions). Declared here, not in Game Data.h: an extra
 // struct type in that header flips scheduling ties in other units (0x4297d0, 0x446790).
 // SIZE 0x14
-struct sGmUnk0x24 {
-	sGmUnk0x24();
+struct sGameControlRecord { // UNSURE-NAME
+	sGameControlRecord();
 
-	char m_unk0x00[0x14];
+	char m_pad0x00[0x14];
 };
 
 // 0x409190 is the shared empty constructor, annotated as sPoint::sPoint (stubs.cpp).
 // FUNCTION: LEGORACERS2 0x460680 FOLDED
-sGmUnk0x24::sGmUnk0x24()
+sGameControlRecord::sGameControlRecord()
 {
 }
 
@@ -1021,8 +1021,8 @@ void cGameManager::LoadFoyer()
 	}
 
 	cTriggerManager* mode = cTriggerManager::Instance();
-	mode->m_unk0x58 = 1;
-	mode->m_unk0x5c = gpRaceData->m_pRacer[0];
+	mode->m_PlayerActive = 1;
+	mode->m_pPlayer = gpRaceData->m_pRacer[0];
 	pLoadingScreensManager->SetLoadingProgress(0.99f);
 	pLoadingScreensManager->Update(0);
 	cFireWorkManager* effects = pEffectsManager->m_pFireWorks;
@@ -1179,11 +1179,11 @@ void cGameManager::LoadTrack()
 	pLoadingScreensManager->Update(0);
 	cTriggerManager* mode = cTriggerManager::Instance();
 	if (gpRaceData->AdventureMode != 0) {
-		mode->m_unk0x58 = 1;
-		mode->m_unk0x5c = gpRaceData->m_pRacer[0];
+		mode->m_PlayerActive = 1;
+		mode->m_pPlayer = gpRaceData->m_pRacer[0];
 	}
 	else {
-		mode->m_unk0x58 = 0;
+		mode->m_PlayerActive = 0;
 	}
 
 	cFireWorkManager* effects = pEffectsManager->m_pFireWorks;

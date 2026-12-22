@@ -12,9 +12,9 @@ class cLegoWheel;
 
 // Declared before Race Start.h's constants in Lego Car.cpp's .rdata, so they come from a header.
 // GLOBAL: LEGORACERS2 0x531580
-const float g_unk0x531580 = 0.1f;
+const float g_turboDrainRate = 0.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x531584
-const float g_unk0x531584 = 25.0f;
+const float g_boostForceScale = 25.0f; // UNSURE-NAME
 
 struct cCollisionInfo;
 class cPhysicsCollInfo;
@@ -39,13 +39,13 @@ class cLegoRacer;
 // SIZE 0x110
 struct sInitLegoCar : public sInitCar {
 	sInitLegoCar(const sInitCar& p_car, cLegoRacer* p_driver, sBrickCreationWrapper* p_bricks, sHandlingValues* p_handling)
-		: sInitCar(p_car), m_pRacer(p_driver), m_pBricks(p_bricks), m_unk0x10c(p_handling)
+		: sInitCar(p_car), m_pRacer(p_driver), m_pBricks(p_bricks), m_Handling(p_handling)
 	{
 	}
 
 	cLegoRacer* m_pRacer; // 0x104 the driver. UNSURE-NAME
 	sBrickCreationWrapper* m_pBricks; // 0x108 the car's brick set. UNSURE-NAME
-	sHandlingValues* m_unk0x10c;  // 0x10c
+	sHandlingValues* m_Handling;  // 0x10c. UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x5315a4
@@ -166,18 +166,18 @@ public:
 	void DamageCar(float p_a);
 	void PinkEffectRepair();
 
-	char m_unk0x1b8[4];       // 0x1b8
+	char m_pad0x1b8[4];       // 0x1b8
 	cLegoRacer* m_pRacer; // 0x1bc the driver. UNSURE-NAME
 	cLegoWheel* m_Wheels[4];  // 0x1c0
 	sCarBuilderEntry* m_pWheelData; // 0x1d0 the chassis entry of WheelData. UNSURE-NAME
 	sPhysicalSurfaceProps* m_pSurface; // 0x1d4 the driver's surface record. UNSURE-NAME
 	int m_WheelsOnGround; // 0x1d8 UNSURE-NAME
 	int m_UprightState; // 0x1dc -1 unset, 0 recovering, 1 upright. UNSURE-NAME
-	int m_unk0x1e0;           // 0x1e0 frames in the current upright state
-	Quaternion m_unk0x1e4;    // 0x1e4 rotation saved by the upright recovery
+	int m_UprightStateFrames;           // 0x1e0 frames in the current upright state. UNSURE-NAME
+	Quaternion m_UprightRotation;    // 0x1e4 rotation saved by the upright recovery. UNSURE-NAME
 	float m_TurboBoost; // 0x1f4 0 - 1, raises the torque limit and decays. UNSURE-NAME
 	Vector m_RecoveryDirection; // 0x1f8 heading saved by the upright recovery. UNSURE-NAME
-	int m_unk0x204;           // 0x204
+	int m_WheelSoundsMuted;           // 0x204 UNSURE-NAME
 	Vector m_RenderOffset; // 0x208 body-local offset of the drawn car from its physics body. UNSURE-NAME
 	unsigned int m_CarFlags; // 0x214 1 terrain surface read, 2 object surface read, 4 boosting, 8 last step had 1. UNSURE-NAME
 	float m_TorqueBonus; // 0x218 twice the driver's 0x7c; adds to engine torque. UNSURE-NAME
@@ -187,7 +187,7 @@ public:
 	int m_EngineSound; // 0x228 eEngineSound. UNSURE-NAME
 	float m_HitCooldown; // 0x22c while above 0, no new hit is taken. UNSURE-NAME
 	float m_HitStrength; // 0x230 pending hit, applied to the chassis as damage. UNSURE-NAME
-	Vector m_unk0x234;        // 0x234 collision normal
+	Vector m_CollisionNormal;        // 0x234 collision normal. UNSURE-NAME
 	float m_CamDistance; // 0x240 UNSURE-NAME
 	float m_CamScale; // 0x244 camera distance factor from the car length. UNSURE-NAME
 	int m_HasWheelSpheres; // 0x248 UNSURE-NAME
@@ -201,12 +201,12 @@ public:
 	sBrickCreationWrapper* m_pBricks; // 0x294 the brick set. UNSURE-NAME
 	cCarBrickManager* m_pBrickManager; // 0x298 UNSURE-NAME
 	cCarShellManager* m_pShellManager; // 0x29c UNSURE-NAME
-	float m_unk0x2a0;         // 0x2a0
-	float m_unk0x2a4;         // 0x2a4
+	float m_PitFixTotal;         // 0x2a0 UNSURE-NAME
+	float m_PitFixAmount;         // 0x2a4 UNSURE-NAME
 	float m_PitFixCooldown; // 0x2a8 time until the next pit fix; no damage meanwhile. UNSURE-NAME
 	float m_PitTimer; // 0x2ac pit hum time left. UNSURE-NAME
 	float m_maxHealth; // 0x2b0 full chassis health. UNSURE-NAME
-	float m_unk0x2b4;         // 0x2b4
+	float m_BricksHealth;         // 0x2b4 UNSURE-NAME
 	float m_BareChassisHealth; // 0x2b8 health at or below this has no bricks left. UNSURE-NAME
 	float m_Health; // 0x2bc chassis health. UNSURE-NAME
 	float m_HealthPerBrick; // 0x2c0 UNSURE-NAME

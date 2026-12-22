@@ -157,12 +157,12 @@ public:
 	static int m_ReplaysAreGo;
 	static int m_UseMemoryInsteadOfDisk;
 
-	int m_unk0x00; // 0x00
-	int m_unk0x04; // 0x04
-	int m_unk0x08; // 0x08
-	int m_unk0x0c; // 0x0c
-	int m_unk0x10; // 0x10
-	char m_unk0x14[0x124]; // 0x14 - 0x138: the replay check state (no PC code touches it; fields unknown)
+	int m_CurrentChunk; // 0x00 UNSURE-NAME
+	int m_NumRegistered; // 0x04 UNSURE-NAME
+	int m_NumChunks; // 0x08 UNSURE-NAME
+	int m_FileHandle; // 0x0c UNSURE-NAME
+	int m_pUberChunk; // 0x10 UNSURE-NAME
+	char m_CheckState[0x124]; // 0x14 - 0x138: the replay check state (no PC code touches it; fields unknown) UNSURE-NAME
 };
 
 extern cGeneralMobileReplayChecker gTheReplayChecker;

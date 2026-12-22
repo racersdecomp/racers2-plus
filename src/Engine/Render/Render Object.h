@@ -9,7 +9,7 @@
 class cObject;
 
 // Placed model: a cModel (shared through the model cache unless m_flags bit 0 is set) with its own
-// position, rotation, bounding box and fade distances. cObject::m_unk0x48 points at one; it is
+// position, rotation, bounding box and fade distances. cObject::pRenderObject points at one; it is
 // created by cObject::CreateRenderObject. PS2 cRenderObject: one class, no bases.
 // SIZE 0xe4
 // VTABLE: LEGORACERS2 0x530f98
@@ -57,6 +57,7 @@ public:
 		}
 		// match-only DEAD-DEBUG-PAD: SIZE-FITTED, not evidence. The bytes only fix the helper's inline size: 0x43f9b0 (193..209 IL)
 		// and 0x44f250 (202..227) both call it at the first SetForcedMaterial and expand it at the second.
+		// Probably stands for a compiled-out report of the forced material and texture blend (UNVERIFIED).
 		if (0) {
 			MyPrintf("%s: material %d, flags %x, fade %f, near %f, far %f, scale %f, distance %f\n", Name.Name, MaterialIndex, Flags,
 				Fade, Near, Far, FadeScalar, Dist);

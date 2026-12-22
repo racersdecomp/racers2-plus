@@ -80,8 +80,8 @@ int gDefaultReverb = 1; // the default reverb effect
 
 // FUNCTION: LEGORACERS2 0x43ce00
 cReverbArea::cReverbArea(sInitReverbArea* p_desc)
-	: cObject(tGeneral, p_desc, 0), m_ReverbParam0(p_desc->m_unk0x34), m_ReverbParam1(p_desc->m_unk0x38), m_Effect(p_desc->m_Effect),
-	  m_BelowGroundFlag(p_desc->m_unk0x40), m_numGateways(0)
+	: cObject(tGeneral, p_desc, 0), m_ReverbParam0(p_desc->m_ReverbParam0), m_ReverbParam1(p_desc->m_ReverbParam1), m_Effect(p_desc->m_Effect),
+	  m_BelowGroundFlag(p_desc->m_BelowGroundFlag), m_numGateways(0)
 {
 	cReverbAreaManager* manager = gTheGameManager.pReverbAreaManager;
 	manager->m_Areas[manager->m_numAreas] = this;

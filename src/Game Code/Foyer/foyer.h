@@ -186,10 +186,10 @@ public:
 	cEventList* m_Jumps[5][5];    // 0xec [world][GetStartOfFoyerScript result - tFoyerScriptJumpShort]
 	cEventList* m_pScriptList;     // 0x150 the running script (UNSURE-NAME)
 	int m_Script;                // 0x154 its id: eStoryScript / eFoyerScript (UNSURE-NAME)
-	float m_unk0x158;            // 0x158
+	float m_Countdown;            // 0x158. UNSURE-NAME
 	void FollowTheArrow(); // PS2 (no PC body; return type assumed)
 };
 
-// gTheGameManager.m_pFoyerManager (the Game Manager's m_unk0x84): Game Data.h.
+// gTheGameManager.m_pFoyerManager (the Game Manager's pFoyerManager): Game Data.h.
 
 #endif // FOYER_H

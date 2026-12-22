@@ -89,7 +89,7 @@ void cWeaponPickup::InitialiseObject()
 	GetControl().SetAIData(tAIDataPickup);
 	m_pChild->InitialiseObject();
 	cCollisionSystem::DisableCollisions(m_pChild->pCollObject);
-	m_unk0xbc = zero;
+	m_PickupType = zero;
 	m_SpinAngle = (float) zero;
 	m_BobTime = (float) zero;
 	if (gpRaceData->RaceType == tRaceTypeTimeAttack) {

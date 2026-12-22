@@ -479,11 +479,11 @@ void cWaterFall::CreateWaterSplashes()
 				node->SetColour(m_Color);
 				cRandom* rnd = cRandom::GetRandomWrapper();
 				cRandqfloat* gen = &rnd->m_Float1;
-				float value = (gen->FUN_inline_Next() - 1.0f) * 65536.0f;
+				float value = (gen->FUN_inline_Next01()) * 65536.0f;
 				node->m_userInts[0] = FloatToInt(value);
 				rate = (1000.0f / cAtomPhysics::PhysicsDeltaMS) * 0.0025f;
 				rnd = cRandom::GetRandomWrapper();
-				float spin = ((((rnd->m_Float1.FUN_inline_Next() - 1.0f) * rate) + rate) * 65536.0f) * (256.0f / (g_pi + g_pi));
+				float spin = ((((rnd->m_Float1.FUN_inline_Next01()) * rate) + rate) * 65536.0f) * (256.0f / (g_pi + g_pi));
 				node->m_userInts[1] = FloatToInt(spin);
 				rnd = cRandom::GetRandomWrapper();
 				float r2 = rnd->m_Float1.FUN_inline_Next();
@@ -716,7 +716,7 @@ cSteamPoint::cSteamPoint(sInitSteamPoint* p_desc) : cObject(tGeneral, p_desc, 0)
 	m_Color2 = m_Color;
 	m_Color2 *= m_Desc.m_Opacity;
 
-	m_numParticles = FloatToInt(m_Desc.m_unk0x68 * 16.0f);
+	m_numParticles = FloatToInt(m_Desc.m_ParticleDensity * 16.0f);
 	m_Rate = m_Desc.m_Height / ((float) (int) cAtomPhysics::PhysicsFPS * m_Desc.m_Lifetime);
 
 	m_FadeInEnd = FloatToInt((m_Desc.m_Lifetime * 0.2f) * 256.0f);
@@ -837,11 +837,11 @@ int cSteamPoint::UpdateObject(float p_time)
 					node->SetColour(0);
 					float rate = (1000.0f / cAtomPhysics::PhysicsDeltaMS) * 0.001f;
 					cRandqfloat* rng2 = &cRandom::GetRandomWrapper()->m_Float1;
-					node->UserFloats[1] = (((rng2->FUN_inline_Next() - 1.0f) * rate) * 0.25f) + rate;
+					node->UserFloats[1] = (((rng2->FUN_inline_Next01()) * rate) * 0.25f) + rate;
 					node->UserFloats[0] = 0.0f;
 					cRandom* random3 = cRandom::GetRandomWrapper();
 					float half = m_Rate * 0.5f;
-					float r2 = random3->m_Float1.FUN_inline_Next() - 1.0f;
+					float r2 = random3->m_Float1.FUN_inline_Next01();
 					node->UserFloats[2] = m_Rate * 0.75f + r2 * half;
 					node->UserFloats[1] = ((((distance / m_Desc.m_EmitRadius) * 0.5f) + 0.5f) * node->UserFloats[1]);
 					current = slot;

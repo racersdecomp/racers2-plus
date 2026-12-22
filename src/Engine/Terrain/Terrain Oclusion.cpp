@@ -97,7 +97,7 @@ cOcclusionDeterminer::cOcclusionDeterminer(char* p_file, cTerrain2& p_terrain, i
 		m_Width -= excess;
 		m_Height -= excess;
 	}
-	m_unk0xec = p_terrain.m_TilesY - 1;
+	m_HeightMask = p_terrain.m_TilesY - 1;
 	int tilesY = p_terrain.m_TilesY;
 	m_Log2Height = Power2Shift(tilesY);
 	int tilesX = p_terrain.m_TilesX;
@@ -524,7 +524,7 @@ void cOcclusionDeterminer::SetupVisibleGridList(const Vector& p_pos)
 }
 
 // Finds the level and the 2-bit cell that hold p_pos (within p_radius). Writes a 4-byte
-// reference (the object's m_unk0x4c..) to p_out; returns 1 if the position is in the map.
+// reference (the object's m_pUserData..) to p_out; returns 1 if the position is in the map.
 // FUNCTION: LEGORACERS2 0x4d40a0
 int cOcclusionDeterminer::GetOcclusionLink(const Vector& p_pos, float p_radius, cOcclusionLink& p_out)
 {

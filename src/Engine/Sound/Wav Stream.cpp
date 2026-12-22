@@ -66,7 +66,7 @@ DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused)
 
 // FUNCTION: LEGORACERS2 0x4f13e0
 cWavStream::cWavStream(const char* p_name, int p_loop, IDirectSound* p_ds)
-	: m_File(0), m_unk0x04(0), m_pDecoder(0), m_ExtraBytes(0), m_pExtra(0), m_pDs(0), m_pBuffer(0), m_Event(0),
+	: m_File(0), m_AsyncEvent(0), m_pDecoder(0), m_ExtraBytes(0), m_pExtra(0), m_pDs(0), m_pBuffer(0), m_Event(0),
 	  m_Thread(0), m_Busy(1)
 {
 	m_Event = CreateEvent(0, FALSE, FALSE, 0);
@@ -253,9 +253,9 @@ int cWavStream::Close()
 		m_pExtra = 0;
 	}
 
-	if (m_unk0x04) {
-		CloseHandle(m_unk0x04);
-		m_unk0x04 = 0;
+	if (m_AsyncEvent) {
+		CloseHandle(m_AsyncEvent);
+		m_AsyncEvent = 0;
 	}
 
 	Platform::FileClose(m_File);

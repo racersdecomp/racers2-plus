@@ -18,40 +18,40 @@
 
 // 0x52fa20 is this unit's pi (maths.h), 0x52fa24 and 0x52fa28 are Speed Conversion.h's 2.2374146 and 3.6.
 // GLOBAL: LEGORACERS2 0x52fa2c
-const float c_unk0x52fa2c = 0.5f;
+const float c_iconFadeDuration = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa30
-const float c_unk0x52fa30 = 1.0f;
+const float c_circularThingScale = 1.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa34
-const float c_unk0x52fa34 = 0.0f;
+const float c_circularThingNudgeY = 0.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa38
-const float c_unk0x52fa38 = 0.35f;
+const float c_ringRadius = 0.35f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa3c
-const float c_unk0x52fa3c = 0.6896551f;
+const float c_ringDepthScale = 0.6896551f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa40
-const float c_unk0x52fa40 = 1.5f;
+const float c_frontIconGrow = 1.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa44
-const float c_unk0x52fa44 = 0.5f;
+const float c_backIconShrink = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa48
-const float c_unk0x52fa48 = 0.3f;
+const float c_pulseHalfPeriod = 0.3f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa4c
-const float c_unk0x52fa4c = 1.1f;
+const float c_pulseScale = 1.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa50
-const float c_unk0x52fa50 = 0.554f;
+const float c_circularThingBaseY = 0.554f; // UNSURE-NAME
 // 0x52fa54 - 0x52fa6c: pooled literals of the initialisers below (each function's in reverse first use,
-// rule D14; not variables: a named const operand is loaded first, the original loads c_unk0x52fa30 first).
+// rule D14; not variables: a named const operand is loaded first, the original loads c_circularThingScale first).
 
 // Layout of the ring on the screen (screen fractions). The names are guesses.
 // 0x4120e0 / 0x4120f0: the centre of the ring.
 // GLOBAL: LEGORACERS2 0x55e610
-const sPoint CircularThingPos(0.425f, c_unk0x52fa50 + c_unk0x52fa34);
+const sPoint CircularThingPos(0.425f, c_circularThingBaseY + c_circularThingNudgeY);
 
 // 0x412110 / 0x412120: size of the centre icon.
 // GLOBAL: LEGORACERS2 0x55e618
-const sPoint CircularThingSize(c_unk0x52fa30 * 0.684f, c_unk0x52fa30 * 0.703f);
+const sPoint CircularThingSize(c_circularThingScale * 0.684f, c_circularThingScale * 0.703f);
 
 // 0x412150 / 0x412160: size of an icon.
 // GLOBAL: LEGORACERS2 0x55e648
-const sPoint CircularThingIconSize(c_unk0x52fa30 * 0.125f, c_unk0x52fa30 * 0.167f);
+const sPoint CircularThingIconSize(c_circularThingScale * 0.125f, c_circularThingScale * 0.167f);
 
 // 0x412190 / 0x4121a0: offset of the ring.
 // GLOBAL: LEGORACERS2 0x55e630
@@ -59,11 +59,11 @@ const sPoint CircularThingCentreOffset(0.0205f, -0.0169f);
 
 // 0x4121c0 / 0x4121d0: x axis of the ring.
 // GLOBAL: LEGORACERS2 0x55e628
-const sPoint CircularThingXAxis(c_unk0x52fa30 * 0.6428f, c_unk0x52fa30 * 0.766f);
+const sPoint CircularThingXAxis(c_circularThingScale * 0.6428f, c_circularThingScale * 0.766f);
 
 // 0x4121c0 / 0x412210: y axis of the ring.
 // GLOBAL: LEGORACERS2 0x55e640
-const sPoint CircularThingYAxis(c_unk0x52fa30 * 0.766f, c_unk0x52fa30 * -0.6428f);
+const sPoint CircularThingYAxis(c_circularThingScale * 0.766f, c_circularThingScale * -0.6428f);
 
 // 0x412240 / 0x412250: angle of the first icon.
 // UNSURE-NAME (NAME-FIT)
@@ -257,7 +257,7 @@ void cCircularThing::Update(float p_time)
 
 		if (selection != m_CurrMenuType) {
 			m_FadeActive = 1;
-			m_FadeTimer = c_unk0x52fa2c;
+			m_FadeTimer = c_iconFadeDuration;
 			SetUpFadeIcons(m_CurrMenuType);
 			m_PrevNumIconsActive = m_NumIconsActive;
 			m_NumIconsActive = SetUpIconsForMenu(selection);
@@ -279,7 +279,7 @@ void cCircularThing::Update(float p_time)
 				}
 				ReturnOverlays(show, 0, 1);
 			}
-			int fade = FloatToInt(1.0f / c_unk0x52fa2c * m_FadeTimer * 255.0f);
+			int fade = FloatToInt(1.0f / c_iconFadeDuration * m_FadeTimer * 255.0f);
 			alpha = (unsigned char) fade;
 			for (int i = 0; i < 6; i++) {
 				if (m_pFadeOverlays[i]) {
@@ -364,7 +364,7 @@ void cCircularThing::Update(float p_time)
 				}
 				else {
 					m_PulsingIcon = idx;
-					m_PulseTimer = c_unk0x52fa48 + c_unk0x52fa48;
+					m_PulseTimer = c_pulseHalfPeriod + c_pulseHalfPeriod;
 				}
 			}
 
@@ -376,13 +376,13 @@ void cCircularThing::Update(float p_time)
 					m_pOverlays[i]->SetPosition(pos);
 					if (i == m_PulsingIcon) {
 						float t;
-						if (m_PulseTimer > c_unk0x52fa48) {
-							t = (c_unk0x52fa48 + c_unk0x52fa48) - m_PulseTimer;
+						if (m_PulseTimer > c_pulseHalfPeriod) {
+							t = (c_pulseHalfPeriod + c_pulseHalfPeriod) - m_PulseTimer;
 						}
 						else {
 							t = m_PulseTimer;
 						}
-						scale = (((c_unk0x52fa4c - 1.0f) / c_unk0x52fa48) * t + 1.0f) * scale;
+						scale = (((c_pulseScale - 1.0f) / c_pulseHalfPeriod) * t + 1.0f) * scale;
 					}
 					sPoint size = CircularThingIconSize;
 					size *= scale;
@@ -436,9 +436,9 @@ void cCircularThing::CalcIconPos(float p_angle, sPoint& p_pos, float& p_scale)
 	float angle = p_angle;
 	angle += CircularThingAngleOffset;
 	float s1 = F32(sinf(angle - g_pi * 0.5f)); // PORT: rounded, as in the original
-	float ns = -(sinf(angle) * c_unk0x52fa3c);
-	p_pos.m_X = (CircularThingXAxis.m_X * s1 + CircularThingYAxis.m_X * ns) * c_unk0x52fa38;
-	p_pos.m_Y = (CircularThingXAxis.m_Y * s1 + CircularThingYAxis.m_Y * ns) * c_unk0x52fa38;
+	float ns = -(sinf(angle) * c_ringDepthScale);
+	p_pos.m_X = (CircularThingXAxis.m_X * s1 + CircularThingYAxis.m_X * ns) * c_ringRadius;
+	p_pos.m_Y = (CircularThingXAxis.m_Y * s1 + CircularThingYAxis.m_Y * ns) * c_ringRadius;
 	p_pos.m_X = CircularThingPos.m_X + p_pos.m_X;
 	p_pos.m_Y = CircularThingPos.m_Y + p_pos.m_Y;
 	p_pos.m_X = CircularThingCentreOffset.m_X + p_pos.m_X;
@@ -446,10 +446,10 @@ void cCircularThing::CalcIconPos(float p_angle, sPoint& p_pos, float& p_scale)
 	ExtFloat s3 = sinf(g_pi * 0.5f + p_angle); // PORT: not rounded, as in the original
 	float k;
 	if (s3 > 0.0f) {
-		k = c_unk0x52fa40;
+		k = c_frontIconGrow;
 	}
 	else {
-		k = c_unk0x52fa44;
+		k = c_backIconShrink;
 	}
 	p_scale = k * s3 + 1.0f;
 }

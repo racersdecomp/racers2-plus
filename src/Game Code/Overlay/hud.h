@@ -197,7 +197,7 @@ public:
 };
 
 
-// The HUD manager (the Game Manager's m_unk0x88 "HUD Manager" = gTheGameManager.m_pHUDManager, Game Data.h), creates
+// The HUD manager (the Game Manager's 0x88 "HUD Manager" = gTheGameManager.m_pHUDManager, Game Data.h), creates
 // one cHUD per player ("HUD %d"); also holds the layout table and the map projection (HUD Map.cpp).
 // SIZE 0x3f4
 // VTABLE: LEGORACERS2 0x530940

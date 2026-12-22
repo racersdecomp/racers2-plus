@@ -6,8 +6,8 @@
 
 // FUNCTION: LEGORACERS2 0x4d6b00
 cSplineLinker::cSplineLinker(sInitSplineLinker* p_desc)
-	: cObject(tGeneral, p_desc, 0), m_pSpline(0), m_pTarget(0), m_DistOffsetReal(p_desc->m_DistOffset), m_unk0xa0(p_desc->m_unk0x6c),
-	  m_unk0xa4(p_desc->m_unk0x70), m_OffsetX(p_desc->m_OffsetX), m_OffsetY(p_desc->m_OffsetY),
+	: cObject(tGeneral, p_desc, 0), m_pSpline(0), m_pTarget(0), m_DistOffsetReal(p_desc->m_DistOffset), m_LoopValue(p_desc->m_Loop),
+	  m_LookAheadDist(p_desc->m_LookAhead), m_OffsetX(p_desc->m_OffsetX), m_OffsetY(p_desc->m_OffsetY),
 	  m_StartPercent(p_desc->m_StartPercent)
 {
 	m_Distance = 0;
@@ -16,11 +16,11 @@ cSplineLinker::cSplineLinker(sInitSplineLinker* p_desc)
 		m_Flags = 4;
 	}
 
-	if (m_unk0xa0 != 0.0f) {
+	if (m_LoopValue != 0.0f) {
 		m_Flags |= 2;
 	}
 
-	if (m_unk0xa4 != 0.0f) {
+	if (m_LookAheadDist != 0.0f) {
 		m_Flags |= 8;
 	}
 
@@ -64,15 +64,15 @@ void cSplineLinker::InitialiseObject()
 			}
 
 			if (m_Flags & 8) {
-				if (m_unk0xa4 > 0.0f) {
+				if (m_LookAheadDist > 0.0f) {
 					float halfLength = m_Length * 0.5f;
-					if (halfLength < m_unk0xa4) {
-						m_unk0xa4 = halfLength;
+					if (halfLength < m_LookAheadDist) {
+						m_LookAheadDist = halfLength;
 					}
 				} else {
 					float halfLength = m_Length * -0.5f;
-					if (halfLength > m_unk0xa4) {
-						m_unk0xa4 = halfLength;
+					if (halfLength > m_LookAheadDist) {
+						m_LookAheadDist = halfLength;
 					}
 				}
 			}

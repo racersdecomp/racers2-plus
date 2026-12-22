@@ -18,7 +18,7 @@ typedef cLegoBrickObject cCarBrick;
 class cCarDisplay {
 public:
 	cCarDisplay(); // inline, Secondaries.h (reads the cSecondaryManager's unique-brick table)
-	cCarDisplay(class cLegoUniqueBlocks* p_bricks) : m_unk0x04((char*) p_bricks), m_Count(0), m_pNewCar(0) {} // the car builder's own bricks
+	cCarDisplay(class cLegoUniqueBlocks* p_bricks) : m_pUniqueBricks((char*) p_bricks), m_Count(0), m_pNewCar(0) {} // the car builder's own bricks
 
 
 	void Initialise();
@@ -28,7 +28,7 @@ public:
 	void SetNewCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d);
 
 	cObject** m_ppBricks; // 0x00 heap block of 36 pointers
-	char* m_unk0x04;    // 0x04 the unique-brick table (brick * 0x13c + rot * 0x28 + 0x2a4 is a position)
+	char* m_pUniqueBricks;    // 0x04 the unique-brick table (brick * 0x13c + rot * 0x28 + 0x2a4 is a position). UNSURE-NAME
 	int m_Count;        // 0x08
 	sBrickCreationWrapper* m_pNewCar; // 0x0c
 	cObject* m_Objs[9][4]; // 0x10 the pegs, four per wheel model

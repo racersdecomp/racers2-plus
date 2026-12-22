@@ -49,8 +49,8 @@ typedef cFont sHudFont;
 // The game data at 0x53e3c0 (players at 0x28, the eight sInitRacerData at 0x4c): Game Data.h sRaceData.
 // One entry of the idle demo table at 0x53e390 (five entries).
 struct sIdleDemo {
-	int m_unk0x00; // 0x00 goes to sGameData::m_unk0x0c
-	int m_unk0x04; // 0x04 goes to sGameData::m_unk0x10
+	int m_WorldID; // 0x00 goes to sGameData::WorldID UNSURE-NAME
+	int m_TrackID; // 0x04 goes to sGameData::TrackID UNSURE-NAME
 };
 
 

@@ -1,5 +1,5 @@
-#ifndef UNK5331F0_H
-#define UNK5331F0_H
+#ifndef SCRIPT_TRIGGER_MANAGER_H
+#define SCRIPT_TRIGGER_MANAGER_H
 
 #include "Engine/Objects/Object Control.h"
 struct cOverlay;
@@ -41,8 +41,8 @@ public:
 	void SetFFEffectEnabled(int p_active);
 	void SetFFSoundPitch(float p_pitch);
 
-	int m_unk0x58;                  // 0x58
-	void* m_unk0x5c;                // 0x5c
+	int m_PlayerActive;                  // 0x58. UNSURE-NAME
+	void* m_pPlayer;                // 0x5c. UNSURE-NAME
 	int m_Active;                   // 0x60
 	float m_Time;                   // 0x64
 	float m_Phase;                  // 0x68
@@ -53,4 +53,4 @@ public:
 };
 
 
-#endif // UNK5331F0_H
+#endif // SCRIPT_TRIGGER_MANAGER_H

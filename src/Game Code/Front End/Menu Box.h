@@ -10,7 +10,7 @@ struct cOverlay;
 // piece frame (sprites taken from the sprite table at 0x554488) with a drop shadow, optionally a
 // second frame (the "extra"), that grows and shrinks around a rectangle taken from a source: the
 // menu manager (kind 0), a menu item (kind 1 / 2) or a text pair (kind 3). cMenuBoxManager (the Game
-// Flow's m_unk0x84, 0x28 bytes) owns six of them. All names are guesses from behaviour.
+// Flow's pMenuBoxManager, 0x28 bytes) owns six of them. All names are guesses from behaviour.
 
 class cMenuManager;
 class cMenuItem;
@@ -90,7 +90,7 @@ public:
 	sPoint m_NextTabSize;           // 0x100
 };
 
-// The Game Flow's m_unk0x84.
+// The Game Flow's pMenuBoxManager.
 // SIZE 0x28
 class cMenuBoxManager {
 public:

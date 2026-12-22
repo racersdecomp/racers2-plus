@@ -124,8 +124,8 @@ void cAnimHandler::ActivateAnim(int p_index)
 	entry->m_numBones = tracks;
 	float rate = header->m_FrameRate;
 	entry->m_FrameRate = rate;
-	float unk0x1c = header->m_unk0x1c;
-	entry->m_unk0x140 = unk0x1c;
+	float headerValue = header->m_HeaderValue;
+	entry->m_HeaderValue = headerValue;
 	entry->m_Length = (float) entry->m_numFrames;
 	entry->m_FrameSize = entry->m_numBones * 16 + 0x18;
 	entry->m_FrameTime = 1.0f / entry->m_FrameRate;

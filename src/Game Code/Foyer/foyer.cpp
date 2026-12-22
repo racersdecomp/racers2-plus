@@ -53,7 +53,7 @@ const char* Triggers[4] = {"workmanchallenge", "postmanchallenge", "firemanchall
 // Keep this float directly before Positions: the 1-based index into the name table compiles to an address
 // relative to it, which the hook harness redirects by the object pointed at.
 // GLOBAL: LEGORACERS2 0x530c78
-const float c_unk0x530c78 = 0.7f;
+const float c_foyerFadeDuration = 0.7f; // UNSURE-NAME
 
 // Names for the jump point script paths (0x43aec0) and the characters (0x43b1f0), in .rdata.
 // GLOBAL: LEGORACERS2 0x530c7c
@@ -133,7 +133,7 @@ void cFoyerManager::Begin()
 	m_State = tFoyerStateStart;
 	m_ExploreMode = m_ExploreRequested;
 	m_ExploreRequested = 0;
-	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_unk0x530c78);
+	gTheGameManager.pSecondaryEffectsManager->FadeScreen(2, c_foyerFadeDuration);
 }
 
 // FUNCTION: LEGORACERS2 0x43a410
@@ -358,8 +358,8 @@ int cFoyerManager::UpdateObject(float p_time)
 	}
 	case tFoyerStatePrompt: {
 		unsigned int buttons = FUN_inline_SecondaryManager()->pControls->ReadButtons() & 0x202;
-		m_unk0x158 = m_unk0x158 - p_time;
-		if (m_unk0x158 < 0.0f || buttons != 0) {
+		m_Countdown = m_Countdown - p_time;
+		if (m_Countdown < 0.0f || buttons != 0) {
 			gTheGameManager.pNPCTextManager->RemoveNPCText();
 			FreezePlayers(0);
 			m_State = tFoyerStateIdle;
@@ -434,7 +434,7 @@ void cFoyerManager::DoScreenFade(eFoyerStateType p_nextState)
 {
 	m_State = tFoyerStateFade;
 	m_NextState = p_nextState;
-	gTheGameManager.pSecondaryEffectsManager->FadeScreen(3, c_unk0x530c78);
+	gTheGameManager.pSecondaryEffectsManager->FadeScreen(3, c_foyerFadeDuration);
 }
 
 // FUNCTION: LEGORACERS2 0x43aba0
@@ -641,8 +641,8 @@ void cFoyerManager::SetChallengePositions(int p_state)
 		cObject* challenge = cObject::GetcObject(String24(Triggers[i]), 1, 0);
 		int slot = entry[i * 2];
 		if (slot != 0) {
-			// The name table Positions starts one entry after c_unk0x530c78; the entry is never 0 here (1-based).
-			// Index the table itself, not &c_unk0x530c78: the standalone exe has no table after its float.
+			// The name table Positions starts one entry after c_foyerFadeDuration; the entry is never 0 here (1-based).
+			// Index the table itself, not &c_foyerFadeDuration: the standalone exe has no table after its float.
 			String24 name(Positions[slot + i * 2 - 1]);
 			cDirectionalObj* spot = (cDirectionalObj*) cObject::GetcObject(name, 1, 0);
 			character->SetPosition(spot->m_Pos);

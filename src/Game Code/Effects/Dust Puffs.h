@@ -6,7 +6,7 @@
 // Unit 0x4706f0 - 0x470c60, original file "C:\Dev\Lego Racers 2\Game Code\Effects\Dust Puffs.cpp"
 // (named in its assertion). Smoke puffs: a ring of up to 512 particles from the particle pool,
 // textured with "Smoke\smoke001.tga", that fade in over 5 updates and out over the next 10.
-// Owned by the effects manager (cEffectsManager::m_unk0x78) and updated by the particle pool.
+// Owned by the effects manager (cEffectsManager::m_pDustPuffs) and updated by the particle pool.
 // SIZE 0x810
 // VTABLE: LEGORACERS2 0x532c68
 class cEffectDustPuffs : public cEffectRenderer {

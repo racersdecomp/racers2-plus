@@ -6,8 +6,8 @@
 
 #include "Engine/Sound/PC Sound Engine.h"
 
-// A playing sound is a cSoundVoice (PC Sound Engine.h); the devices read its position (m_unk0x10),
-// owner (m_owner, m_unk0x48), volume (0x84 m_pan), range (0x88, 0x8c), 0xb4, flags and buffer.
+// A playing sound is a cSoundVoice (PC Sound Engine.h); the devices read its position (m_Position),
+// owner (m_owner), volume (0x84 m_pan), range (0x88, 0x8c), 0xb4, flags and buffer.
 typedef cSoundVoice cSoundInstance;
 
 // Abstract DirectSound device, 0x10 bytes. The names are guesses.

@@ -21,13 +21,13 @@
 // are the dynamic initialisers of the globals below.
 
 // GLOBAL: LEGORACERS2 0x531fb8
-static const float k_unk0x531fb8 = 0.7f;
+static const float k_lateralSteerDamping = 0.7f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x531fbc
-static const float k_unk0x531fbc = 18.0f;
+static const float k_bonusTopSpeed = 18.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x531fc0
-static const float k_unk0x531fc0 = 0.6f;
+static const float k_maxAirSteerTime = 0.6f; // UNSURE-NAME
 
 // VTABLE: LEGORACERS2 0x531fc4
 class cRegisterBonusAIObject : public cObjectFactory {
@@ -68,7 +68,7 @@ void cBonusAIObject::ResetObject()
 		m_pSection = m_pSupervisor->m_Sections[0];
 		m_Quad = 0;
 	}
-	float delay = k_unk0x531fbc * 0.5f;
+	float delay = k_bonusTopSpeed * 0.5f;
 	float randomised = delay;
 	randomised *= gpRaceData->CurrentDifficulty;
 	delay = m_maxSpeed = randomised + delay;
@@ -225,12 +225,12 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 		float lateral = cAIObject::FUN_inline_Dot(side, heading);
 		if (lateral >= 0.0f) {
 			float t = lateral / node->m_Width0;
-			steer = (t - k_unk0x531fb8 * t) + steer;
+			steer = (t - k_lateralSteerDamping * t) + steer;
 		}
 		else {
 			lateral = -lateral; // negated before the divide (fchs precedes fdiv in the original)
 			float t = lateral / node->m_Width1;
-			steer = steer - (t - k_unk0x531fb8 * t);
+			steer = steer - (t - k_lateralSteerDamping * t);
 		}
 		m_Input.SetBit1(0);
 		m_Input.SetBit0(1);
@@ -243,7 +243,7 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 
 	if (((cLegoCar*) m_pCar)->m_WheelsOnGround == 0) {
 		m_AirTime = p_time + m_AirTime;
-		if (m_AirTime > k_unk0x531fc0) {
+		if (m_AirTime > k_maxAirSteerTime) {
 			steer = 0.0f;
 			m_Input.SetBit1(1);
 		}

@@ -1,5 +1,5 @@
-#ifndef UNK463B60_H
-#define UNK463B60_H
+#ifndef CHARACTER_BUILDER_H
+#define CHARACTER_BUILDER_H
 
 #include "Engine/Core/maths.h"
 #include "Engine/Render/Camera.h"
@@ -91,7 +91,7 @@ public:
 	int m_PartPage;                            // 0x2764 texture page of m_partOverlay
 	int m_PreviousPartPage;                    // 0x2768 texture page of m_previousPartOverlay
 	int m_PegTexture;                          // 0x276c
-	cFont* m_unk0x2770;                        // 0x2770 copy of the font
+	cFont* m_pFontCopy;                        // 0x2770 copy of the font. UNSURE-NAME
 	cTextString* m_pFirstPromptText;            // 0x2774
 	cTextString* m_pFirstPromptShadow;          // 0x2778
 	cTextString* m_pSecondPromptText;           // 0x277c
@@ -107,4 +107,4 @@ public:
 	float m_FinishedTime;                      // 0x27b0 time spent on the finished step
 };
 
-#endif // UNK463B60_H
+#endif // CHARACTER_BUILDER_H

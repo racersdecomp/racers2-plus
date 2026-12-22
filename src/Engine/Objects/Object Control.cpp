@@ -63,9 +63,9 @@ cObjectList* cObjectList::GetpObjList()
 }
 
 // FUNCTION: LEGORACERS2 0x4a2e20
-cObject::cObject(eObjType p_type, sInitCObject* p_desc, cAtomPhysics* p_unk0x54)
+cObject::cObject(eObjType p_type, sInitCObject* p_desc, cAtomPhysics* p_physicsObject)
 	: Type(p_type), Flags(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), SavedFlags(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), pParent(0), pDesc(0), pRenderObject(0), 
-	  Radius(2147483648.0f), pPhysicsObject(p_unk0x54)
+	  Radius(2147483648.0f), pPhysicsObject(p_physicsObject)
 {
 	if (p_desc) {
 		pDesc = p_desc;
@@ -167,7 +167,7 @@ void cObject::StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot)
 void cObject::LinkToParent(cObject* p_parent, int p_flag)
 {
 	if (pPhysicsObject && pPhysicsObject->IsMobile(0) && p_parent->pPhysicsObject) {
-		pPhysicsObject->LinkToParentPhysics(p_parent->pPhysicsObject, p_flag);
+		((cMobilePhysics*) pPhysicsObject)->LinkToParentPhysics(p_parent->pPhysicsObject, p_flag);
 	}
 
 	pParent = p_parent;
@@ -181,7 +181,7 @@ void cObject::LinkToParent(cObject* p_parent, int p_flag)
 void cObject::UnlinkFromParent(int p_flag)
 {
 	if (pPhysicsObject && pPhysicsObject->IsMobile(0) && pParent->pPhysicsObject) {
-		pPhysicsObject->UnlinkFromParentPhysics(p_flag);
+		((cMobilePhysics*) pPhysicsObject)->UnlinkFromParentPhysics(p_flag);
 	}
 
 	pParent = 0;
@@ -365,14 +365,14 @@ void cObjectList::ValidatePhysicalAndCollidables()
 	for (int i = 0; i < NumOfWorldObjects; i++) {
 		cObject* object = ppMainpObjectList[i];
 		int physical = 0;
-		cAtomPhysics* unk = object->pPhysicsObject;
+		cAtomPhysics* physics = object->pPhysicsObject;
 
-		if (unk) {
-			if (unk->IsMobile(0)) {
+		if (physics) {
+			if (physics->IsMobile(0)) {
 				physical = 1;
 			}
 
-			if (unk->GetCollisionObject() && physical) {
+			if (physics->GetCollisionObject() && physical) {
 				ppMainpCollidableList[NumCollidableObjects] = object;
 				NumCollidableObjects++;
 			}
@@ -403,7 +403,7 @@ void cObjectList::InitialiseAllObjects()
 		}
 	}
 
-	m_unk0x00 = 1;
+	m_ObjectsInitialised = 1;
 	ForceEngineObjectLinking();
 	ForceGameObjectLinking();
 }

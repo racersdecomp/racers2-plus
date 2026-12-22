@@ -67,21 +67,21 @@ const Vector CPArrowCPOffset2(0.0f, 8.0f, 0.0f);
 // GLOBAL: LEGORACERS2 0x530744
 const float g_arrowSpeed = 80.0f; // checkpoint arrow flight speed. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530748
-const float g_unk0x530748 = 10.0f;
+const float g_arrowBobRate = 10.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53074c
-const float g_unk0x53074c = 0.5f;
+const float g_arrowBobSizeAtCar = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530750
-const float g_unk0x530750 = 0.2f;
+const float g_arrowBobSizeAtTarget = 0.2f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530754
 const float g_rageGaugeRate = 1.0f; // rage gauge change per second. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530758
-const float g_unk0x530758 = 1.0f;
+const float g_timerPeriod = 1.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53075c
-const float g_unk0x53075c = 3.83f;
+const float g_newRecordTime = 3.83f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530760
-const float g_unk0x530760 = 0.1f;
+const float g_weaponCycleStartDelay = 0.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530764
-const float g_unk0x530764 = 0.3f;
+const float g_weaponCycleMaxDelay = 0.3f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530768
 const float g_weaponCycleAlpha = 0.7f; // weapon icon alpha while cycling. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53076c
@@ -89,15 +89,15 @@ const float g_weaponPulseTime = 0.3f; // shortest weapon count down / pulse time
 // GLOBAL: LEGORACERS2 0x530770
 const float g_weaponPulseAlpha = 0.7f; // weapon icon alpha while pulsing. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530774
-const float g_unk0x530774 = 1.1f;
+const float g_weaponPulseScale = 1.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530778
 const float g_stealIconMinDistance = 10.0f; // nearest distance used to scale a steal icon. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53077c
-const float g_unk0x53077c = 200.0f;
+const float g_stealIconMaxDistance = 200.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530780
-const float g_unk0x530780 = 2.0f;
+const float g_stealIconScale = 2.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530784
-const float g_unk0x530784 = 0.1f;
+const float g_stealIconYOffset = 0.1f; // UNSURE-NAME
 
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x56bc70
@@ -105,7 +105,7 @@ float g_arrowTimerRate = 1.0f / g_arrowSpeed;
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x56bc78
-float g_timerRate = 1.0f / g_unk0x530758;
+float g_timerRate = 1.0f / g_timerPeriod;
 
 // UNSURE-NAME: values of cHUD::m_arrowMode (int in the PS2 layout): where the 3D arrow is or is flying to.
 enum eHUDArrowMode {
@@ -396,7 +396,7 @@ void cHUD::InitialiseObject()
 
 	// static local at 0x56bd38 (not a reccmp GLOBAL: D8)
 	// ?SFXSpin@?1??InitialiseObject@cHUD@@QAEXXZ@4VsSoundDesc@@A
-	// Built with m_unk0xd8 = 0, like the start-light sounds (0x40f7e0).
+	// Built with m_Positional = 0, like the start-light sounds (0x40f7e0).
 	static sInitSoundEffect SFXSpin(sample, SFXFileSpin, Name, 0);
 
 	sound->SfxAddSound(&SFXSpin, this, 0);
@@ -1138,7 +1138,7 @@ void cHUD::UpdateRecordLapDisplay(float p_time)
 				float best = racer->pTimer->PreviousLapTime;
 				if (RecordTime < 0.0f || best < RecordTime) {
 					RecordTime = best;
-					NewRecordTimer = g_unk0x53075c;
+					NewRecordTimer = g_newRecordTime;
 					cTextString* text = pStrings[14];
 					text->SetFont(*gTheGameManager.pFontManager->m_pFonts[FontHandleHUDNormal]);
 					text->SetLayer(4);
@@ -1392,7 +1392,7 @@ void cHUD::UpdateCPArrow(float p_time)
 	int bob = 1;
 	float bobSize = 0.0f;
 	if (ArrowMode == tHUDArrowAtCar) {
-		bobSize = g_unk0x53074c;
+		bobSize = g_arrowBobSizeAtCar;
 		ChaseOffset(arrowPos, gpRaceData->ViewportSetup);
 		if (gTheGameManager.pSecondaryManager->m_pCheatDetector->IsCheatActive(tLegoCheatTopDown)) {
 			camMatrix.Column(2, arrowPos);
@@ -1430,7 +1430,7 @@ void cHUD::UpdateCPArrow(float p_time)
 		right.Cross(up, forward);
 	}
 	else if (ArrowMode == tHUDArrowAtTarget) {
-		bobSize = g_unk0x530750;
+		bobSize = g_arrowBobSizeAtTarget;
 		if (gTheGameManager.GetGameState() == tGSRace) {
 			arrowPos = *pCPArrow->GetPosition();
 		}
@@ -1518,7 +1518,7 @@ void cHUD::UpdateCPArrow(float p_time)
 	Quaternion current = *pCPArrow->GetQuaternion();
 	rotation.LinearInterpolatation(current, rotation, 0.9f);
 	if (bob) {
-		ArrowTimer = g_unk0x530748 * p_time + ArrowTimer;
+		ArrowTimer = g_arrowBobRate * p_time + ArrowTimer;
 		Vector offset(0.0f, 0.0f, sinf(ArrowTimer) * bobSize);
 		Matrix bobMatrix;
 		bobMatrix = rotation;
@@ -1671,8 +1671,8 @@ void cHUD::UpdateWeaponIcon(float p_time)
 	case tHUDWeaponCycling:
 		if (NumWeaponsCycled > 10) {
 			WeaponsCycleChangeTime = p_time * 0.1f + WeaponsCycleChangeTime;
-			if (WeaponsCycleChangeTime > g_unk0x530764) {
-				WeaponsCycleChangeTime = g_unk0x530764;
+			if (WeaponsCycleChangeTime > g_weaponCycleMaxDelay) {
+				WeaponsCycleChangeTime = g_weaponCycleMaxDelay;
 			}
 		}
 		flag = 0;
@@ -1780,7 +1780,7 @@ void cHUD::UpdateWeaponIcon(float p_time)
 		if (wave > 1.0f) {
 			wave = 2.0f - wave;
 		}
-		scaleB = scaleA = (g_unk0x530774 - 1.0f) * wave + 1.0f;
+		scaleB = scaleA = (g_weaponPulseScale - 1.0f) * wave + 1.0f;
 		if (PulseCount == 0) {
 			alphaA = g_weaponPulseAlpha * phase;
 			alphaB = (1.0f - phase) * g_weaponPulseAlpha;
@@ -1818,7 +1818,7 @@ void cHUD::UpdateWeaponIcon(float p_time)
 			WeaponTimer = 100.0f;
 			LastWeaponID = 0;
 			NumWeaponsCycled = 0;
-			WeaponsCycleChangeTime = g_unk0x530760;
+			WeaponsCycleChangeTime = g_weaponCycleStartDelay;
 		}
 		break;
 	}
@@ -1874,11 +1874,11 @@ void cHUD::UpdateStealWeaponIcons()
 					if (distance < g_stealIconMinDistance) {
 						clamped = g_stealIconMinDistance;
 					}
-					else if (distance > g_unk0x53077c) {
-						clamped = g_unk0x53077c;
+					else if (distance > g_stealIconMaxDistance) {
+						clamped = g_stealIconMaxDistance;
 					}
-					float scale = (g_unk0x530780 * g_stealIconMinDistance) / clamped;
-					pos.m_Y = pos.m_Y - g_unk0x530784 * scale;
+					float scale = (g_stealIconScale * g_stealIconMinDistance) / clamped;
+					pos.m_Y = pos.m_Y - g_stealIconYOffset * scale;
 					sprite->SetPosition(pos);
 					cHUDManager* mgr = m_manager;
 					sPoint size = *mgr->HUDPositions.GetHUDPosition(0xd);

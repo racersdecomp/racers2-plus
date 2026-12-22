@@ -141,7 +141,7 @@ void cGroupedRenderCache::Render()
 	}
 }
 
-// Whether the instance's model has shadow data with a shadow mesh (cModel::m_shadow, m_unk0x04).
+// Whether the instance's model has shadow data with a shadow mesh (cModel::pShadowFaceInfo, pNormals).
 inline int HasShadowMesh(cModel* p_model)
 {
 	if (p_model->pShadowFaceInfo == 0) {
@@ -378,7 +378,7 @@ int cRenderer::GetZOrder(const Vector* p_pos)
 
 
 // GLOBAL: LEGORACERS2 0x53638c
-const float g_unk0x53638c = 1.8189894e-12f;
+const float g_zOrderCurveScale = 1.8189894e-12f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x536390
 const float g_zOrderRange = 8192.0f; // largest render z order. UNSURE-NAME
@@ -393,7 +393,7 @@ int cRenderer::GetZOrder(float p_dist)
 	float diff = g_zOrderRange - p_dist;
 	float square = diff * diff;
 	float quad = square * square;
-	p_dist = g_zOrderRange - quad * g_unk0x53638c;
+	p_dist = g_zOrderRange - quad * g_zOrderCurveScale;
 	return FloatToInt(p_dist);
 }
 

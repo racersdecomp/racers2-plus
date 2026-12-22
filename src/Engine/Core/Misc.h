@@ -41,7 +41,6 @@ struct sFileName {
 	void SetName(char* p_name);                      // clear and copy (assign)
 	void GetSmallerName(String24& p_out);                          // base name: no directory, no extension, max 17 chars
 	void ConvertToUpperCase();                                        // PS2 name: upper-case in place
-	void GetFileName(sFileName& p_out, const char* p_name);    // p_out = this + "\\" + p_name
 
 	int operator==(const sFileName& p_other) const
 	{
@@ -81,6 +80,14 @@ struct sFileName {
 	char Name[0x80]; // 0x00
 	int IsTemporary() const; // PS2, dead-stripped; STAND-IN body
 	void MakeNamePermanent(); // PS2, dead-stripped; STAND-IN body
+};
+
+// A directory: a file name that files are looked up in (PS2 class; that it derives from sFileName is a guess).
+// SIZE 0x80
+struct sDirectoryName : public sFileName {
+	void GetFileName(sFileName& p_out, const char* p_name); // p_out = this + "\\" + p_name
+	void GetSmallerName(String24& p_out); // PS2, dead-stripped; STAND-IN body
+	void SetName(const char* p_name);     // PS2, dead-stripped; STAND-IN body
 };
 
 // A file name kept in raw char[0x80] storage, read or assigned as an sFileName. Description records that are built

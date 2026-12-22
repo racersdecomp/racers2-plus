@@ -33,7 +33,7 @@ cObjectFactory* pRegisterLegoStomperMech = &RegisterLegoStomperMech;
 
 // FUNCTION: LEGORACERS2 0x491a60
 cLegoStomperMech::cLegoStomperMech(sInitSkeleton& p_desc)
-	: cSkeleton(p_desc), m_StepCount(0), m_StepIndex(0), m_unk0x2b0(0), m_Wrapped(0), m_WrapTime(0)
+	: cSkeleton(p_desc), m_StepCount(0), m_StepIndex(0), m_PreviousStepIndex(0), m_Wrapped(0), m_WrapTime(0)
 {
 }
 

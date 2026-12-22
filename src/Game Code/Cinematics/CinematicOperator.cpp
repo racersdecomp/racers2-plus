@@ -70,7 +70,7 @@ sCinematicShot::sCinematicShot()
 }
 
 // FUNCTION: LEGORACERS2 0x45c6b0
-cCinematicOperator::cCinematicOperator() : m_pCamera(0), m_unk0x08(0)
+cCinematicOperator::cCinematicOperator() : m_pCamera(0), m_SavedCamera(0)
 {
 	m_ReplaySpeed = 1.0f;
 	m_Forward.Set(0, 0, 1.0f);

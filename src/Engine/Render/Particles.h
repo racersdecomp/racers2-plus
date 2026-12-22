@@ -34,7 +34,7 @@ public:
 	cParticleLink* m_pPool;        // 0x9c
 	cParticleLink* m_pUsed;        // 0xa0
 	cParticleLink* m_pFree;        // 0xa4
-	int m_unk0xa8;                 // 0xa8 no reader found; GetObjectSize (0xac) and the .bss place give the size
+	int m_ActiveCount;                 // 0xa8 no reader found; GetObjectSize (0xac) and the .bss place give the size UNSURE-NAME
 };
 
 extern cParticleManager gParticleManager;

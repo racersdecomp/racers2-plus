@@ -62,7 +62,7 @@ struct sTornadoQuad : public sTornadoQuadHead {
 	sTornadoQuad() : sTornadoQuadHead(2), m_Flags(0) {}
 
 	short m_Flags;        // 0x08 cPolygon flags, 0 (UNSURE-NAME)
-	short m_unk0x0a;         // 0x0a
+	short m_pad0x0a;         // 0x0a
 	int m_Texture;           // 0x0c
 	sTornadoVertex m_V[4];   // 0x10
 };

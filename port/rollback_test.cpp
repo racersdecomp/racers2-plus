@@ -331,10 +331,10 @@ void Compare(const char* p_pair, const sImage& p_x, const sImage& p_y)
 
 			if (!block->m_pNext && !block->m_pPrev) {
 				const unsigned char* at = (const unsigned char*) gpHeapStart + off;
-				Report(p_pair, 'h', at + sizeof(sMemBlock), size - sizeof(sMemBlock), block->m_unk0x0c,
+				Report(p_pair, 'h', at + sizeof(sMemBlock), size - sizeof(sMemBlock), block->m_pTag,
 					*(const unsigned int*) (block + 1), p_x.heap + off + sizeof(sMemBlock),
 					p_y.heap + off + sizeof(sMemBlock));
-				Report(p_pair, 'H', at, sizeof(sMemBlock), block->m_unk0x0c, 0, p_x.heap + off, p_y.heap + off);
+				Report(p_pair, 'H', at, sizeof(sMemBlock), block->m_pTag, 0, p_x.heap + off, p_y.heap + off);
 			}
 
 			off += size;

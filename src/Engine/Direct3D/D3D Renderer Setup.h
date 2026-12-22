@@ -172,7 +172,7 @@ public:
 	int m_Type;                  // 0x00
 	eTransparencyType m_Blend;                 // 0x04 SetTransparency mode
 	unsigned short m_Flags;      // 0x08 bit 7: m_texture is a raw texture slot
-	short m_unk0x0a;             // 0x0a
+	short m_Priority;             // 0x0a UNSURE-NAME
 	int m_Texture;               // 0x0c
 	sPrimVertex m_Vertices[4];   // 0x10
 };
@@ -183,7 +183,7 @@ struct sPrimitive2 {
 	int m_Type;                  // 0x00
 	eTransparencyType m_Blend;                 // 0x04
 	unsigned short m_Flags;      // 0x08
-	short m_unk0x0a;             // 0x0a
+	short m_Priority;             // 0x0a UNSURE-NAME
 	short m_Texture0;            // 0x0c
 	short m_Texture1;            // 0x0e
 	int m_Effect1;               // 0x10 map type of the second texture stage
@@ -309,7 +309,7 @@ struct sLightSlot {
 	D3DLIGHT8 m_Light;      // 0x08
 };
 
-// Six rates computed once a second by cDisplayCounters::UpdateStats (per elapsed unit of m_unk0x04).
+// Six rates computed once a second by cDisplayCounters::UpdateStats (per elapsed unit of m_Frames).
 // SIZE 0x18
 struct sDisplayStats {
 	float m_Rates[6];
@@ -320,7 +320,7 @@ struct sCounterPair {
 	sCounterPair(); // inline, defined in D3D Renderer Setup.cpp (0x4abe90)
 
 	unsigned int m_Count; // 0x00
-	int m_unk0x04;        // 0x04
+	int m_Extra;        // 0x04 UNSURE-NAME
 };
 
 // Renderer counters (cDisplay::m_counters; UpdateStats turns them into the sDisplayStats rates). UNSURE-NAME
@@ -330,21 +330,21 @@ struct sCounterPair {
 // SIZE 0xb60
 class cDisplayCounters {
 public:
-	cDisplayCounters() : m_unk0x00(0), m_unk0x04(0) {}
+	cDisplayCounters() : m_Primitives(0), m_Frames(0) {}
 	~cDisplayCounters(); // empty
 
 	void UpdateStats(sDisplayStats* p_out);
 
-	int m_unk0x00;                  // 0x000
-	int m_unk0x04;                  // 0x004
-	sCounterPair m_unk0x08[0xac];   // 0x008
-	sCounterPair m_unk0x568[8];     // 0x568
-	sCounterPair m_unk0x5a8;        // 0x5a8
-	int m_unk0x5b0;                 // 0x5b0 copy of m_unk0x00
-	int m_unk0x5b4;                 // 0x5b4 copy of m_unk0x04
-	sCounterPair m_unk0x5b8[0xac];  // 0x5b8 copy of m_unk0x08
-	sCounterPair m_unk0xb18[8];     // 0xb18 copy of m_unk0x568
-	sCounterPair m_unk0xb58;        // 0xb58 copy of m_unk0x5a8
+	int m_Primitives;                  // 0x000 UNSURE-NAME
+	int m_Frames;                  // 0x004. UNSURE-NAME
+	sCounterPair m_StateCounts[0xac];   // 0x008. UNSURE-NAME
+	sCounterPair m_StageCounts[8];     // 0x568. UNSURE-NAME
+	sCounterPair m_TextureLoads;        // 0x5a8 UNSURE-NAME
+	int m_LastPrimitives;                 // 0x5b0 copy of m_Primitives UNSURE-NAME
+	int m_LastFrames;                 // 0x5b4 copy of m_Frames. UNSURE-NAME
+	sCounterPair m_LastStateCounts[0xac];  // 0x5b8 copy of m_StateCounts. UNSURE-NAME
+	sCounterPair m_LastStageCounts[8];     // 0xb18 copy of m_StageCounts. UNSURE-NAME
+	sCounterPair m_LastTextureLoads;        // 0xb58 copy of m_TextureLoads UNSURE-NAME
 };
 
 // The light direction kept by the display; starts pointing down.
@@ -390,7 +390,7 @@ public:
 	// FUNCTION: LEGORACERS2 0x403910 FOLDED
 	virtual int UsesDefaultSkyBox() { return 0; } // VTable0x18
 
-	char m_unk0x88[0x124 - 0x88]; // 0x88
+	char m_MovieState[0x124 - 0x88]; // 0x88 UNSURE-NAME
 };
 
 struct sRenderStateNode;
@@ -588,9 +588,9 @@ public:
 	void SetUntexturedStages();
 	int ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int p_flag);
 	int SupportsDotProduct3();
-	void FUN_00479030(); // empty on PC (FOLDED; the render pass calls it)
-	int FUN_004dff90();
-	unsigned int FUN_004dffa0();
+	void FlushTextureFactor(); // empty on PC (FOLDED; the render pass calls it)
+	int GetTextureFactor();
+	unsigned int GetInverseTextureFactor();
 	void RefreshSkyBoxTextures();
 	int EnumTextureFormats();
 	int CreateSystemTexture(cTexture* p_texture, int p_flag);
@@ -623,7 +623,7 @@ public:
 	int m_Mirrored;                               // 0x080c
 	int m_LoadingTexture;                               // 0x0810 texture index or -1
 	UINT m_TextureMem;                            // 0x0814
-	int m_unk0x818;                               // 0x0818
+	int m_AvailableVideoMem;                               // 0x0818 UNSURE-NAME
 	DWORD m_TotalPhys;                            // 0x081c
 	sAdapterInfo* m_pCurAdapter;                   // 0x0820
 	sTextureEntry* m_TextureFormats[16];          // 0x0824 chosen entries of m_entries: [0-7] plain, [8-15] compressed
@@ -641,13 +641,13 @@ public:
 	                                              //   the cMaterial; Power is tested as bits). UNSURE-NAME
 	DWORD m_VbUsage;                              // 0x2456c 0 or D3DUSAGE_WRITEONLY
 	int m_StencilBufferPresent;                             // 0x24570
-	int m_unk0x24574;                             // 0x24574
+	int m_StencilBits;                             // 0x24574 UNSURE-NAME
 	sFloat4 m_AmbientValues;                      // 0x24578; the ambient colour as floats
-	char m_unk0x24588[0x24598 - 0x24588];         // 0x24588
+	char m_AmbientPadding[0x24598 - 0x24588];         // 0x24588 UNSURE-NAME
 	D3DCOLOR m_AmbientColour;                     // 0x24598 D3DRS_AMBIENT (SetAmbientColour packs it from floats). UNSURE-NAME
-	int m_unk0x2459c;                             // 0x2459c
+	int m_TextureFactor;                             // 0x2459c UNSURE-NAME
 	D3DMATERIAL8 m_Material;                       // 0x245a0 (Diffuse 0x245a0, Ambient 0x245b0 = the clear colour, ... Power 0x245e0)
-	int m_unk0x245e4;                             // 0x245e4
+	int m_MaterialDirty;                             // 0x245e4 UNSURE-NAME
 	cDisplayCounters m_Counters;                       // 0x245e8
 	cMaterialList m_MaterialList;                 // 0x25148
 	cD3DVertexBuffer m_VertexBufferObjects[5000];    // 0x28768
@@ -673,13 +673,13 @@ public:
 	DWORD m_StageStates[8][32];                   // 0xc7624 cache, [stage][D3DTEXTURESTAGESTATETYPE]
 	int m_PrimVertexFormat;                       // 0xc7a24 vertex format of the last RenderPolygon primitive
 	unsigned short m_DrawEffects;                 // 0xc7a28 flags of the draw call VTable0x4c is drawing
-	char m_unk0xc7a2a[0xc7a2c - 0xc7a2a];         // 0xc7a2a
+	char m_EffectsPadding[0xc7a2c - 0xc7a2a];         // 0xc7a2a UNSURE-NAME
 	float m_CustomAlpha;                          // 0xc7a2c
 	cDisplayMovieTexture m_MovieTextures[4];      // 0xc7a30
-	int m_unk0xc7ec0;                             // 0xc7ec0
+	int m_MovieTextureCount;                             // 0xc7ec0 UNSURE-NAME
 	int m_Nvidia;                                 // 0xc7ec4 NVIDIA chip with a known device id
 	int m_StencilUsedByContours;                  // 0xc7ec8; contour passes own the stencil buffer. UNSURE-NAME
-	int m_unk0xc7ecc;                             // 0xc7ecc
+	int m_ResourcesReleased;                             // 0xc7ecc UNSURE-NAME
 	int m_ResourcesLoaded;                        // 0xc7ed0; device resources exist. UNSURE-NAME
 	int m_CreateImmediately;                      // 0xc7ed4; set in the editor: create device objects at once. UNSURE-NAME
 	int m_TerrainMaterial;                        // 0xc7ed8 material id of the terrain

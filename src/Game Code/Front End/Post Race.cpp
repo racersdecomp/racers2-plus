@@ -11,16 +11,16 @@
 // (0x426410 / 0x426420).
 
 // GLOBAL: LEGORACERS2 0x530488
-static const float k_unk0x530488 = 0.05f;
+static const float k_leagueRowSpacing = 0.05f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53048c
-static const float k_unk0x53048c = 0.15f;
+static const float k_leagueNameOffsetX = 0.15f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x530490
-static const float k_unk0x530490 = 0.2f;
+static const float k_leagueScoreOffsetX = 0.2f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x530494
-static const float k_unk0x530494 = 1.0f;
+static const float k_leagueTextScale = 1.0f; // UNSURE-NAME
 
 // FUNCTION: LEGORACERS2 0x426430
 cPostRaceInfo::cPostRaceInfo() : cMenuItem(-1)
@@ -63,7 +63,7 @@ void cPostRaceInfo::Begin(int p_id, const sPoint& p_pos)
 	case tRaceTypeLeague: {
 		sPoint pos = p_pos;
 		m_Texts[0] = gOverlayManager.GetTextString(desc, -1);
-		m_Texts[0]->SetScale(k_unk0x530494);
+		m_Texts[0]->SetScale(k_leagueTextScale);
 		int id;
 		if (gpRaceData->CurrLeagueRace < gpRaceData->NumLeagueRaces) {
 			id = 0x143;
@@ -75,16 +75,16 @@ void cPostRaceInfo::Begin(int p_id, const sPoint& p_pos)
 		m_Texts[0]->SetPosition(pos, -1);
 		cTextString** text = &m_Texts[1];
 		do {
-			pos.m_Y = k_unk0x530488 + pos.m_Y;
-			pos.m_X = p_pos.m_X - k_unk0x53048c;
+			pos.m_Y = k_leagueRowSpacing + pos.m_Y;
+			pos.m_X = p_pos.m_X - k_leagueNameOffsetX;
 			*text = gOverlayManager.GetTextString(desc, -1);
-			(*text)->SetScale(k_unk0x530494);
+			(*text)->SetScale(k_leagueTextScale);
 			(*text)->SetText(gpGameData->m_PlayerName[i].Chars, 1, 0);
 			(*text)->SetPosition(pos, -1);
-			pos.m_X = k_unk0x530490 + p_pos.m_X;
+			pos.m_X = k_leagueScoreOffsetX + p_pos.m_X;
 			text++;
 			*text = gOverlayManager.GetTextString(desc, -1);
-			(*text)->SetScale(k_unk0x530494);
+			(*text)->SetScale(k_leagueTextScale);
 			int n;
 			if (i == 0) {
 				n = gpRaceData->NumLeagueWins;

@@ -31,7 +31,7 @@ public:
 	__int64 m_Start;      // 0x60
 	__int64 m_Last;       // 0x68
 	int m_Speed;          // 0x70 CPU rating, at most 10000
-	int m_unk0x74;        // 0x74 not used by any function; the instance takes 0x78 bytes in the original
+	int m_Reserved;        // 0x74 not used by any function; the instance takes 0x78 bytes in the original UNSURE-NAME
 };
 
 #pragma pack(pop)

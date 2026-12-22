@@ -71,7 +71,7 @@ public:
 	cObjectControl& GetControl() { return Flags; } // the object's flag word. UNSURE-NAME
 	const String24& GetName() const { return Name; } // the object's name. UNSURE-NAME
 	static cObject* GetcObject(const String24& p_name, int p_unused, cLayerMask* p_mask); // 0x4a37f0 (PS2 cObject::GetcObject)
-	cObject(eObjType p_type, sInitCObject* p_desc, cAtomPhysics* p_unk0x54); // PS2 (eObjType, sInitCObject*, cAtomPhysics*)
+	cObject(eObjType p_type, sInitCObject* p_desc, cAtomPhysics* p_physicsObject); // PS2 (eObjType, sInitCObject*, cAtomPhysics*)
 	virtual ~cObject();
 	virtual void StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot); // vtable+0x04
 	// FUNCTION: LEGORACERS2 0x4038d0 FOLDED
@@ -140,7 +140,7 @@ public:
 // placement.
 struct sObjectDesc : public sInitCObject {
 	sPlacementDesc m_Placement; // 0x34
-	char m_unk0x5c[4];          // 0x5c
+	char m_DescPadding[4];          // 0x5c UNSURE-NAME
 };
 
 // "Main Object List" manager. The list itself lives in statics; the instance only has two flags.
@@ -148,7 +148,7 @@ struct cCollisionInfo; // scPartitionerStatic.h
 
 class cObjectList {
 public:
-	cObjectList() : m_unk0x00(0), m_unk0x04(0) {}
+	cObjectList() : m_ObjectsInitialised(0), m_MotionFrozen(0) {}
 
 	static cObjectList* GetpObjList(); // the singleton
 
@@ -184,8 +184,8 @@ public:
 	static cObject** ppMainpCollidableList;
 	static int PhysicalAndCollidablesValid;   // the two sub-lists match the main list
 
-	int m_unk0x00; // 0x00
-	int m_unk0x04; // 0x04
+	int m_ObjectsInitialised; // 0x00 UNSURE-NAME
+	int m_MotionFrozen; // 0x04 UNSURE-NAME
 	void CalcCollisionPointsOnOtherObjects(cCollisionInfo* p_info, int p_count); // PS2, unreferenced (no PC code)
 	void CalcCollisionVel(cCollisionInfo* p_info); // PS2, unreferenced (no PC code)
 	void GetTotalVel(cAtomPhysics* p_physics, const Vector& p_pos, Vector& p_out); // PS2, unreferenced (no PC code)

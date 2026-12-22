@@ -1,5 +1,5 @@
-#ifndef UNK5370A4_H
-#define UNK5370A4_H
+#ifndef PLATFORM_SPECIFIC_ACCELERATOR_H
+#define PLATFORM_SPECIFIC_ACCELERATOR_H
 
 
 class cRenderSkin;
@@ -27,4 +27,4 @@ public:
 
 cPlatformSpecificAccelerator* GetPlatformSpecificAccelerator();
 
-#endif // UNK5370A4_H
+#endif // PLATFORM_SPECIFIC_ACCELERATOR_H

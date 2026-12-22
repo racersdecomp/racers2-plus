@@ -26,22 +26,24 @@
 const float g_aiSteerDamping = 0.5f; // fraction of the lateral correction taken off the steering. UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532228
-const float g_unk0x9000 = 9.0f;
+const float g_aiReverseMaxDist = 9.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53222c
-const float g_unk0x0700 = 0.7f;
+const float g_aiReverseMinDot = 0.7f; // UNSURE-NAME
 
+// UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532230
-const float g_unk50 = 50.0f;
+const float g_aiAvoidAngleDegrees = 50.0f;
 
 // GLOBAL: LEGORACERS2 0x532234
-const float g_unk1p5 = 1.5f;
+const float g_aiStuckTime = 1.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532238
 const float g_aiAvoidTime = 0.21f; // time spent in the avoiding state. UNSURE-NAME
 
+// UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53223c
-const float g_unk2p5 = 2.5f;
+const float g_aiSameQuadTimeLimit = 2.5f;
 
 // GLOBAL: LEGORACERS2 0x532240
 const float g_aiLowSpeed = 15.0f; // lower speed limit when cornering / in slow-down quads. UNSURE-NAME
@@ -53,10 +55,11 @@ const float g_aiHighSpeed = 30.0f; // upper speed limit in slow-down quads and w
 const float g_aiTopSpeed = 45.0f; // top speed before the difficulty bonus. UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53224c
-const float g_unk20 = 20.0f;
+const float g_aiCoastMinSpeed = 20.0f; // UNSURE-NAME
 
+// UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532250
-const float g_unk5 = 5.0f;
+const float g_aiAvoidMinSpeed = 5.0f;
 
 // Object classes (cObject flags >> 13) that ExaminePerception tries to avoid, in order of preference:
 // checkpoints (bonus objects), then obstacles (cars).
@@ -81,9 +84,9 @@ void cMechAIObject::InitialiseObject()
 	cObject::InitialiseObject();
 	m_Skill = gpRaceData->CurrentDifficulty;
 	m_PowerSkill = gpRaceData->CurrentDifficulty;
-	m_unk0x244 = 0.3f;
-	m_unk0x250 = 1.0f;
-	m_unk0x248 = 1.0f;
+	m_CorneringSkill = 0.3f;
+	m_AwarenessSkill = 1.0f;
+	m_BrakingSkill = 1.0f;
 	ResetObject();
 }
 
@@ -108,10 +111,10 @@ void cMechAIObject::ResetObject()
 	m_Tick = 1;
 	m_Speed = 0.0f;
 	m_SameQuadTime = 0.0f;
-	m_unk0x2ac = 0;
-	m_unk0x2c4 = 0;
+	m_ManoeuvreCount = 0;
+	m_StuckCount = 0;
 	m_WrongWayTime = 0.0f;
-	m_unk0x2d8 = 0.0f;
+	m_FireTimer = 0.0f;
 	m_CheckpointTestTime = 0.0f;
 	m_SaveTimer = 0.0f;
 	m_pTarget = 0;
@@ -237,7 +240,7 @@ int cMechAIObject::UpdateObject(float p_time)
 			m_Locked = 0;
 		}
 	}
-	else if (m_SameQuadTime > g_unk2p5) {
+	else if (m_SameQuadTime > g_aiSameQuadTimeLimit) {
 		m_Input.m_D[0] = 0x7f;
 		m_Input.SetBit0(0);
 		m_Input.SetBit2(1);
@@ -248,8 +251,8 @@ int cMechAIObject::UpdateObject(float p_time)
 		DecideWhereToGo(p_time);
 	}
 
-	if (m_unk0x2d8 > 0.0f) {
-		m_unk0x2d8 -= p_time;
+	if (m_FireTimer > 0.0f) {
+		m_FireTimer -= p_time;
 	}
 	else {
 		m_Input.SetBit3(0);
@@ -362,14 +365,14 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 			steer = steer - (dot - g_aiSteerDamping * dot);
 		}
 
-		if (dist < g_unk0x9000 && dot > g_unk0x0700 && m_Speed > g_aiLowSpeed) {
+		if (dist < g_aiReverseMaxDist && dot > g_aiReverseMinDot && m_Speed > g_aiLowSpeed) {
 			m_Input.SetBit1(1);
-			steer = (m_unk0x244 + 1.0f) * steer;
+			steer = (m_CorneringSkill + 1.0f) * steer;
 			m_StateTimer = p_time + m_StateTimer;
 		}
 		else if (dot > 1.0f) {
 			m_Input.SetBit0(0);
-			steer = (m_unk0x244 + 1.0f) * steer;
+			steer = (m_CorneringSkill + 1.0f) * steer;
 			m_StateTimer = p_time + m_StateTimer;
 		}
 		else {
@@ -396,7 +399,7 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 			m_Input.SetBit0(0);
 		}
 
-		if (m_StateTimer > g_unk1p5) {
+		if (m_StateTimer > g_aiStuckTime) {
 			m_pLastSection = m_pSection;
 			m_LastQuad = m_Quad;
 			m_pSupervisor->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPosition());
@@ -526,7 +529,7 @@ void cMechAIObject::ExaminePerception()
 // FUNCTION: LEGORACERS2 0x45a8c0
 int cMechAIObject::DoObstacleAvoid()
 {
-	if (m_Speed < g_unk5) {
+	if (m_Speed < g_aiAvoidMinSpeed) {
 		return 0;
 	}
 
@@ -561,7 +564,7 @@ int cMechAIObject::DoObstacleAvoid()
 	up.z = 0.0f;
 	perp.Cross(up, tp);
 	perp.Normalise();
-	float angle = (perp.Dot(dir) < 0.0f) ? -((g_pi * (1.0f / 180.0f)) * g_unk50) : (g_pi * (1.0f / 180.0f)) * g_unk50;
+	float angle = (perp.Dot(dir) < 0.0f) ? -((g_pi * (1.0f / 180.0f)) * g_aiAvoidAngleDegrees) : (g_pi * (1.0f / 180.0f)) * g_aiAvoidAngleDegrees;
 
 	float scale = gap * 0.5f;
 	scale = scale + 0.5f;
@@ -640,7 +643,7 @@ int cMechAIObject::DoCheckpointInteraction()
 			m_Input.SetBit0(1);
 			m_Input.SetBit1(0);
 			m_Input.SetBit2(0);
-			if (d > 0.9f && m_Speed > g_unk20) {
+			if (d > 0.9f && m_Speed > g_aiCoastMinSpeed) {
 				m_Input.SetBit0(0);
 			}
 
@@ -741,7 +744,7 @@ void cMechAIObject::CheckpointTest(float p_time)
 		m_WrongWayTime = 0.0f;
 	}
 
-	if (m_WrongWayTime > g_unk1p5) {
+	if (m_WrongWayTime > g_aiStuckTime) {
 		m_Forward = (m_Forward == 0);
 		m_WrongWayTime = 0.0f;
 	}

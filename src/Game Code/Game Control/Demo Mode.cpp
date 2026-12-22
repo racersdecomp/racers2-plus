@@ -125,8 +125,8 @@ int cDemoManager::StateMenu(int p_a)
 void cDemoManager::StartDemoRace()
 {
 	sIdleDemo* demo = &Demos[m_DemoIndex];
-	gpRaceData->WorldID = demo->m_unk0x00;
-	gpRaceData->TrackID = demo->m_unk0x04;
+	gpRaceData->WorldID = demo->m_WorldID;
+	gpRaceData->TrackID = demo->m_TrackID;
 	gpRaceData->RaceType = tRaceTypeDemo;
 	gpRaceData->GameType = tGameTypeOnePlayer;
 	gTheGameManager.pSecondaryManager->StartTheRace(1);

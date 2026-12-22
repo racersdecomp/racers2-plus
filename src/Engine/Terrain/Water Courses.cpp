@@ -50,7 +50,7 @@ sInitWaterCourse::sInitWaterCourse()
 	m_ScrollSpeed1 = 1.0f;
 	m_RippleScale = 1.0f;
 	m_RippleBuild = 1.0f;
-	m_unk0x1a8 = 0;
+	m_RippleType = 0;
 	m_Texture1.Name[0] = 0;
 	m_Detail = 1;
 	m_Reverse = 0;

@@ -83,7 +83,7 @@ typedef cSoundVoice cStartLightsVoice;
 // VTABLE: LEGORACERS2 0x52f900
 class cStartLights : public cEffectRenderer {
 public:
-	cStartLights(cStartLightsManager* p_owner) : m_Count(0), m_unk0x20(0), m_Flag(0), m_pOwner(p_owner)
+	cStartLights(cStartLightsManager* p_owner) : m_Count(0), m_LitCount(0), m_Flag(0), m_pOwner(p_owner)
 	{
 		for (int i = 0; i < 6; i++) {
 			m_Nodes[i] = 0;
@@ -100,7 +100,7 @@ public:
 
 	cParticle* m_Nodes[6]; // 0x04
 	int m_Count;                  // 0x1c nodes taken from the pool
-	int m_unk0x20;                // 0x20
+	int m_LitCount;                // 0x20 UNSURE-NAME
 	int m_Flag;                   // 0x24 the lights are placed and drawn
 	float m_Brightness;           // 0x28 UNSURE-NAME: 0..1
 	cStartLightsManager* m_pOwner; // 0x2c

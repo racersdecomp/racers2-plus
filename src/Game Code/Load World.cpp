@@ -115,21 +115,22 @@ int cLegoRacer2Application::GetMainIconHandle() const
 	return 101;
 }
 
-INT_PTR CALLBACK FUN_0049a820(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam); // PORT: DLGPROC's type
+INT_PTR CALLBACK RenderingOptionsDialogProc(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam); // PORT: DLGPROC's type
 
 // FUNCTION: LEGORACERS2 0x49a800
 void cLegoRacer2Application::RenderingOptions()
 {
 #ifndef __EMSCRIPTEN__ // PORT: the dialog is Windows'
-	DialogBoxParamA(g_appState.m_HInstance, MAKEINTRESOURCE(102), NULL, FUN_0049a820, 0);
+	DialogBoxParamA(g_appState.m_HInstance, MAKEINTRESOURCE(102), NULL, RenderingOptionsDialogProc, 0);
 #endif
 }
 
 #ifndef __EMSCRIPTEN__
 
 // Rendering options dialog (resource 102).
+// UNSURE-NAME
 // FUNCTION: LEGORACERS2 0x49a820
-INT_PTR CALLBACK FUN_0049a820(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam)
+INT_PTR CALLBACK RenderingOptionsDialogProc(HWND p_hDlg, UINT p_msg, WPARAM p_wParam, LPARAM p_lParam)
 {
 	HKEY key;
 	DWORD disposition;
@@ -274,9 +275,9 @@ void cLegoRacer2Application::PerformPostEngineInit()
 
 // Font used by the profiler's screen output (0x4e71c0 and others).
 // FUNCTION: LEGORACERS2 0x49adc0
-void TimeBar_UserFunc_SetParams(float& p_size, int& p_unk, sFileName& p_name)
+void TimeBar_UserFunc_SetParams(float& p_size, int& p_flags, sFileName& p_name)
 {
-	p_unk = 0;
+	p_flags = 0;
 	p_size = 66.666664f;
 	p_name = sFileName("game data\\fonts\\print_font.tga");
 }

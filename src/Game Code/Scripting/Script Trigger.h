@@ -28,9 +28,9 @@ public:
 class cTriggerPlayerObj {
 public:
 #ifdef _WIN64 // PORT: sizeof(cObject)
-	char m_unk0x00[112];
+	char m_pad0x00[112];
 #else
-	char m_unk0x00[0x58];
+	char m_pad0x00[0x58];
 #endif
 	cPosSource m_MobilePhysics; // UNSURE-NAME
 };
@@ -39,16 +39,16 @@ public:
 class cTriggerPlayer {
 public:
 #ifdef _WIN64 // PORT: offsets of cLegoRacer
-	char m_unk0x00[124];
+	char m_pad0x00[124];
 #else
-	char m_unk0x00[0x64];
+	char m_pad0x00[0x64];
 #endif
 	int m_RacerType;                 // 0x64 UNSURE-NAME
 	int m_RacerControl;              // 0x68 UNSURE-NAME
 #ifdef _WIN64
-	char m_unk0x6c[584 - 132];
+	char m_pad0x6c[584 - 132];
 #else
-	char m_unk0x6c[0x1e8 - 0x6c];
+	char m_pad0x6c[0x1e8 - 0x6c];
 #endif
 	cTriggerPlayerObj* m_pCurrentMobile; // 0x1e8 UNSURE-NAME
 };
@@ -93,7 +93,7 @@ public:
 	int m_Enabled;            // 0x178 0 = not updated; cleared for a tiny radius or no trigger object. UNSURE-NAME
 	int m_ShowMarker;         // 0x17c player in range and no button yet: Render draws the marker. UNSURE-NAME
 	float m_Timer;            // 0x180
-	int m_unk0x184;           // 0x184
+	int m_TriggerCount;           // 0x184 UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x5332b0

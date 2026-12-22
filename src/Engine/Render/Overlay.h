@@ -34,7 +34,7 @@ struct cOverlay {
 	void SetTextureRect(const cTextureRect& p_rect) { Desc.Texture = p_rect; } // inline; 0x419cb0 and 0x433c50 count it
 	void SetColour(const cBGRA& p_color);
 	void SetAlpha(unsigned char p_alpha);
-	void SetAngle(float p_unk);
+	void SetAngle(float p_angle);
 	float GetAngle() const { return Desc.Angle; } // (Snow.cpp). UNSURE-NAME
 	void SetLayer(int p_layer);
 	void SetClipWindow(const sPoint& p_min, const sPoint& p_max);           // clip rectangle
@@ -213,9 +213,9 @@ public:
 	void UpdateTextStringLists(const cTextString* p_item, int p_from, int p_to);
 	void SetNumLayersOnTop(int p_count);
 	void RenderOverlay(int p_front);                                     // draw
-	void RegisterLocalisationManager(cLocalisationStringsManager* p_unk);
-	void UnregisterLocalisationManager(cLocalisationStringsManager* p_unk);
-	void RegisterSpecialCharManager(cSpecialCharManager* p_unk);
+	void RegisterLocalisationManager(cLocalisationStringsManager* p_manager);
+	void UnregisterLocalisationManager(cLocalisationStringsManager* p_manager);
+	void RegisterSpecialCharManager(cSpecialCharManager* p_manager);
 
 	cOverlay Overlays[300];          // 0x00058
 	sOverlaySpriteNode OverlayListItems[300];  // 0x06778

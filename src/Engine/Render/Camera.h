@@ -62,14 +62,14 @@ struct sInitCamera : public sInitCObject { // 0x00 head (flags, names) = PS2 sIn
 		m_Bits.m_b4 = p_b4;
 		m_Bits.m_b56 = p_b56;
 		m_Bits.m_b7 = p_b7;
-		m_unk0x64 = p_f;
+		m_OrthogonalZoom = p_f;
 	}
 
 	cRect m_Viewport;       // 0x34
 	Quaternion m_Rot;       // 0x44
 	Vector m_Pos;           // 0x54
 	sCameraBits m_Bits;     // 0x60 bits 0-4 cleared by the factory, bit 7 -> cCamera::m_perspective
-	float m_unk0x64;        // 0x64
+	float m_OrthogonalZoom;        // 0x64. UNSURE-NAME
 };
 
 // sInitMobilePhysics and the body class cMobilePhysics (vtable 0x535398): Rigid Physics.h.

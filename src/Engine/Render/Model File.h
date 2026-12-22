@@ -40,7 +40,7 @@ struct sSourceVertexBufferFile {
 	unsigned short m_Format;
 	unsigned short m_numVertices;
 	unsigned short m_Owned;
-	unsigned short m_unk0x1e;
+	unsigned short m_Padding;
 	unsigned int m_Unused[2]; // data, cursor
 };
 
@@ -99,7 +99,7 @@ inline void ReadSourceVertexBuffer(cFile* p_file, cSourceVertexBuffer& p_buffer)
 	p_buffer.m_Format = data.m_Format;
 	p_buffer.m_numVertices = data.m_numVertices;
 	p_buffer.m_Owned = data.m_Owned;
-	p_buffer.m_unk0x1e = data.m_unk0x1e;
+	p_buffer.m_Padding = data.m_Padding;
 	p_buffer.m_pData = 0;
 	p_buffer.m_pCursor = 0;
 }
