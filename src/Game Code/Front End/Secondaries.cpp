@@ -1553,6 +1553,43 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
 	SetNewLanguage(gpGameData->m_Language);
 }
 
+int ResizeBackBuffer(int p_width, int p_height); // PLUS: D3D Renderer Setup.cpp
+
+// PLUS: in a window the back buffer is as large as the window's picture, also after the window is resized (the original's
+// resolution menu does nothing in a window). Called between frames. The windows onto models (car builder, car select)
+// take their new place when their screen is next entered.
+void FollowWindowSize()
+{
+	static int s_width;
+	static int s_height;
+	if (!gpRenderer || !gpDisplayChars || gpDisplayChars->m_Fullscreen != 0 || !Platform::WindowVisible()) {
+		return;
+	}
+	int width;
+	int height;
+	Platform::GetWindowSize(&width, &height);
+	if (!s_width) { // the size the display was made with
+		s_width = width;
+		s_height = height;
+	}
+	if ((width == s_width && height == s_height) || width < 64 || height < 64) {
+		return;
+	}
+	s_width = width;
+	s_height = height;
+	gpRenderer->SetLoadingTexture(-1);
+	if (!ResizeBackBuffer(width, height)) {
+		cSecondaryManager::RequestExitGame();
+		return;
+	}
+	if (gTheGameManager.pSecondaryManager && gTheGameManager.pSecondaryManager->pCamera) {
+		gTheGameManager.pSecondaryManager->ResetCameraViewport();
+	}
+	if (gTheGameManager.pCameras[0]) {
+		gTheGameManager.ResetCameraViewports();
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x429620
 int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 {

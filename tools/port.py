@@ -86,6 +86,8 @@ TAPS = {"zalloc": (0x4a41d0, "__ZN13cMemorySystem14InternalMallocEjj"),
 # ours makes the picture the size asked for, so ask for the same one.
 # /stretch: 630 x 447 is not 4:3, and the widescreen picture (src/Engine/Render/Screen Shape.h) is not the original's.
 OUR_ARGS = ["/width", "630", "/height", "447", "/stretch"]
+# Full screen: the original's size when nothing was chosen (ours would take the desktop's).
+FULL_ARGS = ["/width", "640", "/height", "480", "/bpp", "16", "/stretch"]
 FRAME = (10, 33)  # window size minus picture size, for the sizes the original takes from a saved LR2.cfg
 
 
@@ -367,7 +369,7 @@ class Run:
         extra = max(getattr(self.a, "extra_time", 0), MOVIE_STALL if self.scenario == "boot" else 0)
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])]
+               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *((our_args(self.saves) if "/windowed" in self.args else FULL_ARGS) if self.ours else [])]
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 

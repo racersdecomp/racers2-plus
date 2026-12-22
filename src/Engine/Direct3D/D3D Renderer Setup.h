@@ -549,6 +549,7 @@ public:
 	float GetDirectionalLightIntensity();
 	int CreateVideoTexture(cTexture* p_texture);
 	void ReleaseDeviceResources();
+	int ResizeBackBuffer(int p_width, int p_height); // PLUS: a window's new size
 	void SetViewRect(const D3DVIEWPORT8* p_viewport);
 	void SetGroupMaterial(cRenderGroup& p_group); // sets up the group's material
 	void SetStageTextureTransform(cTextureBlend* p_ref, int p_stage);

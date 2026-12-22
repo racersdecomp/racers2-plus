@@ -42,6 +42,8 @@ static void CloseApp()
 }
 
 // FUNCTION: LEGORACERS2 0x4c3040
+void FollowWindowSize(); // PLUS: Secondaries.cpp
+
 // PORT: called by the platform layer's entry point.
 int GameMain(char* p_cmdLine)
 {
@@ -108,6 +110,7 @@ int GameMain(char* p_cmdLine)
 		}
 
 		if (running && g_appState.m_Active) {
+			FollowWindowSize();
 			if (Platform::KeyHit(Platform::eKey_F10)) {
 				TakeScreenShot();
 			}

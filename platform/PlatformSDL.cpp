@@ -403,6 +403,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 		p_height = screen.h;
 	}
 	else {
+		if (!Replay::Active()) {
+			flags = SDL_WINDOW_RESIZABLE; // PLUS: the back buffer follows (FollowWindowSize)
+		}
 		p_x = p_x ? p_x : (int) SDL_WINDOWPOS_UNDEFINED;
 		p_y = p_y ? p_y : (int) SDL_WINDOWPOS_UNDEFINED;
 		p_width = p_width ? p_width : screen.w / 4 * 3;
@@ -451,6 +454,13 @@ void GetWindowSize(int* p_width, int* p_height)
 	*p_width = 0;
 	*p_height = 0;
 	SDL_GetWindowSizeInPixels(s_window, p_width, p_height);
+}
+
+void GetDesktopSize(int* p_width, int* p_height)
+{
+	const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+	*p_width = mode ? (int) (mode->w * mode->pixel_density + 0.5f) : 0;
+	*p_height = mode ? (int) (mode->h * mode->pixel_density + 0.5f) : 0;
 }
 
 void* SdlWindow()

@@ -598,6 +598,31 @@ int cDisplay::Init()
 
 	strcpy(g_appState.m_Title, cApplication::GetApp()->GetAppName());
 
+#ifndef __EMSCRIPTEN__ // the page sets the canvas
+	// PLUS: without a size asked for, the desktop's: full screen at its resolution, a window of three quarters of it (size
+	// 0 to Platform::OpenWindow). 640 x 480 x 16 in LR2.cfg is what the original writes with every save when nothing was
+	// chosen, so it counts as that.
+	if (width == 640 && height == 480 && bpp == 16) {
+		Platform::GetDesktopSize(&width, &height);
+		bpp = 32;
+		if (width == 0 || height == 0) {
+			width = 640;
+			height = 480;
+		}
+		else if (HasCommandLineSwitch("/windowed")) {
+			width = height = 0;
+		}
+	}
+	else if (HasCommandLineSwitch("/windowed")) {
+		int desktopWidth;
+		int desktopHeight;
+		Platform::GetDesktopSize(&desktopWidth, &desktopHeight);
+		if (width >= desktopWidth && height >= desktopHeight) {
+			width = height = 0; // a saved full-screen size would not fit in a window
+		}
+	}
+#endif
+
 	if (HasCommandLineSwitch("/width")) {
 		width = GetCommandLineSwitchInt("/width");
 	}
@@ -1147,6 +1172,25 @@ void cDisplay::GetScreenResolution(UINT p_mode, int* p_width, int* p_height, int
 // Changes the full-screen mode: finds the closest mode (retrying with any refresh rate), resets the
 // device to it and redraws the loading texture on four buffers. Only does anything when the
 // options say full screen. Returns 0 when the display asks to quit afterwards (0x7ec == 8).
+// PLUS: the back buffer of a window that has another size now; the reset is SetScreenResolution's, without its full-screen
+// choice of a mode.
+int cDisplay::ResizeBackBuffer(int p_width, int p_height)
+{
+	m_Mode.Width = p_width;
+	m_Mode.Height = p_height;
+	m_PresentParams.BackBufferWidth = p_width;
+	m_PresentParams.BackBufferHeight = p_height;
+	gpDisplayChars->SetMode(p_width, p_height, gpDisplayChars->m_Bpp, 0);
+	cRect rect(0, 0, p_width, p_height);
+	SetViewport(m_FullScreenViewport, rect);
+	return SetScreenResolution(p_width, p_height, m_Bpp, -1);
+}
+
+int ResizeBackBuffer(int p_width, int p_height)
+{
+	return g_display.ResizeBackBuffer(p_width, p_height);
+}
+
 // FUNCTION: LEGORACERS2 0x4ad640
 int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_refresh)
 {

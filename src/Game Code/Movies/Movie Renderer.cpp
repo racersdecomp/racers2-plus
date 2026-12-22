@@ -1,11 +1,12 @@
 // PORT: the movies, drawn through gfx::Device. The decoder and the sound are the platform layer's (platform/Movie.h).
-// As the original's DirectShow renderer: the picture fills the back buffer, whatever its shape, and each new picture is
-// drawn as one textured quad and presented.
+// As the original's DirectShow renderer: the picture fills the 4:3 screen, whatever its own shape, and each new picture is
+// drawn as one textured quad and presented. PLUS: on a screen of another shape it keeps to the 4:3 part, black around.
 #include "Game Code/Movies/Movie Renderer.h"
 
 #include "Engine/Direct3D/D3D Renderer Setup.h"
 #include "Engine/Render/BGRA.h"
 #include "Engine/Render/Models.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "gfx/Device.h"
@@ -34,6 +35,7 @@ struct sMovieScreen {
 	gfx::Texture* m_pSystem;
 	gfx::Texture* m_pTexture;
 	sMovieVertex m_Vertices[4];
+	gfx::Viewport m_Whole; // PLUS: the back buffer
 };
 
 // 0 if the textures cannot be made.
@@ -73,14 +75,28 @@ static int OpenScreen(sMovieScreen* p_screen, int p_width, int p_height)
 	device->GetSurfaceDesc(target, &desc);
 	device->ReleaseSurface(target);
 
+	p_screen->m_Whole.X = p_screen->m_Whole.Y = 0;
+	p_screen->m_Whole.Width = desc.Width;
+	p_screen->m_Whole.Height = desc.Height;
+	p_screen->m_Whole.MinZ = 0.0f;
+	p_screen->m_Whole.MaxZ = 1.0f;
+	float left = 0.0f;
+	float top = 0.0f;
 	float right = (float) desc.Width;
 	float bottom = (float) desc.Height;
+	if (ScreenShape::Get()) { // PLUS: widescreen
+		float width = right;
+		float height = bottom;
+		ScreenShape::Fit(left, top, width, height);
+		right = left + width;
+		bottom = top + height;
+	}
 	float u = (float) p_width / (float) textureWidth;
 	float v = (float) p_height / (float) textureHeight;
 	for (int i = 0; i < 4; i++) {
 		sMovieVertex& vertex = p_screen->m_Vertices[i];
-		vertex.m_X = i & 1 ? right : 0.0f;
-		vertex.m_Y = i & 2 ? bottom : 0.0f;
+		vertex.m_X = i & 1 ? right : left;
+		vertex.m_Y = i & 2 ? bottom : top;
 		vertex.m_Z = 0.5f;
 		vertex.m_Rhw = 2.0f;
 		vertex.m_Diffuse = 0xffffffff;
@@ -116,6 +132,10 @@ static void ShowPicture(sMovieScreen* p_screen, const Platform::sMovie* p_movie)
 	device->ReleaseSurface(surface);
 
 	if (device->BeginScene() == 0) {
+		if (ScreenShape::Get()) { // PLUS: black beside the picture
+			device->SetViewport(&p_screen->m_Whole);
+			device->Clear(D3DCLEAR_TARGET, 0xff000000, 1.0f, 0);
+		}
 		g_display.SetZBuffer(0);
 		g_display.SetTransparency(tNotTransparent);
 		g_display.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
