@@ -333,6 +333,15 @@ void cLegoNormalRacer::LeaveRace()
 	SetPosition(below, 1);
 }
 
+// PLUS
+void cLegoNormalRacer::TakeCamera(cLegoRacer* p_from)
+{
+	cLegoRacer::TakeCamera(p_from);
+	if (m_pCamera && m_Mode == tRacerModeOnFoot) {
+		m_pCamera->pTarget = m_pMiniFig; // as SetModeOnFoot has it
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x447a40
 void cLegoNormalRacer::SetPosition(const Vector& p_pos, int p_b)
 {

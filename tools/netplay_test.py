@@ -180,12 +180,14 @@ def start(index, a, rt, game_args):
     return Run(p, d, docs, side)
 
 
-def compare_states(runs):
-    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None"""
+def compare_states(runs, gone=()):
+    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None.
+    gone: those who left; their last ticks are theirs alone, as their last controls may not have reached the others"""
     seen, count, different = {}, {}, None
     for r in runs:
         file = r.d / "states.txt"
-        for line in file.read_text().splitlines() if file.exists() else []:
+        lines = file.read_text().splitlines() if file.exists() else []
+        for line in lines[:-12] if r in gone else lines:
             f = line.split()
             if len(f) == 6 and len(f[5]) == 8:
                 key = (int(f[0]), int(f[1]))
@@ -298,7 +300,8 @@ def main():
         same = all(f == finishes[0] for f in finishes)
         print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes[0] if same else finishes}")
         ok = ok and same
-    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())])
+    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())],
+                                                 [runs[i] for i in gone])
     print(f"{ticks} ticks compared ({everybody} on all sides): " + (f"first difference in race and tick {different}" if different else "all equal"))
     ok = ok and ticks > 0 and not different
     print("PASS" if ok else "FAIL")

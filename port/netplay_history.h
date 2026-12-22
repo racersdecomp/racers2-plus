@@ -19,7 +19,7 @@ const unsigned short* Hash(int p_tick); // 0: not known
 
 // Ticks p_from to p_to (not itself) as far as they fit; -> how many. The receiver has all before p_from.
 int Write(Room::cOut& p_out, int p_from, int p_to);
-// What Write wrote. Takes the ticks that are not here yet. 0: nonsense, or there is a gap before it.
+// What Write wrote. Takes the ticks that are not here yet. 0: nonsense, or there is a gap before it; nothing is taken then.
 int Read(Room::cIn& p_in, int p_from, int p_count);
 int Bytes(); // all that Read has taken
 } // namespace History

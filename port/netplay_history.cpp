@@ -121,7 +121,7 @@ int Write(Room::cOut& p_out, int p_from, int p_to)
 	return at - p_from;
 }
 
-int Read(Room::cIn& p_in, int p_from, int p_count)
+static int Decode(Room::cIn& p_in, int p_from, int p_count)
 {
 	unsigned int controls[Room::c_players] = {0};
 	unsigned short hash[c_hashes];
@@ -192,9 +192,19 @@ int Read(Room::cIn& p_in, int p_from, int p_count)
 	}
 	if (p_count && end == s_count) {
 		memcpy(s_ticks[end - 1].hash, hash, sizeof(hash));
-		s_ticks[end - 1].hashed = 1;
+		s_ticks[end - 1].hashed = hash[0] || hash[1] || hash[2] || hash[3];
 	}
 	s_bytes += length;
 	return 1;
+}
+
+int Read(Room::cIn& p_in, int p_from, int p_count)
+{
+	int had = s_count;
+	if (Decode(p_in, p_from, p_count)) {
+		return 1;
+	}
+	s_count = had; // all of it or nothing
+	return 0;
 }
 } // namespace History
