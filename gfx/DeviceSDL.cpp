@@ -707,6 +707,20 @@ public:
 		unsigned int firstVertex = Convert(&m_stream->m_data[start], m_stride, p_numVertices);
 		unsigned int firstIndex = (unsigned int) m_indexArena.size();
 		const unsigned short* indices = (const unsigned short*) &m_indices->m_data[p_startIndex * 2];
+#ifdef __EMSCRIPTEN__
+		// SDL's WebGPU backend makes strip pipelines for 32-bit indices only, and these are 16-bit: a list instead. The
+		// odd triangles keep their winding and their first vertex (flat shading).
+		if (p_type == D3DPT_TRIANGLESTRIP) {
+			for (unsigned int i = 0; i + 2 < count; i++) {
+				unsigned int odd = i & 1;
+				m_indexArena.push_back((unsigned short) (indices[i] - p_minIndex));
+				m_indexArena.push_back((unsigned short) (indices[i + 1 + odd] - p_minIndex));
+				m_indexArena.push_back((unsigned short) (indices[i + 2 - odd] - p_minIndex));
+			}
+			Record(D3DPT_TRIANGLELIST, firstIndex, (count - 2) * 3, (int) firstVertex, 1);
+			return 0;
+		}
+#endif
 		for (unsigned int i = 0; i < count; i++) {
 			m_indexArena.push_back((unsigned short) (indices[i] - p_minIndex));
 		}

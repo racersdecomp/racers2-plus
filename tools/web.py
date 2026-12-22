@@ -51,17 +51,37 @@ def configure(src, out, env, *defs):
          f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}", *defs], env)
 
 
+# Faults of the pinned SDL's WebGPU backend, fixed in a copy of its source (WEB.md): (old, new)
+SDL_FIXES = [
+    # the depth test was off unless depth writes were on too: the sea was drawn over the cars
+    ("enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write ? SDLToWebGPU_CompareFunc",
+     "enable_depth_test ? SDLToWebGPU_CompareFunc"),
+    (".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_write,",
+     ".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write,"),
+    # the bias is signed
+    (".depthBias = (Uint32)", ".depthBias = (Sint32)"),
+]
+
+
 def sdl(env):
     """The static SDL3 for the browser, with its WebGPU backend, built once. -> its install directory"""
     defs = ["-DCMAKE_BUILD_TYPE=Release", "-DSDL_STATIC=ON", "-DSDL_SHARED=OFF", "-DSDL_INSTALL=ON",
             "-DSDL_TEST_LIBRARY=OFF", "-DSDL_TESTS=OFF", "-DSDL_EXAMPLES=OFF", f"-DSDL_REVISION={tc.SDL_COMMIT}"]
-    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.WEB_TOOLS["emscripten"][1], *defs]).encode()).hexdigest()[:10]
+    key = hashlib.sha1(" ".join([tc.TOOLS[tc.SDL][1], tc.WEB_TOOLS["emscripten"][1], *defs, repr(SDL_FIXES)]).encode()).hexdigest()[:10]
     out = TOOLS / f"sdl3-web-{key}"
     if out.exists():
         return out
     print("building SDL3 for the browser (once) ...", flush=True)
     tmp = TOOLS / f".sdl3-web-{key}-{os.getpid()}"
-    configure(TOOLS / tc.SDL, tmp / "build", env, *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
+    shutil.copytree(TOOLS / tc.SDL, tmp / "src")
+    source = tmp / "src/src/gpu/webgpu/SDL_gpu_webgpu.c"
+    text = source.read_bytes()
+    for old, new in SDL_FIXES:
+        if text.count(old.encode()) != 1:
+            port.die(f"SDL fix does not apply: {old}")
+        text = text.replace(old.encode(), new.encode())
+    source.write_bytes(text)
+    configure(tmp / "src", tmp / "build", env, *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
     run([NINJA, "-C", tmp / "build", f"-j{JOBS}", "install"], env)
     try:
         (tmp / "out").rename(out)  # whole or not at all
