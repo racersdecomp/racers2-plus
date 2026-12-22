@@ -888,6 +888,9 @@ void Typed(unsigned int p_char)
 		TakeLetterBack();
 	}
 	else if (p_char > ' ' && p_char < 128 && strchr(c_letters, (int) p_char)) {
+		if (strlen(s_state.code) >= c_code) {
+			s_state.code[0] = 0; // another one
+		}
 		AddLetter((char) p_char);
 	}
 }
@@ -895,7 +898,7 @@ void Typed(unsigned int p_char)
 void Refresh(cMenuManager* p_menu)
 {
 	if (s_state.door != (s_page == ePageDoor)) {
-		ToPage(p_menu, s_state.door ? ePageDoor : ePageMain, 0);
+		ToPage(p_menu, s_state.door ? ePageDoor : ePageMain, s_state.door && s_state.code[0] ? eRowCode : 0); // to mend a wrong code
 	}
 	if (s_page != ePageMain && Picking()) {
 		ToPage(p_menu, ePageMain, eRowRacer); // the card first

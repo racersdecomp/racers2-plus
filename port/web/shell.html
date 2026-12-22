@@ -127,6 +127,9 @@ function failed(e) {
 async function prepare() {
   await mountSaves();
   Module.FS.mkdirTree('/game');
+  // what netplay rolls back
+  const ranges = await fetch(jspi ? 'lr2-jspi.ranges.txt' : 'lr2.ranges.txt');
+  if (ranges.ok) Module.FS.writeFile('/netplay_ranges.txt', await ranges.text());
   if (!await fromServer()) await fromPlayer();
   Module.FS.chdir('/game');
 }

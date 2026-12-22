@@ -6,7 +6,7 @@
                                [--each K "SWITCHES"]... [--gone K,K...] [--keys FILE FILE...] [--unlike [WHAT]] [--speed N]
                                [--seed N] [--show] [-- extra game switches]
 
-The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86 or linux; fewer
+The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86, linux or web; fewer
 names than players are used in turn. All go through the lobby; without --keys they are ready by themselves (/netauto).
 With --keys each plays its script of menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written
 beside its log (the SDL GPU backend, on the hidden desktop). A script ends with QUIT.
@@ -51,7 +51,7 @@ class Run:
         self.proc, self.d, self.docs, self.side = proc, d, docs, side
 
     def log(self):
-        file = self.d / "netplay.log"
+        file = self.d / ("launcher.txt" if self.side == "web" else "netplay.log")
         return file.read_text(errors="replace") if file.exists() else ""
 
     def outcome(self):
@@ -71,11 +71,37 @@ def role_name(index):
     return "host" if index == 0 else "join" if index == 1 else f"join{index}"
 
 
+def start_web(a, d, net):
+    """The browser build in headless Chrome (tools/web_browser.mjs); its log comes over the page's console."""
+    import base64
+    import json
+    import urllib.parse
+
+    import rooms
+    import web
+    steer = base64.b64encode((port.ROOT / "tools/steer" / a.steer).read_bytes()).decode()
+    inject = d / "inject.js"
+    inject.write_text("let M; Object.defineProperty(window, 'Module', { configurable: true, get: () => M, set: v => { M = v;\n"
+                      f"  v.preRun.push(() => v.FS.writeFile('/steer.txt', atob({json.dumps(steer)}))); }} }});\n"
+                      # headless Chrome ticks at 15 Hz while no canvas changes: the next frame a little later
+                      "window.requestAnimationFrame = f => setTimeout(() => f(performance.now()), 4);\n")
+    number = rooms.free_port()
+    server = subprocess.Popen([sys.executable, str(port.ROOT / "tools/web.py"), "serve", "--port", str(number)],
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    atexit.register(server.kill)
+    query = "nomovies&env=LR2_GFX_NOPRESENT=1&args=" + urllib.parse.quote(",".join(net), safe=",/:")
+    return subprocess.Popen([str(web.NODE), str(port.ROOT / "tools/web_browser.mjs"), "--port", str(number), "--inject", str(inject),
+                             "--query", query, "wait:1", "until:main returned|^Failed:|^Uncaught|THE TAB CRASHED",
+                             f"get:/states.txt:{d / 'states.txt'}"], stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT)
+
+
 def start(index, a, rt, game_args):
     role = role_name(index)
     side = a.sides[index]
     windows = side == "x86"
     path = port.win if windows else str  # as the program sees it
+    if side == "web":
+        path = lambda file: {"netplay.log": "/dev/stdout", a.steer: "/steer.txt"}.get(Path(file).name, "/" + Path(file).name)
     d = port.ROOT / "build-port" / "runs" / f"net-{a.name}{role}"
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
@@ -99,12 +125,14 @@ def start(index, a, rt, game_args):
         if not a.show and not a.keys:
             env["LR2_GFX_NOPRESENT"] = "1"  # nothing is drawn
     if a.menu:
-        net = ["/roomserver", a.rooms]
+        net = ["/skipintro", "/roomserver", a.rooms]
     elif a.code:
         net = ["/roomserver", a.rooms, "/netroom", "host" if role == "host" else a.code]
     else:
         net = ["/host", str(a.port)] if role == "host" else ["/join", f"127.0.0.1:{a.port}"]
-    net += ["/netbind", "127.0.0.1", "/netlog", path(d / "netplay.log"), "/netstates", path(d / "states.txt"), "/netend", str(a.ticks),
+    if "web" not in a.sides:  # a browser does not offer 127.0.0.1
+        net += ["/netbind", "127.0.0.1"]
+    net += ["/netlog", path(d / "netplay.log"), "/netstates", path(d / "states.txt"), "/netend", str(a.ticks),
             "/netbot", path(port.ROOT / "tools/steer" / a.steer)]
     if a.speed > 1:
         net += ["/netspeed", str(a.speed)]
@@ -136,6 +164,10 @@ def start(index, a, rt, game_args):
     for which, switches in a.each:
         if int(which) == index + 1:
             net += switches.split()
+    if side == "web":
+        p = start_web(a, d, [*size, *net, *game_args])
+        p.limit = time.time() + (a.timeout or 90 + a.ticks // (20 * max(a.speed, 1)))
+        return Run(p, d, docs, side)
     timeout = a.timeout or 60 + a.ticks // (20 * max(a.speed, 1))
     exe, cwd = PROGRAM[side], Path(port.config()["game"]).parent
     cmd = [str(exe), "/windowed", *size, *net, *game_args]
@@ -184,7 +216,7 @@ def main():
                    help="the joiners have other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
     p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
-    p.add_argument("--sides", default="x86,x86", help="the builds: x86 or linux (tools/linux.py)")
+    p.add_argument("--sides", default="x86,x86", help="the builds: x86, linux (tools/linux.py), or web with --code (tools/web.py)")
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")
     p.add_argument("--name", default="", help="of the logs' folders, for several tests side by side (another --port each)")
@@ -205,7 +237,7 @@ def main():
         import rooms
         number = rooms.free_port()
         a.rooms, service = f"ws://127.0.0.1:{number}", rooms.start(number)
-        atexit.register(service.terminate)
+        atexit.register(service.kill)
     runs = [start(0, a, rt, extra)]
     if a.code:
         for _ in range(600):

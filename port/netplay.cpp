@@ -2451,9 +2451,10 @@ public:
 		}
 		s_left = 0;
 		s_menuSince = 0;
+		int possible = Net::CanPlayByCode(); // loads the library: before AtExit is registered, or it would be gone by then
 		SwitchOn(1);
 		::Lobby::Door();
-		::Lobby::State().note = 0;
+		::Lobby::State().note = possible ? 0 : "ONLINE PLAY IS NOT SET UP IN THIS VERSION";
 		gTheGameManager.pMenuManager->StartNewRootMenu(tMenuPlusLobby);
 		Log("online");
 		return 1;

@@ -1,8 +1,8 @@
-# The room service on this computer, for tests (tools/rooms.py): Cloudflare's own workerd, no account. Everything is in memory.
+# The room service on this computer, for tests (tools/rooms.py): Cloudflare's own workerd, no account.
 using Workerd = import "/workerd/workerd.capnp";
 
 const config :Workerd.Config = (
-  services = [(name = "main", worker = .rooms)],
+  services = [(name = "main", worker = .rooms), (name = "store", disk = (writable = true))], # --directory-path: a temporary one
   sockets = [(name = "http", address = "127.0.0.1:0", http = (), service = "main")],
 );
 
@@ -21,5 +21,5 @@ const rooms :Workerd.Worker = (
     (className = "Room", uniqueKey = "room", enableSql = true),
     (className = "Limit", uniqueKey = "limit", enableSql = true),
   ],
-  durableObjectStorage = (inMemory = void),
+  durableObjectStorage = (localDisk = "store"), # in memory, a room would be lost when it sleeps
 );

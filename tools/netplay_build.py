@@ -40,11 +40,13 @@ def write_header(build):
 
 
 def ranges_from_map(text):
-    """-> [(offset from where the program is loaded, size, unit)], the mark's offset. Either of lld's map formats."""
+    """-> [(offset from where the program is loaded, size, unit)], the mark's offset. Any of lld's map formats."""
     root = (ROOT / "src").as_posix().split(":", 1)[-1].lower()  # the object's path holds the source's
     out, mark = [], None
+    wasm = re.match(r"\s*Addr\s+Off\s+Size\s", text)  # address, place in the file, size; no alignment
     for line in text.splitlines():
-        m = re.match(r"\s*([0-9a-f]+)\s+([0-9a-f]+)\s+(?:([0-9a-f]+)\s+)?\d+\s+(\S.*)$", line)
+        m = re.match(r"\s*([0-9a-f]+)\s+([0-9a-f]+)\s+([0-9a-f]+)\s+(\S.*)$" if wasm else
+                     r"\s*([0-9a-f]+)\s+([0-9a-f]+)\s+(?:([0-9a-f]+)\s+)?\d+\s+(\S.*)$", line)
         if not m:
             continue
         at, what = int(m[1], 16), m[4]
@@ -57,11 +59,11 @@ def ranges_from_map(text):
     return out, mark
 
 
-def write_ranges(build, mapfile):
+def write_ranges(build, mapfile, name="netplay_ranges.txt"):
     """0, or what is wrong."""
     out, mark = ranges_from_map(mapfile.read_text(errors="replace"))
     if not out or mark is None:
         return f"no ranges or no {MARK} in {mapfile}"
     header = re.search(r"0x([0-9a-f]+)", (build / "netplay_build.h").read_text())[1]
-    replace(build / "netplay_ranges.txt", f"build {header} {mark:x}\n" + "".join(f"{a:x} {n:x} {u}\n" for a, n, u in out))
+    replace(build / name, f"build {header} {mark:x}\n" + "".join(f"{a:x} {n:x} {u}\n" for a, n, u in out))
     return 0

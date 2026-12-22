@@ -1298,6 +1298,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[6]->SetText(0x8c, 0, 0);
 		pStrings[0]->SetText(0x64, 0, 0);
 		pStrings[1]->SetText(0x65, 0, 0);
+		if (PlusOnline()) {
+			pStrings[1]->SetText((unsigned char*) "MULTIPLAYER", 0, 0); // PLUS: two on this screen, or online
+		}
 		pStrings[2]->SetText(0x11, 0, 0);
 		pStrings[3]->SetText(0xf, 0, 0);
 		pStrings[4]->SetText(0x66, 0, 0);
@@ -1337,7 +1340,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[0]->SetText(0x75, 0, 0);
 		pStrings[1]->SetText(0x77, 0, 0);
 		if (PlusOnline()) {
-			pStrings[1]->SetText((unsigned char*) "ONLINE", 0, 0); // PLUS
+			pStrings[6]->SetText((unsigned char*) "MULTIPLAYER", 0, 0); // PLUS
+			pStrings[1]->SetText((unsigned char*) "ONLINE", 0, 0);
 		}
 		else if (FE_NET->m_State != 7) {
 			GreyedOutOptions[1] = 1;

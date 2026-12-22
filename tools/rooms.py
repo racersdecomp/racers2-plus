@@ -17,6 +17,7 @@ import socket
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -25,19 +26,22 @@ sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
 
 
-def command(port):
+def command(port, store):
     if not tc.installed("workerd"):
         sys.exit("rooms: python3 -I tools/fetch_portable_toolchain.py --rooms")
-    return [str(tc.DEST / "workerd/bin/workerd"), "serve", str(ROOT / "rooms/local.capnp"), f"--socket-addr=http=127.0.0.1:{port}"]
+    return [str(tc.DEST / "workerd/bin/workerd"), "serve", str(ROOT / "rooms/local.capnp"), f"--socket-addr=http=127.0.0.1:{port}",
+            f"--directory-path=store={store}"]
 
 
 def start(port, servers="", attempts=100000, misses=100000, grace=45, log=subprocess.DEVNULL):
     """Runs it until .terminate(); returns when it answers."""
     env = {"PATH": os.environ["PATH"], "SERVERS": servers, "ATTEMPTS": str(attempts), "MISSES": str(misses), "GRACE": str(grace)}
-    p = subprocess.Popen(command(port), env=env, stdout=log, stderr=subprocess.STDOUT)
+    store = tempfile.TemporaryDirectory(prefix="lr2rooms")  # goes with this program
+    p = subprocess.Popen(command(port, store.name), env=env, stdout=log, stderr=subprocess.STDOUT)
     for _ in range(100):
         with contextlib.suppress(OSError):
             socket.create_connection(("127.0.0.1", port), 1).close()
+            p.store = store
             return p
         if p.poll() is not None:
             break
@@ -173,6 +177,17 @@ async def lost(port):
     print(f"a lost player is gone after {time.time() - begin:.0f} s (3 here, 45 in use): ok")
 
 
+async def asleep(port):
+    a = await Player().enter(port, "/v1/new")
+    await asyncio.sleep(14)  # workerd takes an idle object out of memory after ten seconds
+    b = await Player().enter(port, f"/v1/room/{a.code}")
+    assert (b.id, b.leader, await a.hear()) == (2, 1, "member 2")
+    await asyncio.sleep(14)
+    a.say("signal 2 still\nhere")
+    assert await b.hear() == "member 1" and await b.hear() == "signal 1 still\nhere"
+    print("a room that has slept, twice: ok")
+
+
 async def many(port):
     got = [(await (await Player().open(port, "/v1/new")).hear()).split(" ")[0] for _ in range(6)]
     assert got == ["welcome"] * 4 + ["no"] * 2, got
@@ -203,12 +218,12 @@ def one(part, settings):
     try:
         asyncio.run(part(port))
     finally:
-        p.terminate()
+        p.kill()  # it would wait for open connections
         p.wait()
 
 
 def test():
-    parts = [(tests, {}), (lost, {"grace": 3}), (limits, {"misses": 3}), (many, {"attempts": 4})]
+    parts = [(tests, {}), (lost, {"grace": 3}), (limits, {"misses": 3}), (asleep, {}), (many, {"attempts": 4})]
     with concurrent.futures.ThreadPoolExecutor() as pool:  # a service of its own for each
         for f in [pool.submit(one, *part) for part in parts]:
             f.result()
@@ -231,7 +246,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        server.terminate()
+        server.kill()
 
 
 if __name__ == "__main__":

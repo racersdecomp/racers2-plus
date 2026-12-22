@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
+import netplay_build
 import port
 
 TOOLS = tc.DEST
@@ -112,14 +113,20 @@ def build(args):
         cache.unlink(missing_ok=True)
         configure(ROOT / "port/web", BUILD, env, f"-DSDL3_LIB={lib.as_posix()}")
     jobs = [] if any(a.startswith("-j") for a in args) else [f"-j{JOBS}"]
+    netplay_build.write_header(BUILD)
     run([NINJA, "-C", BUILD, *jobs, *args], env)
+    for name in ("lr2", "lr2-jspi"):  # two programs, two maps
+        wrong = netplay_build.write_ranges(BUILD, BUILD / f"{name}.map", f"{name}.ranges.txt")
+        if wrong:
+            port.die(wrong)
 
 
 # --- serve
 
 PROGRAM = {"": "index.html", "index.html": "index.html", "lr2.js": "lr2.js", "lr2.wasm": "lr2.wasm",
-           "lr2-jspi.js": "lr2-jspi.js", "lr2-jspi.wasm": "lr2-jspi.wasm"}
-TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm",
+           "lr2-jspi.js": "lr2-jspi.js", "lr2-jspi.wasm": "lr2-jspi.wasm",
+           "lr2.ranges.txt": "lr2.ranges.txt", "lr2-jspi.ranges.txt": "lr2-jspi.ranges.txt"}
+TYPES = {".txt": "text/plain", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm",
          ".json": "application/json"}
 
 

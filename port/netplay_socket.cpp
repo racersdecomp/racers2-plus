@@ -7,13 +7,17 @@ typedef int socklen;
 #define RtlGenRandom SystemFunction036
 extern "C" BOOLEAN NTAPI RtlGenRandom(PVOID p_out, ULONG p_size); // advapi32
 #else
+#ifdef __EMSCRIPTEN__
+#include <emscripten/em_asm.h>
+#else
+#include <link.h>
+#include <sys/random.h>
+#endif
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <link.h>
 #include <netdb.h>
 #include <netinet/in.h>
-#include <sys/random.h>
 #include <sys/socket.h>
 #include <time.h>
 #include <unistd.h>
@@ -419,7 +423,11 @@ unsigned int Seed()
 
 void Random(void* p_out, int p_size)
 {
+#ifdef __EMSCRIPTEN__
+	if (getentropy(p_out, p_size)) {
+#else
 	if (getrandom(p_out, p_size, 0) != p_size) {
+#endif
 		unsigned int seed = Seed();
 		memcpy(p_out, &seed, p_size < 4 ? p_size : 4);
 	}
@@ -427,13 +435,21 @@ void Random(void* p_out, int p_size)
 
 unsigned char* ImageBase()
 {
+#ifdef __EMSCRIPTEN__
+	return 0; // the addresses are the memory's own
+#else
 	extern const char start[] __asm__("__executable_start"); // lld's
 	return (unsigned char*) start;
+#endif
 }
 
 void BesideProgram(char* p_path, int p_size, const char* p_name)
 {
+#ifdef __EMSCRIPTEN__
+	int length = snprintf(p_path, p_size, "/"); // shell.html puts it there
+#else
 	int length = (int) readlink("/proc/self/exe", p_path, p_size - 1);
+#endif
 	length = length < 0 ? 0 : length;
 	while (length && p_path[length - 1] != '/') {
 		length--;
@@ -449,6 +465,9 @@ void TempPath(char* p_path, int p_size, const char* p_name)
 
 void Vanish()
 {
+#ifdef __EMSCRIPTEN__
+	EM_ASM({ location.href = "about:blank"; });
+#endif
 	_exit(0);
 }
 #endif
