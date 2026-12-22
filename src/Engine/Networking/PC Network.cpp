@@ -44,9 +44,8 @@ struct sGuardPad {
 // CLSID_DirectPlay8LobbiedApplication
 
 // The application GUID passed to DirectPlay (EnumHosts / Host).
-// Hand-written zero fill with the destination in a function-level local named zeroDst (it lives in
-// memory, which also forces an ebp frame); same sequence as fmemclear in Render Group Cache.h.
-#define ZERO_ASM(p_size, p_label)                                                                      	{                                                                                                   		__asm mov edx, p_size __asm mov eax, 0 __asm mov ecx, edx __asm mov edi, zeroDst               		__asm shr ecx, 2 __asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes:             		__asm mov ecx, edx __asm and ecx, 3 __asm je p_label##_done __asm rep stosb                    		__asm p_label##_done:                                                                           	}
+// PORT: the original's hand-written zero fill of the local zeroDst.
+#define ZERO_ASM(p_size, p_label) memset(zeroDst, 0, (p_size));
 
 // GLOBAL: LEGORACERS2 0x535bd8
 const GUID g_appGuid = {0x69e5d608, 0x7fa4, 0x11d2, {0x90, 0xdc, 0x00, 0x40, 0x95, 0x03, 0xb8, 0xd0}};

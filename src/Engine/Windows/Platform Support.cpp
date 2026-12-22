@@ -30,29 +30,29 @@ void cObjectList::DoNetworkStoreRecall(unsigned int* p_frame)
 // FUNCTION: LEGORACERS2 0x4e7b10
 void InitFpu()
 {
+// PORT: GNU asm, on x86 only: the x87's precision is the hardware's, other processors have none to set.
+#if defined(__i386__) || defined(__x86_64__)
 	unsigned short cw;
-
-	__asm {
-		finit
-		fstcw cw
-		mov ax, cw
-		and ax, 0xfcff
-		mov cw, ax
-		fldcw cw
-		fwait
-	}
+	__asm__ __volatile__("finit; fnstcw %0" : "=m"(cw));
+	cw &= 0xfcff;
+	__asm__ __volatile__("fldcw %0; fwait" : : "m"(cw));
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x4e7b30
 void SaveFpuControlWord()
 {
-	__asm fstcw g_fpuControlWord
+#if defined(__i386__) || defined(__x86_64__)
+	__asm__ __volatile__("fnstcw %0" : "=m"(g_fpuControlWord)); // PORT: GNU asm
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x4e7b40
 void RestoreFpuControlWord()
 {
-	__asm fldcw g_fpuControlWord
+#if defined(__i386__) || defined(__x86_64__)
+	__asm__ __volatile__("fldcw %0" : : "m"(g_fpuControlWord)); // PORT: GNU asm
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x4e7b50
@@ -64,7 +64,7 @@ void ShowErrorBox(const char* p_message)
 // FUNCTION: LEGORACERS2 0x4e7b80
 void BreakIntoDebugger()
 {
-	__asm int 3
+	__builtin_debugtrap(); // PORT: was int 3
 }
 
 // FUNCTION: LEGORACERS2 0x4e7b90

@@ -29,16 +29,8 @@
 // GLOBAL: LEGORACERS2 0x5342b8
 static const float k_unk0x5342b8 = 2.0f;
 
-// Hand-written fill macro (see D3D Renderer Setup.cpp): immediate size, destination in a spilled local.
-#define FILL_MEMORY(p_dst, p_value, p_size, p_label) \
-	{ \
-		void* fillDst = (p_dst); \
-		__asm mov edx, p_size __asm mov ecx, p_value __asm and ecx, 0xff __asm mov eax, ecx \
-		__asm shl ecx, 8 __asm or eax, ecx __asm shl ecx, 8 __asm or eax, ecx __asm shl ecx, 8 \
-		__asm or eax, ecx __asm mov ecx, edx __asm mov edi, fillDst __asm shr ecx, 2 \
-		__asm jecxz p_label##_bytes __asm rep stosd __asm p_label##_bytes: __asm mov ecx, edx \
-		__asm and ecx, 3 __asm je p_label##_done __asm rep stosb __asm p_label##_done: \
-	}
+// PORT: FILL_MEMORY: the original's hand-written fill, as memset.
+#include "Engine/Core/Asm Memory.h"
 
 // FloatToInt (hand-written fistp): maths.h.
 

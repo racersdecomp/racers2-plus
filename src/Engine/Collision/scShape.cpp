@@ -1,3 +1,4 @@
+#include <string.h>
 #include "Engine/Core/maths.h"
 #include "Engine/Collision/scShell.h"
 #include "Engine/Collision/scPartitionerStatic.h"
@@ -225,15 +226,8 @@ int scShape::Intersect(scShape* p_other)
 		scSphere* end = sphere + p_other->m_numSpheres;
 		if (sphere != end) {
 			scSphere local;
-			scSphere* dst = &local;
 			do {
-				// original hand-written asm: copies the 20-byte sphere
-				__asm {
-					mov ecx, 5
-					mov edi, dst
-					mov esi, sphere
-					rep movsd
-				}
+				memcpy(&local, sphere, sizeof(local)); // PORT: was rep movsd
 				local.Transform(&pCollisionManager->m_Rel);
 				if (Intersect(local)) {
 					result = 1;

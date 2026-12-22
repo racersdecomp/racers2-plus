@@ -1,36 +1,13 @@
+#include <string.h>
 #include "Engine/Render/Visualization Objects.h"
 
 #include "Engine/Render/Visualization Objects Internal.h"
 
 // PS2 fmemset(void*,int,int) (Visualization Objects.cpp, 144 B): this debug module has its own fill, the
 // same hand-written loop as the engine's MemSet (Memory Operations.h).
-// original: the PC fill value is unsigned - with an int parameter c2 substitutes a constant fill straight
-// into the asm (`mov ecx, 0`); the original spills it to a frame slot first, as an unsigned parameter does.
 static inline void fmemset(void* p_dst, unsigned int p_val, int p_size)
 {
-	__asm {
-		mov edx, p_size
-		mov ecx, p_val
-		and ecx, 0xff
-		mov eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		mov ecx, edx
-		mov edi, p_dst
-		shr ecx, 2
-		jecxz fill_tail
-		rep stosd
-fill_tail:
-		mov ecx, edx
-		and ecx, 3
-		je fill_done
-		rep stosb
-fill_done:
-	}
+	memset(p_dst, p_val, p_size); // PORT: was rep stos
 }
 
 #include "Engine/Core/maths.h"

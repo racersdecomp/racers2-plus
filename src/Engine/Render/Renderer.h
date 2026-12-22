@@ -6,6 +6,7 @@
 // game-object / camera / physics headers.
 
 class cMultiFrameTexture; // Textures.h
+#include <string.h>
 #include "Engine/Render/Render Group Cache.h" // cRenderer's caches
 #include "Engine/Render/Vertex Buffer.h"
 #include "Engine/Render/Primitive Buffer.h"
@@ -90,21 +91,7 @@ extern cRenderer* gpRenderer; // PS2 cRenderer* gpRenderer (D3D Renderer Setup.c
 // Copy p_size bytes: dwords with rep movsd, then the 0-3 tail bytes (PS2 fmemcpy, inline; hand-written assembly).
 inline void fmemcpy(void* p_dst, const void* p_src, int p_size)
 {
-	__asm {
-		mov edx, p_size
-		mov edi, p_dst
-		mov ecx, edx
-		mov esi, p_src
-		shr ecx, 2
-		jecxz copy_bytes
-		rep movsd
-	copy_bytes:
-		mov ecx, edx
-		and ecx, 3
-		je copy_done
-		rep movsb
-	copy_done:
-	}
+	memcpy(p_dst, p_src, p_size); // PORT: was rep movs
 }
 
 inline void cPrimitiveBuffer::FUN_inline_AddIndices(const unsigned short* p_src, int p_count)

@@ -71,9 +71,7 @@ int cEffectCarSmoke::Update()
 
 			cBGRA c = node->GetColourStore();
 			float scaled = (t / node->UserFloats[1]) * 255.0f;
-			int a;
-			__asm fld scaled
-			__asm fistp a
+			int a = FloatToInt(scaled); // PORT: was fistp
 			unsigned int alpha = a;
 			if (alpha & 0x80000000) {
 				alpha = 0;

@@ -175,21 +175,7 @@ BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_unk)
 		// The parameters are reused as the copy's count and source.
 		p_size = remaining < avail ? remaining : avail;
 		p_buf = g_chunkCache.m_pBuffer + chunkOffset;
-		__asm {
-			mov edx, p_size
-			mov edi, dst
-			mov ecx, edx
-			mov esi, p_buf
-			shr ecx, 2
-			jecxz copy_bytes
-			rep movsd
-		copy_bytes:
-			mov ecx, edx
-			and ecx, 3
-			je copy_done
-			rep movsb
-		copy_done:
-		}
+		memcpy(dst, p_buf, p_size); // PORT: was rep movs
 
 		remaining -= p_size;
 		dst += p_size;
@@ -253,22 +239,7 @@ int cFile::FindFileExists(const char* p_name)
 int GetPathDriveType(const char* p_path)
 {
 	char root[12];
-	char* dst = root;
-	__asm {
-		mov edx, 3
-		mov edi, dst
-		mov ecx, edx
-		mov esi, p_path
-		shr ecx, 2
-		jecxz copy_bytes
-		rep movsd
-	copy_bytes:
-		mov ecx, edx
-		and ecx, 3
-		je copy_done
-		rep movsb
-	copy_done:
-	}
+	memcpy(root, p_path, 3); // PORT: was rep movs
 	root[3] = '\0';
 
 	return Platform::DriveType(root);

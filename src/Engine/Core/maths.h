@@ -364,8 +364,7 @@ inline float SineLookup(int p_index)
 	return g_sineTable[p_index];
 }
 
-// Converts with the FPU's current rounding mode (hand-written fistp, which is why the callers
-// have an ebp frame). PS2: FloatToInt(float), a multidef header inline (emitted in Snow.cpp, 11 callers
+// Converts with the FPU's current rounding mode (the original's hand-written fistp). PS2: FloatToInt(float), a multidef header inline (emitted in Snow.cpp, 11 callers
 // in 8 files); the one shared copy for every unit (hst1 retired 11 file-local twins).
 // PS2 SquareRoot(float): a free header inline (instantiated in Lego Wheel.cpp, Lego Racer.cpp ...).
 inline float SquareRoot(float p_f)
@@ -375,10 +374,7 @@ inline float SquareRoot(float p_f)
 
 inline int FloatToInt(float p_f)
 {
-	int i;
-	__asm fld p_f
-	__asm fistp i
-	return i;
+	return (int) __builtin_lrintf(F32(p_f)); // PORT: was fistp; F32: fistp read a float from memory
 }
 
 #endif // MATHS_H

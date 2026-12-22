@@ -1,56 +1,19 @@
 #ifndef MEMOPS_H
 #define MEMOPS_H
 
-// The engine fills and copies memory with these hand-written inline functions rather than the
-// CRT's memset / memcpy. The expansion (a dword rep loop guarded by jecxz, then a byte tail loop)
-// shows up in over a hundred places in the exe, always with the destination and source spilled to
-// stack temporaries. The value parameter is an int, like memset's (font 0x4c3540 and watersheet
-// 0x4f71f0 fold a constant fill value straight into the fill code).
+// PORT: the original's hand-written rep stos / rep movs fill and copy (over a hundred places in the exe), as memset and
+// memcpy. The value parameter is an int, like memset's.
+
+#include <string.h>
 
 inline void MemSet(void* p_dst, int p_val, int p_size)
 {
-	__asm {
-		mov edx, p_size
-		mov ecx, p_val
-		and ecx, 0xff
-		mov eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		shl ecx, 8
-		or eax, ecx
-		mov ecx, edx
-		mov edi, p_dst
-		shr ecx, 2
-		jecxz fill_tail
-		rep stosd
-fill_tail:
-		mov ecx, edx
-		and ecx, 3
-		je fill_done
-		rep stosb
-fill_done:
-	}
+	memset(p_dst, p_val, p_size); // PORT: was rep stos
 }
 
 inline void MemCopy(void* p_dst, const void* p_src, int p_size)
 {
-	__asm {
-		mov edx, p_size
-		mov edi, p_dst
-		mov ecx, edx
-		mov esi, p_src
-		shr ecx, 2
-		jecxz copy_tail
-		rep movsd
-copy_tail:
-		mov ecx, edx
-		and ecx, 3
-		je copy_done
-		rep movsb
-copy_done:
-	}
+	memcpy(p_dst, p_src, p_size); // PORT: was rep movs
 }
 
 #endif // MEMOPS_H

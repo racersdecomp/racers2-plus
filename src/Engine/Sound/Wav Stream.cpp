@@ -527,24 +527,10 @@ void cWavStream::DecodeBlock()
 	bytes -= header;
 	unsigned char* src = m_pDecoder->m_pCompressed + header;
 	short* p = m_pDecoder->m_pDecoded + m_Channels * 2;
-	// split every code byte into two samples, one per 32-bit word (original hand-written asm)
-	__asm {
-		mov ebx, src
-		mov edi, p
-		mov ecx, bytes
-		sub edi, 4
-	split:
-		movzx eax, byte ptr [ebx]
-		inc ebx
-		add edi, 4
-		mov edx, eax
-		shr eax, 4
-		and edx, 0xf
-		shl edx, 0x10
-		or eax, edx
-		dec ecx
-		mov [edi], eax
-		jne split
+	// split every code byte into two samples, one per 32-bit word
+	for (int b = 0; b < bytes; b++) { // PORT: was asm
+		p[b * 2] = (short) (src[b] >> 4);
+		p[b * 2 + 1] = (short) (src[b] & 0xf);
 	}
 
 	for (int n = m_Channels * 2; n < count; p++, n++) {

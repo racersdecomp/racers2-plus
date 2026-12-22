@@ -53,7 +53,7 @@ cCommentaryPlayer::cCommentaryPlayer(int p_file, LPDIRECTSOUND p_dsound, int p_r
 	m_maxSamplesPerPass = 0x1000;
 	m_File = Platform::FileOpen((LPCSTR) p_file, Platform::eOpen_Read);
 	if (!m_File) {
-		__asm int 3
+		__builtin_debugtrap(); // PORT: was int 3
 		return;
 	}
 
@@ -75,7 +75,7 @@ cCommentaryPlayer::cCommentaryPlayer(int p_file, LPDIRECTSOUND p_dsound, int p_r
 	desc.dwBufferBytes = 0x5622;
 	desc.lpwfxFormat = &format;
 	if (p_dsound->CreateSoundBuffer(&desc, &m_Buffer, NULL) != DS_OK) {
-		__asm int 3
+		__builtin_debugtrap(); // PORT: was int 3
 	}
 
 	void* ptr = NULL;
@@ -145,7 +145,7 @@ void cCommentaryPlayer::FillBuffer()
 					m_Buffer->Unlock(ptr1, size1, ptr2, size2);
 				}
 				else {
-					__asm int 3
+					__builtin_debugtrap(); // PORT: was int 3
 				}
 				if (g_commentaryWriteCursor >= 0x5622) {
 					g_commentaryWriteCursor = 0;
@@ -162,7 +162,7 @@ void cCommentaryPlayer::Play(int p_offset, int p_length)
 	if (p_length == -1) {
 		p_length = (int) Platform::FileSize(m_File);
 		if (p_length == -1) {
-			__asm int 3
+			__builtin_debugtrap(); // PORT: was int 3
 		}
 	}
 
@@ -180,7 +180,7 @@ void cCommentaryPlayer::Play(int p_offset, int p_length)
 	}
 	FillBuffer();
 	if (m_Buffer->Play(0, 0, DSBPLAY_LOOPING)) {
-		__asm int 3
+		__builtin_debugtrap(); // PORT: was int 3
 	}
 	m_Playing = 1;
 }
@@ -354,7 +354,7 @@ void cCommentaryPlayer::ReadHeaders()
 		buffer = ogg_sync_buffer(&m_Sync, 0x1000);
 		m_pReadBuffer = buffer;
 		if (!FinishRead(StartRead(m_File, m_FilePos, buffer, 0x1000), &bytes)) {
-			__asm int 3
+			__builtin_debugtrap(); // PORT: was int 3
 			return;
 		}
 		m_FilePos += bytes;
@@ -386,10 +386,7 @@ void cCommentaryPlayer::ClearDecoder()
 // libvorbis os.h vorbis_ftoi: the product goes through a double, then fistp.
 inline int vorbis_ftoi(double p_f)
 {
-	int i;
-	__asm fld p_f
-	__asm fistp i
-	return i;
+	return (int) __builtin_lrint(p_f); // PORT: was fistp
 }
 
 // Decodes one packet of the stream into p_dest. Sets p_full when p_dest cannot take more: the caller
@@ -549,7 +546,7 @@ void cCommentaryPlayer::CreateBuffer(LPDIRECTSOUND p_dsound, int p_rate, int p_c
 	desc.dwBufferBytes = 0x5622;
 	desc.lpwfxFormat = &format;
 	if (p_dsound->CreateSoundBuffer(&desc, &m_Buffer, NULL) != DS_OK) {
-		__asm int 3
+		__builtin_debugtrap(); // PORT: was int 3
 	}
 
 	void* ptr = NULL;

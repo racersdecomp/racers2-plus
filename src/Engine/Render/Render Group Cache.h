@@ -1,5 +1,6 @@
 #ifndef RENDERGROUPCACHE_H
 #define RENDERGROUPCACHE_H
+#include <string.h>
 
 // Render group caches (named after the allocation tags "Render group cache order table" /
 // "Render group cache lookup table"): fixed-size pools of 16-byte entries that collect draw
@@ -30,21 +31,7 @@ struct cRenderLink {
 // Zero p_size bytes at p_dst: dwords with rep stosd, then the tail bytes (PS2 fmemclear, inline; hand-written).
 inline void fmemclear(void* p_dst, int p_size)
 {
-	__asm {
-		mov edx, p_size
-		mov eax, 0
-		mov ecx, edx
-		mov edi, p_dst
-		shr ecx, 2
-		jecxz zero_bytes
-		rep stosd
-	zero_bytes:
-		mov ecx, edx
-		and ecx, 3
-		je zero_done
-		rep stosb
-	zero_done:
-	}
+	memset(p_dst, 0, p_size); // PORT: was rep stos
 }
 
 // Base class; each derived class has its own vtable {add, flush} (0x5358c4, 0x5358cc, 0x5358d4,

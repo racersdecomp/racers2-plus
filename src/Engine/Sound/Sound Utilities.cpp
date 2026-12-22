@@ -343,7 +343,5 @@ void CopyBytes(void* p_dst, const void* p_src, int p_size)
 // FUNCTION: LEGORACERS2 0x5033c0
 void ZeroBytes(void* p_dst, int p_size)
 {
-	__asm mov edx, p_size __asm mov eax, 0 __asm mov ecx, edx __asm mov edi, p_dst __asm shr ecx, 2
-	__asm jecxz fill_bytes __asm rep stosd __asm fill_bytes: __asm mov ecx, edx __asm and ecx, 3
-	__asm je fill_done __asm rep stosb __asm fill_done:
+	memset(p_dst, 0, p_size); // PORT: was rep stos
 }

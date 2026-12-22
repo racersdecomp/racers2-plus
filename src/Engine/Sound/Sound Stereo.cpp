@@ -14,29 +14,12 @@ static cPS2SoundInterface* s_sound = 0;
 // GLOBAL: LEGORACERS2 0x6e47f8
 static float s_volumeScale = 0.0f;
 
-// original hand-written asm: the dot product with the sum started from s_volumeScale (0x4f0730's three dots;
+// The original's hand-written asm: the dot product with the sum started from s_volumeScale (0x4f0730's three dots;
 // the pointer parameters and the result live in the caller's frame, which is why 0x4f0730 has an ebp frame).
 static inline float Dot(const Vector* p_a, const Vector* p_b)
 {
-	float r;
-	__asm {
-		mov ecx, p_a
-		mov edx, p_b
-		fld s_volumeScale
-		fld dword ptr [ecx]
-		fmul dword ptr [edx]
-		fld dword ptr [ecx + 4]
-		fmul dword ptr [edx + 4]
-		fxch st(1)
-		faddp st(2), st
-		fld dword ptr [ecx + 8]
-		fmul dword ptr [edx + 8]
-		fxch st(1)
-		faddp st(2), st
-		faddp st(1), st
-		fstp r
-	}
-	return r;
+	// PORT: was x87 asm; the same order of the additions
+	return ((s_volumeScale + p_a->x * p_b->x) + p_a->y * p_b->y) + p_a->z * p_b->z;
 }
 
 // FUNCTION: LEGORACERS2 0x4f04e0

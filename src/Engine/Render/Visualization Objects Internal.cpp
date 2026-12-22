@@ -141,12 +141,7 @@ int VizCubeGeneric(Vector* p_vertices, int& p_vertexCount, unsigned short* p_ind
 		p_vertices[i] = V[i];
 	}
 
-	// hand-written dword copy (the count goes through a local in a dead parameter slot)
-	int n = p_indexCount / 2;
-	__asm mov ecx, n
-	__asm mov edi, p_indices
-	__asm mov esi, offset I
-	__asm rep movsd
+	memcpy(p_indices, I, p_indexCount / 2 * 4); // PORT: was rep movsd
 
 	return 1;
 }
