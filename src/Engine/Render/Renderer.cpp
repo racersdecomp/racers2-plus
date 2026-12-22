@@ -494,9 +494,9 @@ int cRenderer::InitialiseGeneric()
 
 	pMultiFrameTextures = new cMultiFrameTexture[0x20];
 
-	pAnimatedTextures = (cTextureBind**) AllocateList(0x80, "Animated textures");
-	pAnimatedMaterials = (cMaterial**) AllocateList(0x80, "Animated materials");
-	pMaterialAnimators = (sMaterialHook*) AllocateList(0x180, "Material animators");
+	pAnimatedTextures = (cTextureBind**) AllocateList(0x20 * sizeof(cTextureBind*), "Animated textures");
+	pAnimatedMaterials = (cMaterial**) AllocateList(0x20 * sizeof(cMaterial*), "Animated materials");
+	pMaterialAnimators = (sMaterialHook*) AllocateList(0x20 * sizeof(sMaterialHook), "Material animators"); // PORT: the three were sizes in bytes
 	NumMaterialAnimators = 0;
 	NumAnimatedMaterials = 0;
 	NumAnimatedTextures = 0;
