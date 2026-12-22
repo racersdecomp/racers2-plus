@@ -130,7 +130,7 @@ FE_SIZE_CHECK(chkList, cStringSelect, 0xac);
 FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
 FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8);
 FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
-FE_SIZE_CHECK(chkMode, cControllerConfig, 0x18c);
+// PLUS: cControllerConfig is not the original's and has no size to keep.
 FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);
 FE_SIZE_CHECK(chkLeagueTracks, cLeagueTracks, 0xc4);
 FE_SIZE_CHECK(chkSettings, sGameData, 0x7fbc);
@@ -1419,7 +1419,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			sPoint at = MenuPos;
 			unsigned int player = ~(unsigned int) ActivePlayers & 1;
 			at.m_Y = at.m_Y - 0.11f;
-			mode->Begin(0, at, player, gpGameData->m_ControllerMappings[player], &gpGameData->m_ControllerMappings[1 - player], 1);
+			mode->Begin(0, at, player, 1); // PLUS: the bindings are port/input.cpp's
 		}
 		break;
 	}
@@ -2584,7 +2584,7 @@ int cMenuManager::SelectMenuItem()
 		case eControlsItem_Player2:
 			if (demos->StateMenu(item + 1) != 0) {
 				NextActivePlayers = item + 1;
-				PushMenu(tMenuChooseButtons, tMenuControlSameAsParent, 0);
+				PushMenu(tMenuConfigure, tMenuControlSameAsParent, 0); // PLUS: the buttons at once; the PC had no vibration
 			} else {
 				result = 0;
 				PlayMenuSound(2);
@@ -2642,8 +2642,7 @@ int cMenuManager::SelectMenuItem()
 		}
 		break;
 	case tMenuChooseButtons:
-		if (item == 0
-			&& GetControllerConfigMapping(0, gpGameData->m_ControllerMappings[~(unsigned int) ActivePlayers & 1]) != 0) {
+		if (item == 0 && ControllerConfigDone(0)) { // PLUS
 			PopMenu(1, 1);
 		} else {
 			result = 0;
@@ -4262,15 +4261,13 @@ int cMenuManager::GetNameEntryString(int p_id, wchar_t*& p_out)
 }
 
 // FUNCTION: LEGORACERS2 0x423980
-int cMenuManager::GetControllerConfigMapping(int p_id, sLegoControllerMappings& p_value)
+int cMenuManager::ControllerConfigDone(int p_id) // PLUS: the mapping went out here
 {
 	for (int i = 13; i < 14; i++) {
 		cMenuItem* item = pMenuItems[i];
 		if (item->Id == p_id) {
 			cControllerConfig* mode = (cControllerConfig*) item;
 			if (mode->m_Selected == tControllerConfigRowDone) {
-				mode->GetMapping(p_value);
-
 				return 1;
 			}
 			return 0;

@@ -35,6 +35,17 @@ enum eUser { eUser_Player1, eUser_Player2, eUser_MenuKeys, eUser_MenuPads, eUser
 // p_player: 0 or 1. The menus' are player one's.
 const sBinding& Binding(int p_player, int p_action, int p_device, int p_slot);
 
+// Changing them (the binding page, Controller Config.cpp). Controls.txt in the user's folder keeps them once one has been
+// changed; until then the race's keys are the save's, as in the original.
+enum eBindResult { eBind_Done, eBind_Taken /* the other player's key, or an action would be left without any */ };
+eBindResult Bind(int p_player, int p_action, int p_device, int p_slot, const sBinding& p_bind);
+void ResetBindings(int p_player, int p_device, int p_menus); // the race's or the menus'
+void SaveBindings();                                         // if any has changed
+int BindingName(const sBinding& p_bind, int p_device, wchar_t* p_out, int p_size); // 0: it has none
+
+// Capture: what is pressed now on the device; kind eKind_None: nothing.
+sBinding Pressed(int p_device);
+
 // The controller belongs to a user from now on; its mappings follow the bindings.
 void Attach(cController* p_controller, int p_user);
 void Refresh(cController* p_controller); // before every poll

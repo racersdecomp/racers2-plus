@@ -1,14 +1,22 @@
 // PLUS: input.h.
 #include "port/input.h"
+#include "port/plus_text.h"
 
 #include "Engine/Core/Net Play.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Input/Joystick Device.h"
+#include "Game Code/Front End/Controller Config.h"
+#include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "platform/Platform.h"
 
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+
+const wchar_t* const PlusText::c_texts[PlusText::eEnd - PlusText::eFirst] = {L"GAMEPAD", L"ACTIONS", L"RACE", L"MENUS", L"PAUSE", L"UP",
+	L"DOWN", L"CONFIRM", L"BACK", L"PREV BRICK", L"NEXT BRICK", L"TURN LEFT", L"TURN RIGHT"};
 
 namespace Input
 {
@@ -57,6 +65,20 @@ const unsigned char c_keys2[eAction_Pause] = {0x4b, 0x4d, 0x48, 0x4c, 0x50, 0xd2
 #undef BUTTON
 #undef MINUS
 #undef PLUS
+
+// The players' own, and what they are called in Controls.txt. The menus' and what both share are player one's.
+sActionBindings s_sets[2][eAction_Count];
+int s_loaded;  // s_sets is filled
+int s_own;     // the race's keys are s_sets', no longer the save's
+int s_changed; // since the file was written
+const char* const c_actions[eAction_Count] = {"steer-left", "steer-right", "accelerate", "brake", "reverse", "fire", "boost",
+	"talk", "look-behind", "next-target", "previous-target", "pause", "menu-up", "menu-down", "menu-left", "menu-right",
+	"confirm", "back", "previous-brick", "next-brick", "turn-left", "turn-right"};
+const char* const c_devices[eDevice_Count] = {"keyboard", "gamepad"};
+const char* const c_buttons[Platform::ePad_Count] = {"A", "B", "X", "Y", "LB", "RB", "BACK", "START", "LS", "RS",
+	"UP", "DOWN", "LEFT", "RIGHT", "LT", "RT", "P1", "P2", "P3", "P4"};
+const char* const c_axes[5] = {"LX", "LY", "", "RX", "RY"};
+const int c_maxButton = 32; // of a pad
 
 unsigned int s_generation = 1; // of the bindings
 int s_local = -1;
@@ -241,18 +263,384 @@ int TwoPlayers()
 	return gpRaceData->GameType == tGameTypeSplitScreen && s_local < 0;
 }
 
+namespace
+{
+int IsMenu(int p_action) { return p_action >= eAction_FirstMenu; }
+int Same(const sBinding& p_a, const sBinding& p_b) { return p_a.kind == p_b.kind && p_a.value == p_b.value; }
+
+void SetDefault(int p_player, int p_action, int p_device)
+{
+	sBinding* bind = s_sets[p_player][p_action].m_Bind[p_device];
+	memcpy(bind, c_defaults[p_action].m_Bind[p_device], sizeof(sBinding) * c_slots);
+	if (p_player && p_device == eDevice_Keyboard && p_action < eAction_Pause) {
+		bind[0].value = c_keys2[p_action];
+	}
+}
+
+void Path(char* p_path, int p_size)
+{
+	gTheGameManager.GetUserDataPath(p_path, 0, p_size);
+	Platform::MakeDirectory(p_path);
+	strcat(p_path, "\\Controls.txt");
+}
+
+void Write(const sBinding& p_bind, int p_device, char* p_out)
+{
+	if (p_bind.kind == eKind_None) {
+		strcpy(p_out, "-");
+	}
+	else if (p_bind.kind != eKind_Button) {
+		sprintf(p_out, "%s%c", c_axes[p_bind.value], p_bind.kind == eKind_AxisMinus ? '-' : '+');
+	}
+	else if (p_device == eDevice_Pad && p_bind.value < Platform::ePad_Count) {
+		strcpy(p_out, c_buttons[p_bind.value]);
+	}
+	else {
+		sprintf(p_out, "%d", p_bind.value);
+	}
+}
+
+// 0: not understood.
+int Read(const char* p_text, int p_device, sBinding& p_out)
+{
+	p_out.kind = eKind_None;
+	p_out.value = 0;
+	if (!strcmp(p_text, "-")) {
+		return 1;
+	}
+	if (p_device == eDevice_Pad) {
+		int i;
+		for (i = 0; i < Platform::ePad_Count; i++) {
+			if (!strcmp(p_text, c_buttons[i])) {
+				p_out.kind = eKind_Button;
+				p_out.value = i;
+				return 1;
+			}
+		}
+		for (i = 0; i < 5; i++) {
+			if (c_axes[i][0] && !strncmp(p_text, c_axes[i], 2) && (p_text[2] == '-' || p_text[2] == '+') && !p_text[3]) {
+				p_out.kind = p_text[2] == '-' ? eKind_AxisMinus : eKind_AxisPlus;
+				p_out.value = i;
+				return 1;
+			}
+		}
+	}
+	char* end;
+	long value = strtol(p_text, &end, 10);
+	if (end == p_text || *end || value < 0 || value >= (p_device == eDevice_Pad ? c_maxButton : Platform::eKey_Count)) {
+		return 0;
+	}
+	p_out.kind = eKind_Button;
+	p_out.value = (int) value;
+	return 1;
+}
+
+// "1 keyboard fire 2 -": player, device, action, its bindings. What is missing or wrong stays as it was by default.
+void Load()
+{
+	s_loaded = 1;
+	int player;
+	int action;
+	for (player = 0; player < 2; player++) {
+		for (action = 0; action < eAction_Count; action++) {
+			SetDefault(player, action, eDevice_Keyboard);
+			SetDefault(player, action, eDevice_Pad);
+		}
+	}
+	char path[1024];
+	Path(path, sizeof(path));
+	char text[8192];
+	Platform::sFile* file = Platform::FileOpen(path, Platform::eOpen_Read);
+	int length = Platform::FileRead(file, text, sizeof(text) - 1);
+	Platform::FileClose(file);
+	if (length <= 0) {
+		return;
+	}
+	text[length] = 0;
+	s_own = 1;
+	for (char* line = strtok(text, "\r\n"); line; line = strtok(0, "\r\n")) {
+		char device[16];
+		char name[24];
+		char first[8];
+		char second[8];
+		if (sscanf(line, "%d %15s %23s %7s %7s", &player, device, name, first, second) != 5 || player < 1 || player > 2) {
+			continue;
+		}
+		int d = !strcmp(device, c_devices[eDevice_Pad]) ? eDevice_Pad : eDevice_Keyboard;
+		for (action = 0; action < eAction_Count; action++) {
+			sBinding bind[c_slots];
+			if (!strcmp(name, c_actions[action]) && Read(first, d, bind[0]) && Read(second, d, bind[1]) &&
+				(bind[0].kind != eKind_None || bind[1].kind != eKind_None)) {
+				memcpy(s_sets[player - 1][action].m_Bind[d], bind, sizeof(bind));
+			}
+		}
+	}
+}
+
+// From now on the race's keys are the ones here.
+void Own()
+{
+	if (s_own) {
+		return;
+	}
+	for (int player = 0; player < 2; player++) {
+		for (int action = 0; action < eAction_Pause; action++) {
+			sBinding key = Binding(player, action, eDevice_Keyboard, 0);
+			s_sets[player][action].m_Bind[eDevice_Keyboard][0] = key;
+		}
+	}
+	s_own = 1;
+}
+
+// One input may not do two things at once. The menus and the race are apart; pause is in both, but its key may be Back's.
+int Clash(int p_a, int p_b)
+{
+	if (p_a == eAction_Pause || p_b == eAction_Pause) {
+		int other = p_a == eAction_Pause ? p_b : p_a;
+		return !IsMenu(other) || other == eAction_Confirm;
+	}
+	return IsMenu(p_a) == IsMenu(p_b);
+}
+
+int Holds(int p_player, int p_action, int p_device, const sBinding& p_bind)
+{
+	for (int slot = 0; slot < c_slots; slot++) {
+		if (Same(Binding(p_player, p_action, p_device, slot), p_bind)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+void Close(sBinding* p_bind) // no gap before the second
+{
+	if (p_bind[0].kind == eKind_None) {
+		p_bind[0] = p_bind[1];
+		p_bind[1].kind = eKind_None;
+	}
+}
+
+// Would p_bind, moved from one action to another, clash with a third?
+int Elsewhere(int p_player, int p_to, int p_from, int p_device, const sBinding& p_bind)
+{
+	for (int third = 0; third < eAction_Count; third++) {
+		if (third != p_to && third != p_from && Clash(p_to, third) && Holds(p_player, third, p_device, p_bind)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// Two share a keyboard: the other's race keys are taken. (Pads they have one each.)
+int OthersKey(int p_player, int p_action, int p_device, const sBinding& p_bind)
+{
+	if (p_device != eDevice_Keyboard || IsMenu(p_action)) {
+		return 0;
+	}
+	for (int other = 0; other <= eAction_Pause; other++) {
+		if ((p_action != eAction_Pause || other != eAction_Pause) && Holds(1 - p_player, other, p_device, p_bind)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+} // namespace
+
 const sBinding& Binding(int p_player, int p_action, int p_device, int p_slot)
 {
-	static sBinding s_key;
-	if (p_action < eAction_Pause && p_device == eDevice_Keyboard && p_slot == 0) {
+	if (!s_loaded) {
+		Load();
+	}
+	if (IsMenu(p_action)) {
+		p_player = 0;
+	}
+	if (!s_own && p_action < eAction_Pause && p_device == eDevice_Keyboard && p_slot == 0) {
 		// The race's keys are where the original has them: in the save.
+		static sBinding s_key;
 		const sLegoControllerMappings& saved = gpGameData->m_ControllerMappings[p_player];
 		s_key.kind = eKind_Button;
 		s_key.value = p_action < eAction_FirstButton ? saved.m_KeyboardAxisMappings[p_action].Value
 													 : saved.m_KeyboardButtonMappings[p_action - eAction_FirstButton].Value;
 		return s_key;
 	}
-	return c_defaults[p_action].m_Bind[p_device][p_slot];
+	return s_sets[p_player][p_action].m_Bind[p_device][p_slot];
+}
+
+eBindResult Bind(int p_player, int p_action, int p_device, int p_slot, const sBinding& p_bind)
+{
+	if (IsMenu(p_action)) {
+		p_player = 0;
+	}
+	Binding(p_player, p_action, p_device, p_slot); // loaded
+	if (OthersKey(p_player, p_action, p_device, p_bind)) {
+		return eBind_Taken;
+	}
+	Own();
+	sBinding* mine = s_sets[p_player][p_action].m_Bind[p_device];
+	sBinding old = mine[p_slot];
+	int rest = 1 - p_slot;
+	if (Same(old, p_bind)) {
+		// The one it has: take it away, if another stays.
+		if (mine[rest].kind == eKind_None) {
+			return eBind_Done;
+		}
+		mine[p_slot].kind = eKind_None;
+		Close(mine);
+	}
+	else if (Same(mine[rest], p_bind)) {
+		mine[rest] = old; // its two change places
+		mine[p_slot] = p_bind;
+	}
+	else {
+		// Who has it now gets the old one for it. Look before anything is changed: nobody may end up with none.
+		int pass;
+		for (pass = 0; pass < 2; pass++) {
+			for (int action = 0; action < eAction_Count; action++) {
+				sBinding* theirs = s_sets[IsMenu(action) ? 0 : p_player][action].m_Bind[p_device];
+				for (int slot = 0; slot < c_slots; slot++) {
+					if (action != p_action && Clash(p_action, action) && Same(theirs[slot], p_bind)) {
+						if (pass) {
+							theirs[slot] = old;
+							Close(theirs);
+							break;
+						}
+						else if (old.kind == eKind_None ? theirs[1 - slot].kind == eKind_None : Elsewhere(p_player, action, p_action, p_device, old)) {
+							return eBind_Taken;
+						}
+					}
+				}
+			}
+		}
+		mine[p_slot] = p_bind;
+	}
+	s_changed = 1;
+	s_generation++;
+	return eBind_Done;
+}
+
+void ResetBindings(int p_player, int p_device, int p_menus)
+{
+	Binding(0, 0, 0, 0); // loaded
+	Own();
+	int action;
+	for (action = 0; action < eAction_Count; action++) {
+		if (action == eAction_Pause || IsMenu(action) == p_menus) {
+			SetDefault(IsMenu(action) ? 0 : p_player, action, p_device);
+		}
+	}
+	// The other player may have taken one of these meanwhile.
+	int taken = 0;
+	for (action = 0; action <= eAction_Pause; action++) {
+		taken |= OthersKey(p_player, action, p_device, Binding(p_player, action, p_device, 0));
+	}
+	for (action = 0; taken && action <= eAction_Pause; action++) {
+		SetDefault(0, action, p_device);
+		SetDefault(1, action, p_device);
+	}
+	s_changed = 1;
+	s_generation++;
+}
+
+void SaveBindings()
+{
+	if (!s_changed) {
+		return;
+	}
+	s_changed = 0;
+	char text[8192];
+	int length = sprintf(text, "# The controls: player, device, action, its one or two keys or buttons. Delete this file for the defaults.\n");
+	for (int player = 0; player < 2; player++) {
+		for (int device = 0; device < eDevice_Count; device++) {
+			for (int action = 0; action < (player ? eAction_FirstMenu : eAction_Count); action++) {
+				char bind[c_slots][12];
+				Write(s_sets[player][action].m_Bind[device][0], device, bind[0]);
+				Write(s_sets[player][action].m_Bind[device][1], device, bind[1]);
+				length += sprintf(text + length, "%d %s %s %s %s\n", player + 1, c_devices[device], c_actions[action], bind[0], bind[1]);
+			}
+		}
+	}
+	char path[1024];
+	Path(path, sizeof(path));
+	Platform::SaveFile(path, text, length);
+}
+
+int BindingName(const sBinding& p_bind, int p_device, wchar_t* p_out, int p_size)
+{
+	static const char* const c_sticks[5] = {"L STICK", "L STICK", "", "R STICK", "R STICK"};
+	p_out[0] = 0;
+	const char* text = 0;
+	char name[32];
+	if (p_bind.kind == eKind_None) {
+		text = "-";
+	}
+	else if (p_device == eDevice_Pad) {
+		if (p_bind.kind == eKind_Button) {
+			if (p_bind.value < Platform::ePad_Count) {
+				text = c_buttons[p_bind.value];
+			}
+			else {
+				sprintf(name, "%d", p_bind.value + 1);
+				text = name;
+			}
+		}
+		else {
+			int across = p_bind.value == 0 || p_bind.value == 3;
+			int minus = p_bind.kind == eKind_AxisMinus;
+			sprintf(name, "%s %s", c_sticks[p_bind.value], across ? (minus ? "LEFT" : "RIGHT") : (minus ? "UP" : "DOWN"));
+			text = name;
+		}
+	}
+	int i = 0;
+	if (text) {
+		for (; text[i] && i < p_size - 1; i++) {
+			p_out[i] = (wchar_t) text[i];
+		}
+	}
+	else {
+		sMapping key;
+		key.Kind = tMappingButton;
+		key.Value = p_bind.value;
+		const wchar_t* from = cControllerConfig::GetUnicodeStringFromMapping(tKeyboard, key);
+		for (; from && from[i] && i < p_size - 1; i++) {
+			p_out[i] = from[i];
+		}
+	}
+	p_out[i] = 0;
+	return i;
+}
+
+sBinding Pressed(int p_device)
+{
+	sBinding bind = {eKind_None, 0};
+	int i;
+	if (p_device == eDevice_Keyboard) {
+		cInputDevice* keyboard = gpInputSystem->GetNextDevice(0, tKeyboard);
+		for (i = 0; keyboard && i < Platform::eKey_Count; i++) {
+			if (keyboard->IsButtonDown(i)) {
+				bind.kind = eKind_Button;
+				bind.value = i;
+				return bind;
+			}
+		}
+		return bind;
+	}
+	cInputDevice* pads = Pads(eUser_MenuPads);
+	for (i = 0; i < c_maxButton; i++) {
+		if (pads->IsButtonDown(i)) {
+			bind.kind = eKind_Button;
+			bind.value = i;
+			return bind;
+		}
+	}
+	for (i = 0; i < 5; i++) {
+		float value = c_axes[i][0] ? pads->GetAxisPosition(i) : 0.0f; // not the triggers, which are buttons too
+		if (fabs(value) > 0.5) {
+			bind.kind = value < 0.0f ? eKind_AxisMinus : eKind_AxisPlus;
+			bind.value = i;
+			return bind;
+		}
+	}
+	return bind;
 }
 
 void Attach(cController* p_controller, int p_user)

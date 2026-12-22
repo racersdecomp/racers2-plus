@@ -12,7 +12,7 @@ struct cFont;
 class cTextString;
 
 // The "controller configuration" screen (0x4131c0 - 0x416b00): a HUD widget (vtable 0x52fae4)
-// that lists the nine bindable actions of one player's configuration and lets the player rebind
+// that lists the bindable actions of one player's configuration and lets the player rebind
 // them. The names are guesses from the behaviour: a configuration holds a device type (1:
 // keyboard, 3: a pad / mouse device) and nine { kind, value } pairs per action; the widget shows
 // the key name of every binding and waits for a key press when a row is activated.
@@ -84,33 +84,25 @@ struct sKeyMap {
 	sKeyChar m_Chars[9]; // 0x04
 };
 
-// UNSURE-NAME: the rows of the screen (cControllerConfig::m_selected): the device list, the analogue list,
-// the bindings, "set defaults" and the done row.
+// PLUS: the rows of the screen: the device, the page (the race's actions or the menus'), the page's bindings, "set defaults"
+// and the done row. An action has two bindings on each device, side by side.
 enum eControllerConfigRow {
 	tControllerConfigRowDevice = 0,
-	tControllerConfigRowAnalog = 1,
+	tControllerConfigRowPage = 1,
 	tControllerConfigRowFirstBinding = 2,
 	tControllerConfigRowLastBinding = 12,
 	tControllerConfigRowDefaults = 13,
 	tControllerConfigRowDone = 14,
 	tControllerConfigRowCount = 15
 };
-
-// UNSURE-NAME: the entries of the device list; an entry the other player holds is left out.
-enum eDeviceChoice {
-	tDeviceChoiceJoystick1 = 0,
-	tDeviceChoiceJoystick2 = 1,
-	tDeviceChoiceKeyboard = 2,
-	tDeviceChoiceCount = 3
-};
+enum { c_configBindings = tControllerConfigRowLastBinding - tControllerConfigRowFirstBinding + 1 };
 
 // A widget (vtable 0x52fafc, 0xac bytes) that lets the player choose one of a few entries
 // (the controller type); it lives in the next unit and is only used through its virtual functions
 // here.
 typedef cStringSelect cHudChoiceList; // = Menu Items.h cStringSelect (w/g21)
 
-// SIZE 0x18c
-// VTABLE: LEGORACERS2 0x52fae4
+// PLUS: the original's screen over the bindings of port/input.h. The original chose one device, with one binding each.
 class cControllerConfig : public cHudWidget {
 public:
 	static wchar_t* GetUnicodeStringFromMapping(eDeviceType p_type, const sLegoControllerMappings::sMapping& p_binding); // 0x4155b0 (PS2 cControllerConfig::GetUnicodeStringFromMapping)
@@ -123,29 +115,30 @@ public:
 	virtual int Update(int& p_out, const sEdgeControlData& p_input);                    // 0x415ae0 slot 4
 	virtual void SetClipWindow(const sPoint& p_a, const sPoint& p_b);                    // 0x416090 slot 5
 
-	void Begin(int p_id, const sPoint& p_pos, int p_index, const sLegoControllerMappings& p_config, const sLegoControllerMappings* p_other,
-	                  int p_wrap);
+	void Begin(int p_id, const sPoint& p_pos, int p_index, int p_wrap);
 	void SetUpOptions();
 	void HighlightOption(int p_index, int p_on);
-	float GetMaxOptionStringWidth();
-	float GetMaxButtonStringWidth();
-	void GetMapping(sLegoControllerMappings& p_out); // 0x416a80 (PS2 cControllerConfig::GetMapping)
-	int HasOtherPlayerAlreadyMappedThisButton(int p_value, int p_kind, eDeviceType p_type) const;
 
-	sPoint m_Pos;                  // 0x48
-	float m_ExtentL;              // 0x50
-	float m_ExtentR;              // 0x54
-	sLegoControllerMappings m_Config;          // 0x58
-	const sLegoControllerMappings* m_pOther;    // 0x104 the other player's configuration
-	int m_Index;                  // 0x108 player index
-	cTextString* m_Texts[15];    // 0x10c
-	int m_Selected;               // 0x148 selected row
-	cTextString* m_Binds[11];    // 0x14c
-	int m_Editing;                // 0x178 row being rebound, -1: none
-	cHudChoiceList* m_pList1;      // 0x17c
-	cHudChoiceList* m_pList2;      // 0x180
-	float m_MaxTextWidth;             // 0x184. UNSURE-NAME
-	int m_Waiting;                // 0x188
+	int m_Selected; // selected row
+
+private:
+	enum eState { eState_Choosing, eState_Letting /* go of the button that chose the row */, eState_Capturing, eState_Done /* until it is let go */ };
+	int Action(int p_row) const; // Input::eAction, -1: the row is empty
+	void ShowBinding(int p_row, int p_slot);
+	void Colour(cTextString* p_text, int p_on);
+	void Capture(int& p_out);
+
+	sPoint m_Pos;
+	int m_Index;   // player
+	int m_Device;  // Input::eDevice
+	int m_Menus;   // the page
+	int m_Slot;    // which of the two bindings is selected
+	int m_State;
+	unsigned long m_Asked; // when; the capture gives up after a while
+	cTextString* m_Texts[tControllerConfigRowCount];
+	cTextString* m_Binds[c_configBindings][2];
+	cHudChoiceList* m_pDevices;
+	cHudChoiceList* m_pPages;
 };
 extern wchar_t g_buttonNameBuffer[]; // UNSURE-NAME
 

@@ -27,6 +27,9 @@ Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses, B is th
 boost, Y talks, a click of the right stick looks behind, Start pauses.
 Keyboard: arrows, Enter, Escape. In split screen the first pad is the first player's, the second the second's.
 
+Every key and button can be changed, for menus and pause too: GAME OPTIONS > CONTROLS > PLAYER 1 > CHOOSE BUTTONS.
+DEFAULT on that page puts them back.
+
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
 are under GAME OPTIONS > GRAPHICS.
 

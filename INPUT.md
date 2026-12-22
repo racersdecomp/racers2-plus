@@ -10,11 +10,25 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 - Alone, a player has the keyboard and every pad. Two at one machine (split screen) have one pad each, the first pad the
   first player, and their own keys on the keyboard (the original's two sets).
 - On one axis a held key beats the stick; a stick that is moved beats a key that was let go. Sticks have a dead zone of 0.12.
-- The pad's bindings are in `c_defaults`. The race's first keys are those of the save, where the original keeps them.
+- Bindings: up to two keys and two buttons (or stick directions) for each action. The defaults are `c_defaults` and
+  `c_keys2`. Until something is changed the race's keys are those of the save, where the original keeps them; from then on
+  `Controls.txt` beside LR2.cfg holds everything (one line for each player, device and action; what is missing or wrong is
+  the default). Delete it to start afresh. A pad's buttons have their Xbox names there, a key its DirectInput number.
 - A pad that is unplugged, or a machine that has slept (Linux: boot time against monotonic time), pauses the race
   (`Platform::Interrupted`). A pad that comes back, under any name, takes the free number.
 - Rumble goes to the pad last used, and to none while the keyboard was used last. The random sign of a jolt no longer comes
   from the game's random numbers: a pad on one side would have put netplay out of step.
+
+## Changing them: GAME OPTIONS > CONTROLS > a player > CHOOSE BUTTONS
+- The original's page: device (keyboard or gamepad), actions (the race's, or the menus' and pause), then a row for each
+  action. Left and right pick the first or the second binding, confirm asks for a new one ("..."), DEFAULT resets the
+  actions shown. Pressing what the binding already is takes it away if the action has another. Nothing for five seconds, or
+  a button of the other device, leaves it as it was.
+- What another action of the same page had goes to that one in exchange. No action can end up without any, so there is always
+  a way through the menus; the other player's keys cannot be taken (as in the original). Both are refused with the error sound.
+- The menus have one set, shown for both players; pause is each player's own.
+- CONTROLS > a player > VIBRATION is a page the original had and never opened on the PC.
+- New words are string numbers from 0x7000 (`port/plus_text.h`), in English only.
 
 ## Defaults on a pad (Xbox names)
 Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses (and brakes), B handbrake, RB fires, LB brick boost,

@@ -181,7 +181,7 @@ public:
 	int GetMiniFigInfo(int p_id, sCharacterInfo& p_value);
 	int GetCCData(int p_id, sBrickCreationWrapper& p_out);
 	int GetNameEntryString(int p_id, wchar_t*& p_out);
-	int GetControllerConfigMapping(int p_id, sLegoControllerMappings& p_value);
+	int ControllerConfigDone(int p_id); // PLUS
 
 	sFrontEndLevel MenuStack[16];   // 0x58 screen stack, see Level()
 	int MenuDepth;                  // 0x198 number of levels

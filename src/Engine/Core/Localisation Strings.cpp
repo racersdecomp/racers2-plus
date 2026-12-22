@@ -1,3 +1,4 @@
+#include "port/plus_text.h"
 #include "Engine/Core/Localisation Strings.h"
 
 #include "Engine/Core/File Support.h"
@@ -160,6 +161,10 @@ int cLocalisationStringsManager::GetString(int p_index, wchar_t*& p_string)
 		return 1;
 	}
 
+	if (PlusText::Get(p_index)) { // PLUS
+		p_string = (wchar_t*) PlusText::Get(p_index);
+		return 1;
+	}
 	p_string = m_NotAString;
 	return 1;
 }
