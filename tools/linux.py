@@ -137,7 +137,12 @@ def package():
     shutil.rmtree(out, ignore_errors=True)
     (out / "licenses").mkdir(parents=True)
     run([TOOLS / "llvm-mingw/bin/llvm-strip", "-o", out / "LEGORacers2", EXE], "strip")
-    needs = glibc_needed(out / "LEGORacers2")
+    import online
+    if online.available():  # play by room code
+        run([TOOLS / "llvm-mingw/bin/llvm-strip", "--strip-unneeded", "-o", out / "liblr2online.so", BUILD / "liblr2online.so"], "strip")
+        shutil.copy2(BUILD / "cacert.pem", out)
+        online.add_licenses(out / "licenses")
+    needs = max(glibc_needed(out / n) for n in ("LEGORacers2", "liblr2online.so") if (out / n).exists())
     if not (2, 0) < needs <= (2, 31):
         port.die(f"the program asks for glibc {needs}: more than the Steam Runtime's 2.31")
     shutil.copy2(BUILD / "netplay_ranges.txt", out)  # stripping moves nothing

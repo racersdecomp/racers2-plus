@@ -137,7 +137,7 @@ def start(index, a, rt, game_args):
     if a.speed > 1:
         net += ["/netspeed", str(a.speed)]
     if a.races:
-        net += ["/netraces", str(a.races)]
+        net += ["/netraces", str(a.races - (a.late and index == len(a.sides) - 1))]
     if a.cut:
         net += ["/netcut", str(a.cut)]
     if a.keys:
@@ -146,7 +146,7 @@ def start(index, a, rt, game_args):
         net += ["/netkeys", path(script)]
         env.update(LR2_GFX="sdl", LR2_FRAMEDUMP_DIR=path(d))
     else:
-        net += ["/netauto", "/netplayers", str(len(a.sides))]
+        net += ["/netauto", "/netplayers", str(len(a.sides) - bool(a.late))]
     for switch, value in (("/netlag", a.lag), ("/netjitter", a.jitter), ("/netloss", a.loss)):
         if value:
             net += [switch, str(value)]
@@ -180,15 +180,15 @@ def start(index, a, rt, game_args):
     return Run(p, d, docs, side)
 
 
-def compare_states(runs):
-    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None"""
+def compare_states(runs, late=False):
+    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None. late: the last side was not there for the first race"""
     seen, count, different = {}, {}, None
     for r in runs:
         file = r.d / "states.txt"
         for line in file.read_text().splitlines() if file.exists() else []:
             f = line.split()
             if len(f) == 6 and len(f[5]) == 8:
-                key = (int(f[0]), int(f[1]))
+                key = (int(f[0]) + (late and r is runs[-1]), int(f[1]))
                 count[key] = count.get(key, 0) + 1
                 if seen.setdefault(key, f[2:]) != f[2:] and (different is None or key < different[0]):
                     different = (key, seen[key], f[2:], r.d.name)
@@ -218,9 +218,12 @@ def main():
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
     p.add_argument("--sides", default="x86,x86", help="the builds: x86, linux (tools/linux.py), or web with --code (tools/web.py)")
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
+    p.add_argument("--late", type=int, default=0, help="the last side starts this many seconds later, during the first race; use --races 2")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")
     p.add_argument("--name", default="", help="of the logs' folders, for several tests side by side (another --port each)")
     p.add_argument("--code", action="store_true", help="by room code, with a room service on this computer")
+    p.add_argument("--outage", type=float, nargs=2, default=[], metavar=("FROM", "TO"),
+                   help="with --code: the room service is down between these seconds after all sides have started")
     p.add_argument("--menu", action="store_true", help="with --code and --keys: from the main menu")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
     a, extra = p.parse_known_args()
@@ -249,8 +252,20 @@ def main():
             runs[0].stop()
             sys.exit(f"the first side has no room\n{runs[0].log()}")
         a.code = m[1]
-    runs += [start(i, a, rt, extra) for i in range(1, count)]
+    runs += [start(i, a, rt, extra) for i in range(1, count - bool(a.late))]
+    if a.late:
+        time.sleep(a.late)
+        runs.append(start(count - 1, a, rt, extra))
+    outage = [time.time() + x for x in a.outage]
     while any(run.proc.poll() is None for run in runs):
+        if outage and time.time() > outage[0]:
+            outage.pop(0)
+            if len(outage) == 1:
+                service.kill()
+                service.wait()
+            else:
+                service = rooms.start(number, store=service.store)
+                atexit.register(service.kill)
         if any(run.proc.poll() is not None for i, run in enumerate(runs) if i not in gone):
             for run in runs:  # once one is through the others have 30 s to finish
                 run.proc.limit = min(run.proc.limit, time.time() + 30)
@@ -279,11 +294,13 @@ def main():
                 break
             time.sleep(0.1)
     finishes = [re.findall(r"finish: tick (\d+) hash (.*)", run.log()) for i, run in enumerate(runs) if i not in gone]
+    if a.late:
+        finishes = [f[1:] for f in finishes[:-1]] + finishes[-1:]
     if any(finishes):
         same = all(f == finishes[0] for f in finishes)
         print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes[0] if same else finishes}")
         ok = ok and same
-    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())])
+    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())], bool(a.late))
     print(f"{ticks} ticks compared ({everybody} on all sides): " + (f"first difference in race and tick {different}" if different else "all equal"))
     ok = ok and ticks > 0 and not different
     print("PASS" if ok else "FAIL")

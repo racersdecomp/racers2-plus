@@ -82,7 +82,8 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
   headless) window.
 - **Not checked**: sound and music by ear (the mixer's state equals the native one's; nobody has listened), the
   movies' sound.
-- No network play: `web_network.cpp` stands in for the DirectPlay units.
+- Network play is by room code only ([NETWORKING.md](NETWORKING.md) "Playing by room code"); `web_network.cpp` stands in for the
+  DirectPlay units. Tried in headless Chrome only.
 - For a public page: the 430 MB load should become files read on demand and cached, and the main loop should return
   to the browser each frame instead of relying on JSPI / Asyncify.
 

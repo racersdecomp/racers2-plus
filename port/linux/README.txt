@@ -54,5 +54,16 @@ Switches (in Steam: the game's Properties > Launch Options): /windowed (with /wi
 /tour (a series of races with upgrade cards, in Arcade's place in the menu).
 Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/
 
+Playing with others (two to eight)
+----------------------------------
+MULTIPLAYER in the main menu has the split screen and ONLINE. There one player opens a room and tells the others its code of
+six letters; they type it, or set it with left and right, and join. All need the same version of this program. If ONLINE
+says that it is not set up, this version knows no room server; /roomserver wss://ADDRESS names one.
+To see how to connect, players' programs tell each other their internet addresses. The room server passes that on and
+keeps none of it. Some networks let no connection through; then the two play through a third player, if there is one.
+
+Without a room server, by address: one starts lr2.sh with /host, the others with /join ADDRESS. That uses UDP port 47624,
+which the host's router must let in unless all are in one house.
+
 If something goes wrong, lr2.log beside lr2.sh says what happened.
-Network play is not in this version. Licences: the folder "licenses".
+Licences: the folder "licenses".

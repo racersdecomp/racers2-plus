@@ -228,7 +228,7 @@ generators, racers, physical objects) is compared.
 | `port/netplay_socket.cpp` | UDP |
 
 The datagrams go through `Net::cTransport` (`port/netplay_transport.h`), which asks only for what a WebRTC data channel also
-gives; UDP (`port/netplay_socket.cpp`) is the one implementation so far.
+gives. There are two: UDP (`port/netplay_socket.cpp`), below, and WebRTC by room code ("Playing by room code").
 
 ```powershell
 LEGORacers2.exe /windowed /host                      # opens a room; UDP 47624, /host <port> for another
@@ -310,97 +310,77 @@ points, slots and grid. A car or driver that fails is not shown and cannot start
 authentication: whoever knows the address and port of a waiting room can join it, and the leader can remove him; a removed
 player's key is refused until the room closes, but a restarted game has another key.
 
-### The WebRTC transport (plan; nothing of it is in the game yet)
+### Playing by room code
 
-The connection design is agreed in [PLUS.md](PLUS.md) "Multiplayer target": data channels between the players on every
-platform, a room code, one Cloudflare Durable Object per room, no TURN at launch. This is how to get there. Tried on
-2026-12-22 = built and run in a small test program outside this repository; the rest is read or reasoned.
+One player opens a room and gets a code of six letters; the others type it. Windows, Linux and the browser can be in one
+race. The design is the one agreed in [PLUS.md](PLUS.md) "Multiplayer target". **So far it has run on one computer only**: no real
+internet connection, router or STUN server, and the room service has not been deployed ([rooms/README.md](rooms/README.md)
+says how).
 
-**Libraries**
+| File | What it does |
+| --- | --- |
+| `rooms/worker.js` | the room service: a Cloudflare Worker, one Durable Object for each room, one for each address that asks |
+| `port/netplay_rtc.cpp` | `Net::cTransport` by room code: who is there, one connection for each pair, passing on for others |
+| `port/online/` | WebRTC and the WebSocket on Windows and Linux: `lr2online.dll` / `liblr2online.so`, built by `tools/online.py` |
+| `port/web/web_online.cpp` | the same interface in the browser, in JavaScript |
+| `port/online/server.h` | the room service's address. Empty: ONLINE says that it is not set up |
+| `tools/rooms.py` | the service on this computer in Cloudflare's `workerd`, and its test |
 
-| Where | Choice | Why |
-| --- | --- | --- |
-| Windows, Linux, later macOS | **libdatachannel** v0.25.0 (commit `af4d275e6`; MPL-2.0), with its libjuice (ICE; MPL-2.0), usrsctp (BSD), plog (MIT), and `NO_MEDIA` | data channels and a WebSocket client without Google's WebRTC tree; C++17; builds with our compilers |
-| its encryption | **Mbed TLS** 3.6.8 (the 3.6 long-term line; Apache-2.0 or GPL-2.0-or-later) | plain CMake and C, linked statically. OpenSSL is larger and harder to cross-build. libdatachannel asks for version 3, so not 4.x |
-| Web | the browser's own `RTCPeerConnection`, through **datachannel-wasm** v0.4.0 (commit `3d88eb88f`; MIT) | the same C++ classes (`rtc::PeerConnection`, `rtc::DataChannel`, `rtc::WebSocket`), so one source file serves all |
+```
+/netroom host | CODE        open a room or join one from the command line; the menu's way is MULTIPLAYER > ONLINE
+/roomserver URL             another room service, ws:// or wss://; also the environment's LR2_ROOMS
+LR2_RELAY="URL USER PASSWORD"   one more STUN or TURN server for this player; the service gives its own list
+/netblock n                 testing: no direct connection with number n
+python3 tools/netplay_test.py --code --sides linux,x86,web --lag 15 --loss 2          # a race through a local service
+python3 tools/netplay_test.py --code --sides linux,linux,linux --each 2 "/netblock 1"   # passed on by the third
+python3 tools/netplay_test.py --code --sides linux,linux,linux --outage 4 9             # the service is away meanwhile
+python3 tools/netplay_test.py --code --sides linux,linux,linux --late 4 --mode 1 --races 2 --cut 500   # a newcomer
+```
 
-Not chosen: Google's libwebrtc (size, its own build system); libjuice alone (no DTLS or SCTP, so no browser);
-Emscripten's own sockets (they go through a proxy server); WebTransport (needs a server).
+**The libraries** are libdatachannel v0.25.0 with libjuice, usrsctp and plog, and Mbed TLS 3.6.8, all pinned in
+`tools/fetch_portable_toolchain.py --online`. Licences and our one changed line: `online.txt` in the package. Mozilla's root certificates
+lie beside the program (`cacert.pem`), since Mbed TLS brings none.
 
-Tried: `rtctest`, one channel `{ordered: false, maxRetransmits: 0}`, 300 messages of 1200 bytes at 30 a second and back,
-descriptions exchanged through files, no STUN, one computer.
+**Why a library of its own.** The game's `operator new` is one heap for one thread, and a rollback puts it back. A library
+with threads must not touch it. So it is a separate file with its own C++ runtime and one exported function, and the game
+polls it for events; nothing calls back. In the browser the same reason spoke against datachannel-wasm, which the plan named:
+its C++ objects would lie in the heap that is put back. There the browser's own objects are used from JavaScript.
 
-| Pair | Open after | Came back | There and back, mean (worst) |
-| --- | --- | --- | --- |
-| Linux, Linux | 13 ms | 300 of 300 | 1.6 ms (2.3) |
-| Linux, Windows x86 under Wine | 25 ms | 300 of 300 | 2.4 ms (4.3) |
-| Windows x86 under Wine, Linux | 17 ms | 300 of 300 | 2.3 ms (5.0) |
-| Linux, Chrome | 5 ms | 300 of 300 | 1.1 ms (1.2) |
-| Windows x86 under Wine, Chrome | 9 ms | 300 of 300 | 1.5 ms (4.0) |
+**The room service.**
+- 6 characters of 31 (no I, L, O, 0, 1), about 890 million codes. For one address 30 attempts a minute and 10 wrong codes in ten
+  minutes (IPv6: for one /64).
+- It gives each player a number and passes on signals, a change of leader and a removal. It stores numbers, a random key each and
+  who leads; no names or addresses. Empty rooms go at once, all after a day. It sleeps while nobody says anything.
+- Whoever loses the connection to it has 45 s to come back with the key. A race does not need it.
+- It counts pairs: direct, passed on, failed. Without addresses.
 
-Stripped, the whole test program is 2.3 MB on Linux (Steam Runtime libraries only) and 3.0 MB on Windows (no DLLs). A small
-program with datachannel-wasm compiles and links with our Emscripten; it was not run (the browser side above was
-JavaScript). Firefox, Safari, Windows x64 and real Windows were not tried.
+**A pair.** The lower number makes the offer. After 5 s without a channel the two go through a player who has a channel to
+both, the shortest way by measured time, and it is tried afresh every 12 s. A newcomer who reaches nobody in 25 s leaves with
+"CANNOT CONNECT TO THIS ROOM". Channels are unordered and do not repeat. A datagram is skipped while the last ones have not
+gone out; the next one repeats what matters.
 
-What the build needed, to repeat in `tools/`:
-- `MBEDTLS_SSL_DTLS_SRTP` defined for Mbed TLS and libdatachannel, although media is off.
-- Windows: `min` and `max` macros for the C files. libdatachannel defines `NOMINMAX` for all, usrsctp wants the macros.
-- Linux: line 141 of `src/impl/utils.cpp` as `return std::seed_seq(seed.begin(), seed.end());`. With braces, clang and the
-  Steam Runtime's libstdc++ 10 take another constructor and it does not compile. One for upstream.
-- Web: `-include functional` for datachannel-wasm.
-- Fetch by commit (submodules too) and by SHA-256 (Mbed TLS), as `tools/fetch_portable_toolchain.py` does. The licences go in
-  the packages; MPL-2.0 asks that changed files of the library are offered as source.
+**Secrecy.** Channels are encrypted, and each side's key is checked against its description, which came through the room
+service: as safe as that is. `wss://` with an unknown authority, a wrong name or no `cacert.pem` was refused in the test. The
+players of a room learn each other's network addresses; the Linux package's README says so, the game itself does not.
 
-**`port/netplay_rtc.cpp`**, a second `Net::cTransport` beside UDP. UDP stays for tests and for play by address.
-- One `PeerConnection` for each other player, one channel in each, made by the player with the lower slot.
-- `Host` and `Join` take a room code. `Accept` and `Refuse` stay with netplay (version, full, race running).
-- Natively the library calls back on its own threads: a callback only puts the message in a locked queue, `Receive` takes it
-  out in the main thread. Nothing of the game is touched from a callback. The library's memory is the C runtime's and its
-  units are not in `netplay_ranges.txt`, so a rollback does not touch it.
-- **Messages of at most 1100 bytes.** The library counts on packets of 1280 bytes; after IPv6, UDP, DTLS and SCTP headers about
-  1170 are left (calculated). A larger message travels in two packets and is lost when either is. `c_maxSize` is that.
-- **Do not queue.** SCTP slows down after losses even on such a channel, and then `send` keeps messages back. When
-  `bufferedAmount` is not 0, skip this datagram: the next one repeats all that is unacknowledged. Measure with real loss.
-- The simulated link in `cTransport` works on it unchanged, and so do `netplay_test.py` and `netplay_fuzz.py` once they can
-  start a room. The test needs a room server on this computer (Cloudflare's `workerd` through `wrangler dev`, no account).
+**State from before the race.** Two things of the game live on from the menus or an earlier race and draw from the shared
+random stream when their time comes: the wind (`cEffectWind`) and the shafts of light (`ShaftsMaterialAnimator`). By code the host
+waits longer in the lobby than the others, and world 4's second track then fell out of step within 25 ticks in 10 of 18 runs
+(by address it was not seen, though nothing prevented it). Both start afresh with the race now. Anything else that outlives a race and draws random
+numbers needs the same; `--late` tests it.
 
-**The room** (a Worker and one Durable Object per code; to be written, and deployed by the owner)
-- Code: 6 characters of 31 (no 0, O, 1, I, L), about 890 million codes, drawn by the server; the object's name. A guess at a
-  code that has no room gets "no such room"; attempts per address are limited.
-- One WebSocket per player, with the hibernation API so that a waiting room costs no running time. Messages are JSON, at
-  most 4 kB: `hello` (version), `members` (slots, leader), `signal` (to a slot: description or candidate), `leader`, `kick`, `result`
-  (this pair connected, or not). The server fills in who sent a message. The room keeps nothing else and deletes itself when
-  empty, or after some hours.
-- No names or cars in the room: those go between the players. What it does see are the players' network addresses.
-- The answer to `hello` carries the list of STUN and TURN servers, so a relay can be added later without a new game. At launch
-  only `stun.cloudflare.com:3478`, which Cloudflare's documentation calls free and unlimited.
-- Cost: the free plan allows 100,000 requests a day, and 20 incoming WebSocket messages count as one. Eight players are 28
-  pairs, about 10 messages each: some 25 requests to fill a room (calculated), so thousands of rooms a day.
-- The WebSocket is `wss`. With Mbed TLS libdatachannel has no root certificates of its own: ship a certificate file and give it as
-  `caCertificatePemFile`. The browser has its own.
+**The browser.** The globals' ranges come from the WebAssembly link map. A hidden tab is slowed down by the browser and counts as
+gone after a while (not tried). It may offer its local address under a made-up name (mDNS), which the others' system must resolve;
+if it cannot, the pair needs STUN or a third player.
 
-**When two cannot connect** (table below)
-- Each pair has 15 s. Both then report `result`, which is how failed connections get counted: numbers only, no addresses.
-- A player connected to both passes their datagrams on: a byte for "to" and "from" in front, best round trip chosen.
-  This belongs in the transport, so netplay sees an open peer either way.
-- Nobody connected to both: the player who came last is told "cannot connect to player N" and leaves the room.
-- A TURN server would solve the rest (Cloudflare's: $0.05 per GB after 1,000 GB free, per its documentation). It needs an
-  account and short-lived passwords from the Worker. Not now.
-- The players of a room learn each other's network address, as in any peer to peer game. Say so on the page.
+Measured by code, everything on one computer, lag is each way; every tick compared was equal:
 
-**Security.** The channel is encrypted, and each side's key is checked against the fingerprint in its description. So
-only somebody in the room can send, which closes the gaps named under "Not protected" below, as far as the room is trusted. What
-arrives is still checked as today.
-
-**Web build.** Beyond the transport it needs `netplay.cpp` itself: the ranges of globals from the WebAssembly link map, about
-100 MB for five snapshots, and proof that WebAssembly computes the same as x86 over long runs, with the state comparison used
-for Linux. A hidden tab is slowed down by the browser and then counts as gone. None of this was tried.
+@@TABLE@@
 
 ### Eight players and the lobby: what is left
 
-Built as planned but for the two items that need the transport above: "host a room" and "enter a code" in the menu, and passing
-datagrams on for two who do not reach each other at all. (In a race the leader already passes on the controls of one who falls behind for
-another.) Battle is not offered: its end and its scoring are a different game manager.
+Battle is not offered: its end and its scoring are a different game manager. A removed player is known by a key that a restarted
+game draws anew, by code as well.
 
 ### What was measured with up to eight (all on one PC, simulated link, lag = each way)
 
@@ -456,7 +436,7 @@ Both cars drive by a script (Sandy Bay's waypoints, also in the other worlds).
 
 ### Internet play without a server of our own
 
-(Written before WebRTC was agreed. Items 1 to 3 are what its ICE does; the table of failing pairs holds for it too.)
+(Written before WebRTC, for `/host` and `/join`. Items 1 to 3 are what "Playing by room code" does now; the table of failing pairs holds for it too.)
 
 `/host` and `/join` send plain IPv4 UDP. As they stand they work on one network, and over the internet when the host has a
 public address or forwards the port (Windows will ask to let the game through its firewall). Nothing else is written.
@@ -484,7 +464,7 @@ same carrier NAT also fail if it does not loop back to itself. Networks that blo
 a relay (TURN), which is a server somebody has to run; without one the game can only say so and suggest port forwarding
 or a virtual LAN.
 
-Not protected: nothing is encrypted or authenticated. Datagrams from other addresses than the members'
+Not protected (UDP only): nothing is encrypted or authenticated. Datagrams from other addresses than the members'
 are ignored, but whoever can forge one can end or spoil the race. What
 does hold (`tools/netplay_fuzz.py`): damaged, cut, absurd or oversized datagrams, floods, another build, a peer that goes
 silent or sends no controls. The rest is in [REVIEW.md](REVIEW.md) "racers2-plus".

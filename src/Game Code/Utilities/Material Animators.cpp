@@ -288,11 +288,19 @@ void cGameManager::SetShieldAnimator(cRenderObject* p_model, float p_value)
 	}
 }
 
+// PLUS: outside the function, for netplay: each cycle draws random numbers, so all must start at the same place.
+static float s_shaftsAngle = 0.0f;
+
+void ResetShafts()
+{
+	s_shaftsAngle = 0.0f;
+}
+
 // SHAFTS: a flickering emissive colour (a new random amplitude each cycle).
 // FUNCTION: LEGORACERS2 0x45e9e0
 int ShaftsMaterialAnimator(cMaterial* p_material, int p_mode)
 {
-	static float Angle = 0.0f;
+	float& Angle = s_shaftsAngle;
 	static float AngleDelta = (g_pi * 0.5f) / ((float) (int) cAtomPhysics::PhysicsFPS + (float) (int) cAtomPhysics::PhysicsFPS);
 	static float Scale = 0.25f; // flicker amplitude, new each cycle
 	static sColour Emissive;

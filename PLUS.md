@@ -37,11 +37,12 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 
 ## Multiplayer target (owner, 2026-12-22)
 
-Steps 1 and 2 are done: netplay on Linux, Windows and Linux in one race, a full screen for each player, up to eight players and
-the full lobby. Next are WebRTC and room codes: [NETWORKING.md](NETWORKING.md) "The WebRTC transport".
+Steps 1 to 3 are done: netplay on Linux, Windows and Linux in one race, a full screen for each player, up to eight players, the
+full lobby, and WebRTC with room codes, the browser included ([NETWORKING.md](NETWORKING.md) "Playing by room code"). What is left
+for the owner: deploy the room service ([rooms/README.md](rooms/README.md)) and try it over the internet.
 
 - Crossplay: multiplayer works between all platforms plus runs on.
-- Up to 8 players in a lobby (today by address, Windows x86 and Linux mixed).
+- Up to 8 players in a lobby.
 - No text chat (no user moderation); maybe an emote wheel.
 - Web build is included (WebRTC; browsers have no raw sockets).
 - Lobby: the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
@@ -215,8 +216,8 @@ Connection design (agreed 2026-12-22):
 
 ## The multiplayer lobby: decided, review
 
-- A page of the game's own menu, shown instead of the main menu under `/host` or `/join`. No menu entry leads to it: the
-  address still has to be given on the command line.
+- A page of the game's own menu. MULTIPLAYER > ONLINE leads to it by room code; under `/host` or `/join` it is shown instead of
+  the main menu.
 - Three pages: LOBBY (mode, track, ready), YOUR RACER, PLAYERS. The list of players with ready, connection and points is beside each.
 - The first player leads. The leader picks the mode (single race, league, tour) and the track or world; the others see them greyed.
   League here is the four tracks of one world in order. **Battle is not offered**: its end and its scoring are a different
@@ -234,6 +235,17 @@ Connection design (agreed 2026-12-22):
 - LEAVE ends the connection and gives the main menu. A series goes on with those who are left; newcomers get in between races.
 - What the lobby writes: the game's own in-memory copies of the builders' results (saved cars, drivers), as in a
   one-player visit to them. Nothing goes to disk unless the player saves from the main menu.
+
+## Online in the menu: decided, review
+
+- **MULTIPLAYER in the main menu now opens a page with SPLIT SCREEN and ONLINE.** The page and its texts are the original's, which
+  never showed it; SPLIT SCREEN is what MULTIPLAYER was. Under `/stretch` the menu is as it was.
+- ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM and BACK. The code is typed, or set with left and right for a pad.
+- The room's code is the lobby's title. LEAVE gives the main menu.
+- Until the room service's address is in `port/online/server.h` the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
+- Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
+- The players of a room learn each other's internet addresses. The Linux package's README says so; **the menu does not**.
+- Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
 
 ## The tour for several players: decided, review
 

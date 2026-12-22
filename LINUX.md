@@ -66,6 +66,8 @@ copy. **No image of the real disc was at hand**: how its files lie is a guess fr
 Everything of Plus is in this build, netplay included: `./LEGORacers2 /windowed /host` and `/join address`, against Linux or
 Windows ([NETWORKING.md](NETWORKING.md) "Plus: rollback netplay"). `netplay_ranges.txt` must lie beside the program; `tools/linux.py`
 makes it from the link map and packs it. The firewall must let UDP 47624 in on the host.
+Play by room code needs `tools/fetch_portable_toolchain.py --online` before the build; without it the rest works. The package then has
+`liblr2online.so`, `cacert.pem` and their licences.
 
 Plus's own code must open files with `Platform::FileOpen`, not `fopen`: the game's paths have backslashes.
 

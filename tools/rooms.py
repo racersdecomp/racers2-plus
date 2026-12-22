@@ -33,10 +33,10 @@ def command(port, store):
             f"--directory-path=store={store}"]
 
 
-def start(port, servers="", attempts=100000, misses=100000, grace=45, log=subprocess.DEVNULL):
-    """Runs it until .terminate(); returns when it answers."""
+def start(port, servers="", attempts=100000, misses=100000, grace=45, log=subprocess.DEVNULL, store=None):
+    """Runs it until .kill(); returns when it answers. store: of an earlier one, whose rooms it then has."""
     env = {"PATH": os.environ["PATH"], "SERVERS": servers, "ATTEMPTS": str(attempts), "MISSES": str(misses), "GRACE": str(grace)}
-    store = tempfile.TemporaryDirectory(prefix="lr2rooms")  # goes with this program
+    store = store or tempfile.TemporaryDirectory(prefix="lr2rooms")  # goes with this program
     p = subprocess.Popen(command(port, store.name), env=env, stdout=log, stderr=subprocess.STDOUT)
     for _ in range(100):
         with contextlib.suppress(OSError):

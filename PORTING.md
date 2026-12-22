@@ -117,6 +117,11 @@ adventure save is not touched.
 
 ## Plus: two to eight players over a network
 
+By room code: MULTIPLAYER > ONLINE. That needs `tools/fetch_portable_toolchain.py --online` before the build (libdatachannel and Mbed TLS;
+the build puts `lr2online.dll` and `cacert.pem` beside the program) and a room service: `tools/rooms.py serve` on this computer, or
+[rooms/README.md](rooms/README.md). Whoever hands on the Windows build adds the licences: `online.add_licenses` in `tools/online.py`.
+By address:
+
 One game starts with `/host`, the others with `/join <the host's address>`. All show the lobby: the leader picks the mode and
 track, each picks or builds a driver and a car, and READY on all starts. Player one's keys on both. Switches, limits and internet play: [NETWORKING.md](NETWORKING.md)
 "Plus: rollback netplay".

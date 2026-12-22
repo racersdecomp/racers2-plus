@@ -45,6 +45,7 @@
 #include "Engine/Sound/Commentary Player.h"
 #include "Engine/Sound/Wav Stream.h"
 #include "Game Code/Car Builder/Car Builder Entry.h"
+#include "Game Code/Effects/Effects Manager.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -81,6 +82,7 @@ extern unsigned int gHeapSize;
 extern cRandom* g_pRandomMade;
 extern int g_netZeroHeap, g_netSim; // Memory.cpp
 extern int g_gfxShot;     // DeviceSDL.cpp
+void ResetShafts();       // Material Animators.cpp
 
 namespace
 {
@@ -2634,6 +2636,9 @@ public:
 		cRaceManager* race = s_phase == eLoading ? RaceManager() : 0;
 		if (race && race->m_State == tRaceManagerStateStart) {
 			SetSeeds();
+			// These two outlive a race and may run in the menus as well, and draw random numbers when their time comes.
+			*gTheGameManager.pEffectsManager->m_pFXWind = cEffectWind();
+			ResetShafts();
 		}
 	}
 
