@@ -1,6 +1,7 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
-Status: design only (2026-12-21). No renderer code exists yet; the owner reads this first.
+Status: step 1 of section 4 is done (2026-12-21, son441): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
+(`gfx/DeviceD3D8.cpp`). No SDL renderer yet. Sections 1 and 2 describe the code before step 1.
 Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
 compare against the original with the draw-call check and screenshots.
 
@@ -325,6 +326,14 @@ exes on the real display today; it needs a way to run the port twice with differ
 6. **Frame timing**: present mode and vsync interact with the SDL3 platform layer's timing work.
 7. **Buffer churn** (index buffers every frame, re-locked static buffers): needs the arena and sub-allocation from
    the start.
+
+### After step 1: what step 2 starts from
+
+- Every graphics call of `cDisplay`, the buffers and the textures goes through `gfx::GetDevice()`.
+- The movie renderer and the screen shot still use the native device (`cDisplay::m_pDevice`, set by `CreateDevice`).
+- `gfx/Device.h` names the Direct3D 8 structures (lights, materials, caps, present parameters ...) by their tags without
+  including a header; shared headers still include `d3d8.h` for them and for the `D3D*` enums.
+- `D3D Textures.cpp` still includes `d3dx8tex.h` (for `D3DX_FILTER_NONE`); the call itself is `Device::LoadSurface`.
 
 ## 5. Open questions for the owner
 
