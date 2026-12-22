@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Screen Shape.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Game Code/Weather/Snow.h"
 #include "Engine/Core/Math Macros.h"
@@ -511,6 +512,7 @@ void cWorldSnowManager::InitialiseObject()
 // FUNCTION: LEGORACERS2 0x46d6f0 FOLDED
 int cWorldSnowManager::UpdateObject(float p_time)
 {
+	cLocalView view; // PLUS
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Snow[i]->Update();

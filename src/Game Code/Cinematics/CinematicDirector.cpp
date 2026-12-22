@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Cinematics/CinematicDirector.h"
 #include "Game Code/Cinematics/CinematicOperator.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Engine/Core/maths.h"
 
@@ -142,6 +143,7 @@ void cCinematicDirector::SetViewportShot(int p_slot, sCinematicShot& p_entry)
 // FUNCTION: LEGORACERS2 0x45bcf0
 int cCinematicDirector::UpdateObject(float p_time)
 {
+	cLocalView view; // PLUS
 	int i;
 	int result = 0;
 	for (i = 0; i < m_pViewportState->m_SlotCount; i++) {

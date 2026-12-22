@@ -18,6 +18,7 @@ public:
 	virtual int Resimulating() = 0; // a tick is run again: what leaves the game's memory is not done a second time
 	virtual int Hold(void* p_unknown) = 0; // 1: netplay keeps this sound buffer, a rolled back tick may want it again
 	virtual int Active() = 0;       // no pause
+	virtual int LocalRacer() = 0;   // in a race of netplay: which racer this machine's player drives; else -1
 	// The lobby: a page of the game's menu (port/lobby.cpp).
 	virtual int InLobbyRace() = 0;  // the race was started from the lobby: it goes back there
 	virtual void MenuText(cMenuManager* p_menu) = 0;
@@ -37,5 +38,32 @@ inline int NetHold(void* p_unknown)
 {
 	return gpNetplay && gpNetplay->Hold(p_unknown);
 }
+
+// Which racer this machine's player drives in a netplay race, else -1. Such a race is of the split screen's type (its rules
+// for two people), but each machine shows only its own player's view: one camera and one HUD, number 0.
+inline int NetLocalRacer()
+{
+	return gpNetplay ? gpNetplay->LocalRacer() : -1;
+}
+
+// The racer that "the player" is where the original means racer 0.
+inline int LocalRacer()
+{
+	int racer = NetLocalRacer();
+	return racer < 0 ? 0 : racer;
+}
+
+// Put one at the start of what a tick does for this machine's view only (HUD, weather around the camera, film cameras):
+// it then draws from a random stream of its own. The cosmetic stream must stay the same on all machines, whatever each of
+// them shows: loose bricks are placed with it, and those are physical objects.
+class cLocalView {
+public:
+	cLocalView() : m_on(NetLocalRacer() >= 0) { if (m_on) Swap(); }
+	~cLocalView() { if (m_on) Swap(); }
+
+private:
+	static void Swap(); // Object Control.cpp
+	int m_on;
+};
 
 #endif // NETPLAY_H

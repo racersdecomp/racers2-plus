@@ -80,8 +80,8 @@ def start(role, a, rt, game_args):
             env["WINEPREFIX"] = env["WINEPREFIX"] + PREFIX[role]
     else:
         env.update(SDL_AUDIO_DRIVER="dummy", LP_NUM_THREADS="2")
-        if not a.show:
-            env["LR2_GFX_NOPRESENT"] = "1"  # only dumped frames are drawn
+        if not a.show and not a.keys:
+            env["LR2_GFX_NOPRESENT"] = "1"  # nothing is drawn
     net = ["/host", str(a.port)] if role == "host" else ["/join", f"127.0.0.1:{a.port}"]
     net += ["/netbind", "127.0.0.1", "/netlog", path(d / "netplay.log"), "/netstates", path(d / "states.txt"), "/netend", str(a.ticks),
             "/netbot", path(port.ROOT / "tools/steer" / a.steer)]
@@ -163,6 +163,7 @@ def main():
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     a.sides = a.sides.split(",")
+    a.name = a.name.lower()  # the game reads its command line in lower case, paths too
     runs = [start(role, a, rt, [x for x in extra if x != "--"]) for role in ("host", "join")]
     while any(run.proc.poll() is None for run in runs):
         if any(run.proc.poll() is not None for run in runs):  # once one is gone the other has 30 s to finish

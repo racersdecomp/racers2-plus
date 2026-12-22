@@ -1166,7 +1166,8 @@ void cGameManager::LoadTrack()
 	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		if (gpRaceData->m_pRacer[i] == 0) {
 			if (gpRaceData->RacerData[i].ControlType == tRacerControlHuman) {
-				gpRaceData->RacerData[i].Camera = humans;
+				// PLUS: netplay: the one camera is this machine's player's
+				gpRaceData->RacerData[i].Camera = NetLocalRacer() < 0 ? humans : i == NetLocalRacer() ? 0 : -1;
 				humans++;
 			}
 			else {
@@ -1373,7 +1374,7 @@ void cGameManager::FixUpFonts()
 // FUNCTION: LEGORACERS2 0x40a250
 void cGameManager::CachePlayerExpressions(int p_player)
 {
-	int id = gpRaceData->RacerData[0].Character.FaceID;
+	int id = gpRaceData->RacerData[LocalRacer()].Character.FaceID; // PLUS
 	if (id >= 0) {
 		for (int i = 0; i < 8; i++) {
 			pBodypartManager->CacheFace(id, i, p_player);

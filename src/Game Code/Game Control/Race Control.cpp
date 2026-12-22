@@ -5,6 +5,7 @@
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Overlay/Font.h"
 #include "Engine/Core/Math Macros.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Game Code/Game Control/Battle Control.h"
 
@@ -156,7 +157,8 @@ int cRaceManager::UpdateObject(float p_time)
 		}
 
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			if (gpRaceData->GetRacer(i)->GetRacerControl() == tRacerControlHuman) {
+			if (gpRaceData->GetRacer(i)->GetRacerControl() == tRacerControlHuman &&
+				(NetLocalRacer() < 0 || i == NetLocalRacer())) { // PLUS
 				gTheGameManager.pHUDManager->GetHUDForRacer(gpRaceData->m_pRacer[i]);
 			}
 		}
@@ -1090,7 +1092,7 @@ void cRaceManager::SetCinematicsEnabled(int p_enabled)
 	int on = p_enabled != 0;
 	cCinematicDirector* cine = cCinematicDirector::Instance();
 	cine->SetViewportState(0, on);
-	if (gpRaceData->GameType == tGameTypeSplitScreen) {
+	if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS
 		cine->SetViewportState(1, on);
 	}
 }

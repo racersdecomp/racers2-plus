@@ -3,6 +3,7 @@
 #include "Game Code/Overlay/hud.h"
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Overlay/Font.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Game Code/Game Control/Battle Control.h"
 
@@ -596,7 +597,7 @@ void cHUD::SetUpHUD()
 			pStrings[4]->SetPosition(*m_manager->GetHUDPosition(0x36), -1);
 			pStrings[4]->SetLayer(4);
 			scale = 0.8f;
-			if (gpRaceData->GameType != tGameTypeSplitScreen) {
+			if (gpRaceData->GameType != tGameTypeSplitScreen || NetLocalRacer() >= 0) { // PLUS
 				scale = 1.0f;
 			}
 			cLapTimer* stats = pCPObjectInfo->pTimer;
@@ -613,7 +614,7 @@ void cHUD::SetUpHUD()
 			}
 			sPoint pos = *m_manager->GetHUDPosition(0x37);
 			float step = 0.055f;
-			if (gpRaceData->GameType != tGameTypeSplitScreen) {
+			if (gpRaceData->GameType != tGameTypeSplitScreen || NetLocalRacer() >= 0) { // PLUS
 				step = 0.04f;
 			}
 			for (i = 0; i < laps; i++) {
@@ -865,6 +866,7 @@ void cHUD::SetOverlayCameraType(int p_value)
 // FUNCTION: LEGORACERS2 0x430300
 int cHUD::UpdateObject(float p_time)
 {
+	cLocalView view; // PLUS
 	// PS2 hud.cpp TextBuffer$2977: an unused text buffer (dead on PS2; 52 bytes of the original's hud .bss after
 	// CPArrowCamOffsetSingle). The owner is one of UpdateObject / SetUpHUD (same D10 window). UNSURE-SCOPE UNSURE-SIZE
 	static char TextBuffer[50];
@@ -1453,7 +1455,7 @@ void cHUD::UpdateCPArrow(float p_time)
 		if (gTheGameManager.pSecondaryManager->m_pCheatDetector->IsCheatActive(tLegoCheatTopDown)) {
 			camMatrix.Column(2, arrowPos);
 			arrowPos.y = 0.0f;
-			if (gpRaceData->GameType == tGameTypeSplitScreen) {
+			if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS
 				arrowPos *= 12.0f;
 			}
 			else {
@@ -2103,7 +2105,7 @@ void cHUDManager::InitialiseObject()
 
 	sInitCObject head(cObjectControl(1, 0, 1, 0, 0, 0, 0, 0, 0, 0), &String24("NoName"), &String24(""));
 	sInitHUD desc(head, this);
-	if (gpRaceData->GameType == tGameTypeSplitScreen) {
+	if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS
 		NumHUDs = 2;
 	}
 	else {

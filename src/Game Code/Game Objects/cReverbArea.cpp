@@ -7,6 +7,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Terrain/Terrain.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 // The quad set-up is written in the constructor (PS2 inlines the constructor into MakeGameObj with no helper).
 // The original inlines the three column Sets and both half-size scalings, and calls the normal's `*=` and every corner
@@ -355,7 +356,7 @@ void cReverbAreaManager::EnterArea(int p_index, cReverbArea* p_area)
 	if (m_Current[p_index] != p_area) {
 		m_Current[p_index] = p_area;
 
-		if (p_index == 0 && gpRaceData->GameType != tGameTypeSplitScreen) {
+		if (p_index == 0 && (gpRaceData->GameType != tGameTypeSplitScreen || NetLocalRacer() >= 0)) { // PLUS
 			m_CurrentEffect = p_area->m_Effect;
 			cSoundInterface::GetSoundSystem(1)->MasterSetReverb(m_Current[0]->m_ReverbParam0, m_Current[0]->m_ReverbParam1);
 		}
@@ -368,7 +369,7 @@ void cReverbAreaManager::LeaveArea(int p_index, int p_flag)
 	if (p_flag != 0 || m_Current[p_index] != 0) {
 		m_Current[p_index] = 0;
 
-		if (p_flag != 0 || (p_index == 0 && gpRaceData->GameType != tGameTypeSplitScreen)) {
+		if (p_flag != 0 || (p_index == 0 && (gpRaceData->GameType != tGameTypeSplitScreen || NetLocalRacer() >= 0))) { // PLUS
 			m_CurrentEffect = m_DefaultEffect;
 			cSoundInterface::GetSoundSystem(1)->MasterSetReverb(m_DefaultReverbParam0, m_DefaultReverbParam1);
 		}

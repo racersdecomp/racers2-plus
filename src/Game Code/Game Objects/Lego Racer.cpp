@@ -2,6 +2,7 @@
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -568,7 +569,7 @@ void cLegoRacer::StartSequenceInitiated()
 // FUNCTION: LEGORACERS2 0x449750
 int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height)
 {
-	if (cCinematicDirector::Instance()->GetViewportState(m_RacerID) == tViewportDirected) {
+	if (cCinematicDirector::Instance()->GetViewportState(NetLocalRacer() < 0 ? m_RacerID : 0) == tViewportDirected) {
 		return 0;
 	}
 	float raise;		// also the sideways offset below: one variable in the original
@@ -616,7 +617,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 			right.Set(matrix->m[0][0], matrix->m[1][0], matrix->m[2][0]);
 			raise = (right.z * p_distance) * 0.5f;
 			right.x = (right.x * p_distance) * 0.66666f;
-			if (gpRaceData->GameType == tGameTypeSplitScreen) {
+			if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS
 				raise = raise * 0.5f;
 				right.x = right.x * 0.5f;
 			}
@@ -650,7 +651,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 			return 1;
 		}
 	}
-	if (gpRaceData->GameType == tGameTypeSplitScreen) {
+	if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS
 		p_height = p_height * 0.7f;
 	}
 	switch (gTheGameManager.GetGameState()) {

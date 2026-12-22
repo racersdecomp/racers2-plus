@@ -2,6 +2,7 @@
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "Game Code/Weather/Rain.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Engine/Direct3D/D3D Buffers.h"
 #include "Engine/Render/Renderer.h"
@@ -721,6 +722,7 @@ void cWorldRainManager::InitialiseObject()
 // FUNCTION: LEGORACERS2 0x46d6f0 FOLDED
 int cWorldRainManager::UpdateObject(float p_time)
 {
+	cLocalView view; // PLUS
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Rain[i]->Update();

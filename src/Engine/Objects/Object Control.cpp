@@ -615,6 +615,20 @@ void cLayerMask::FlipLayer(unsigned char p_bit)
 
 cNetplayHooks* gpNetplay = 0; // PLUS: Net Play.h
 
+// PLUS: the view's own random stream trades places with the cosmetic one (Net Play.h).
+void cLocalView::Swap()
+{
+	static unsigned int s_float;
+	static unsigned int s_int;
+	cRandom* random = cRandom::GetRandomWrapper();
+	unsigned int value = random->m_Float1.ran;
+	random->m_Float1.ran = s_float;
+	s_float = value;
+	value = random->m_Int1.m_Seed;
+	random->m_Int1.m_Seed = s_int;
+	s_int = value;
+}
+
 // PLUS: /netsim (Net Sim.h). Drawing writes a few things into the objects. None of them is read by the simulation, but a
 // tick that is run again is not drawn, so every tick and every frame leaves them as drawing would not matter:
 // - the interpolation flag: drawing clears it and stores the position to interpolate from (MoveRenderObjectsToSubFrame,

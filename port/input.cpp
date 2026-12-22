@@ -225,7 +225,7 @@ private:
 	{
 		int person = s_local >= 0 ? 0 : m_User;
 		cJoystick* pad = 0;
-		if (m_On && m_User < eUser_MenuKeys && (s_local < 0 || m_User == s_local) && gpGameData->m_RumbleOn[m_User] &&
+		if (m_On && m_User < eUser_MenuKeys && (s_local < 0 || m_User == s_local) && gpGameData->m_RumbleOn[person] &&
 			LastDevice(person) == eDevice_Pad) {
 			pad = Joystick(LastPad(person));
 		}

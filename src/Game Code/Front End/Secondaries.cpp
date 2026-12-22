@@ -25,6 +25,7 @@
 #include "Engine/Objects/CheckPoint.h"
 #include "Game Code/Overlay/Font.h"
 #include "Game Code/Game Control/Battle Control.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include <stdio.h>
 #include "Engine/Core/File Support Generic.h"
@@ -1177,7 +1178,14 @@ void cSecondaryManager::SetRaceData()
 	int pad = 0;
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		sInitRacerData* racer = &gpRaceData->RacerData[i];
-		if (racer->ControlType == tRacerControlHuman && pad < 2) {
+		if (NetLocalRacer() >= 0) { // PLUS: netplay gives the racers their controls itself
+			racer->ForceFeedback = i == NetLocalRacer() ? gpGameData->m_RumbleOn[0] : 0;
+			if (pad < 2 && racer->ControlType == tRacerControlHuman) {
+				gpGameData->m_ControllerMappings[pad].MapController(gm->pControllers[i]);
+				pad++;
+			}
+		}
+		else if (racer->ControlType == tRacerControlHuman && pad < 2) {
 			racer->ForceFeedback = gpGameData->m_RumbleOn[pad];
 			gpGameData->m_ControllerMappings[pad].MapController(gm->pControllers[i]);
 			pad++;
@@ -1187,7 +1195,7 @@ void cSecondaryManager::SetRaceData()
 		}
 	}
 
-	if (gpRaceData->GameType == tGameTypeSplitScreen) {
+	if (gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0) { // PLUS: online each has the whole screen
 		gpRaceData->ViewportSetup = gpGameData->m_ViewportSetup;
 	}
 	else {
@@ -2118,7 +2126,7 @@ cLegoRacer* cSecondaryManager::InformRaceHasFinished()
 
 		gpRaceData->CurrLeagueRace++;
 		if (Tour::Active()) {
-			Tour::RaceFinished(result == race->m_pRacer[0]); // PLUS
+			Tour::RaceFinished(result == race->m_pRacer[LocalRacer()]); // PLUS
 		}
 		break;
 	case tRaceTypeAdventureRace:

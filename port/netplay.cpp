@@ -166,7 +166,7 @@ int s_delay = 2, s_world = 0, s_track = 1, s_laps = 0, s_car = -1, s_detail;
 int s_netLaps; // /netlaps, 0 without
 unsigned int s_cut;
 unsigned int s_seed, s_version, s_end, s_vanish;
-int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps, s_ownRumble;
+int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps;
 int s_lag, s_jitter, s_loss, s_speed = 1;
 FILE* s_log;
 
@@ -576,6 +576,7 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	s_track = race.track;
 	s_laps = race.laps;
 
+	s_inRace = 1; // the set-up asks LocalRacer
 	Lobby::Close();
 	ClearMessage();
 	menu->m_pCheatDetector->m_CheatsActivated = 0; // they change the simulation
@@ -586,8 +587,6 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	// into the settings (Detach puts the player's own back).
 	s_ownTrackLaps = gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1];
 	gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1] = s_laps;
-	s_ownRumble = gpGameData->m_RumbleOn[s_isHost ? 1 : 0]; // the other player's car does not shake this one's pad
-	gpGameData->m_RumbleOn[s_isHost ? 1 : 0] = 0;
 	// The water, the scenery's small objects and the number of racers depend on the detail level; the renderer has its own.
 	gpGameData->m_DetailLevel = s_detail;
 	gpRenderer->SetOptions(s_detail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
@@ -629,7 +628,6 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	}
 	SetSeeds();
 	s_phase = eLoading;
-	s_inRace = 1;
 	s_lastHeard = (unsigned int) Ms();
 	Log("race %d of %d: world %d track %d laps %d delay %d seed %08x", lobby.series.round + 1, lobby.series.count,
 		race.world, race.track, race.laps, s_delay, s_seed);
@@ -1098,10 +1096,10 @@ int Restore(unsigned int p_tick)
 	return 1;
 }
 
-// --- the hash two sides compare: the generators, the racers, every physical object (place, turn, speed) but the HUD's arrow
+// --- the hash two sides compare: the generators, the racers, every physical object (place, turn, speed) but the camera and the
+// HUD's arrow, which follow this machine's player
 
-// The arrow to the next checkpoint hangs in front of the camera, at a place that depends on the player's own choice of
-// split screen. Nothing in the race reads it.
+// The arrow to the next checkpoint hangs in front of the camera. Nothing in the race reads it.
 int HudArrow(cObject* p_object)
 {
 	cHUDManager* manager = gTheGameManager.pHUDManager;
@@ -1176,7 +1174,7 @@ void Hash(unsigned int* p_out, unsigned int p_tick)
 	int seen = 0;
 	for (int k = 0; k < cObjectList::NumOfWorldObjects; k++) {
 		cObject* object = cObjectList::ppMainpObjectList[k];
-		if (cPS2SoundInterface::ObjectHasPhysics(object) && !HudArrow(object)) {
+		if (object->Type.m_mainType != tCamera && cPS2SoundInterface::ObjectHasPhysics(object) && !HudArrow(object)) {
 			Vector position;
 			cPS2SoundInterface::ObjectGetPositionVector(object, &position);
 			h = Fnv(h, &position, 12);
@@ -1663,7 +1661,6 @@ void Detach(cGameLoopTimeController* p_timer)
 		memcpy(&gpGameData->m_DetailLevel, &s_ownDetail, sizeof(gpGameData->m_DetailLevel));
 		gpGameData->m_CatchUp = s_ownCatchUp;
 		gpGameData->m_NumberOfLapsPerTrack[s_world * 5 + s_track - 1] = s_ownTrackLaps;
-		gpGameData->m_RumbleOn[s_isHost ? 1 : 0] = s_ownRumble;
 		gpRenderer->SetOptions(s_ownDetail, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 		s_ownDetail = -1;
 	}
@@ -1907,6 +1904,7 @@ public:
 	}
 
 	int InLobbyRace() { return s_inRace; }
+	int LocalRacer() { return s_inRace ? (s_isHost ? 0 : 1) : -1; }
 	void MenuText(cMenuManager* p_menu) { ::Lobby::MenuText(p_menu); }
 	void MenuLayout(cMenuManager* p_menu) { ::Lobby::MenuLayout(p_menu); }
 	int MenuSelect(cMenuManager* p_menu, int p_item)

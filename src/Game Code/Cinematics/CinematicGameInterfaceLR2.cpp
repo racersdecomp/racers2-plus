@@ -2,6 +2,7 @@
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Cinematics/CinematicDirector.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "Engine/Core/maths.h"
 #include "Engine/Terrain/Terrain.h"
@@ -36,7 +37,7 @@ void cCinematicGameInterfaceLR2::ShutdownGameInterface()
 // FUNCTION: LEGORACERS2 0x45c360
 int cCinematicGameInterfaceLR2::GetNumViewports()
 {
-	return gpRaceData->GameType == tGameTypeSplitScreen ? 2 : 1;
+	return gpRaceData->GameType == tGameTypeSplitScreen && NetLocalRacer() < 0 ? 2 : 1; // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x45c370
@@ -56,7 +57,7 @@ int cCinematicGameInterfaceLR2::BuildShotList(int p_slot, int p_count, sCinemati
 		cLegoRacer* player = (cLegoRacer*) gpRaceData->m_pRacer[i];
 		entry[i] = cCinematicOperator::m_ClearShot;
 		int priority = player->GetCinematicInterestRating();
-		if (p_slot == player->m_RacerID && priority < 8) {
+		if ((NetLocalRacer() < 0 ? p_slot : NetLocalRacer()) == player->m_RacerID && priority < 8) { // PLUS
 			priority = 8;
 		}
 		entry[i].m_pFollowTarget = player->GetCurrentMobile() ? player->GetCurrentMobile() : 0;

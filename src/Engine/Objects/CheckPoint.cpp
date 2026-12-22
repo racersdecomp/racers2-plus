@@ -9,6 +9,7 @@
 #include "Engine/Collision/scInterface.h"
 #include "Game Code/AI/Berg AI.h"
 #include "Engine/Core/Math Macros.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include <math.h>
 #include <stdio.h>
@@ -361,16 +362,17 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 				cp->pRenderObject->pModel = cp->m_pModel;
 			}
 
-			if (m_Racers[0].GetLap() <= m_Laps) {
+			int local = LocalRacer(); // PLUS: the markers show this player's way
+			if (m_Racers[local].GetLap() <= m_Laps) {
 				int* next;
 				int nextCount;
-				if (!m_Racers[0].CurrentCPIndex) {
+				if (!m_Racers[local].CurrentCPIndex) {
 					next = &m_Start;
 					nextCount = 1;
 				}
 				else {
 					nextCount = 4;
-					next = m_CheckPoints[m_Racers[0].CurrentCPIndex - 1]->m_Next;
+					next = m_CheckPoints[m_Racers[local].CurrentCPIndex - 1]->m_Next;
 				}
 
 				for (int j = nextCount; j > 0; j--, next++) {
