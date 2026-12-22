@@ -96,6 +96,7 @@ Harness only (the game was right, the check was not)
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
+- A gamepad plugged in after the start is seen; the original looks for them once.
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 
 ## Original-game quirks kept (candidates for Plus)

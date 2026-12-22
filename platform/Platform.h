@@ -83,7 +83,8 @@ struct sMouse {
 };
 void ReadMouse(sMouse* p_mouse);
 
-// Pads and joysticks present at the first call, numbered from 0; one unplugged later reads as at rest.
+// Pads and joysticks, numbered from 0. The count grows when another is plugged in (seen by PollEvent); one unplugged
+// reads as at rest until one of its name is plugged in, which takes its number.
 int GamepadCount();
 
 struct sGamepadInfo {

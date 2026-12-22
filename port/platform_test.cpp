@@ -217,6 +217,27 @@ static void TestGamepad()
 	Pump();
 	Platform::ReadGamepad(pad, &state);
 	CHECK(state.m_Axes[0] == 0 && !state.m_Buttons[3]);
+
+	// Plugged in again: the same number. Another one beside it: one more.
+	count = Platform::GamepadCount();
+	id = SDL_AttachVirtualJoystick(&desc);
+	CHECK(id != 0);
+	Pump();
+	CHECK(Platform::GamepadCount() == count);
+	SDL_SetJoystickVirtualAxis(SDL_GetJoystickFromID(id), SDL_GAMEPAD_AXIS_LEFTX, 32767);
+	Pump();
+	Platform::ReadGamepad(pad, &state);
+	CHECK(state.m_Axes[0] == 255);
+	desc.name = "lr2 late pad";
+	SDL_JoystickID late = SDL_AttachVirtualJoystick(&desc);
+	CHECK(late != 0);
+	Pump();
+	CHECK(Platform::GamepadCount() == count + 1);
+	Platform::GetGamepadInfo(count, &info);
+	CHECK(!strcmp(info.m_Name, desc.name) && info.m_Buttons == 10);
+	SDL_DetachVirtualJoystick(late);
+	SDL_DetachVirtualJoystick(id);
+	Pump();
 }
 
 static int Holds(const char* p_path, const char* p_text)

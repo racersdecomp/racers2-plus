@@ -81,6 +81,18 @@ void cInputManager::AddDevice(cInputDevice* p_device)
 // FUNCTION: LEGORACERS2 0x4af170
 void cInputManager::Update()
 {
+	// PORT: a pad plugged in since the game started joins them; the original looks once.
+	int joysticks = 0;
+	while (GetNextDevice(joysticks, tJoystick)) {
+		joysticks++;
+	}
+	for (int count = Platform::GamepadCount(); joysticks < count && m_numDevices < 0x20; joysticks++) {
+		cJoystick* joystick = new cJoystick();
+		joystick->Initialise(joysticks);
+		joystick->Used = 1;
+		AddDevice(joystick);
+	}
+
 	for (unsigned int i = 0; i < m_numDevices; i++) {
 		if (m_Devices[i]->Used) {
 			m_Devices[i]->UpdateFromHardware(1);

@@ -184,44 +184,85 @@ static void UpdatePad(sPad* p_pad)
 	}
 }
 
+static void ClosePad(sPad* p_pad)
+{
+	if (p_pad->m_pHaptic) {
+		SDL_CloseHaptic(p_pad->m_pHaptic);
+	}
+	if (p_pad->m_pGamepad) {
+		SDL_CloseGamepad(p_pad->m_pGamepad);
+	}
+	else {
+		SDL_CloseJoystick(p_pad->m_pJoystick);
+	}
+}
+
+// A pad that is plugged in: into the place of an unplugged one of its name, which the game goes on reading, else into the
+// next free one.
+static void AddPad(SDL_JoystickID p_id)
+{
+	for (int i = 0; i < s_numPads; i++) { // open already (SDL also tells of those that were there at the start)
+		if (SDL_GetJoystickID(s_pads[i].m_pJoystick) == p_id && SDL_JoystickConnected(s_pads[i].m_pJoystick)) {
+			return;
+		}
+	}
+	const char* wanted = SDL_GetJoystickNameForID(p_id);
+	int slot = 0;
+	while (slot < s_numPads && (SDL_JoystickConnected(s_pads[slot].m_pJoystick) ||
+								strcmp(s_pads[slot].m_Info.m_Name, wanted ? wanted : ""))) {
+		slot++;
+	}
+	if (slot == 8) {
+		return;
+	}
+	sPad opened;
+	sPad* pad = &opened;
+	memset(pad, 0, sizeof(*pad));
+	if (SDL_IsGamepad(p_id)) {
+		pad->m_pGamepad = SDL_OpenGamepad(p_id);
+		pad->m_pJoystick = pad->m_pGamepad ? SDL_GetGamepadJoystick(pad->m_pGamepad) : NULL;
+	}
+	else {
+		pad->m_pJoystick = SDL_OpenJoystick(p_id);
+	}
+	if (!pad->m_pJoystick) {
+		return;
+	}
+
+	Platform::sGamepadInfo* info = &pad->m_Info;
+	const char* name = SDL_GetJoystickName(pad->m_pJoystick);
+	SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
+	info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+	info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
+
+	if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
+		pad->m_pHaptic = SDL_OpenHapticFromJoystick(pad->m_pJoystick);
+		if (pad->m_pHaptic && !(SDL_GetHapticFeatures(pad->m_pHaptic) & SDL_HAPTIC_CONSTANT)) {
+			SDL_CloseHaptic(pad->m_pHaptic); // a rumble pad
+			pad->m_pHaptic = NULL;
+		}
+	}
+	pad->m_Rumble = SDL_GetBooleanProperty(SDL_GetJoystickProperties(pad->m_pJoystick),
+										   SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
+	info->m_ForceAxes = pad->m_pHaptic ? SDL_min(SDL_max(SDL_GetNumHapticAxes(pad->m_pHaptic), 1), 2)
+						: pad->m_Rumble ? 2
+										: 0;
+	if (slot < s_numPads) {
+		ClosePad(&s_pads[slot]);
+	}
+	else {
+		s_numPads++;
+	}
+	s_pads[slot] = opened;
+}
+
 static void OpenPads()
 {
 	s_numPads = 0;
 	int count = 0;
 	SDL_JoystickID* ids = SDL_GetJoysticks(&count);
-	for (int i = 0; ids && i < count && s_numPads < 8; i++) {
-		sPad* pad = &s_pads[s_numPads];
-		memset(pad, 0, sizeof(*pad));
-		if (SDL_IsGamepad(ids[i])) {
-			pad->m_pGamepad = SDL_OpenGamepad(ids[i]);
-			pad->m_pJoystick = pad->m_pGamepad ? SDL_GetGamepadJoystick(pad->m_pGamepad) : NULL;
-		}
-		else {
-			pad->m_pJoystick = SDL_OpenJoystick(ids[i]);
-		}
-		if (!pad->m_pJoystick) {
-			continue;
-		}
-
-		Platform::sGamepadInfo* info = &pad->m_Info;
-		const char* name = SDL_GetJoystickName(pad->m_pJoystick);
-		SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
-		info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
-		info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
-
-		if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
-			pad->m_pHaptic = SDL_OpenHapticFromJoystick(pad->m_pJoystick);
-			if (pad->m_pHaptic && !(SDL_GetHapticFeatures(pad->m_pHaptic) & SDL_HAPTIC_CONSTANT)) {
-				SDL_CloseHaptic(pad->m_pHaptic); // a rumble pad
-				pad->m_pHaptic = NULL;
-			}
-		}
-		pad->m_Rumble = SDL_GetBooleanProperty(SDL_GetJoystickProperties(pad->m_pJoystick),
-											   SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false);
-		info->m_ForceAxes = pad->m_pHaptic ? SDL_min(SDL_max(SDL_GetNumHapticAxes(pad->m_pHaptic), 1), 2)
-							: pad->m_Rumble ? 2
-											: 0;
-		s_numPads++;
+	for (int i = 0; ids && i < count; i++) {
+		AddPad(ids[i]);
 	}
 	SDL_free(ids);
 }
@@ -466,6 +507,11 @@ int PollEvent(sEvent* p_event)
 		}
 
 		switch (event.type) {
+		case SDL_EVENT_JOYSTICK_ADDED:
+			if (s_numPads >= 0) { // else GamepadCount opens them
+				AddPad(event.jdevice.which);
+			}
+			break;
 		case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
 		case SDL_EVENT_QUIT:
 			p_event->m_Type = eEvent_Close;

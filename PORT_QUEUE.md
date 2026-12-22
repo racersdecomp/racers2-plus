@@ -134,7 +134,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 53. Done (son469): the save, `LR2.cfg` and screen shot paths are 1024 bytes. Forced with a 150 character user folder
     (`port_replay.py bossmars`, TEMP long): before, the saved game was not found. Still Windows' 260 characters, unless
     long paths are switched on.
-54. Gamepads are looked for once, at the first `GamepadCount`: one plugged in later is not seen.
+54. Done (son469): a pad plugged in later is opened and the game gets a device for it; a replugged one takes its old
+    number. Tested with SDL's virtual pads at the platform layer; not with hardware, nor choosing one in the game's menu.
 55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.
 56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
     message queue was not.
