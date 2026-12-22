@@ -38,7 +38,9 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 ## Multiplayer target (owner, 2026-12-22): after portable is solid, not started
 - Crossplay: multiplayer works between all platforms plus runs on.
 - Up to 8 players in a lobby (today: 2, loopback, Windows x86 only).
-- Lobby: text chat; the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
+- No text chat (no user moderation); maybe an emote wheel.
+- Web build is included (WebRTC; browsers have no raw sockets).
+- Lobby: the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
   promote another player to leader and kick players.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
