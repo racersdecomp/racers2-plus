@@ -6,7 +6,7 @@
 // --inject FILE.js runs in the page before its own scripts (to watch what it asks of the browser).
 // STEPs, in order:  wait:SECONDS   until:REGEX (a console line, 300 s at most)   shot:FILE.png   key:NAME[:SECONDS held]
 //   reload[:QUERY] (waits for the saves to be written first; the same query unless one is given)   eval:JAVASCRIPT (its value is printed)
-//   get:PAGE_PATH:FILE (a file of the page's file system, written here)
+//   get:PAGE_PATH:FILE (a file of the page's file system, written here)   fps:SECONDS
 // NAME: Enter Escape Space ArrowUp ArrowDown ArrowLeft ArrowRight or a letter. Ends the browser it started.
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -61,6 +61,9 @@ try {
   await send('Runtime.enable');
   await send('Log.enable');
   await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.lr2Frames = 0;
+    const take = window.GPUCanvasContext?.prototype.getCurrentTexture;
+    if (take) GPUCanvasContext.prototype.getCurrentTexture = function () { window.lr2Frames++; return take.call(this); };` });
   if (inject) await send('Page.addScriptToEvaluateOnNewDocument', { source: readFileSync(inject, 'utf8') });
   await send('Page.navigate', { url: `http://127.0.0.1:${port}/${query ? '?' + query : ''}` });
 
@@ -87,6 +90,16 @@ try {
         return btoa(s); })()` });
       if (r.result?.result?.value !== undefined) writeFileSync(to.join(':'), Buffer.from(r.result.result.value, 'base64'));
       else log('cannot read ' + from);
+    } else if (kind === 'fps') { // fps:SECONDS : frames shown, and the tab's main thread busy time for each
+      await send('Performance.enable');
+      const read = async () => ({
+        ...Object.fromEntries((await send('Performance.getMetrics')).result.metrics.map(m => [m.name, m.value])),
+        frames: (await send('Runtime.evaluate', { returnByValue: true, expression: 'window.lr2Frames' })).result.result.value });
+      const from = await read();
+      await sleep(1000 * rest[0]);
+      const to = await read(), frames = to.frames - from.frames;
+      log(`fps: ${(frames / (to.Timestamp - from.Timestamp)).toFixed(1)}, ` +
+        `main thread ${(1000 * (to.TaskDuration - from.TaskDuration) / frames).toFixed(2)} ms a frame`);
     } else if (kind === 'eval') {
       const r = await send('Runtime.evaluate', { expression: rest.join(':'), awaitPromise: true, returnByValue: true });
       log('eval: ' + JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails?.text));

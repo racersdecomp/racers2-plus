@@ -1,12 +1,13 @@
 # The game in a browser
 
-A first build. Chrome and Edge on Windows 11 go from the start of the page through the menus into an arcade race
-(Sandy Bay), and the car drives. 32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify.
+A first build. Chrome and Edge on Windows 11 play the intro movies, the menus, a whole arcade race (Sandy Bay) to its
+results, and the start of the adventure; a game saves and loads across a reload. 32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify.
 
     python -I tools/fetch_portable_toolchain.py --web    Emscripten and Node, pinned by hash
     python tools/web.py build                            SDL3 once, then build-web/
     python tools/web.py serve                            http://127.0.0.1:8420/ (this machine only)
     node tools/web_browser.mjs STEPS...                  drive an installed Chrome or Edge (the file's first lines)
+    python tools/web_replay.py fullrace_end --shot 2000  the same scripted run natively and in the browser, compared
 
 `web.py` runs Emscripten with the system's Python. The first build also fetches emdawnwebgpu, which Emscripten pins
 by SHA-512 itself.
@@ -27,16 +28,33 @@ Query parameters: `?asyncify`, `?pick`, `?nomovies`, `?args=/width,640` (command
 | compile and link | both programs (`lr2.wasm` 4.0 MB Asyncify, `lr2-jspi.wasm` 2.8 MB JSPI) |
 | movies | the intro movies play, then the menu and the attract demo |
 | menus | main menu, name entry, character builder, car builder |
-| race | arcade, Sandy Bay: loads, renders, the car drives, the HUD runs |
+| race | arcade, Sandy Bay: a whole race by the replay's autosteer to the results screen |
+| adventure | new game, both builders, driving in the Sandy Bay world |
+| saves | SAVE GAME in the adventure, reload, CONTINUE GAME puts the car back in the world (JSPI, Chrome) |
 
 Seen in screenshots: Chrome (JSPI and Asyncify) and Edge (JSPI), headless.
 
+## Against the native build
+
+`tools/web_replay.py` (headless Chrome, 2026-12-22), the native side the 32-bit build on the SDL backend:
+
+| Run | Game and sound state | Pictures (630x447) |
+|---|---|---|
+| `fullrace_end`, 6000 frames | equal bit for bit, every frame | 6 frames: at most 3 pixels differ, none by more than 8 of 255 |
+| `adventure`, 7440 frames | equal bit for bit, every frame | 4 frames: at most 1 pixel differs |
+
+## Frame rate
+
+One frame per screen refresh (`WaitForAnimationFrame`): 100 fps on this machine's 100 Hz screen (GeForce RTX 40
+series) during the race, in Chrome (JSPI and Asyncify) and Edge, with 3 to 5 ms of main-thread time a frame. Measured
+with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has been tried.
+
 ## Open
 
-- **Not tried**: a whole race to the results screen, the other worlds, the adventure world, split screen, battle and
-  bonus games, saving and loading, the folder picker and drag and drop, gamepads, a visible (not headless) window.
-- **Not checked**: sound and music (nobody has listened), frame rate, the picture against the native build's (no
-  pixel comparison), determinism (the replay check does not run on wasm).
+- **Not tried**: the other worlds (beyond the attract demo), split screen, battle and bonus games, the folder picker and
+  drag and drop, gamepads, a visible (not headless) window.
+- **Not checked**: sound and music by ear (the mixer's state equals the native one's; nobody has listened), the
+  movies' sound.
 - No network play: `web_network.cpp` stands in for the DirectPlay units.
 - For a public page: the 430 MB load should become files read on demand and cached, and the main loop should return
   to the browser each frame instead of relying on JSPI / Asyncify.
