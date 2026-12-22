@@ -1895,10 +1895,15 @@ private:
 					continue;
 				}
 				SDL_BindGPUGraphicsPipeline(pass, draw.m_pipeline);
-				SDL_GPUViewport viewport = {(float) draw.m_viewport.X, (float) draw.m_viewport.Y,
+				// Half a pixel right and down (Direct3D 8's pixel centres are at whole numbers), cut at the
+				// viewport's own edges.
+				SDL_GPUViewport viewport = {draw.m_viewport.X + 0.5f, draw.m_viewport.Y + 0.5f,
 					(float) draw.m_viewport.Width, (float) draw.m_viewport.Height, draw.m_viewport.MinZ,
 					draw.m_viewport.MaxZ};
 				SDL_SetGPUViewport(pass, &viewport);
+				SDL_Rect scissor = {(int) draw.m_viewport.X, (int) draw.m_viewport.Y, (int) draw.m_viewport.Width,
+					(int) draw.m_viewport.Height};
+				SDL_SetGPUScissor(pass, &scissor);
 				SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
 				SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
 				SDL_PushGPUFragmentUniformData(commands, 0, &draw.m_uniforms, sizeof(draw.m_uniforms));

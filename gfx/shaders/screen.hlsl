@@ -136,14 +136,13 @@ float3 Coordinates(int2 mode, float4 columnX, float4 columnY, float4 columnZ, VS
 VSOut main(VSIn i)
 {
 	VSOut o;
-	// Direct3D 8 has its pixel centres at whole numbers: half a pixel right and down.
+	// Direct3D 8 has its pixel centres at whole numbers. The backend shifts the viewport half a pixel right and down:
+	// added here, in floats, it would round differently from vertex to vertex.
 	o.diffuse = i.diffuse.bgra;
 	o.specular = i.specular.bgra;
 	if (vertexMode.x) {
 		float4 p = float4(i.pos.xyz, 1.0);
 		float4 clip = float4(dot(p, clipX), dot(p, clipY), dot(p, clipZ), dot(p, clipW));
-		clip.x += 0.5 * viewport.z * clip.w;
-		clip.y -= 0.5 * viewport.w * clip.w;
 		o.pos = clip;
 		float3 position = float3(dot(p, cameraX), dot(p, cameraY), dot(p, cameraZ));
 		float3 normal = float3(dot(i.normal, cameraX.xyz), dot(i.normal, cameraY.xyz), dot(i.normal, cameraZ.xyz));
@@ -156,8 +155,8 @@ VSOut main(VSIn i)
 		o.uv1 = Coordinates(coordinates.zw, texture1X, texture1Y, texture1Z, i, position, normal, reflection);
 	}
 	else {
-		float x = (i.pos.x + 0.5 - viewport.x) * viewport.z - 1.0;
-		float y = 1.0 - (i.pos.y + 0.5 - viewport.y) * viewport.w;
+		float x = (i.pos.x - viewport.x) * viewport.z - 1.0;
+		float y = 1.0 - (i.pos.y - viewport.y) * viewport.w;
 		float w = i.pos.w > 0.0 ? 1.0 / i.pos.w : 1.0;
 		o.pos = float4(x * w, y * w, i.pos.z * w, w);
 		o.uv0 = float3(coordinates.x == 1 ? i.uv1 : i.uv0, 0.0);
