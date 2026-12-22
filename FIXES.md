@@ -64,6 +64,9 @@ Uninitialised memory (ours read other stack junk than the original)
 - A collision list insert compared an unset variable; the original compares the new id with itself there.
 - A hot fragment brightness read an unset scale (multiplied by 0; a junk NaN would have spread).
 - The car hit's direction was passed unset: which crash animation the driver plays now matches the original's.
+- A thruster's steam points left "starts asleep" unset. The junk is nonzero in the Windows builds and the original, zero
+  in the browser, where the steam ran and moved the cosmetic random stream (and with it the sounds). Now set.
+- Browser: intermittent sounds were timed by another C library's `rand`; the wireframe ghost brick was drawn solid.
 
 Harness only (the game was right, the check was not)
 

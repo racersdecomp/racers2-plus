@@ -12,6 +12,21 @@ const GUID IID_IDirectSound3DListener = {0x279afa84, 0x4981, 0x11ce, {0xa5, 0x21
 const GUID IID_IDirectSoundNotify = {0xb0210783, 0x89cd, 0x11d0, {0xaf, 0x08, 0, 0xa0, 0xc9, 0x25, 0xcd, 0x16}};
 const GUID DS3DALG_NO_VIRTUALIZATION = {0xc241333f, 0x1c1b, 0x11d2, {0x94, 0xf5, 0, 0xc0, 0x4f, 0xc2, 0x8a, 0xca}};
 
+// --- The game's C runtime random numbers (when an intermittent sound plays, the corkscrew's trail) are Microsoft's, from
+// seed 1: the original's and the Windows builds'. In place of Emscripten's generator, another sequence.
+static unsigned int s_randSeed = 1;
+
+extern "C" void srand(unsigned int p_seed)
+{
+	s_randSeed = p_seed;
+}
+
+extern "C" int rand()
+{
+	s_randSeed = s_randSeed * 214013 + 2531011;
+	return (s_randSeed >> 16) & 0x7fff;
+}
+
 // --- Events. There are no threads: a set event runs its callback from the frame (gfx/Select.cpp).
 namespace
 {
