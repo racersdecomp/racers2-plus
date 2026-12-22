@@ -29,8 +29,8 @@ driver, the exit code and the addresses of a crash.
 
 ## What differs from the Windows build
 
-- Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. The
-  first start takes the largest 4:3 size that fits the screen (1066x800 on 1280x800, 1280x960 on 1280x1024) instead of 640x480.
+- Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. Without
+  a chosen size it is the desktop's (1280x800 on a Deck), as on Windows (PORTING.md "Screen size and shape").
 - With a gamepad there at the start, the races' default device is the gamepad (GAME OPTIONS > CONTROLS), not the keyboard.
 - A start that fails (no display, no Vulkan) ends with exit code 1 and its reason in `lr2.log`; Windows ends with 0.
 - No `/options` dialog, no disc check, no DirectPlay (network play is off everywhere), no Direct3D 8 backend.
@@ -38,6 +38,19 @@ driver, the exit code and the addresses of a crash.
 - `long` is 64 bits: use `LONG` / `DWORD` / `gfx::Long` where Windows' 32 bits are meant.
 - The Windows names left in `src/` come from the web build's `port/web/include/windows.h`; what they do on Linux is in
   `port/linux/linux_compat.cpp`. `rand` is Microsoft's sequence.
+
+## Plus
+
+Everything of Plus is in this build except netplay: `/host` and `/join` do nothing (`port/CMakeLists.txt` leaves out
+`netplay.cpp`, `netplay_socket.cpp` and `lobby.cpp`, so `gpNetplay` stays null). It would need:
+
+- `netplay_socket.cpp` on the system's sockets instead of Winsock.
+- `netplay_ranges.txt` for this program: `tools/port.py` makes it from lld's map of a Windows exe at a fixed address with
+  32-bit addresses; here they are 64 bits and the program is loaded anywhere.
+- What `netplay.cpp` asks of Windows: the program's path, the clock, the process heap.
+- For a race against a Windows player: the version check compares hashes of the exe, and both sides must compute the same.
+
+Plus's own code must open files with `Platform::FileOpen`, not `fopen`: the game's paths have backslashes.
 
 ## Checked against the Windows build
 

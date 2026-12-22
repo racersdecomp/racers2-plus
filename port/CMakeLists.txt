@@ -131,7 +131,8 @@ if(LINUX_BUILD)
 elseif(X64)
   target_link_options(lr2 PRIVATE -static "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 else()
-  target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
+  # PLUS: 4 GB of addresses instead of 2: netplay's snapshots (170 MB) and the SDL backend's buffers did not fit on some tracks
+  target_link_options(lr2 PRIVATE -static -Wl,--large-address-aware -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
     -Wl,--major-os-version,4 -Wl,--minor-os-version,0
     "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 endif()

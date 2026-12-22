@@ -27,8 +27,8 @@ buttons are under GAME OPTIONS > CONTROLS. A save keeps them: after loading one 
 there. A pad connected after the start must be chosen there too.
 Keyboard: arrows, Enter, Escape.
 
-Full screen is the normal way; the picture is 4:3 with black at the sides, as large as the screen allows. The size is
-under GAME OPTIONS > GRAPHICS.
+Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
+are under GAME OPTIONS > GRAPHICS.
 
 Switches: /windowed (with /width 1024 /height 768), /skipintro.
 Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/

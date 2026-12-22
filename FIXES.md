@@ -115,6 +115,10 @@ Harness only (the game was right, the check was not)
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
 - Plus: the adventure autosaves after races and bonus games and whenever progress changes, with a brick icon; the
   replaced save is kept as `GameSave.bak` once a run (`/noautosave` turns it off).
+- Plus: leaving the GRAPHICS page without moving SCREEN RESOLUTION keeps the full screen's size. The page lists 4:3 sizes
+  and 1280 x 1024 only, so it took one of those instead of the desktop's.
+- Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL
+  backend ran out of 2 GB and crashed at the start (seen under Wine with a software Vulkan driver).
 - Plus: a UI OFFSET setting (GRAPHICS menu, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 
