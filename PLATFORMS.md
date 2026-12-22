@@ -66,32 +66,34 @@ needs `-fasm-blocks` and an x86 target; the graphics work owns it.
 
 ## Pointers in 32-bit fields, int / pointer casts (x86_64)
 
-223 warnings in 53 files (86 int to pointer, 56 pointer to int, 24 int to `void*`, 18 `void*` to int, 39 `size_t`
-narrowed). The most: `scPartitionerMobile.cpp` 50, `Network.cpp` 14, `Lego Car.cpp` 13, `Textures.cpp` 10,
-`scTriangle.cpp` 10, `Lego Wheel.cpp` 9. A pointer to int cast is not a bug where only low bits are wanted (alignment) or
-where the value is a small integer kept in a pointer; each needs reading.
+Done (son455): pointers that were kept in `int` are in pointer-sized types (the collision lists' node data, scripted
+events, menu items, message data, the network queue), and pointer arrays are allocated by `sizeof`. On i686 `intptr_t` is
+`int`, so the assembly of every unit of `src/` stayed the same but `Overlay.cpp` (`SetText` wrote a pointer into its
+`int` parameter) and the units of the hull change.
 
-Errors: 20. 19 are size checks (`FE_SIZE_CHECK` in `Menu.cpp`, four in `D3D Renderer Setup.cpp`, two in
-`gfx/DeviceD3D8.cpp`), which are expected to fail; one is `DialogBoxParamA`'s callback type in `Load World.cpp`.
+Left: 49 warnings. 34 are `size_t` / `ptrdiff_t` narrowed to `int` (string lengths, list counts: no pointer is lost). The
+others are in `Engine/Direct3D` or at its `int` interface (`Models.cpp`, `GetPlatformSpecificGeometry`): the graphics
+work's. 19 errors, all size checks that are expected to fail (`FE_SIZE_CHECK` in `Menu.cpp`, `D3D Renderer Setup.cpp`,
+`gfx/DeviceD3D8.cpp`).
 
-982 records of `src/` compared, 561 change size or offsets. That matters only where a size or offset is written as a number
-(allocations such as `GetMemory(0x1894, ...)`, `operator new(0x14)`, `count * 4` for pointers, loops over `int*`) or comes
-from a file.
+988 records of `src/` compared, 563 change size or offsets. That matters only where a size or offset is written as a
+number or comes from a file. The allocations and loops looked at for this were those of `GetMemory` / `operator new`
+with a literal or `* 4`; a size written another way would not show.
 
 ## Structs loaded from files
 
 | Data | Structs whose layout changes | State |
 | --- | --- | --- |
 | Model files: detail levels, render groups, vertex buffer header, materials | `sModelGroup`, `cRenderGroup`, `cSourceVertexBuffer`, `cMaterialProps` | done: `Render/Model File.h` |
-| Terrain `TerrData.tdf`: tile table, texture order | `sTerrainTile` (`sMapGrid`), `sTerrainTile**` | read: `Terrain/Terrain File.h`. `WriteTerrainData` (runs only if the file is missing) still writes the structs raw |
+| Terrain `TerrData.tdf`: tile table, texture order | `sTerrainTile` (`sMapGrid`), `sTerrainTile**` | done: `Terrain/Terrain File.h`, read and written |
 | Localisation lookup (not read from the file, allocated as 8 bytes an entry) | `sLocalisationLookup` | done |
-| Collision hulls | `cCollisionShell`, `scShape`, `scAABBtree`, `scTerrain`, `scMesh`, `scTriangle`, `scChilds`, its array of shell pointers | open |
+| Collision hulls | `cCollisionShell`, `scShape`, `scAABBtree`, `scTerrain`, `scMesh`, `scTriangle`, `scChilds`, its array of shell pointers | done: `ConvertHullBlock` |
 
-The hulls are one 32-bit block whose pointer slots are patched in place (`scFile Read.cpp`, `scHierarchy.cpp`), and the
-slots double as "this part is there" flags. `Models.cpp` reads the block from the file, and copies it with `memcpy` and
-patches it again; terrain and box hulls are packed from memory by `scFile Write.cpp` into blocks of fixed size (0x1894,
-0x8c). A 64-bit reader has to build a larger block (a size pass, then a converting copy), keep its length for the copy, and
-the packer has to write the file's layout or build the native one.
+The hulls are one block whose pointer slots are patched in place and double as "this part is there" flags. Done (son455):
+`ConvertHullBlock` (`scFile Read.cpp`) converts a model file's block into the build's own layout, which the in-place
+patching then works on (so does the copy of a model), and the packer and unpacker use `sizeof`. In a 32-bit build the
+converted block equals the file's (compared byte for byte on every load of 13 scenarios, temporary code). On 64-bit the
+block's parts are not aligned to 8 bytes (fine on x86-64 and ARM64, not strictly C++).
 
 Unchanged on x86_64, so read as they are: saves (`sSaveData`), `LR2.cfg`, car records, object descriptors (`sInit*`,
 `sObjectDesc`), animation and skeleton headers, `FILELIST.INF`, `Compress.Inf`, control recordings, brick collision
@@ -102,12 +104,11 @@ would not show. Only a 64-bit build that loads every level proves it.
 
 ## What a 64-bit build would take
 
-1. The hulls and the terrain writer from the table above.
-2. The casts and written sizes above.
-3. A renderer without `Engine/Direct3D`'s asm and 32-bit assumptions (the graphics work). Windows x64 has Direct3D 9 and
+1. The casts at the Direct3D interface above.
+2. A renderer without `Engine/Direct3D`'s asm and 32-bit assumptions (the graphics work). Windows x64 has Direct3D 9 and
    later, no Direct3D 8 (not checked here: the toolchain's x86_64 libraries).
-4. The build: `port/toolchain.cmake` for `x86_64-w64-mingw32`, SDL3 built a second time for it, no `--image-base 0x400000`.
-5. A check: the harness reads the original's addresses and layouts, so a 64-bit exe cannot be traced by it as it is.
+3. The build: `port/toolchain.cmake` for `x86_64-w64-mingw32`, SDL3 built a second time for it, no `--image-base 0x400000`.
+4. A check: the harness reads the original's addresses and layouts, so a 64-bit exe cannot be traced by it as it is.
    Comparing a 64-bit build with the 32-bit SSE2 one needs a state trace that does not depend on layout.
 
 ## What Linux or macOS would take

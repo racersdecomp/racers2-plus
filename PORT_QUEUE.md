@@ -91,8 +91,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     slider moves), and so does ours. Needs a window resize, a reset with the new back buffer and the choice saved.
 41. Full screen at another resolution was looked at only in the menu (son448), not in a race, nor with Alt-Tab.
 
-42. 64-bit (PLATFORMS.md): an explicit reader for the collision hulls, and `cTerrain2::WriteTerrainData` writing the
-    file's layout; then the pointer casts and written sizes.
+42. Done (son455): the collision hull reader, `WriteTerrainData` in the file's layout, the pointer casts and written sizes
+    (PLATFORMS.md says what is left: Direct3D's `int` interface, the build itself and a check for it).
 
 ## Movies (after the SDL3 audio mixer)
 

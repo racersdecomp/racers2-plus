@@ -279,6 +279,8 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Engine/Core/Asm Memory.h` | copy / fill macros use memcpy / memset |
 | Inline asm outside `Engine/Direct3D` | C++: memcpy / memset, `lrintf`, plain float sums, `__builtin_debugtrap`; the x87 control word is GNU asm |
 | `Render/Model File.h`, `Terrain/Terrain File.h` | structs with pointers read from files field by field (PLATFORMS.md) |
+| `scFile Read.cpp` (`ConvertHullBlock`) | collision blocks converted from the file's 32-bit layout |
+| Pointers kept in `int` | pointer-sized types (`intptr_t`), pointer arrays by `sizeof` |
 | `Core/Text Case.h` and its users | own stricmp / strupr / strlwr; `GlobalAlloc` is `malloc` / `calloc` |
 | `Engine/Core/maths.h` | `DotXYZ`, `DotXZY` |
 | `Engine/Collision/Hull Model.h`, `scShell.h` | a union member with a constructor; a doubled anonymous struct |
