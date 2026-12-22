@@ -284,10 +284,10 @@ void cExplosionHotFragments::Initiate(const Vector& p_pos, float p_a, float p_b,
 			break;
 		}
 
-		// PORT: z drawn first, as VC6 evaluates arguments (right to left)
-		float velZ = gRandom()->FUN_inline_Scaled(speed);
+		// PORT: drawn y, x, z, as in the original (0x4719be: the generator for z is fetched before the other two draws)
 		float velY = gRandom()->FUN_inline_Scaled(speed);
 		float velX = gRandom()->FUN_inline_Scaled(speed);
+		float velZ = gRandom()->FUN_inline_Scaled(speed);
 		Vector vel(velX, velY, velZ);
 		(*node)->FUN_inline_SetSize(p_f, p_f);
 		(*node)->MaxSize = 0.05f;

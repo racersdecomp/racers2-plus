@@ -1274,7 +1274,8 @@ void cLegoSkeleton::CollisionEffectCallBack(cCollisionInfo* p_contact_arg)
 		point.z = point.z + pos->z;
 		other->GetSurfacePropsAtPos(params, point, 1.0f);
 		Vector* normal = &contact->m_Impact;
-		gpLegoCollisionEffects->SpawnSparks(&point, normal->GetLength(), params.m_Colour, params.m_EffectScale);
+		// PORT: the original calls the out-of-line GetLength (0x4403a0), which sums x, y, z
+		gpLegoCollisionEffects->SpawnSparks(&point, sqrtf(normal->DotXYZ(*normal)), params.m_Colour, params.m_EffectScale);
 		if (m_pMiniFig) {
 			if (other->IsMobile(0)
 				&& normal->z * contact->m_unk0x0c.z + normal->y * contact->m_unk0x0c.y + contact->m_unk0x0c.x * normal->x

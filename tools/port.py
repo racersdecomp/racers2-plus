@@ -916,6 +916,19 @@ def cmd_calls(a):
     return 0
 
 
+class TraceLine(str):
+    """A line of a draw trace that compares without its stack's return addresses (--exact), which differ between the exes."""
+
+    def key(self):
+        return self.split(" @")[0]
+
+    def __eq__(self, o):
+        return self.key() == o.key()
+
+    def __hash__(self):
+        return hash(self.key())
+
+
 def cmd_draws(a):
     """The draw calls of one frame as text, from both exes, and where they differ."""
     import difflib
@@ -935,11 +948,11 @@ def cmd_draws(a):
         f = r.dir / f"trace-f{a.frame - 1:06d}-0.txt"
         if not f.exists():
             die(f"no trace of frame {a.frame} from the {'portable' if r.ours else 'original'} run: see {r.dir}")
-        text.append(f.read_text(errors="replace").splitlines()[1:])  # without the time stamp
+        text.append([TraceLine(l) for l in f.read_text(errors="replace").splitlines()[1:]])  # without the time stamp
     diff = list(difflib.unified_diff(*text, "original", "ours", n=3, lineterm=""))
     n = sum(l.startswith("draw ") for l in text[0])
     print(f"frame {a.frame}: {n} draw calls in the original; " + (f"{len(diff)} diff lines" if diff else "traces equal"))
-    print("\n".join(l[:240] for l in diff[:a.max]))
+    print("\n".join(l[:240] + (" @" + l.split(" @", 1)[1] if " @" in l[240:] else "") for l in diff[:a.max]))
     return 1 if diff else 0
 
 
