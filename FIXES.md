@@ -95,6 +95,7 @@ Harness only (the game was right, the check was not)
 - Full screen starts when Windows lists no 16-bit modes (32-bit is tried next); the original quits at once.
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
+- The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one
