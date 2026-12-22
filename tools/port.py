@@ -4,7 +4,7 @@
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
   python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each,
                                                and on x87 `check menu builder options highsound resolution
-                                               --draws --sound`, on SSE2 `check resolution` on the SDL GPU backend.
+                                               --draws --sound`, on SSE2 `check resolution` on the SDL GPU backend and a movie's picture on it.
                                                Exit 0 pass, 1 fail, 2 could not run
   python tools/port.py check [SCENARIO ...]    scripted, fixed-clock, headless runs (tools/rt.py SCENARIOS: race, menu,
                                                builder, pause, weapons ...) in parallel; the game state of every frame is
@@ -1198,6 +1198,33 @@ def check_sdl(a):
     return max(worst, 0 if ok else 1)
 
 
+def check_movie(a):
+    """A movie's picture, which the state comparison cannot see: our exe plays `boot` on the SDL GPU backend until it has
+    dumped two movie pictures, which must hold one."""
+    import rtvisual
+    out, at = BUILD / "frames" / "gate-movie", (60, 120)
+    shutil.rmtree(out, ignore_errors=True)
+    out.mkdir(parents=True)
+    r = Run(harness(a), "boot", True, argparse.Namespace(**{**vars(a), "frames": None, "dirty_heap": True}))
+    r.env.update(LR2_GFX="sdl", LR2_FRAMEDUMP=",".join(f"m{n}" for n in at), LR2_FRAMEDUMP_DIR=str(out),
+                 SDL_AUDIO_DRIVER="dummy")
+    r.start()
+    files = [out / f"movie-{n:06d}.bmp" for n in at]
+    end = time.time() + 90
+    while not files[-1].exists() and r.p.poll() is None and time.time() < end:
+        time.sleep(0.2)
+    time.sleep(0.5)  # the last one is being written
+    r.finish(stop=True)
+    seen = []
+    for f in files:
+        img = rtvisual.read_bmp(f) if f.exists() else None
+        seen.append(len({row[i:i + 3] for row in img.rows for i in range(0, len(row), 3)}) if img else 0)
+    ok = max(seen) >= 100  # a picture may be a fade
+    print(f"  movie picture: {'ok' if ok else 'FAIL'}, colours in movie pictures {' and '.join(map(str, at))}: "
+          f"{' and '.join(map(str, seen))}", flush=True)
+    return 0 if ok else 1
+
+
 def cmd_gate(a):
     """Both builds must equal the original bit for bit."""
     worst = 0
@@ -1217,7 +1244,7 @@ def cmd_gate(a):
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
                                                                "sound": True, "dirty_heap": True})))
         else:
-            worst = max(worst, check_sdl(a))
+            worst = max(worst, check_sdl(a), check_movie(a))
     return worst
 
 
