@@ -328,7 +328,7 @@ class cSDLDevice : public Device, public CrtObject {
 public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
-		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
+		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
 		  m_draws(0)
 	{
 		const char* unlit = getenv("LR2_GFX_UNLIT");
@@ -482,6 +482,9 @@ public:
 		SDL_ReleaseGPUTexture(m_gpu, m_depth);
 		SDL_ReleaseGPUBuffer(m_gpu, m_vertexBuffer);
 		SDL_ReleaseGPUBuffer(m_gpu, m_indexBuffer);
+		SDL_ReleaseGPUTransferBuffer(m_gpu, m_vertexTransfer);
+		SDL_ReleaseGPUTransferBuffer(m_gpu, m_indexTransfer);
+		m_vertexTransfer = m_indexTransfer = 0;
 		m_vertexShader = m_fragmentShader = 0;
 		m_white = m_whiteCube = m_colour = m_depth = 0;
 		m_vertexBuffer = m_indexBuffer = 0;
@@ -1709,7 +1712,8 @@ private:
 	}
 
 	// The GPU buffer of an arena, grown as needed. -> 0 on failure
-	int Grow(SDL_GPUBuffer** p_buffer, unsigned int* p_capacity, unsigned int p_size, SDL_GPUBufferUsageFlags p_usage)
+	int Grow(SDL_GPUBuffer** p_buffer, SDL_GPUTransferBuffer** p_transfer, unsigned int* p_capacity, unsigned int p_size,
+			 SDL_GPUBufferUsageFlags p_usage)
 	{
 		if (*p_capacity >= p_size) {
 			return 1;
@@ -1724,8 +1728,14 @@ private:
 		info.usage = p_usage;
 		info.size = capacity;
 		*p_buffer = SDL_CreateGPUBuffer(m_gpu, &info);
-		*p_capacity = *p_buffer ? capacity : 0;
-		return *p_buffer != 0;
+		SDL_ReleaseGPUTransferBuffer(m_gpu, *p_transfer);
+		SDL_GPUTransferBufferCreateInfo upload;
+		SDL_zero(upload);
+		upload.usage = SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD;
+		upload.size = capacity;
+		*p_transfer = SDL_CreateGPUTransferBuffer(m_gpu, &upload);
+		*p_capacity = *p_buffer && *p_transfer ? capacity : 0;
+		return *p_capacity != 0;
 	}
 
 	SDL_GPUTransferBuffer* Transfer(const void* p_data, size_t p_size)
@@ -1745,16 +1755,20 @@ private:
 		return transfer;
 	}
 
-	void CopyBuffer(SDL_GPUCopyPass* p_copy, const void* p_data, unsigned int p_size, SDL_GPUBuffer* p_buffer)
+	// Through the buffer's own transfer buffer, cycled: the last frame may still be copying out of it.
+	void CopyBuffer(SDL_GPUCopyPass* p_copy, const void* p_data, unsigned int p_size, SDL_GPUTransferBuffer* p_transfer,
+					SDL_GPUBuffer* p_buffer)
 	{
-		SDL_GPUTransferBuffer* transfer = Transfer(p_data, p_size);
-		if (!transfer) {
+		void* map = SDL_MapGPUTransferBuffer(m_gpu, p_transfer, true);
+		if (!map) {
+			Log("upload of %u bytes: %s", p_size, SDL_GetError());
 			return;
 		}
-		SDL_GPUTransferBufferLocation from = {transfer, 0};
+		memcpy(map, p_data, p_size);
+		SDL_UnmapGPUTransferBuffer(m_gpu, p_transfer);
+		SDL_GPUTransferBufferLocation from = {p_transfer, 0};
 		SDL_GPUBufferRegion to = {p_buffer, 0, p_size};
 		SDL_UploadToGPUBuffer(p_copy, &from, &to, true);
-		SDL_ReleaseGPUTransferBuffer(m_gpu, transfer);
 	}
 
 	SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* p_commands, const sClear* p_clear)
@@ -1803,6 +1817,16 @@ private:
 		p_pending->m_flags |= p_clear.m_flags;
 	}
 
+	// Half a pixel right and down (Direct3D 8's pixel centres are at whole numbers), cut at the viewport's own edges.
+	static void SetViewportOf(SDL_GPURenderPass* p_pass, const Viewport& p_viewport)
+	{
+		SDL_GPUViewport viewport = {p_viewport.X + 0.5f, p_viewport.Y + 0.5f, (float) p_viewport.Width,
+			(float) p_viewport.Height, p_viewport.MinZ, p_viewport.MaxZ};
+		SDL_SetGPUViewport(p_pass, &viewport);
+		SDL_Rect scissor = {(int) p_viewport.X, (int) p_viewport.Y, (int) p_viewport.Width, (int) p_viewport.Height};
+		SDL_SetGPUScissor(p_pass, &scissor);
+	}
+
 	// Turns the recorded list into a command buffer, not yet submitted. -> 0 on failure
 	SDL_GPUCommandBuffer* Replay()
 	{
@@ -1821,11 +1845,11 @@ private:
 		}
 		if (vertexSize || indexSize) {
 			SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
-			if (vertexSize && Grow(&m_vertexBuffer, &m_vertexCapacity, vertexSize, SDL_GPU_BUFFERUSAGE_VERTEX)) {
-				CopyBuffer(copy, &m_vertices[0], vertexSize, m_vertexBuffer);
+			if (vertexSize && Grow(&m_vertexBuffer, &m_vertexTransfer, &m_vertexCapacity, vertexSize, SDL_GPU_BUFFERUSAGE_VERTEX)) {
+				CopyBuffer(copy, &m_vertices[0], vertexSize, m_vertexTransfer, m_vertexBuffer);
 			}
-			if (indexSize && Grow(&m_indexBuffer, &m_indexCapacity, indexSize, SDL_GPU_BUFFERUSAGE_INDEX)) {
-				CopyBuffer(copy, &m_indexArena[0], indexSize, m_indexBuffer);
+			if (indexSize && Grow(&m_indexBuffer, &m_indexTransfer, &m_indexCapacity, indexSize, SDL_GPU_BUFFERUSAGE_INDEX)) {
+				CopyBuffer(copy, &m_indexArena[0], indexSize, m_indexTransfer, m_indexBuffer);
 			}
 			SDL_EndGPUCopyPass(copy);
 		}
@@ -1840,6 +1864,7 @@ private:
 		memset(&none, 0, sizeof(none));
 		SDL_PushGPUVertexUniformData(commands, 1, &none, sizeof(none));
 		int lights = -1; // the block that was pushed
+		const sDraw* last = 0; // of this pass: what it set is not set again
 		for (unsigned int i = 0; i < m_commands.size(); i++) {
 			const sCommand& command = m_commands[i];
 			if (command.m_type == eClear) {
@@ -1883,6 +1908,7 @@ private:
 				}
 				if (!pass) {
 					pass = BeginPass(commands, &pending);
+					last = 0;
 					memset(&pending, 0, sizeof(pending));
 					SDL_GPUBufferBinding vertices = {m_vertexBuffer, 0};
 					SDL_BindGPUVertexBuffers(pass, 0, &vertices, 1);
@@ -1894,24 +1920,29 @@ private:
 				if (!draw.m_pipeline) {
 					continue;
 				}
-				SDL_BindGPUGraphicsPipeline(pass, draw.m_pipeline);
-				// Half a pixel right and down (Direct3D 8's pixel centres are at whole numbers), cut at the
-				// viewport's own edges.
-				SDL_GPUViewport viewport = {draw.m_viewport.X + 0.5f, draw.m_viewport.Y + 0.5f,
-					(float) draw.m_viewport.Width, (float) draw.m_viewport.Height, draw.m_viewport.MinZ,
-					draw.m_viewport.MaxZ};
-				SDL_SetGPUViewport(pass, &viewport);
-				SDL_Rect scissor = {(int) draw.m_viewport.X, (int) draw.m_viewport.Y, (int) draw.m_viewport.Width,
-					(int) draw.m_viewport.Height};
-				SDL_SetGPUScissor(pass, &scissor);
-				SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
-				SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
-				SDL_PushGPUFragmentUniformData(commands, 0, &draw.m_uniforms, sizeof(draw.m_uniforms));
+				if (!last || last->m_pipeline != draw.m_pipeline) {
+					SDL_BindGPUGraphicsPipeline(pass, draw.m_pipeline);
+				}
+				if (!last || memcmp(&last->m_viewport, &draw.m_viewport, sizeof(draw.m_viewport))) {
+					SetViewportOf(pass, draw.m_viewport);
+				}
+				if (!last || last->m_stencilRef != draw.m_stencilRef) {
+					SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
+				}
+				if (!last || memcmp(&last->m_vertexUniforms, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms))) {
+					SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
+				}
+				if (!last || memcmp(&last->m_uniforms, &draw.m_uniforms, sizeof(draw.m_uniforms))) {
+					SDL_PushGPUFragmentUniformData(commands, 0, &draw.m_uniforms, sizeof(draw.m_uniforms));
+				}
 				if (draw.m_lights >= 0 && draw.m_lights != lights) {
 					lights = draw.m_lights;
 					SDL_PushGPUVertexUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
 				}
-				SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 4);
+				if (!last || memcmp(last->m_textures, draw.m_textures, sizeof(draw.m_textures))) {
+					SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 4);
+				}
+				last = &draw;
 				if (draw.m_indexed) {
 					SDL_DrawGPUIndexedPrimitives(pass, draw.m_count, 1, draw.m_first, draw.m_vertexOffset, 0);
 				}
@@ -2070,6 +2101,8 @@ private:
 	SDL_GPUTexture* m_whiteCube;
 	SDL_GPUBuffer* m_vertexBuffer;
 	SDL_GPUBuffer* m_indexBuffer;
+	SDL_GPUTransferBuffer* m_vertexTransfer;
+	SDL_GPUTransferBuffer* m_indexTransfer;
 	unsigned int m_vertexCapacity, m_indexCapacity;
 	unsigned int m_presents, m_draws;
 	unsigned int m_pipelinesMade;
