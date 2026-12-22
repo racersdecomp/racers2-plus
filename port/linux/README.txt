@@ -3,7 +3,7 @@ LEGO Racers 2 for Linux (x86-64), also for the Steam Deck
 
 This is a rebuilt program without the game's files. You need your own copy of the game (PC, 2001), installed.
 
-You need: 64-bit Linux with glibc 2.31 or newer, and a graphics driver with Vulkan. SteamOS has both.
+You need: 64-bit Linux with glibc 2.30 or newer, and a graphics driver with Vulkan. SteamOS has both.
 
 1. Copy your installed game folder (the one with GAMEDATA.GTC and "Game Data" in it) into this folder and name the
    copy "game". Upper and lower case in its file names do not matter. The .exe and .dll files are not needed.
@@ -19,6 +19,7 @@ Steam Deck
 
 Controls
 --------
+Movies: A, B, Start or Escape skips them (not the first one).
 Menus with a pad: left stick, A to confirm, LB to go back (the original's choice of buttons). The d-pad does nothing, as in the original.
 In a race with a pad: left stick to steer, A to accelerate, press the left stick to pause. Each player's device and
 buttons are under GAME OPTIONS > CONTROLS.

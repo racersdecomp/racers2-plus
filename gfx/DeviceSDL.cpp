@@ -1154,9 +1154,14 @@ private:
 #if !defined(_WIN32) && !defined(__EMSCRIPTEN__)
 		// Full screen scales the picture and leaves the display's mode alone, so the sizes need not be the display's: the game
 		// looks for its 640 x 480, and a Steam Deck's screen, for one, may list its own 1280 x 800 only. The last is the
-		// original's shape at the screen's full height.
+		// largest of the original's shape, as cDisplay::Init asks for it.
+		unsigned int fitWidth = m_modes[0].Height * 4 / 3 & ~1u, fitHeight = m_modes[0].Height;
+		if (fitWidth > m_modes[0].Width) {
+			fitWidth = m_modes[0].Width;
+			fitHeight = fitWidth * 3 / 4;
+		}
 		const unsigned int c_sizes[][2] = {{640, 480}, {800, 600}, {1024, 768}, {1280, 960}, {1600, 1200},
-			{m_modes[0].Height * 4 / 3 & ~1u, m_modes[0].Height}};
+			{fitWidth, fitHeight}};
 		for (unsigned int i = 0; i < sizeof(c_sizes) / sizeof(c_sizes[0]); i++) {
 			mode = m_modes[0];
 			bool there = c_sizes[i][0] > mode.Width || c_sizes[i][1] > mode.Height;
