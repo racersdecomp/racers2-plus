@@ -20,6 +20,9 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 - Rumble goes to the pad last used, and to none while the keyboard was used last. The random sign of a jolt no longer comes
   from the game's random numbers: a pad on one side would have put netplay out of step.
 
+- Netplay's emotes (`port/netplay_screen.cpp`) read the devices themselves: F1 to F8, T for the wheel, the right stick of any
+  pad. They are not in the bindings; one that the player has bound to an action does not do both.
+
 ## Changing them: GAME OPTIONS > CONTROLS > a player > CHOOSE BUTTONS
 - The original's page: device (keyboard or gamepad), actions (the race's, or the menus' and pause), then a row for each
   action. Left and right pick the first or the second binding, confirm asks for a new one ("..."), DEFAULT resets the

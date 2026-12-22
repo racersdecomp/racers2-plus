@@ -90,7 +90,7 @@ rate, and what it blends for the pictures in between is not in the snapshot: PLU
 
 ## What netplay still needs
 
-Since this list was written, two-player netplay exists (NETWORKING.md "Plus: rollback netplay"): items 1, 2, 3, 8 and 10
+Since this list was written, netplay for up to eight exists (NETWORKING.md "Plus: rollback netplay"): items 1, 2, 3, 8 and 10
 are done in `port/netplay.cpp`, 4 in part (re-run ticks start no sounds or force feedback; no event queue). The sizes and
 texts below are as estimated before it.
 

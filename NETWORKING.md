@@ -212,30 +212,41 @@ intended. It costs the missing half plus a transport and has no original behavio
 
 ## Plus: rollback netplay
 
-`port/netplay.cpp`. Two players, peer to peer, no server, **on Windows and Linux and between them**. Both machines run the
-same two-player race, each showing its own player on the whole screen; only the 4-byte
-controls of each tick travel, over UDP. A tick whose remote controls are missing runs with the last ones that arrived; a
-wrong guess puts the memory back and runs the ticks again, at most 8 behind (beyond that the side that is ahead waits).
-Every datagram repeats all controls not yet acknowledged, so a lost one costs nothing more than lateness. Each confirmed
-tick's hash (random generators, racers, physical objects) is compared; a difference ends the link with a message.
+Two to eight players, peer to peer, no server, **on Windows and Linux and between them**. Every machine runs the whole race
+and shows its own player on the whole screen; only the 4-byte controls of each tick travel, over UDP, from everybody to
+everybody. A tick for which somebody's controls are missing runs with the last ones that arrived; a wrong guess puts the memory
+back and runs the ticks again, at most 8 behind (beyond that the side that is ahead waits). Every datagram repeats all
+controls not yet acknowledged, so a lost one costs nothing more than lateness. Each confirmed tick's hash (random
+generators, racers, physical objects) is compared.
+
+| File | What |
+| --- | --- |
+| `port/netplay.cpp` | the race: start, lockstep, rollback, leavers |
+| `port/netplay_room.cpp` | who is in the room, who leads, the lobby's messages |
+| `port/lobby.cpp` | the lobby's pages and the checks on what arrives |
+| `port/netplay_screen.cpp` | messages, the countdown, emotes and their wheel |
+| `port/netplay_socket.cpp` | UDP |
 
 The datagrams go through `Net::cTransport` (`port/netplay_transport.h`), which asks only for what a WebRTC data channel also
 gives; UDP (`port/netplay_socket.cpp`) is the one implementation so far.
 
 ```powershell
-LEGORacers2.exe /windowed /host                      # player 1; UDP 47624, /host <port> for another
-LEGORacers2.exe /windowed /join 192.168.1.20         # player 2; /join host:port
+LEGORacers2.exe /windowed /host                      # opens a room; UDP 47624, /host <port> for another
+LEGORacers2.exe /windowed /join 192.168.1.20         # joins it; /join host:port
 python tools/netplay_test.py --lag 80 --jitter 20 --loss 3     # two instances on this computer, loopback only
-python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiner's settings and window differ
+python tools/netplay_test.py --players 8 --sides linux,x86 --lag 40 --loss 2              # eight, of two builds
+python tools/netplay_test.py --players 5 --each 1 "/netvanish 500" --gone 1              # the leader dies in the race
+python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiners' settings and window differ
 python tools/netplay_test.py --sides linux,x86 --map 2 3 --ticks 9000 --speed 6 --lag 12 --loss 3   # crossplay
 python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host; --side linux
 python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots
 ```
 
-Both games show the lobby. Command line defaults for the host's choices: `/netmode n` (0 race, 1 league, 2 tour),
-`/netmap world track`, `/netlaps n`, and `/netdelay n` (ticks of input delay, default 2). Either side: `/netcar n`,
+All show the lobby. Command line defaults for the leader's choices: `/netmode n` (0 race, 1 league, 2 tour),
+`/netmap world track`, `/netlaps n`, `/netfinish n` (seconds the others have after the first finisher, default 30, 0: no limit) and
+`/netdelay n` (ticks of input delay; without it 2 to 5 by the longest round trip). Any side: `/netcar n`,
 `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`. `/netauto` readies and continues without a key.
-`/netstates file` writes the hashes of every tick that is final; `netplay_test.py` compares the two files tick by tick.
+`/netstates file` writes the hashes of every tick that is final; `netplay_test.py` compares the files tick by tick.
 On Linux the program is `LEGORacers2`; the game reads its command line in lower case, so paths in switches must be, too.
 
 ### Windows and Linux in one race
@@ -248,11 +259,11 @@ What stood in the way was not the simulation. The version check hashed the exe, 
 - **Messages** are the same bytes in 32 and 64 bits, checked when compiling.
 
 Every tick of every run below was equal between the Windows x86 build (under Wine) and native Linux: random generators, racers, and
-each physical object's position, rotation and velocity. Nothing checks that both players have the same **game data** (editions differ).
+each physical object's position, rotation and velocity.
 
 ### One view for each player
 
-The race is still the game's two-player race. Each machine has one camera and one HUD, for its own racer (`LocalRacer()` in
+The race is still the game's split-screen race, with a human in every car. Each machine has one camera and one HUD, for its own racer (`LocalRacer()` in
 `src/Engine/Core/Net Play.h`); "the player is racer 0" was replaced where only the view, sound, rumble or messages are meant.
 
 **The danger is the cosmetic random stream.** It also places loose bricks, which cars hit, so it must stay shared. What only one
@@ -260,24 +271,44 @@ view needs (its snow, for example) must not draw from it: such code runs inside 
 view's own. With `cLocalView` switched off, Arctic fell out of step at tick 460, in that stream; Sandy Bay and Mars did not. New code
 that depends on the camera and draws random numbers in a tick needs it too: run `netplay_test.py` on all five worlds.
 
-### The lobby
+### The race with N players
 
-`port/lobby.cpp` (the page and the checks), `port/netplay.cpp` (the messages). After the hello, each side sends its state
-five times a second while it is at the lobby or a builder: its car (the 756 bytes of the game's car record), driver, name,
-ready and the series round; the host also its series (mode, tracks, points). When both are ready the host sends the start:
-seed, delay, detail level, the series and a hash of both cars as it has them; the joiner starts only if they match its
-own. Both then set up the race from the same two records, and the lockstep runs as before. After the race both games
-return to the lobby; each counts the points from its own simulation.
+- **Snapshots are taken every fourth tick**, not every tick: a snapshot costs as much as several ticks. A rollback goes to the last
+  one before the wrong tick and runs a few ticks more. While replaying, one is taken only at the first tick that is still a guess.
+  Five buffers of about 20 MB, instead of nine.
+- **Somebody leaves** (says so, is silent for 5 s, or sends no controls for 10 s): all others must hand the car to the computer in the
+  same tick, though each has got his controls up to another one. Whoever learns of it takes no more from him and says so,
+  with how far he has them; when everybody has said so, the leader names the last tick that anybody has; those who lack
+  controls up to there get them from those who have them. What one has agreed to stays, should the leader go too.
+- **The leader leaves**: the lowest slot left leads. All find the same one without asking.
+- **Out of step**: whoever differs from more than half of the others leaves the room and drives on alone; the others race on.
+- **Finish**: 30 s after the first is in the computer drives whoever is still out, and the race ends (`c_finishSeconds`).
+- **Grid**: the first race's order is drawn, later ones start in the reverse order of the last result (`c_grid` and `MakeGrid`).
+- The game's table of active weapons held 16; eight armed cars overran it. It has 64 now, and a check.
 
-In a tour the state and the start also carry each player's upgrade cards (counts, checked against each card's limit).
-The three cards offered come from the series' seed, the round and the player, so neither side sends offers. The host
-sends its state along with the start: it can start before the 200 ms state with its last pick has gone out.
+### The room and the lobby
 
-**What arrives is not trusted.** Datagrams are only taken from the peer's address, by size; every number is range checked
-before use: brick ids against the brick list and each rotation's model, the chassis brick last and nowhere else, chassis
-number, positions and bounds finite, driver part indices against the part lists, the name printable ASCII, mode, world,
-track, laps and points. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
-authentication: whoever knows the address and port of a waiting host can become player 2.
+A room is a random number that the first player draws; every datagram carries it. A stranger says hello with the build, a
+hash of the game files and a key of his own. The leader answers with a slot (0 to 7, his for as long as he stays) or a reason:
+another build, other game files, full, a race is running, removed before. A member who does not lead names the leader's address.
+The leader sends the list of members, with addresses, five times a second; members then knock at each other. Two who do not
+reach each other in 15 s: the later one leaves with a message.
+
+At the lobby or a builder each sends five times a second its ready, tour cards and series round; the leader also the series
+(mode, tracks, points by slot). Car, driver and name (788 bytes) go out until each has them. When all are ready the leader sends
+the start: seed, delay, detail level, finish limit, grid, cards, the series and a hash of every car as he has it. Each
+compares that with what he got from the players themselves and accepts; when all have, the leader says go. After the race all
+return to the lobby; each counts the points from its own simulation, and the leader's count.
+
+**Game files**: all bytes of `FILELIST.INF`, `COMPRESS.INF` and `GAMEDATA.GTC` (or `GAMEDATA.DAT`) are hashed at the start, about
+30 ms when the system has them in memory. Strict on purpose: another language or an unpacked copy counts as other files.
+
+**What arrives is not trusted.** Datagrams are taken by size and only from members; every number is range checked before
+use: brick ids against the brick list and each rotation's model, the chassis brick last and nowhere else, chassis number,
+positions and bounds finite, driver part indices against the part lists, the name's number, mode, world, track, laps, cards,
+points, slots and grid. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
+authentication: whoever knows the address and port of a waiting room can join it, and the leader can remove him; a removed
+player's key is refused until the room closes, but a restarted game has another key.
 
 ### The WebRTC transport (plan; nothing of it is in the game yet)
 
@@ -327,7 +358,7 @@ What the build needed, to repeat in `tools/`:
   out in the main thread. Nothing of the game is touched from a callback. The library's memory is the C runtime's and its
   units are not in `netplay_ranges.txt`, so a rollback does not touch it.
 - **Messages of at most 1100 bytes.** The library counts on packets of 1280 bytes; after IPv6, UDP, DTLS and SCTP headers about
-  1170 are left (calculated). A larger message travels in two packets and is lost when either is. `c_maxSize` is 1200 today.
+  1170 are left (calculated). A larger message travels in two packets and is lost when either is. `c_maxSize` is that.
 - **Do not queue.** SCTP slows down after losses even on such a channel, and then `send` keeps messages back. When
   `bufferedAmount` is not 0, skip this datagram: the next one repeats all that is unacknowledged. Measure with real loss.
 - The simulated link in `cTransport` works on it unchanged, and so do `netplay_test.py` and `netplay_fuzz.py` once they can
@@ -362,56 +393,40 @@ only somebody in the room can send, which closes the gaps named under "Not prote
 arrives is still checked as today.
 
 **Web build.** Beyond the transport it needs `netplay.cpp` itself: the ranges of globals from the WebAssembly link map, about
-180 MB for nine snapshots, and proof that WebAssembly computes the same as x86 over long runs, with the state comparison used
+100 MB for five snapshots, and proof that WebAssembly computes the same as x86 over long runs, with the state comparison used
 for Linux. A hidden tab is slowed down by the browser and then counts as gone. None of this was tried.
 
-### Eight players and the lobby (plan)
+### Eight players and the lobby: what is left
 
-What the race, weapons and views hold is in "What more than two players would take" below; eight is the limit of the tracks' start
-places. The order, each step tested before the next:
+Built as planned but for the two items that need the transport above: "host a room" and "enter a code" in the menu, and passing
+datagrams on for two who do not reach each other at all. (In a race the leader already passes on the controls of one who falls behind for
+another.) Battle is not offered: its end and its scoring are a different game manager.
 
-1. **Weapon table.** `m_Pairs[16]` in the weapons manager has no bounds check and overflows with many armed cars: 42 or more.
-   `/racers` limited to 8.
-2. **N players in the race**, still over UDP, several copies on one computer. `s_peer`, `s_racerId` and the remote's controls, tick,
-   acknowledgement and hashes become arrays by slot. A tick is confirmed when all players' controls are in, and its hash is
-   compared with everybody's; a player who differs from the majority is dropped.
-   - Everybody sends to everybody (each player's own controls only). That is about 7 small datagrams 30 times a second,
-     some 30 to 40 kB/s up (calculated).
-   - Datagram: own controls since that receiver's last acknowledgement. When passing on for others, 8 players' controls
-     are 32 bytes a tick, so about 32 ticks fit; the window of 64 must shrink to that.
-   - **Leaving**: the leader names the tick from which the computer drives the car: the last tick for which any player has that
-     player's controls, plus one. Those who have the missing controls send them on.
-   - **The leader leaving** in a race: the lowest slot left takes over. The game state has no leader, only the messages do.
-   - A rollback costs about the same but happens more often. Measure with 8 before choosing input delay or partial snapshots.
-3. **Lobby state per player**: one datagram each (about 920 bytes), a list of eight, points for eight. Leader, not host: only
-   the leader's series counts, any player can be made leader, a kicked player's key is refused for the life of the room.
-   The start carries seed, series, grid order and a hash of every car; all must confirm it before anybody loads.
-4. **Lobby page** for eight: a row each with name, car, driver, ready and connection; the 3D car only for the chosen row.
-5. **Names** from a fixed word list, sent as numbers. Nothing typed is shown to others, so nothing needs moderation. (Today's
-   lobby shows the names of the players' profiles.)
-6. **Rooms**: the transport above; "host a room" and "enter a code" in the menu, for keyboard and gamepad.
-7. **Tour**: players only in the finale, on Rocket Racer's track (agreed); `Players = 2` in `Tour Control.h` goes.
+### What was measured with up to eight (all on one PC, simulated link, lag = each way)
 
-For the owner to decide: a time limit after the first finishers (today one idle player holds up everybody); grid order (the host
-is always first now); car colours on the map.
+20 cores, all copies at once, so that they share the memory's speed: one copy alone is faster (below). Per player:
 
-### What more than two players would take
+| Players | Link | Speed | Rollbacks in 1200 ticks | One rollback, mean (worst) | Snapshot: size, save, restore | Up, with UDP and IP headers |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 | 40 ms, 8 ms jitter, 2% loss | normal | 1 to 26 | 2.0 to 4.2 ms (6.9) | 20 to 22 MB, 1.8 to 3.4 ms, 1.7 to 3.5 ms | 38 to 41 kB/s (now about half, as below) |
+| 8 | 100 ms, 20 ms jitter, 2% loss | normal | 1040 to 1099 | 3.3 to 5.5 ms (15.4) | the same | 25 kB/s in 210 datagrams a second |
 
-Two is built into the race and the protocol; nothing here has been tried with more.
+Input delay 2 in both, no waiting in either. A tick takes 0.2 to 0.4 ms. Two players at 4 times speed: save 1.3 ms, restore 1.2 ms. A tick has 33 ms, so
+snapshots of the changed memory only are not worth their risk. A slower computer (Steam Deck) was not measured.
 
-- **The race.** It is set up as split screen, which the game has for two. More needs the set-up to give each further
-  player a human-controlled racer; the view of one's own is done.
-- **Connections.** One peer today. Simplest is a star through the host: it takes several joiners, gives each a slot and
-  passes every player's controls on. A joiner's controls then reach another joiner over two links.
-  (The plan above sends directly instead, as agreed for WebRTC.)
-- **Lockstep.** Controls, the confirmed tick, acknowledgements and hashes per player; a tick is confirmed when all are in.
-  A rollback costs about the same, but happens more often, and the worst link sets it for everybody.
-- **The lobby.** `c_players`, one state and one ready per player, a start with every car's hash and cards, rows for more
-  names and cars (the page has room for two), points per player.
-- **Leaving.** The host has to tell the others from which tick a leaver is driven by the computer, or they fall out of
-  step. A host that leaves ends it for all.
+Every final tick was compared on all sides, Windows x86 under Wine and native Linux mixed; all were equal:
 
-### What was measured (two instances on one PC, simulated link, lag = each way)
+| Race | Players | Ticks |
+| --- | --- | --- |
+| one track in each world, about 6000 to 9000 ticks, 8 ms, 3 ms jitter, 2% loss, 6 times speed | 4 | 32,995 |
+| one lap to the finish | 8; 3 with other settings | 2064; 2146 |
+| league of three races, tour of five (cut short) | 4 | 1353; 1505 |
+| one dies, one says goodbye, the leader dies, the leader and another die together, one falls out of step | 5 and 6 | 1500 to 1800 each |
+
+`netplay_fuzz.py` lobby, race, silent and host pass. Not checked: real Windows, several computers, a real graphics card, people playing,
+the x64 build (it compiles), the web build.
+
+### What was measured with two, before the change to eight
 
 | Link | Ticks | Rollbacks (deepest) | Result |
 | --- | --- | --- | --- |
@@ -423,7 +438,7 @@ Two is built into the race and the protocol; nothing here has been tried with mo
 | 150 ms, 40 ms jitter, 5% loss | 900 | 111 to 113 (8), the host waited at times | hashes equal |
 | joiner killed | 300 | | host says "lost the connection" after 5 s and races on against the computer |
 
-A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. The nine buffers are about 180 MB. Both
+(With a snapshot at every tick.) A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. Both
 differ by track: on Linux and with one view 13 to 20 MB and 2 to 3.5 ms were seen.
 
 With one view each, `x86` = the Windows build under Wine, every final tick compared:
@@ -438,8 +453,6 @@ With one view each, `x86` = the Windows build under Wine, every final tick compa
 | x86, linux | Sandy Bay at normal speed | 60 ms, 15 ms jitter, 2% loss | all 900 | 110 (2) |
 
 Both cars drive by a script (Sandy Bay's waypoints, also in the other worlds).
-
-Not checked: real Windows, two computers, a real graphics card, people playing, the x64 build (it compiles), the web build.
 
 ### Internet play without a server of our own
 
@@ -471,8 +484,8 @@ same carrier NAT also fail if it does not loop back to itself. Networks that blo
 a relay (TURN), which is a server somebody has to run; without one the game can only say so and suggest port forwarding
 or a virtual LAN.
 
-Not protected: nothing is encrypted or authenticated. The first caller with the same build becomes player 2; afterwards
-datagrams from other addresses are ignored, but whoever can forge the peer's address can end or spoil the race. What
+Not protected: nothing is encrypted or authenticated. Datagrams from other addresses than the members'
+are ignored, but whoever can forge one can end or spoil the race. What
 does hold (`tools/netplay_fuzz.py`): damaged, cut, absurd or oversized datagrams, floods, another build, a peer that goes
 silent or sends no controls. The rest is in [REVIEW.md](REVIEW.md) "racers2-plus".
 

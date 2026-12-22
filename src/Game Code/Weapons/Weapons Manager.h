@@ -144,12 +144,15 @@ public:
 	int m_Count;                   // 0x58
 	cLegoWeapon* m_Items[80];      // 0x5c
 	int m_PairCount;               // 0x19c
-	enum { c_pairs = 64 };
-	sPickupPair m_Pairs[c_pairs];  // 0x1a0; PLUS: 16 in the original: eight armed cars overran it (42 weapons exist)
+	sPickupPair m_Pairs[16];       // 0x1a0
 	cWeaponPickupBandRenderer m_PickupBandFx;              // 0x220
 	cBonusPickupRenderer m_BonusPickupFx;              // 0x2f8
 	int m_PickupCount;                // 0x394
 	cWeaponPickup* m_Pickups[64];  // 0x398
+	// PLUS: eight armed cars overran m_Pairs (42 weapons exist). The rest lies behind the original's members, which the gate compares.
+	enum { c_pairs = 64 };
+	sPickupPair m_MorePairs[c_pairs - 16];
+	sPickupPair& Pair(int p_index) { return p_index < 16 ? m_Pairs[p_index] : m_MorePairs[p_index - 16]; }
 };
 
 // The weapon event names 0x576f80 / 0x576ff8 / 0x577010: Lego Object Messages.h.

@@ -37,11 +37,11 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 
 ## Multiplayer target (owner, 2026-12-22)
 
-Step 1 is done: netplay on Linux, Windows and Linux in one race, a full screen for each player. The plan for the rest is in
-[NETWORKING.md](NETWORKING.md): "The WebRTC transport", "Eight players and the lobby".
+Steps 1 and 2 are done: netplay on Linux, Windows and Linux in one race, a full screen for each player, up to eight players and
+the full lobby. Next are WebRTC and room codes: [NETWORKING.md](NETWORKING.md) "The WebRTC transport".
 
 - Crossplay: multiplayer works between all platforms plus runs on.
-- Up to 8 players in a lobby (today: 2, by address, Windows x86 and Linux in any pairing).
+- Up to 8 players in a lobby (today by address, Windows x86 and Linux mixed).
 - No text chat (no user moderation); maybe an emote wheel.
 - Web build is included (WebRTC; browsers have no raw sockets).
 - Lobby: the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
@@ -195,17 +195,20 @@ Connection design (agreed 2026-12-22):
 
 - Started from the command line (`/host`, `/join address`); both games then show the lobby (below). How and what was measured:
   [NETWORKING.md](NETWORKING.md).
-- Two players. The two of them race alone: a split-screen race has no computer drivers. No battle, adventure or `/playas`.
-- Each screen shows its own player only, with that player's HUD, place, map and results (host racer 1, joiner racer 2).
-- Both players use player one's keys and devices.
-- Input delay 2 ticks (67 ms), rollback window 8 ticks. The host's delay and graphics detail level apply.
+- Two to eight players and nobody else: no computer racers, no Rocket Racer. No battle, adventure or `/playas`.
+- Each screen shows its own player only, with that player's HUD, place, map and results.
+- Everybody uses player one's keys and devices.
+- Input delay 2 to 5 ticks (67 to 167 ms) by the longest round trip, rollback window 8 ticks. The leader's delay and graphics
+  detail level apply.
 - Cheats and catch-up are off. Force feedback only for the own car.
-- No pause while both are racing. After the finish each goes back to the lobby by itself; once the other is gone, the game
-  goes on alone (its pause menu has quit).
-- The other player leaving or lost (5 s without a datagram): a message, and the computer drives that car. A desync ends the
-  link the same way; there is no resynchronisation.
-- Both need builds of the same sources (a hash of them is compared); Windows x86 and Linux mix. That both have the same game
-  data is not checked. Windows x64 compiles, not run.
+- **Finish**: once the first is in, the others have 30 s, with a countdown; then the race ends and the places are as they are.
+  **Grid**: the first race's is drawn, after that the reverse of the last result. Both may change (NETWORKING.md says where).
+- No pause while others are racing. After the finish each goes back to the lobby; once all others are gone, the game goes on alone
+  (its pause menu has quit).
+- A player leaving or lost (5 s without a datagram): a message, and the computer drives that car. Who is out of step with most of the
+  others leaves the room and drives on alone; there is no resynchronisation.
+- All need builds of the same sources and the same game files, byte for byte (hashes are compared); Windows x86 and Linux mix.
+  Windows x64 compiles, not run.
 - A rollback restores the heap and the game units' globals except the Direct3D ones; re-run ticks start no sounds, music,
   commentary or force feedback, and afterwards the playing voices are matched to what the corrected ticks made.
 - While netplay is on, the game's heap hands out zeroed memory.
@@ -214,30 +217,33 @@ Connection design (agreed 2026-12-22):
 
 - A page of the game's own menu, shown instead of the main menu under `/host` or `/join`. No menu entry leads to it: the
   address still has to be given on the command line.
-- The host picks the mode (single race, league, tour) and the track or world; the joiner sees them greyed. League here is
-  the four tracks of one world in order (no track list editor). **Battle is not offered**: its end and its scoring are a
-  different game manager that netplay does not run yet.
+- Three pages: LOBBY (mode, track, ready), YOUR RACER, PLAYERS. The list of players with ready, connection and points is beside each.
+- The first player leads. The leader picks the mode (single race, league, tour) and the track or world; the others see them greyed.
+  League here is the four tracks of one world in order. **Battle is not offered**: its end and its scoring are a different
+  game manager that netplay does not run yet.
+- On PLAYERS the leader makes somebody else the leader or removes him from the room; the removed cannot come back in that room
+  (until they restart the game). When the leader leaves, the player with the lowest number leads.
 - Laps are the track's own (`/netlaps n` changes them).
-- BUILD DRIVER is the game's driver builder. CHOOSE OR BUILD CAR asks for a world, then is that world's car builder: its
-  prebuilt cars, the saved cars, or a new one. A driver is not picked from the racer page (the builder makes any of them).
-- A choice that changes (mode, track) takes the other player's READY back. The race starts when both are ready.
-- Points per race: how many finished behind (1 for the winner of two). Standings stay on the lobby until the next series.
-- LEAVE ends the connection and gives the main menu. A player who leaves or is lost ends the series; the host then waits
-  for a new one.
+- YOUR RACER: left and right choose the name (from fixed words, for example TURBO FOX), one of eight drivers and one of all
+  worlds' 36 prebuilt cars. All worlds are open here, whatever the adventure has unlocked. BUILD DRIVER and BUILD OR LOAD CAR are
+  the game's builders. No typed name is shown to anybody.
+- **Emotes** instead of chat: eight fixed phrases, on F1 to F8; T shows the wheel; on a pad the right stick points at one and
+  letting go says it. Not remappable; a key or stick the player has bound to something else is left alone. One a second.
+- A choice that changes (mode, track) takes READY back. The race starts when all, two or more, are ready.
+- Points per race: how many finished behind (7 for the winner of eight). Standings stay on the lobby until the next series.
+- LEAVE ends the connection and gives the main menu. A series goes on with those who are left; newcomers get in between races.
 - What the lobby writes: the game's own in-memory copies of the builders' results (saved cars, drivers), as in a
   one-player visit to them. Nothing goes to disk unless the player saves from the main menu.
 
-## The tour for two players: decided, review
+## The tour for several players: decided, review
 
-- MODE: TOUR in the lobby. Five races drawn once for both (a track of Sandy Bay, Arctic, Dino and Mars, then Rocket
+- MODE: TOUR in the lobby. Five races drawn once for all (a track of Sandy Bay, Arctic, Dino and Mars, then Rocket
   Racer's), back to the lobby after each. No `/tour` switch is needed.
 - Before races 2 to 5 each player takes one of three upgrade cards: three lobby rows turn into them, and the line below
   says what the highlighted one does. Each player is offered their own three and does not see the other's picks until
   the race. A card only changes its owner's car. The same cards and limits as the one-player tour.
-- The last race has three racers: both players and Rocket Racer.
-- Standings are points over the five races, for each race the number of racers finished behind (2, 1, 0 in the last).
-  The player with more points wins the tour; unlike the one-player tour it need not be decided by beating Rocket Racer.
-  His points are shown.
+- The last race is on Rocket Racer's track, without him.
+- Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.
 
 ## Autosave: decided, review
