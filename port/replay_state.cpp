@@ -222,6 +222,10 @@ void WritePlayer(FILE* p_file)
 	cLegoRacer* racer = mode == 3 && foyer ? foyer->m_pRacer : mode == 6 ? data.m_pRacer[0] : 0;
 	cLegoCar* car = racer ? static_cast<cLegoNormalRacer*>(racer)->m_pCar : 0;
 
+#ifdef LR2_ASAN
+	car = 0; // the foyer keeps its racer's address after deleting it
+#endif
+
 	fputs(" P", p_file);
 	Word(p_file, &data.RaceType);
 	Word(p_file, &data.WorldID);

@@ -76,7 +76,8 @@ def main():
                                       f"halt_on_error={int(not a.keep_going)}")
         print(f"{name}:")
         rows, ok = port_replay.run("asan", name, rt.SCENARIOS[name][1],
-                                   a.frames or port_replay.FRAMES.get(name) or rt.SCENARIOS[name][2] * 30, "")
+                                   a.frames or port_replay.FRAMES.get(name) or rt.SCENARIOS[name][2] * 30, "",
+                                   rt._SCENARIO_ENV.get(name, {}))
         text = "".join(f.read_text(errors="replace") for f in sorted(logs.iterdir()))
         seen, known = set(), set()
         for report in re.split(r"(?m)^=+$", text):

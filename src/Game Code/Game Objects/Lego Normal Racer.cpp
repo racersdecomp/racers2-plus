@@ -111,6 +111,13 @@ void cLegoNormalRacer::ShutDownObject()
 		delete m_pHeadlight;
 		m_pHeadlight = 0;
 	}
+#ifdef LR2_ASAN
+	// PORT: when a world is left, the camera goes on reading the deleted car, and where it then moves depends on it: kept
+	// (PORT_QUEUE.md 61), but cut here so that the sanitizer sees what comes after
+	if (m_pCamera && (m_pCamera->pTarget == m_pCar || m_pCamera->pTarget == m_pMiniFig)) {
+		m_pCamera->pTarget = 0;
+	}
+#endif
 	m_pCar->ShutDownObject();
 	m_pMiniFig->ShutDownObject();
 	delete m_pCar;
