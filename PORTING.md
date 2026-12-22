@@ -38,8 +38,19 @@ python3 tools/port.py gate
 
 Once per prefix and checkout, besides:
 
-- The original's disc check: the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2` (`CDpath`, `moviespath`)
-  and a Wine drive of type `cdrom` holding the disc, as an installed game has them.
+- The original's disc check (ours makes it too): the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2`
+  (`CDpath`, `moviespath`) and a Wine drive of type `cdrom` holding the disc, as an installed game has them. Without them
+  the game waits at "insert the CD": a replay stays in game mode 0. An empty `language/export.Swe` will do as the disc:
+
+  ```
+  mkdir -p /a/disc/language && touch /a/disc/language/export.Swe
+  ln -sfn /a/disc "$WINEPREFIX/dosdevices/e:"
+  wine reg add 'HKLM\Software\Wine\Drives' /v e: /d cdrom /f /reg:64    # Wine's own key: the 64-bit view in a 64-bit prefix
+  K='HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2'                     # the game reads the 32-bit view, x64 build too
+  wine reg add "$K" /v CDpath /d 'E:\' /f /reg:32
+  wine reg add "$K" /v moviespath /d 'Z:\a\COPY\of\the\game\' /f /reg:32
+  wineserver -w
+  ```
 - The null Direct3D's capture, `build-hook/d3d8_capture.txt` in the shared directory: set `LR2HOOK_D3DCAPTURE` to a
   `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
 
