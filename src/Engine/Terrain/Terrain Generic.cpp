@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Terrain/Terrain Generic.h"
+#include "Engine/Windows/Window Setup.h" // PLUS
 #include "Engine/Terrain/Terrain File.h" // PORT
 
 #include "Engine/Core/File Support.h"
@@ -1363,6 +1364,15 @@ void cTerrain2::SetupDynamicMipDists()
 	if (minimum > result) {
 		result = minimum;
 	}
+
+	// PLUS: full detail this many times further out, so that the steps are not seen (/loddist N; 1: as the original,
+	// which "/stretch" keeps).
+	static int s_reach;
+	if (!s_reach) {
+		s_reach = HasCommandLineSwitch("/loddist") ? GetCommandLineSwitchInt("/loddist") : HasCommandLineSwitch("/stretch") ? 1 : 4;
+		s_reach = s_reach < 1 ? 1 : s_reach;
+	}
+	result *= (float) s_reach;
 
 	m_MipDistsSq[0] = result;
 	float* dist = &m_MipDistsSq[1];
