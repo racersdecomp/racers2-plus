@@ -3,6 +3,7 @@
 
 #include "Engine/Core/Description Init.h"
 #include "Engine/Render/Display Options.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Engine/Render/Render Object.h"
 
 #include <math.h>
@@ -147,7 +148,30 @@ void cCamera::SetCameraActive()
 	int height = WindowCoords.Height;
 	int width = WindowCoords.Width;
 
-	if (height >= width && VariableAspect) {
+	if (ScreenShape::Get() && ScreenShape::Tiles(width)) {
+		// PLUS: the angles of this viewport on a 4:3 screen, then the longer side widened to the picture's real shape.
+		float x = 0.0f;
+		float y = 0.0f;
+		float refWidth = (float) width;
+		float refHeight = (float) height;
+		ScreenShape::Fit(x, y, refWidth, refHeight);
+		float zoom = g_pi * Zoom * (1.0f / 180.0f);
+		if (refHeight >= refWidth && VariableAspect) {
+			VertFOV = zoom;
+			HorizFOV = atanf(tanf(zoom * 0.5f) * (refWidth / refHeight)) * 2.0f;
+		}
+		else {
+			HorizFOV = zoom;
+			VertFOV = atanf(tanf(zoom * 0.5f) * (refHeight / refWidth)) * 2.0f;
+		}
+		if (ScreenShape::Get() > 0) {
+			HorizFOV = atanf(tanf(VertFOV * 0.5f) * ((float) width / height)) * 2.0f;
+		}
+		else {
+			VertFOV = atanf(tanf(HorizFOV * 0.5f) * ((float) height / width)) * 2.0f;
+		}
+	}
+	else if (height >= width && VariableAspect) {
 		VertFOV = g_pi * Zoom * (1.0f / 180.0f);
 		HorizFOV = atanf(tanf(VertFOV * 0.5f) * ((float) width / height)) * 2.0f;
 	}

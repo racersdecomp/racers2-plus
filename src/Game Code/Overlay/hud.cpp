@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Overlay/hud.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Game Code/Overlay/Font.h"
 
 #include "Game Code/Game Control/Battle Control.h"
@@ -483,6 +484,57 @@ void cHUD::EndHUD()
 {
 	ClearHUD();
 	HudState = HUDStateInactive;
+}
+
+// PLUS: widescreen. Which edge of the screen a 2D element moves out to: that of the third of the 4:3 screen it is in, for
+// the race HUD's elements (0 for all others). What is placed from the 3D picture (the target, the steal icons) stays, and
+// the dots go with their map.
+int HudSide(const void* p_element, float p_x)
+{
+	cHUDManager* manager = gTheGameManager.pHUDManager;
+	if (!manager) {
+		return 0;
+	}
+	for (int i = 0; i < manager->NumHUDs; i++) {
+		cHUD* hud = manager->pHUDs[i];
+		if (!hud || hud->HudState == HUDStateInactive) {
+			continue;
+		}
+		int element = -1;
+		for (int j = 0; j < 0x3b; j++) {
+			if (hud->pOverlays[j] == p_element) {
+				element = j;
+			}
+		}
+		if (element < 0) {
+			int string = 0;
+			for (int k = 0; k < 0x11; k++) {
+				string |= hud->pStrings[k] == p_element;
+			}
+			if (!string || p_element == hud->pStrings[15]) { // 15: the target's place
+				continue;
+			}
+		}
+		else if (element == 16 || (element >= 26 && element < 34 && manager->HUDMode == HUDModeRace)) {
+			return 0;
+		}
+		else {
+			cOverlay* map = 0;
+			if (manager->HUDMode == HUDModeBonusGame) {
+				if (element >= 34) {
+					map = hud->pOverlays[34];
+				}
+			}
+			else if (element >= 18 && element < 26) {
+				map = hud->pOverlays[17];
+			}
+			if (map) {
+				p_x = (map->Desc.Positions[0].m_X + map->Desc.Positions[1].m_X) * 0.5f;
+			}
+		}
+		return p_x < 0.34f ? -1 : p_x > 0.66f ? 1 : 0;
+	}
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x42f620
@@ -1949,6 +2001,29 @@ int cHUD::CalcScreenPosOfObject(cObject* p_object, sPoint& p_screen, float& p_di
 			float x = (gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatMirrorMode)) ? local.x * -1.0f : local.x;
 			p_screen.m_X = x * m_ScreenProjectionScaleX * inverse + 0.5f;
 			p_screen.m_Y = 0.5f - local.y * m_ScreenProjectionScaleY * inverse;
+			if (ScreenShape::Get() && ScreenShape::Tiles(pCamera->WindowCoords.Width)) {
+				// PLUS: fractions of the 4:3 part, where 2D is drawn, from the angles of the whole viewport
+				float left = 0.0f;
+				float top = 0.0f;
+				float width = (float) pCamera->WindowCoords.Width;
+				float height = (float) pCamera->WindowCoords.Height;
+				ScreenShape::Fit(left, top, width, height);
+				float marginX = left / width;
+				float marginY = top / height;
+				p_screen.m_X = (x * (0.5f / tanf(pCamera->HorizFOV * 0.5f)) * inverse + 0.5f) * (1.0f + 2.0f * marginX) - marginX;
+				p_screen.m_Y = (0.5f - local.y * (0.5f / tanf(pCamera->VertFOV * 0.5f)) * inverse) * (1.0f + 2.0f * marginY) - marginY;
+				// and what is out there is not cut off
+				sPoint from(-marginX, -marginY);
+				sPoint to(1.0f + marginX, 1.0f + marginY);
+				pOverlays[16]->Desc.ClipWindow[0] = from;
+				pOverlays[16]->Desc.ClipWindow[1] = to;
+				for (int i = 26; i < 34; i++) {
+					if (m_manager->HUDMode == HUDModeRace && pOverlays[i]) {
+						pOverlays[i]->Desc.ClipWindow[0] = from;
+						pOverlays[i]->Desc.ClipWindow[1] = to;
+					}
+				}
+			}
 			float dist = delta.GetLength();
 			p_distance = dist;
 			return 1;

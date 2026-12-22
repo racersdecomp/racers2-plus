@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Game Code/Car Builder/Car Builder.h"
 #include "Game Code/Game Objects/Game Statics.h"
 
@@ -1400,7 +1401,7 @@ void cCarBuilderManager::SetUpCameras()
 	int x1 = FloatToInt(g_unk0x5327b8 * width);
 	int y0 = FloatToInt(g_unk0x5327b4 * height);
 	int x0 = FloatToInt(g_unk0x5327b0 * width);
-	camera->SetDimensions(cRect(x0, y0, x1, y1));
+	camera->SetDimensions(ScreenShape::Place(cRect(x0, y0, x1, y1))); // PLUS: widescreen
 	{ float fov = g_unk0x53291c; camera->Zoom = fov; }
 	camera->SetCameraActive();
 
@@ -1409,7 +1410,7 @@ void cCarBuilderManager::SetUpCameras()
 	x1 = FloatToInt(g_cb3DViewWidth * width);
 	y0 = FloatToInt(g_cb3DViewY * height);
 	x0 = FloatToInt(g_cb3DViewX * width);
-	camera->SetDimensions(cRect(x0, y0, x1, y1));
+	camera->SetDimensions(ScreenShape::Place(cRect(x0, y0, x1, y1))); // PLUS: widescreen
 	{ float fov = g_unk0x532920; camera->Zoom = fov; }
 	camera->SetCameraActive();
 

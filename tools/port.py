@@ -84,7 +84,8 @@ TAPS = {"zalloc": (0x4a41d0, "__ZN13cMemorySystem14InternalMallocEjj"),
         "p_sound": (None, "__ZN8Platform11SoundCreateEPP13IDirectSound8")}
 # The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
 # ours makes the picture the size asked for, so ask for the same one.
-OUR_ARGS = ["/width", "630", "/height", "447"]
+# /stretch: 630 x 447 is not 4:3, and the widescreen picture (src/Engine/Render/Screen Shape.h) is not the original's.
+OUR_ARGS = ["/width", "630", "/height", "447", "/stretch"]
 FRAME = (10, 33)  # window size minus picture size, for the sizes the original takes from a saved LR2.cfg
 
 
@@ -94,7 +95,7 @@ def our_args(saves):
     if not cfg or not cfg.exists():
         return OUR_ARGS
     _, w, h, _ = struct.unpack("<4I", cfg.read_bytes()[:16])
-    return ["/width", str(w - FRAME[0]), "/height", str(h - FRAME[1])]
+    return ["/width", str(w - FRAME[0]), "/height", str(h - FRAME[1]), "/stretch"]
 
 
 # Globals the state traces start from: the original's address, size, our symbol.

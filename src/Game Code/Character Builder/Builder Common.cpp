@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Character Builder/Builder Common.h"
 #include "Game Code/Overlay/Font.h"
@@ -497,7 +498,7 @@ void cScrollingMenu::SetUpCamera()
 	int y1 = FloatToInt(IconObjectCamViewPortPos.m_Y * height);
 	int x0 = FloatToInt(IconObjectCamViewPortPos.m_X * width);
 
-	m_pCamera->SetDimensions(cRect(x0, y1, x1, y0));
+	m_pCamera->SetDimensions(ScreenShape::Place(cRect(x0, y1, x1, y0))); // PLUS: widescreen
 
 	float fov = c_unk0x5326a0;
 	m_pCamera->Zoom = fov;

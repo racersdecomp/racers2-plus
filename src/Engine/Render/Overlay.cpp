@@ -5,6 +5,7 @@
 #include "Engine/Core/Timer bars.h"
 #include "Engine/Render/Special Chars.h"
 #include "Engine/Render/Camera.h"
+#include "Engine/Render/Screen Shape.h"
 
 #include <math.h>
 
@@ -325,6 +326,8 @@ void cOverlayManager::SetNumLayersOnTop(int p_count)
 	m_NumLayersOnTop = p_count;
 }
 
+int HudSide(const void* p_element, float p_x); // PLUS: hud.cpp
+
 // FUNCTION: LEGORACERS2 0x4b3540
 void cOverlayManager::RenderOverlay(int p_front)
 {
@@ -385,6 +388,9 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			state.Blends[0].TextureIndex = sprite->Desc.Texture.Page;
+			if (ScreenShape::Get()) {
+				ScreenShape::Side() = HudSide(sprite, (sprite->Desc.Positions[0].m_X + sprite->Desc.Positions[1].m_X) * 0.5f);
+			}
 
 			if (sprite->Desc.OverlayFlags != tOverlayFlagTiled) {
 				cRenderer::Instance()->RenderOverlay(&sprite->Desc, state);
@@ -398,8 +404,32 @@ void cOverlayManager::RenderOverlay(int p_front)
 			float endY = quad.Positions[1].m_Y - halfY;
 
 			sPoint pos;
-			for (pos.m_X = sprite->Desc.Positions[0].m_X; pos.m_X < endX; pos.m_X += quad.TileSize.m_X) {
-				for (pos.m_Y = sprite->Desc.Positions[0].m_Y; pos.m_Y < endY; pos.m_Y += quad.TileSize.m_Y) {
+			float startX = sprite->Desc.Positions[0].m_X;
+			float startY = sprite->Desc.Positions[0].m_Y;
+			if (ScreenShape::Get() && ScreenShape::Tiles(gpCurrentCamera->WindowCoords.Width)) {
+				// PLUS: a tiled background over the whole width goes on into the sides (the same above and below)
+				float left = 0.0f;
+				float top = 0.0f;
+				float width = (float) gpCurrentCamera->WindowCoords.Width;
+				float height = (float) gpCurrentCamera->WindowCoords.Height;
+				ScreenShape::Fit(left, top, width, height);
+				if (startX <= 0.001f && sprite->Desc.Positions[1].m_X >= 0.999f) {
+					float margin = left / width;
+					for (quad.ClipWindow[0].m_X = -margin; startX > -margin; startX -= quad.TileSize.m_X) {
+					}
+					quad.ClipWindow[1].m_X = 1.0f + margin;
+					endX += margin;
+				}
+				if (startY <= 0.001f && sprite->Desc.Positions[1].m_Y >= 0.999f) {
+					float margin = top / height;
+					for (quad.ClipWindow[0].m_Y = -margin; startY > -margin; startY -= quad.TileSize.m_Y) {
+					}
+					quad.ClipWindow[1].m_Y = 1.0f + margin;
+					endY += margin;
+				}
+			}
+			for (pos.m_X = startX; pos.m_X < endX; pos.m_X += quad.TileSize.m_X) {
+				for (pos.m_Y = startY; pos.m_Y < endY; pos.m_Y += quad.TileSize.m_Y) {
 					quad.Positions[0] = pos;
 					quad.Positions[1] = sPoint(pos.m_X + quad.TileSize.m_X, pos.m_Y + quad.TileSize.m_Y);
 					cRenderer::Instance()->RenderOverlay(&quad, state);
@@ -421,11 +451,15 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			if ((text->Flags & 2) && text->Text[0]) {
+				if (ScreenShape::Get()) {
+					ScreenShape::Side() = HudSide(text, text->Desc.Position.m_X);
+				}
 				text->Render(state);
 			}
 		}
 	}
 
+	ScreenShape::Side() = 0;
 	cRenderer::Instance()->SetRenderPipeline(tUndoOverlayRendering);
 	cRenderer::Instance()->SetZBuffer(1);
 }

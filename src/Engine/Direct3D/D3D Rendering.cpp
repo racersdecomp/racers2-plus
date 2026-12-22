@@ -6,6 +6,7 @@
 #include "Engine/Core/Memory.h"
 #include "Engine/Render/Models.h"
 #include "Engine/Render/Overlay Props.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Engine/Render/Particle.h" // cParticle (RenderParticle / RenderParticleSetup)
 #include "Engine/Windows/Window Setup.h"
 #include "Engine/Render/Texture UV.h"
@@ -1038,13 +1039,22 @@ void cDisplay::SetProjectionMatrix(float p_scale, float p_fovX, float p_fovY, fl
 	}
 	else {
 		float aspect = gpDisplayChars->m_Aspect;
+		if (ScreenShape::Get() && !ScreenShape::Tiles((int) m_View.m_Size.m_X)) {
+			aspect = 0.75f; // PLUS: a window onto a model has its 4:3 shape
+		}
 		m_Transforms.m_Matrices[3].m_M[5] = p_scale;
 		m_Transforms.m_Matrices[3].m_M[10] = 0.0001f;
 		m_Transforms.m_Matrices[3].m_M[15] = 1.0f;
 		projection[0] = aspect * p_scale;
 	}
 	SetRenderState(D3DRS_CULLMODE, m_Mirrored ? 2 : 3);
-	m_Transforms.m_ScreenScale = (((float) (unsigned int) gpDisplayChars->m_Width * 0.0015625f) * g_unk0x536bc4) * projection[0];
+	float screenWidth = (float) (unsigned int) gpDisplayChars->m_Width;
+	if (ScreenShape::Get() > 0 && !ScreenShape::Tiles((int) m_View.m_Size.m_X)) {
+		// PLUS: a window onto a model keeps its angles, so what grows it is the screen's height (the full views see more
+		// to the sides, which the projection has in it)
+		screenWidth = (float) (unsigned int) gpDisplayChars->m_Height * 4.0f / 3.0f;
+	}
+	m_Transforms.m_ScreenScale = ((screenWidth * 0.0015625f) * g_unk0x536bc4) * projection[0];
 	if (m_Mirrored == 1) {
 		projection[0] = projection[0] * -1.0f;
 	}
@@ -1442,6 +1452,26 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	SetTransparency(blend);
 	SetRenderState(D3DRS_ZWRITEENABLE, 0);
 	m_MaterialList.ApplyMaterialPass(&p_blends, 0);
+	// PLUS: widescreen. 2D keeps to the 4:3 part of the viewport, except what was placed from the 3D picture (rain, snow,
+	// the sun's flare) and what covers the whole width or height (fades, backgrounds).
+	sPoint viewPos = m_View.m_Pos;
+	sPoint viewSize = m_View.m_Size;
+	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView) {
+		float x = viewPos.m_X;
+		float y = viewPos.m_Y;
+		float width = viewSize.m_X;
+		float height = viewSize.m_Y;
+		ScreenShape::Fit(x, y, width, height);
+		x += (x - viewPos.m_X) * (float) ScreenShape::Side(); // the race HUD's corners, out to the edges
+		if (p_sprite->Positions[0].m_X > 0.001f || p_sprite->Positions[1].m_X < 0.999f) {
+			viewPos.m_X = x;
+			viewSize.m_X = width;
+		}
+		if (p_sprite->Positions[0].m_Y > 0.001f || p_sprite->Positions[1].m_Y < 0.999f) {
+			viewPos.m_Y = y;
+			viewSize.m_Y = height;
+		}
+	}
 	// original: listing 0x4df3db emits cmp dword ptr [esi+0x40], ebx (0) before fld [esi+0x40] (same bit-pattern float test as FLOAT_BITS in 0x4df7d0)
 	if (*(int*) &sprite->Angle != 0) {
 		float angle = -sprite->Angle;
@@ -1452,9 +1482,9 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		half -= sprite->Positions[0];
 		half *= 0.5f;
 		centre.m_X = centre.m_X + half.m_X; centre.m_Y += half.m_Y;
-		centre *= m_View.m_Size;
-		centre += m_View.m_Pos;
-		half *= m_View.m_Size;
+		centre *= viewSize;
+		centre += viewPos;
+		half *= viewSize;
 		float widthCos = half.m_X * cosA;
 		float negWidthCos = -widthCos;
 		float heightSin = half.m_Y * sinA;
@@ -1473,16 +1503,16 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		vertices[3].m_Y = (widthSin + heightCos) + centre.m_Y;
 	}
 	else {
-		float left = sprite->Positions[0].m_X * m_View.m_Size.m_X + m_View.m_Pos.m_X;
+		float left = sprite->Positions[0].m_X * viewSize.m_X + viewPos.m_X;
 		vertices[0].m_X = left;
-		float top = sprite->Positions[0].m_Y * m_View.m_Size.m_Y + m_View.m_Pos.m_Y;
+		float top = sprite->Positions[0].m_Y * viewSize.m_Y + viewPos.m_Y;
 		vertices[0].m_Y = top;
-		float right = sprite->Positions[1].m_X * m_View.m_Size.m_X + m_View.m_Pos.m_X;
+		float right = sprite->Positions[1].m_X * viewSize.m_X + viewPos.m_X;
 		vertices[1].m_X = right;
 		vertices[1].m_Y = top;
 		vertices[3].m_X = right;
 		vertices[2].m_X = left;
-		float bottom = sprite->Positions[1].m_Y * m_View.m_Size.m_Y + m_View.m_Pos.m_Y;
+		float bottom = sprite->Positions[1].m_Y * viewSize.m_Y + viewPos.m_Y;
 		vertices[2].m_Y = bottom;
 		vertices[3].m_Y = bottom;
 	}
@@ -1670,6 +1700,15 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 	}
 	float size = p_particle.FUN_inline_GetMaxSize();
 	float maxW = size * m_View.m_HalfSize.m_X;
+	if (ScreenShape::Get() > 0 && ScreenShape::Tiles((int) m_View.m_Size.m_X)) {
+		// PLUS: the cap is a part of the 4:3 width
+		float x = m_View.m_Pos.m_X;
+		float y = m_View.m_Pos.m_Y;
+		float width = m_View.m_Size.m_X;
+		float height = m_View.m_Size.m_Y;
+		ScreenShape::Fit(x, y, width, height);
+		maxW = size * (width * 0.5f);
+	}
 	float t;
 	if (FLOAT_BITS(halfW) > FLOAT_BITS(maxW)) {
 		float f = maxW / halfW;

@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Game Code/Front End/Select Car.h"
 #include "Game Code/Car Builder/Car Display.h"
 #include "Engine/Render/Display Options.h"
@@ -211,9 +212,10 @@ void cCarSelect::FindMenuItemBounds()
 	if (min.m_X >= 0.001f && max.m_X >= 0.001f) {
 		float invW = 1.0f / min.m_X;
 		max.m_X = 1.0f / max.m_X;
-		min.m_X = m_pCamera->WindowCoords.X * invW;
-		min.m_Y = m_pCamera->WindowCoords.Y * max.m_X;
-		sPoint size(invW * m_pCamera->WindowCoords.Width, m_pCamera->WindowCoords.Height * max.m_X);
+		cRect window = ScreenShape::Unplace(m_pCamera->WindowCoords); // PLUS: widescreen
+		min.m_X = window.X * invW;
+		min.m_Y = window.Y * max.m_X;
+		sPoint size(invW * window.Width, window.Height * max.m_X);
 		size += min;
 		if (min.m_X < HudMin().m_X) {
 			HudMin().m_X = min.m_X;
@@ -299,8 +301,8 @@ void cCarSelect::SetUpViewPort(const sPoint& p_pos, const sPoint& p_size)
 				corner += p_pos;
 				float screenWidth = (float) gpDisplayChars->m_Width;
 				float screenHeight = (float) gpDisplayChars->m_Height;
-				m_pCamera->SetDimensions(cRect(FloatToInt(corner.m_X * screenWidth), FloatToInt(corner.m_Y * screenHeight),
-					FloatToInt(screenWidth * p_size.m_X), FloatToInt(screenHeight * p_size.m_Y)));
+				m_pCamera->SetDimensions(ScreenShape::Place(cRect(FloatToInt(corner.m_X * screenWidth), // PLUS: widescreen
+					FloatToInt(corner.m_Y * screenHeight), FloatToInt(screenWidth * p_size.m_X), FloatToInt(screenHeight * p_size.m_Y))));
 			}
 			float fov = g_unk0x53063c;
 			m_pCamera->Zoom = fov;
