@@ -56,6 +56,7 @@ Connection design (agreed 2026-12-22):
   last one used. In split screen each device stays with its own player.
 - D-pad works in menus.
 - Start pauses.
+- Full remapping of keyboard and controller: every game action, menus and pause included; reset to defaults.
 - Menu hints show controller buttons, not keyboard keys.
 - Glyphs for all the major controllers (Xbox, PlayStation, Switch, Steam Deck; keyboard), following the pad in use,
   with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
