@@ -419,7 +419,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 
 								if (UsingHardwareTransformation() == 1) {
 									SetRenderState((D3DRENDERSTATETYPE) 0x1b, 0);
-									m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
+									gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 									SetRenderState((D3DRENDERSTATETYPE) 0x1b, 1);
 
 									for (k = 1; k < layerCount; k++) {
@@ -454,7 +454,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 											}
 
 											m_pTerrainVertexBuffer->Unlock();
-											m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
+											gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 										}
 									}
 								}
@@ -462,7 +462,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 									m_pDevice->ProcessVertices(0, 0, vertexBase, (IDirect3DVertexBuffer8*) m_pTerrainProcessedBuffer, 0);
 									SetVertexStream((int) m_pTerrainProcessedBuffer, 0x1c, 0x144);
 									SetRenderState((D3DRENDERSTATETYPE) 0x14, 1);
-									m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
+									gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 									SetRenderState((D3DRENDERSTATETYPE) 0x14, 2);
 
 									for (k = 1; k < layerCount; k++) {
@@ -494,7 +494,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 											}
 
 											m_pTerrainProcessedBuffer->Unlock();
-											m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
+											gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 										}
 									}
 
@@ -511,7 +511,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 									SetRenderState((D3DRENDERSTATETYPE) 0x1b, 0);
 									BindTexture(m_WhiteTexture);
 									SetZBufferBias(2);
-									m_pDevice->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
+									gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 									SetZBufferBias(0);
 									RemoveMaterialColourOverride();
 									ApplyMaterial(m_TerrainMaterial);
