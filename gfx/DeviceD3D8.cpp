@@ -1,0 +1,241 @@
+// gfx::Device on Direct3D 8, one call each.
+
+#include "gfx/Device.h"
+
+#include <d3d8.h>
+#include <d3dx8tex.h>
+
+namespace
+{
+using namespace gfx;
+
+inline IDirect3DVertexBuffer8* Native(VertexBuffer* p_buffer)
+{
+	return reinterpret_cast<IDirect3DVertexBuffer8*>(p_buffer);
+}
+inline IDirect3DIndexBuffer8* Native(IndexBuffer* p_buffer)
+{
+	return reinterpret_cast<IDirect3DIndexBuffer8*>(p_buffer);
+}
+inline IDirect3DBaseTexture8* Native(Texture* p_texture)
+{
+	return reinterpret_cast<IDirect3DBaseTexture8*>(p_texture);
+}
+inline IDirect3DSurface8* Native(Surface* p_surface)
+{
+	return reinterpret_cast<IDirect3DSurface8*>(p_surface);
+}
+
+class cD3D8Device : public Device {
+public:
+	virtual void* Open()
+	{
+		m_d3d = Direct3DCreate8(D3D_SDK_VERSION);
+		return m_d3d;
+	}
+	virtual void Close()
+	{
+		m_d3d->Release();
+		m_d3d = 0;
+	}
+	virtual unsigned int GetAdapterCount() { return m_d3d->GetAdapterCount(); }
+	virtual Result GetDeviceCaps(unsigned int p_adapter, Caps* p_caps)
+	{
+		return m_d3d->GetDeviceCaps(p_adapter, D3DDEVTYPE_HAL, p_caps);
+	}
+	virtual Result GetAdapterIdentifier(unsigned int p_adapter, unsigned long p_flags, AdapterIdentifier* p_id)
+	{
+		return m_d3d->GetAdapterIdentifier(p_adapter, p_flags, p_id);
+	}
+	virtual Result GetAdapterDisplayMode(unsigned int p_adapter, DisplayMode* p_mode)
+	{
+		return m_d3d->GetAdapterDisplayMode(p_adapter, p_mode);
+	}
+	virtual unsigned int GetAdapterModeCount(unsigned int p_adapter) { return m_d3d->GetAdapterModeCount(p_adapter); }
+	virtual Result EnumAdapterModes(unsigned int p_adapter, unsigned int p_index, DisplayMode* p_mode)
+	{
+		return m_d3d->EnumAdapterModes(p_adapter, p_index, p_mode);
+	}
+	virtual Result CheckDeviceFormat(unsigned int p_adapter, int p_adapterFormat, unsigned long p_usage,
+									 int p_resourceType, int p_format)
+	{
+		return m_d3d->CheckDeviceFormat(p_adapter, D3DDEVTYPE_HAL, (D3DFORMAT) p_adapterFormat, p_usage,
+										(D3DRESOURCETYPE) p_resourceType, (D3DFORMAT) p_format);
+	}
+	virtual Result CheckDeviceMultiSampleType(unsigned int p_adapter, int p_format, int p_windowed, int p_type)
+	{
+		return m_d3d->CheckDeviceMultiSampleType(p_adapter, D3DDEVTYPE_HAL, (D3DFORMAT) p_format, p_windowed,
+												 (D3DMULTISAMPLE_TYPE) p_type);
+	}
+	virtual Result CreateDevice(unsigned int p_adapter, void* p_window, unsigned long p_behaviour,
+								PresentParams* p_params, void** p_native)
+	{
+		Result result = m_d3d->CreateDevice(p_adapter, D3DDEVTYPE_HAL, (HWND) p_window, p_behaviour, p_params,
+											&m_device);
+		*p_native = m_device;
+		return result;
+	}
+	virtual void ReleaseDevice()
+	{
+		m_device->Release();
+		m_device = 0;
+	}
+	virtual Result TestCooperativeLevel() { return m_device->TestCooperativeLevel(); }
+	virtual Result Reset(PresentParams* p_params) { return m_device->Reset(p_params); }
+	virtual unsigned int GetAvailableTextureMem() { return m_device->GetAvailableTextureMem(); }
+
+	virtual Result BeginScene() { return m_device->BeginScene(); }
+	virtual Result EndScene() { return m_device->EndScene(); }
+	virtual Result Clear(unsigned long p_flags, unsigned long p_colour, float p_z, unsigned long p_stencil)
+	{
+		return m_device->Clear(0, NULL, p_flags, p_colour, p_z, p_stencil);
+	}
+	virtual Result Present() { return m_device->Present(0, 0, 0, 0); }
+	virtual Result SetViewport(const Viewport* p_viewport) { return m_device->SetViewport(p_viewport); }
+	virtual Result GetRenderTarget(Surface** p_surface)
+	{
+		return m_device->GetRenderTarget(reinterpret_cast<IDirect3DSurface8**>(p_surface));
+	}
+	virtual Result GetDepthStencilSurface(Surface** p_surface)
+	{
+		return m_device->GetDepthStencilSurface(reinterpret_cast<IDirect3DSurface8**>(p_surface));
+	}
+	virtual Result SetRenderTarget(Surface* p_colour, Surface* p_depth)
+	{
+		return m_device->SetRenderTarget(Native(p_colour), Native(p_depth));
+	}
+
+	virtual Result SetRenderState(int p_state, unsigned long p_value)
+	{
+		return m_device->SetRenderState((D3DRENDERSTATETYPE) p_state, p_value);
+	}
+	virtual Result SetTextureStageState(unsigned long p_stage, int p_type, unsigned long p_value)
+	{
+		return m_device->SetTextureStageState(p_stage, (D3DTEXTURESTAGESTATETYPE) p_type, p_value);
+	}
+	virtual Result SetTransform(int p_state, const Matrix* p_matrix)
+	{
+		return m_device->SetTransform((D3DTRANSFORMSTATETYPE) p_state, p_matrix);
+	}
+	virtual Result SetMaterial(const Material* p_material) { return m_device->SetMaterial(p_material); }
+	virtual Result SetLight(unsigned long p_index, const Light* p_light) { return m_device->SetLight(p_index, p_light); }
+	virtual Result LightEnable(unsigned long p_index, int p_enable) { return m_device->LightEnable(p_index, p_enable); }
+	virtual Result SetTexture(unsigned long p_stage, Texture* p_texture)
+	{
+		return m_device->SetTexture(p_stage, Native(p_texture));
+	}
+	virtual Result SetVertexShader(unsigned long p_fvf) { return m_device->SetVertexShader(p_fvf); }
+	virtual Result SetStreamSource(unsigned int p_stream, VertexBuffer* p_buffer, unsigned int p_stride)
+	{
+		return m_device->SetStreamSource(p_stream, Native(p_buffer), p_stride);
+	}
+	virtual Result SetIndices(IndexBuffer* p_buffer, unsigned int p_baseVertex)
+	{
+		return m_device->SetIndices(Native(p_buffer), p_baseVertex);
+	}
+	virtual Result ValidateDevice(unsigned long* p_passes) { return m_device->ValidateDevice(p_passes); }
+
+	virtual Result DrawPrimitiveUP(int p_type, unsigned int p_count, const void* p_vertices, unsigned int p_stride)
+	{
+		return m_device->DrawPrimitiveUP((D3DPRIMITIVETYPE) p_type, p_count, p_vertices, p_stride);
+	}
+	virtual Result DrawIndexedPrimitive(int p_type, unsigned int p_minIndex, unsigned int p_numVertices,
+										unsigned int p_startIndex, unsigned int p_count)
+	{
+		return m_device->DrawIndexedPrimitive((D3DPRIMITIVETYPE) p_type, p_minIndex, p_numVertices, p_startIndex,
+											  p_count);
+	}
+	virtual Result ProcessVertices(unsigned int p_source, unsigned int p_dest, unsigned int p_count,
+								   VertexBuffer* p_destBuffer, unsigned long p_flags)
+	{
+		return m_device->ProcessVertices(p_source, p_dest, p_count, Native(p_destBuffer), p_flags);
+	}
+
+	virtual Result CreateVertexBuffer(unsigned int p_length, unsigned long p_usage, unsigned long p_fvf, int p_pool,
+									  VertexBuffer** p_buffer)
+	{
+		return m_device->CreateVertexBuffer(p_length, p_usage, p_fvf, (D3DPOOL) p_pool,
+											reinterpret_cast<IDirect3DVertexBuffer8**>(p_buffer));
+	}
+	virtual Result LockVertexBuffer(VertexBuffer* p_buffer, unsigned int p_offset, unsigned int p_size,
+									unsigned char** p_data, unsigned long p_flags)
+	{
+		return Native(p_buffer)->Lock(p_offset, p_size, p_data, p_flags);
+	}
+	virtual Result UnlockVertexBuffer(VertexBuffer* p_buffer) { return Native(p_buffer)->Unlock(); }
+	virtual unsigned long ReleaseVertexBuffer(VertexBuffer* p_buffer) { return Native(p_buffer)->Release(); }
+	virtual Result CreateIndexBuffer(unsigned int p_length, unsigned long p_usage, int p_format, int p_pool,
+									 IndexBuffer** p_buffer)
+	{
+		return m_device->CreateIndexBuffer(p_length, p_usage, (D3DFORMAT) p_format, (D3DPOOL) p_pool,
+										   reinterpret_cast<IDirect3DIndexBuffer8**>(p_buffer));
+	}
+	virtual Result LockIndexBuffer(IndexBuffer* p_buffer, unsigned int p_offset, unsigned int p_size,
+								   unsigned char** p_data, unsigned long p_flags)
+	{
+		return Native(p_buffer)->Lock(p_offset, p_size, p_data, p_flags);
+	}
+	virtual Result UnlockIndexBuffer(IndexBuffer* p_buffer) { return Native(p_buffer)->Unlock(); }
+	virtual unsigned long ReleaseIndexBuffer(IndexBuffer* p_buffer) { return Native(p_buffer)->Release(); }
+
+	virtual Result CreateTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels,
+								 unsigned long p_usage, int p_format, int p_pool, Texture** p_texture)
+	{
+		return m_device->CreateTexture(p_width, p_height, p_levels, p_usage, (D3DFORMAT) p_format, (D3DPOOL) p_pool,
+									   reinterpret_cast<IDirect3DTexture8**>(p_texture));
+	}
+	virtual Result CreateCubeTexture(unsigned int p_edge, unsigned int p_levels, unsigned long p_usage, int p_format,
+									 int p_pool, Texture** p_texture)
+	{
+		return m_device->CreateCubeTexture(p_edge, p_levels, p_usage, (D3DFORMAT) p_format, (D3DPOOL) p_pool,
+										   reinterpret_cast<IDirect3DCubeTexture8**>(p_texture));
+	}
+	virtual Result UpdateTexture(Texture* p_source, Texture* p_dest)
+	{
+		return m_device->UpdateTexture(Native(p_source), Native(p_dest));
+	}
+	virtual unsigned long ReleaseTexture(Texture* p_texture) { return Native(p_texture)->Release(); }
+	virtual Result AddDirtyRect(Texture* p_texture)
+	{
+		return static_cast<IDirect3DTexture8*>(Native(p_texture))->AddDirtyRect(NULL);
+	}
+	virtual Result AddCubeDirtyRect(Texture* p_texture, int p_face)
+	{
+		return static_cast<IDirect3DCubeTexture8*>(Native(p_texture))->AddDirtyRect((D3DCUBEMAP_FACES) p_face, NULL);
+	}
+	virtual Result GetSurfaceLevel(Texture* p_texture, unsigned int p_level, Surface** p_surface)
+	{
+		return static_cast<IDirect3DTexture8*>(Native(p_texture))
+			->GetSurfaceLevel(p_level, reinterpret_cast<IDirect3DSurface8**>(p_surface));
+	}
+	virtual Result GetCubeMapSurface(Texture* p_texture, int p_face, unsigned int p_level, Surface** p_surface)
+	{
+		return static_cast<IDirect3DCubeTexture8*>(Native(p_texture))
+			->GetCubeMapSurface((D3DCUBEMAP_FACES) p_face, p_level,
+								reinterpret_cast<IDirect3DSurface8**>(p_surface));
+	}
+	virtual Result LockSurface(Surface* p_surface, LockedRect* p_locked, const Rect* p_rect, unsigned long p_flags)
+	{
+		return Native(p_surface)->LockRect(p_locked, p_rect, p_flags);
+	}
+	virtual Result UnlockSurface(Surface* p_surface) { return Native(p_surface)->UnlockRect(); }
+	virtual Result GetSurfaceDesc(Surface* p_surface, SurfaceDesc* p_desc) { return Native(p_surface)->GetDesc(p_desc); }
+	virtual unsigned long ReleaseSurface(Surface* p_surface) { return Native(p_surface)->Release(); }
+	virtual Result LoadSurface(Surface* p_dest, Surface* p_source, unsigned long p_filter)
+	{
+		return D3DXLoadSurfaceFromSurface(Native(p_dest), NULL, NULL, Native(p_source), NULL, NULL, p_filter, 0);
+	}
+
+private:
+	// No constructor: the object is initialised before any static constructor runs (the pointers start at 0).
+	IDirect3D8* m_d3d;
+	IDirect3DDevice8* m_device;
+};
+
+cD3D8Device g_device;
+} // namespace
+
+gfx::Device* gfx::GetDevice()
+{
+	return &g_device;
+}

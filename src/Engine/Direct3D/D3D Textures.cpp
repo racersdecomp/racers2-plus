@@ -81,7 +81,7 @@ int cDisplay::EnumTextureFormats()
 	int* format = formats;
 	for (int n = 13; n != 0; n--, format++) {
 		int type = *format;
-		if (m_pD3d->CheckDeviceFormat(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, 0, D3DRTYPE_TEXTURE, (D3DFORMAT) type) == 0) {
+		if (gfx::GetDevice()->CheckDeviceFormat(m_pCurAdapter->m_Adapter, m_Mode.Format, 0, D3DRTYPE_TEXTURE, (D3DFORMAT) type) == 0) {
 			AddTextureFormat(type);
 		}
 	}
@@ -1707,11 +1707,11 @@ int cDisplay::SetLoadingState(int p_mode)
 			while (!RestoreDeviceResources()) {
 				ReleaseDeviceResources();
 				if (DegradeVideoRAMScheme() == 1) {
-					if (m_pDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {
+					if (gfx::GetDevice()->TestCooperativeLevel() == D3DERR_DEVICELOST) {
 						return result;
 					}
-					m_pDevice->Reset(&m_PresentParams);
-					m_pDevice->TestCooperativeLevel();
+					gfx::GetDevice()->Reset(&m_PresentParams);
+					gfx::GetDevice()->TestCooperativeLevel();
 					UploadLights();
 					ResetStates();
 				}
@@ -1926,7 +1926,7 @@ int cDisplay::RestoreDeviceResources()
 // FUNCTION: LEGORACERS2 0x4dc210
 int cDisplay::IsTextureFormatSupported(D3DFORMAT p_format)
 {
-	return m_pD3d->CheckDeviceFormat(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, 0, D3DRTYPE_TEXTURE, p_format) == 0;
+	return gfx::GetDevice()->CheckDeviceFormat(m_pCurAdapter->m_Adapter, m_Mode.Format, 0, D3DRTYPE_TEXTURE, p_format) == 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4dc250

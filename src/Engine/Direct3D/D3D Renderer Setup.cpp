@@ -620,7 +620,7 @@ int cDisplay::Init()
 	SaveFpuControlWord();
 	InitFpu();
 
-	m_pD3d = Direct3DCreate8(D3D_SDK_VERSION);
+	m_pD3d = (IDirect3D8*) gfx::GetDevice()->Open();
 	if (m_pD3d) {
 		if (!EnumAdapters()) {
 			return 0;
@@ -651,7 +651,7 @@ int cDisplay::Init()
 			int clientWidth;
 			int clientHeight;
 
-			m_pD3d->GetAdapterDisplayMode(0, &displayMode);
+			gfx::GetDevice()->GetAdapterDisplayMode(0, &displayMode);
 			width = displayMode.Width;
 			height = displayMode.Height;
 			bpp = FormatToBpp(displayMode.Format);
@@ -705,8 +705,8 @@ int cDisplay::Init()
 		if (windowed == 1) {
 			m_Fullscreen = 0;
 			m_PresentParams.BackBufferCount = 1;
-			g_createDeviceResult = m_pD3d->CreateDevice(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, g_appState.m_View, m_BehaviorFlags,
-												&m_PresentParams, &m_pDevice);
+			g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View, m_BehaviorFlags,
+												&m_PresentParams, (void**) &m_pDevice);
 			if (g_createDeviceResult != 0) {
 				return 0;
 			}
@@ -716,15 +716,15 @@ int cDisplay::Init()
 
 			// Multisampling: the first of 2, 3 and 4 samples the adapter supports.
 			if (gpDisplayChars->m_AntiAliasing == 1) {
-				if (m_pD3d->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, windowed,
+				if (gfx::GetDevice()->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, m_Mode.Format, windowed,
 													  D3DMULTISAMPLE_2_SAMPLES) == 0) {
 					m_PresentParams.MultiSampleType = D3DMULTISAMPLE_2_SAMPLES;
 				}
-				else if (m_pD3d->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, windowed,
+				else if (gfx::GetDevice()->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, m_Mode.Format, windowed,
 														   D3DMULTISAMPLE_3_SAMPLES) == 0) {
 					m_PresentParams.MultiSampleType = D3DMULTISAMPLE_3_SAMPLES;
 				}
-				else if (m_pD3d->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, windowed,
+				else if (gfx::GetDevice()->CheckDeviceMultiSampleType(m_pCurAdapter->m_Adapter, m_Mode.Format, windowed,
 														   D3DMULTISAMPLE_4_SAMPLES) == 0) {
 					m_PresentParams.MultiSampleType = D3DMULTISAMPLE_4_SAMPLES;
 				}
@@ -739,8 +739,8 @@ int cDisplay::Init()
 				m_PresentParams.BackBufferCount = 1;
 			}
 
-			g_createDeviceResult = m_pD3d->CreateDevice(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, g_appState.m_View, m_BehaviorFlags,
-												&m_PresentParams, &m_pDevice);
+			g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View, m_BehaviorFlags,
+												&m_PresentParams, (void**) &m_pDevice);
 			if (g_createDeviceResult != 0) {
 				// Fall back to 640x480x16.
 				width = 0x280;
@@ -753,8 +753,8 @@ int cDisplay::Init()
 				m_PresentParams.BackBufferWidth = m_Mode.Width;
 				m_PresentParams.BackBufferHeight = m_Mode.Height;
 				m_PresentParams.BackBufferFormat = m_Mode.Format;
-				g_createDeviceResult = m_pD3d->CreateDevice(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, g_appState.m_View,
-													m_BehaviorFlags, &m_PresentParams, &m_pDevice);
+				g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View,
+													m_BehaviorFlags, &m_PresentParams, (void**) &m_pDevice);
 				if (g_createDeviceResult != 0) {
 					return 0;
 				}
@@ -763,7 +763,7 @@ int cDisplay::Init()
 			gpDisplayChars->SetMode(m_Mode.Width, m_Mode.Height, bpp, windowed == 0);
 		}
 
-		m_TextureMem = m_pDevice->GetAvailableTextureMem();
+		m_TextureMem = gfx::GetDevice()->GetAvailableTextureMem();
 
 		ZERO_MEMORY(m_Transforms.m_Identity, 0x40, zeroMatrix);
 		m_Transforms.m_Identity[0] = 1.0f;
@@ -793,8 +793,8 @@ int cDisplay::Init()
 		m_MaterialList.InitializeTables();
 		ResetStates();
 
-		m_pDevice->LightEnable(0x1f, TRUE);
-		m_pDevice->LightEnable(0x1f, FALSE);
+		gfx::GetDevice()->LightEnable(0x1f, TRUE);
+		gfx::GetDevice()->LightEnable(0x1f, FALSE);
 
 		for (i = 4; i != 0; i--) {
 			EraseBackSurface(7);
@@ -874,7 +874,7 @@ void cDisplay::CheckNVidia()
 	D3DADAPTER_IDENTIFIER8 ids[3];
 
 	m_Nvidia = 0;
-	if (m_pD3d->GetAdapterIdentifier(m_Adapter, D3DENUM_NO_WHQL_LEVEL, &ids[1]) == D3D_OK) {
+	if (gfx::GetDevice()->GetAdapterIdentifier(m_Adapter, D3DENUM_NO_WHQL_LEVEL, &ids[1]) == D3D_OK) {
 		switch (ids[1].VendorId) {
 		case 0x10de:
 			switch (ids[1].DeviceId) {
@@ -974,12 +974,12 @@ void cDisplay::Shutdown()
 	}
 
 	if (m_pDevice) {
-		m_pDevice->Release();
+		gfx::GetDevice()->ReleaseDevice();
 		m_pDevice = NULL;
 	}
 
 	if (m_pD3d) {
-		m_pD3d->Release();
+		gfx::GetDevice()->Close();
 		m_pD3d = NULL;
 	}
 
@@ -1024,7 +1024,7 @@ int cDisplay::MaskToBits(DWORD p_mask)
 // FUNCTION: LEGORACERS2 0x4ad2c0
 int cDisplay::EnumAdapters()
 {
-	int count = m_pD3d->GetAdapterCount();
+	int count = gfx::GetDevice()->GetAdapterCount();
 	m_numAdapters = 0;
 
 	for (int i = 0; i < count; i++) {
@@ -1033,9 +1033,9 @@ int cDisplay::EnumAdapters()
 		FILL_MEMORY(&caps, 0, 0xd4, fillCaps);
 		FILL_MEMORY(&id, 0, 0x42c, fillId);
 
-		g_createDeviceResult = m_pD3d->GetDeviceCaps(i, D3DDEVTYPE_HAL, &caps);
+		g_createDeviceResult = gfx::GetDevice()->GetDeviceCaps(i, &caps);
 		if (g_createDeviceResult == D3D_OK) {
-			g_createDeviceResult = m_pD3d->GetAdapterIdentifier(i, D3DENUM_NO_WHQL_LEVEL, &id);
+			g_createDeviceResult = gfx::GetDevice()->GetAdapterIdentifier(i, D3DENUM_NO_WHQL_LEVEL, &id);
 			if (g_createDeviceResult == D3D_OK) {
 				sAdapterInfo* info = &m_Adapters[m_numAdapters];
 				if (m_numAdapters < 10 && caps.DeviceType == D3DDEVTYPE_HAL &&
@@ -1100,7 +1100,7 @@ int cDisplay::FormatToBpp(D3DFORMAT p_format)
 // FUNCTION: LEGORACERS2 0x4ad5a0
 UINT cDisplay::GetNumScreenResolutions()
 {
-	return m_pD3d->GetAdapterModeCount(m_pCurAdapter->m_Adapter);
+	return gfx::GetDevice()->GetAdapterModeCount(m_pCurAdapter->m_Adapter);
 }
 
 // FUNCTION: LEGORACERS2 0x4ad5c0
@@ -1108,7 +1108,7 @@ void cDisplay::GetScreenResolution(UINT p_mode, int* p_width, int* p_height, int
 {
 	D3DDISPLAYMODE mode;
 	ZERO_MEMORY(&mode, 0x10, zero);
-	m_pD3d->EnumAdapterModes(m_pCurAdapter->m_Adapter, p_mode, &mode);
+	gfx::GetDevice()->EnumAdapterModes(m_pCurAdapter->m_Adapter, p_mode, &mode);
 	*p_width = mode.Width;
 	*p_height = mode.Height;
 	*p_refresh = mode.RefreshRate;
@@ -1147,11 +1147,11 @@ int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_re
 
 		ReleaseDeviceResources();
 		while (1) {
-			if (m_pDevice->TestCooperativeLevel() == D3DERR_DEVICELOST) {
+			if (gfx::GetDevice()->TestCooperativeLevel() == D3DERR_DEVICELOST) {
 				return 1;
 			}
-			m_pDevice->Reset(&m_PresentParams);
-			m_pDevice->TestCooperativeLevel();
+			gfx::GetDevice()->Reset(&m_PresentParams);
+			gfx::GetDevice()->TestCooperativeLevel();
 			ResetStates();
 
 			sOverlayProps desc;
@@ -1212,14 +1212,14 @@ int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_re
 // FUNCTION: LEGORACERS2 0x4ada60
 int cDisplay::FindMode(int* p_width, int* p_height, int* p_bpp, int* p_refresh)
 {
-	int count = m_pD3d->GetAdapterModeCount(m_pCurAdapter->m_Adapter);
+	int count = gfx::GetDevice()->GetAdapterModeCount(m_pCurAdapter->m_Adapter);
 	int best = 0x7fffffff;
 	D3DDISPLAYMODE bestMode;
 
 	for (int i = 0; i < count; i++) {
 		D3DDISPLAYMODE mode;
 		ZERO_MEMORY(&mode, 0x10, zero);
-		m_pD3d->EnumAdapterModes(m_pCurAdapter->m_Adapter, i, &mode);
+		gfx::GetDevice()->EnumAdapterModes(m_pCurAdapter->m_Adapter, i, &mode);
 
 		if (*p_bpp == FormatToBpp(mode.Format) && (int) mode.Width <= *p_width &&
 			(int) mode.Height <= *p_height && (*p_refresh == 0 || mode.RefreshRate == *p_refresh)) {
@@ -1327,7 +1327,7 @@ void cDisplay::ResetTextureStages()
 {
 	if (m_pDevice) {
 		for (int i = 0; i < 8; i++) {
-			m_pDevice->SetTexture(i, NULL);
+			gfx::GetDevice()->SetTexture(i, NULL);
 			m_StageTextures[i] = 0x12345678;
 
 			SetTextureStageState(i, D3DTSS_COLOROP, D3DTOP_DISABLE);
@@ -1392,7 +1392,7 @@ void cDisplay::SetCurrentViewport(int p_index)
 {
 	sViewportSlot* slot = &m_Viewports[p_index];
 
-	g_createDeviceResult = m_pDevice->SetViewport(&slot->m_Viewport);
+	g_createDeviceResult = gfx::GetDevice()->SetViewport(&slot->m_Viewport);
 	m_CurrentViewport = p_index;
 	SetViewRect(&slot->m_Viewport);
 }
@@ -1706,7 +1706,7 @@ int cDisplay::ChooseDepthStencilFormat()
 	m_unk0x24574 = 0;
 	m_StencilBufferPresent = 0;
 	for (i = 0; i < count; i++) {
-		if (m_pD3d->CheckDeviceFormat(m_pCurAdapter->m_Adapter, D3DDEVTYPE_HAL, m_Mode.Format, D3DUSAGE_DEPTHSTENCIL,
+		if (gfx::GetDevice()->CheckDeviceFormat(m_pCurAdapter->m_Adapter, m_Mode.Format, D3DUSAGE_DEPTHSTENCIL,
 									 D3DRTYPE_SURFACE, formats[i]) == D3D_OK) {
 			if (formats[i] == D3DFMT_D24S8) {
 				m_StencilBufferPresent = 1;

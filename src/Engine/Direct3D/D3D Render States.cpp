@@ -1509,7 +1509,7 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 		d3dMaterial.Specular.r = 0.2f;
 		d3dMaterial.Specular.a = 0.5f;
 		d3dMaterial.Power = 0.3f;
-		m_pDevice->SetMaterial(&d3dMaterial);
+		gfx::GetDevice()->SetMaterial(&d3dMaterial);
 
 		IDirect3DDevice8* device = m_pDevice; // loaded before the arguments are evaluated
 		int fvf = source->m_pEntry->m_Fvf;
@@ -1548,11 +1548,11 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 		int pass = 1;
 		int valid = m_MaterialList.ApplyMaterialPass(tex, 0);
 		while (valid == 1) {
-			if (CheckDeviceResult(m_pDevice->ValidateDevice(&validatePasses)) != 0) {
+			if (CheckDeviceResult(gfx::GetDevice()->ValidateDevice(&validatePasses)) != 0) {
 				for (i = 0; i < p_material->m_numPasses; i++) {
 					p_material->m_Passes[i].UsePointMipFilter();
 				}
-				if (CheckDeviceResult(m_pDevice->ValidateDevice(&validatePasses)) != 0) {
+				if (CheckDeviceResult(gfx::GetDevice()->ValidateDevice(&validatePasses)) != 0) {
 					ResetStates();
 					result = 0;
 					break;

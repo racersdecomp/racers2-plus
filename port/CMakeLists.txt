@@ -81,7 +81,7 @@ target_compile_options(strmbase PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/in
 target_compile_definitions(strmbase PUBLIC AM_NOVTABLE= _WIN32_DCOM)
 target_compile_options(strmbase PRIVATE ${PORT_FLAGS})
 
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp port_stubs.cpp static_order.cpp)
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")

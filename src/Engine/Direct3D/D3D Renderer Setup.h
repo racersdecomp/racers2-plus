@@ -11,6 +11,7 @@
 #include "Engine/Direct3D/D3D Render States.h"
 #include "Engine/Render/Texture Slot.h" // cTexture
 #include "Engine/Core/Vec2.h" // the cached viewport rectangle
+#include "gfx/Device.h"
 class Matrix;
 struct sOverlayProps;
 struct cRenderGroup;
@@ -518,7 +519,6 @@ public:
 	void ResetStates();
 	void SetRenderState(D3DRENDERSTATETYPE p_state, int p_value);
 	void SetTextureStageState(DWORD p_stage, D3DTEXTURESTAGESTATETYPE p_type, DWORD p_value);
-	IDirect3DDevice8* GetDevice() { return m_pDevice; } // UNSURE-NAME: the device accessor SetTextureStageState reads through
 	void ResetTextureStages();                                          // 0x4ae010
 	int ChooseDepthStencilFormat();                                                  // picks the depth/stencil format
 	int SupportsMultiTexture(); // two adapter caps: no separate texture memories, 2+ stages. UNSURE-NAME
@@ -701,7 +701,7 @@ inline void cDisplay::SetRenderState(D3DRENDERSTATETYPE p_state, int p_value)
 {
 	if (m_RenderStates[p_state] != p_value) {
 		m_RenderStates[p_state] = p_value;
-		m_pDevice->SetRenderState(p_state, p_value);
+		gfx::GetDevice()->SetRenderState(p_state, p_value);
 	}
 }
 
@@ -723,7 +723,7 @@ inline void cDisplay::SetTextureStageState(DWORD p_stage, D3DTEXTURESTAGESTATETY
 	DWORD* state = &m_StageStates[0][p_stage << 5 | p_type];
 	if (*state != p_value) {
 		*state = p_value;
-		GetDevice()->SetTextureStageState(p_stage, p_type, p_value);
+		gfx::GetDevice()->SetTextureStageState(p_stage, p_type, p_value);
 	}
 }
 

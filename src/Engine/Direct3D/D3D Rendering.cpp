@@ -401,7 +401,7 @@ void cDisplay::SetGroupMaterial(cRenderGroup& p_group)
 		SetRenderState((D3DRENDERSTATETYPE) 0x94, 0);
 		SetRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
 	}
-	m_pDevice->SetMaterial(&m_DrawMaterial);
+	gfx::GetDevice()->SetMaterial(&m_DrawMaterial);
 	int value;
 	if (FLOAT_BITS(m_DrawMaterial.Power) == 0) {
 		value = 0;
@@ -418,7 +418,7 @@ void cDisplay::ApplyMaterial(int p_index)
 {
 	cMaterial* material = GetMaterial(p_index);
 	material->CopyToD3DMaterial(&m_DrawMaterial);
-	m_pDevice->SetMaterial(&m_DrawMaterial);
+	gfx::GetDevice()->SetMaterial(&m_DrawMaterial);
 	int value;
 	if (FLOAT_BITS(m_DrawMaterial.Power) == 0) {
 		value = 0;
@@ -437,16 +437,16 @@ int cDisplay::BeginRendering()
 		cApplication* app = cApplication::GetApp();
 		// PORT: the original also asked for the focus (GetActiveWindow); a window without it would show nothing.
 		if (app->RenderInBackground() != 0 || Platform::WindowVisible()) {
-			HRESULT result = m_pDevice->TestCooperativeLevel();
+			HRESULT result = gfx::GetDevice()->TestCooperativeLevel();
 			if (result != D3DERR_DEVICELOST) {
 				if (result == D3DERR_DEVICENOTRESET) {
 					ReleaseDeviceResources();
-					if (m_pDevice->Reset(&m_PresentParams) == 0) {
+					if (gfx::GetDevice()->Reset(&m_PresentParams) == 0) {
 						UploadLights();
 						CreateVertexBuffers();
 						RestoreDeviceResources();
 					}
-					m_pDevice->TestCooperativeLevel();
+					gfx::GetDevice()->TestCooperativeLevel();
 					ResetStates();
 				}
 				if (m_pDevice->BeginScene() == 0) {
@@ -887,7 +887,7 @@ void cDisplay::SetWorldMatrix(const Quaternion* p_rot, const Vector* p_pos)
 	m_Transforms.m_Matrices[1].m_M[11] = 0.0f;
 	m_Transforms.m_Matrices[1].m_M[7] = 0.0f;
 	m_Transforms.m_Matrices[1].m_M[3] = 0.0f;
-	m_pDevice->SetTransform(D3DTS_WORLD, (D3DMATRIX*) m_Transforms.m_Matrices[1].m_M);
+	gfx::GetDevice()->SetTransform(D3DTS_WORLD, (D3DMATRIX*) m_Transforms.m_Matrices[1].m_M);
 	m_Transforms.m_ProductsValid = 0;
 }
 
@@ -911,7 +911,7 @@ void cDisplay::SetWorldMatrix(const Matrix* p_rot, const Vector* p_pos)
 	world[7] = 0.0f;
 	world[3] = 0.0f;
 	world[15] = 1.0f;
-	m_pDevice->SetTransform(D3DTS_WORLD, (D3DMATRIX*) world);
+	gfx::GetDevice()->SetTransform(D3DTS_WORLD, (D3DMATRIX*) world);
 	m_Transforms.m_ProductsValid = 0;
 }
 
@@ -921,7 +921,7 @@ void cDisplay::SetNoWorldMatrix()
 	float* src = m_Transforms.m_Identity;
 	float* dst = m_Transforms.m_Matrices[1].m_M;
 	__asm mov ecx, 0x10 __asm mov edi, dst __asm mov esi, src __asm rep movsd
-	m_pDevice->SetTransform(D3DTS_WORLD, (D3DMATRIX*) m_Transforms.m_Matrices[1].m_M);
+	gfx::GetDevice()->SetTransform(D3DTS_WORLD, (D3DMATRIX*) m_Transforms.m_Matrices[1].m_M);
 	m_Transforms.m_ProductsValid = 0;
 }
 
@@ -959,7 +959,7 @@ void cDisplay::SetViewMatrix(const Matrix* p_rot, const Vector* p_pos)
 	view[7] = 0.0f;
 	view[3] = 0.0f;
 	view[15] = 1.0f;
-	m_pDevice->SetTransform(D3DTS_VIEW, (D3DMATRIX*) view);
+	gfx::GetDevice()->SetTransform(D3DTS_VIEW, (D3DMATRIX*) view);
 	float* world = m_Transforms.m_Matrices[0].m_M;
 	Vector angles(0.0f, 0.0f, 0.0f);
 	position = angles; // the world matrix is built at the origin
@@ -1016,7 +1016,7 @@ void cDisplay::SetProjectionMatrix(float p_scale, float p_fovX, float p_fovY, fl
 	if (m_Mirrored == 1) {
 		projection[0] = projection[0] * -1.0f;
 	}
-	m_pDevice->SetTransform(D3DTS_PROJECTION, (D3DMATRIX*) projection);
+	gfx::GetDevice()->SetTransform(D3DTS_PROJECTION, (D3DMATRIX*) projection);
 }
 
 // FUNCTION: LEGORACERS2 0x4de460
@@ -1705,22 +1705,22 @@ void cDisplay::SetStageTextureTransform(cTextureBlend* p_ref, int p_stage)
 			if (slot != 0) {
 				COPY_MEMORY2(local, m_Transforms.m_Matrices, 0x40, copy1)
 				MultiplyMatrixInPlace(local, slot->m_M);
-				m_pDevice->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) local);
+				gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) local);
 				return;
 			}
-			m_pDevice->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) m_Transforms.m_Matrices);
+			gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) m_Transforms.m_Matrices);
 			return;
 		}
 		if (slot != 0) {
 			COPY_GLOBAL(local, g_unk0x54ae70, 0x40, copy2)
 			MultiplyMatrixInPlace(local, slot->m_M);
-			m_pDevice->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) local);
+			gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) local);
 			return;
 		}
-		m_pDevice->SetTransform(g_textureTransformStates[p_stage], &g_unk0x54ae30);
+		gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], &g_unk0x54ae30);
 	}
 	else if (slot != 0) {
-		m_pDevice->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) slot->m_M);
+		gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) slot->m_M);
 	}
 }
 
@@ -1748,7 +1748,7 @@ void cDisplay::SetRenderTarget(cTexture* p_texture)
 	cTexture* texture = p_texture;
 	if (texture == 0) {
 		m_pDevice->SetRenderTarget(g_savedRenderTarget, depth);
-		m_pDevice->SetViewport(g_savedViewport);
+		gfx::GetDevice()->SetViewport(g_savedViewport);
 		SetViewRect(g_savedViewport);
 		g_savedRenderTarget = 0;
 		g_savedViewport = 0;
@@ -1770,7 +1770,7 @@ void cDisplay::SetRenderTarget(cTexture* p_texture)
 		viewport.Y = 0;
 		viewport.MinZ = 0.0f;
 		viewport.MaxZ = 1.0f;
-		m_pDevice->SetViewport(&viewport);
+		gfx::GetDevice()->SetViewport(&viewport);
 		SetViewRect(&viewport);
 	}
 }
@@ -1896,7 +1896,7 @@ void cDisplay::RenderTriangleList(const void* p_vertices, int p_count)
 	one.a = 1.0f;
 	m_DrawMaterial.Diffuse = one;
 	m_DrawMaterial.Emissive = zero;
-	m_pDevice->SetMaterial(&m_DrawMaterial);
+	gfx::GetDevice()->SetMaterial(&m_DrawMaterial);
 	SetRenderState((D3DRENDERSTATETYPE) 0x1d, 0);
 	SetRenderState((D3DRENDERSTATETYPE) 0x8d, 0);
 	SetTransparency(tNotTransparent);

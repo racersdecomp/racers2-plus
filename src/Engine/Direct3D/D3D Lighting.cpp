@@ -20,8 +20,7 @@
 
 inline void sLightSlot::SwitchOn()
 {
-	IDirect3DDevice8* device = g_display.m_pDevice;
-	device->LightEnable(m_Id, 1);
+	gfx::GetDevice()->LightEnable(m_Id, 1);
 	m_Flags |= 8;
 }
 
@@ -46,7 +45,7 @@ void cLight::SwitchLight(int p_enable)
 	if (p_enable == 1) {
 		sLightSlot* slot = GetDisplay()->GetLightSlot(InternalID);
 		if (!(slot->m_Flags & 8)) {
-			g_display.m_pDevice->LightEnable(slot->m_Id, 1);
+			gfx::GetDevice()->LightEnable(slot->m_Id, 1);
 			slot->m_Flags |= 8;
 		}
 		slot->m_Flags |= 2;
@@ -54,7 +53,7 @@ void cLight::SwitchLight(int p_enable)
 	else {
 		sLightSlot* slot = GetDisplay()->GetLightSlot(InternalID);
 		if (slot->m_Flags & 8) {
-			g_display.m_pDevice->LightEnable(slot->m_Id, 0);
+			gfx::GetDevice()->LightEnable(slot->m_Id, 0);
 			slot->m_Flags &= 0xfff7;
 		}
 		slot->m_Flags &= 0xfffd;
@@ -164,7 +163,7 @@ void cDisplay::FreeLight(int p_id)
 {
 	sLightSlot* slot = &m_Lights[p_id];
 	if (slot->m_Flags & 8) {
-		g_display.m_pDevice->LightEnable(slot->m_Id, 0);
+		gfx::GetDevice()->LightEnable(slot->m_Id, 0);
 		slot->m_Flags &= 0xfff7;
 	}
 	slot->m_Flags = 0;
@@ -307,7 +306,7 @@ void cDisplay::SetupLights(const Vector* p_pos, float p_range, int p_computeDir,
 		slot = &m_Lights[light];
 		slot->m_Flags &= 0xfffb;
 		if (slot->m_Flags & 8) {
-			g_display.m_pDevice->LightEnable(slot->m_Id, 0);
+			gfx::GetDevice()->LightEnable(slot->m_Id, 0);
 			slot->m_Flags &= 0xfff7;
 		}
 
@@ -324,12 +323,12 @@ void sLightSlot::SetEnabled(int p_enable)
 {
 	if (p_enable == 0) {
 		if (m_Flags & 8) {
-			g_display.m_pDevice->LightEnable(m_Id, 0);
+			gfx::GetDevice()->LightEnable(m_Id, 0);
 			m_Flags &= 0xfff7;
 		}
 	}
 	else if (!(m_Flags & 8)) {
-		g_display.m_pDevice->LightEnable(m_Id, 1);
+		gfx::GetDevice()->LightEnable(m_Id, 1);
 		m_Flags |= 8;
 	}
 }
@@ -337,23 +336,23 @@ void sLightSlot::SetEnabled(int p_enable)
 // FUNCTION: LEGORACERS2 0x4bf6e0
 void cDisplay::UploadLights()
 {
-	m_pDevice->LightEnable(0x1f, 1);
-	m_pDevice->LightEnable(0x1f, 0);
+	gfx::GetDevice()->LightEnable(0x1f, 1);
+	gfx::GetDevice()->LightEnable(0x1f, 0);
 	sLightSlot* slot = m_Lights;
 	for (int i = 0; i < m_numLights; i++, slot++) {
 		if ((slot->m_Flags & 1) == 1) {
-			m_pDevice->SetLight(slot->m_Id, &slot->m_Light);
+			gfx::GetDevice()->SetLight(slot->m_Id, &slot->m_Light);
 			if (slot->m_Flags & 2) {
 				slot->m_Flags |= 4;
 				if (!(slot->m_Flags & 8)) {
-					g_display.m_pDevice->LightEnable(slot->m_Id, 1);
+					gfx::GetDevice()->LightEnable(slot->m_Id, 1);
 					slot->m_Flags |= 8;
 				}
 			}
-			m_pDevice->LightEnable(slot->m_Id, (slot->m_Flags >> 1) & 1);
+			gfx::GetDevice()->LightEnable(slot->m_Id, (slot->m_Flags >> 1) & 1);
 		}
 		else {
-			m_pDevice->LightEnable(slot->m_Id, 0);
+			gfx::GetDevice()->LightEnable(slot->m_Id, 0);
 		}
 	}
 }
@@ -370,7 +369,7 @@ void cDisplay::SetLightTransform(int p_id, const Vector* p_position, const Vecto
 	m_Lights[p_id].m_Range = p_range;
 	*(Vector*) &m_Lights[p_id].m_Light.Position = *p_position;
 	*(Vector*) &m_Lights[p_id].m_Light.Direction = *p_direction;
-	m_pDevice->SetLight(p_id, &m_Lights[p_id].m_Light);
+	gfx::GetDevice()->SetLight(p_id, &m_Lights[p_id].m_Light);
 }
 
 // FUNCTION: LEGORACERS2 0x4bf840
