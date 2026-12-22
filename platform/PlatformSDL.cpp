@@ -1167,6 +1167,10 @@ static void RunHaptic(sPad* p_pad, int p_slot, const sForce* p_force)
 
 void StartForce(int p_pad, int p_slot, const sForce* p_force)
 {
+	if (Replay::Active()) {
+		Replay::Force(p_pad, p_slot, p_force);
+		return;
+	}
 	sPad* pad = Pad(p_pad);
 	if (!pad || p_slot < 0 || p_slot >= eForce_Slots) {
 		return;
@@ -1181,6 +1185,10 @@ void StartForce(int p_pad, int p_slot, const sForce* p_force)
 
 void StopForce(int p_pad, int p_slot)
 {
+	if (Replay::Active()) {
+		Replay::Force(p_pad, p_slot, NULL);
+		return;
+	}
 	sPad* pad = Pad(p_pad);
 	if (!pad || p_slot < 0 || p_slot >= eForce_Slots) {
 		return;

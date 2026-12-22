@@ -32,6 +32,9 @@ DEFAULT on that page puts them back.
 The hints show the buttons of the pad or keyboard used last. If they show the wrong pad's symbols: GAME OPTIONS >
 CONTROLS > BUTTON SYMBOLS.
 
+Rumble can be turned off under GAME OPTIONS > CONTROLS > PLAYER 1 > VIBRATION. A race pauses by itself when the Deck wakes
+from sleep or a pad's connection is lost.
+
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
 are under GAME OPTIONS > GRAPHICS.
 

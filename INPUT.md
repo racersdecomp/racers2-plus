@@ -15,7 +15,8 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
   `Controls.txt` beside LR2.cfg holds everything (one line for each player, device and action; what is missing or wrong is
   the default). Delete it to start afresh. A pad's buttons have their Xbox names there, a key its DirectInput number.
 - A pad that is unplugged, or a machine that has slept (Linux: boot time against monotonic time), pauses the race
-  (`Platform::Interrupted`). A pad that comes back, under any name, takes the free number.
+  (`Platform::Interrupted`). A pad that comes back, under any name, takes the free number. It is asked every frame, so that
+  what happened in the menus does not pause a race that starts later.
 - Rumble goes to the pad last used, and to none while the keyboard was used last. The random sign of a jolt no longer comes
   from the game's random numbers: a pad on one side would have put netplay out of step.
 
@@ -53,4 +54,4 @@ Menus: d-pad or left stick, A confirms, B goes back, LB / RB turn a brick, LT / 
 
 ## Tests
 `LR2_REPLAY_PAD` and `LR2_REPLAY_PADS` script gamepads in a replay (`platform/Replay.h`). `tools/linux.py test` drives virtual
-ones through SDL. With no pad and only the original's keys every scenario of `tools/rt.py` equals the build before this.
+ones through SDL. `LR2_REPLAY_FORCES` lists what the scripted pads would feel. With no pad and only the original's keys every scenario of `tools/rt.py` equals the build before this.

@@ -354,6 +354,26 @@ void GetGamepadInfo(int p_pad, Platform::sGamepadInfo* p_info)
 	}
 }
 
+void Force(int p_pad, int p_slot, const Platform::sForce* p_force)
+{
+	static FILE* s_file;
+	static unsigned int s_running; // a bit for each slot of each pad
+	const char* path = getenv("LR2_REPLAY_FORCES");
+	if (!path || p_pad < 0 || p_pad >= 4 || (!s_file && !(s_file = fopen(path, "w")))) {
+		return;
+	}
+	unsigned int bit = 1u << (p_pad * 8 + p_slot);
+	if (p_force) {
+		fprintf(s_file, "%u %d %d %d %d %u\n", s_frames, p_pad, p_slot, p_force->m_Type, p_force->m_Magnitude, p_force->m_DurationUs);
+		s_running |= bit;
+	}
+	else if (s_running & bit) {
+		fprintf(s_file, "%u %d %d stop\n", s_frames, p_pad, p_slot);
+		s_running &= ~bit;
+	}
+	fflush(s_file);
+}
+
 void ReadGamepad(int p_pad, Platform::sGamepad* p_state)
 {
 	unsigned int now = KeyMs();

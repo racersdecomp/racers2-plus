@@ -12,6 +12,7 @@
 //                          direction [: hold ms]. A B X Y LB RB BACK START LS RS UP DOWN LEFT RIGHT LT RT P1-P4, LX- LX+ LY-
 //                          LY+ RX- RX+ RY- RY+; "WAKE": as if the machine had slept. LR2_REPLAY_PADS=xbox,deck,...: how many
 //                          pads and their kinds (xbox, playstation, switch, deck, joystick); one Xbox pad if only the script is set
+//   LR2_REPLAY_FORCES=<file>  PLUS: what the scripted pads would feel: frame, pad, slot, type, magnitude, microseconds; or "stop"
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
 //   LR2_REPLAY_SHOWN=1     the window is shown after all (port_replay.py under Wine)
 //   LR2_REPLAY_MOVIES=1    movies play (by the fake clock) instead of being skipped
@@ -36,6 +37,7 @@ void ReadKeyboard(unsigned char* p_keys); // 256, by DIK number
 int KeyHit(int p_key);                    // DIK number
 int GamepadCount();                       // PLUS
 void GetGamepadInfo(int p_pad, Platform::sGamepadInfo* p_info);
+void Force(int p_pad, int p_slot, const Platform::sForce* p_force); // 0: stopped
 void ReadGamepad(int p_pad, Platform::sGamepad* p_state);
 int Interrupted();
 

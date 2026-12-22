@@ -4,6 +4,7 @@
 #include "port/plus_text.h"
 
 #include "Engine/Core/Net Play.h"
+#include "Engine/Core/Timing.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Input/Joystick Device.h"
 #include "Game Code/Front End/Controller Config.h"
@@ -94,6 +95,8 @@ struct sLast {
 sLast s_last[2] = {{-1, -1}, {-1, -1}}; // -1: nothing used yet
 unsigned char s_down[Platform::eKey_Count];
 int s_padDown[8]; // something on this pad is down
+int s_interrupted;
+unsigned long s_interruptedAt;
 
 cJoystick* Joystick(int p_pad)
 {
@@ -793,6 +796,10 @@ cInputDevice* Pads(int p_user)
 
 void Update()
 {
+	if (Platform::Interrupted()) { // asked in the menus too: what happened there must not pause the next race
+		s_interrupted = 1;
+		s_interruptedAt = gpTimer()->GetTimeInMilliSeconds();
+	}
 	cInputDevice* keyboard = gpInputSystem->GetNextDevice(0, tKeyboard);
 	int two = TwoPlayers();
 	for (int key = 0; keyboard && key < Platform::eKey_Count; key++) {
@@ -855,6 +862,8 @@ void SetLocalPlayer(int p_player)
 
 int Interrupted()
 {
-	return Platform::Interrupted();
+	int now = s_interrupted && gpTimer()->GetTimeInMilliSeconds() - s_interruptedAt < 3000;
+	s_interrupted = 0;
+	return now;
 }
 } // namespace Input
