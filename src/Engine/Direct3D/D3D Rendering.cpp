@@ -104,23 +104,23 @@ inline void SetMatrixElement(float* p_dst, float p_value)
 // The matrices are D3DMATRIX structs: a struct global of 8 bytes or more is 8-aligned, which starts this
 // unit's .data at 0x54add0 (a float array would start 4 bytes earlier).
 // GLOBAL: LEGORACERS2 0x54add0
-D3DMATRIX g_unk0x54add0 = {1.0f, 0, 0, 0, 0, -1.0f, 0, 0, 0, 0, 1.0f, 0, 0, 0, 0, 1.0f};
+D3DMATRIX g_flipYMatrix = {1.0f, 0, 0, 0, 0, -1.0f, 0, 0, 0, 0, 1.0f, 0, 0, 0, 0, 1.0f}; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x54ae10
 D3DTRANSFORMSTATETYPE g_textureTransformStates[8] = {D3DTS_TEXTURE0, D3DTS_TEXTURE1, D3DTS_TEXTURE2, D3DTS_TEXTURE3,
 	D3DTS_TEXTURE4, D3DTS_TEXTURE5, D3DTS_TEXTURE6, D3DTS_TEXTURE7}; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x54ae30
-D3DMATRIX g_unk0x54ae30 = {0.25f, 0, 0, 0, 0, 0.25f, 0, 0, 0, 0, 1.0f, 0, 0.5f, 0.5f, 0, 1.0f};
+D3DMATRIX g_envTexMatrixQuarter = {0.25f, 0, 0, 0, 0, 0.25f, 0, 0, 0, 0, 1.0f, 0, 0.5f, 0.5f, 0, 1.0f}; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x54ae70
-D3DMATRIX g_unk0x54ae70 = {0.5f, 0, 0, 0, 0, 0.5f, 0, 0, 0, 0, 1.0f, 0, 0.5f, 0.5f, 0, 1.0f};
+D3DMATRIX g_envTexMatrix = {0.5f, 0, 0, 0, 0, 0.5f, 0, 0, 0, 0, 1.0f, 0, 0.5f, 0.5f, 0, 1.0f}; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x536bac
 const int g_d3dPrimitiveTypes[6] = {4, 5, 6, 2, 3, 1}; // D3DPRIMITIVETYPE per our primitive type. UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x536bc4
-const float g_unk0x536bc4 = 400.0f;
+const float g_screenScaleBase = 400.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x536bc8
 const float g_shadowNearScale = 10.0f; // UNSURE-NAME
@@ -512,8 +512,8 @@ void cDisplayCounters::UpdateStats(sDisplayStats* p_out)
 	}
 	if (now - g_lastStatsTime > 1000) {
 		if (g_lastStatsTime != 0) {
-			stats.m_Rates[0] = (float) (m_unk0x04 - m_unk0x5b4);
-			float count = (float) (m_unk0x00 - m_unk0x5b0);
+			stats.m_Rates[0] = (float) (m_Frames - m_LastFrames);
+			float count = (float) (m_Primitives - m_LastPrimitives);
 			stats.m_Rates[1] = count;
 			if (stats.m_Rates[0] > 0.0f) {
 				count /= stats.m_Rates[0];
@@ -521,7 +521,7 @@ void cDisplayCounters::UpdateStats(sDisplayStats* p_out)
 			stats.m_Rates[2] = count;
 			unsigned int sum = 0;
 			for (int i = 0; i < 8; i++) {
-				sum += m_unk0x568[i].m_Count - m_unk0xb18[i].m_Count;
+				sum += m_StageCounts[i].m_Count - m_LastStageCounts[i].m_Count;
 			}
 			if (stats.m_Rates[0] > 0.0f) {
 				stats.m_Rates[3] = sum / stats.m_Rates[0];
@@ -530,17 +530,17 @@ void cDisplayCounters::UpdateStats(sDisplayStats* p_out)
 				stats.m_Rates[3] = sum;
 			}
 			if (stats.m_Rates[0] > 0.0f) {
-				stats.m_Rates[5] = (unsigned int) (m_unk0x5a8.m_Count - m_unk0xb58.m_Count) / stats.m_Rates[0];
+				stats.m_Rates[5] = (unsigned int) (m_TextureLoads.m_Count - m_LastTextureLoads.m_Count) / stats.m_Rates[0];
 			}
 			else {
-				stats.m_Rates[5] = (unsigned int) (m_unk0x5a8.m_Count - m_unk0xb58.m_Count);
+				stats.m_Rates[5] = (unsigned int) (m_TextureLoads.m_Count - m_LastTextureLoads.m_Count);
 			}
 		}
-		m_unk0x5b0 = m_unk0x00;
-		m_unk0x5b4 = m_unk0x04;
-		COPY_MEMORY2(m_unk0x5b8, m_unk0x08, 0x560, copy1)
-		COPY_MEMORY2(m_unk0xb18, m_unk0x568, 0x40, copy2)
-		COPY_MEMORY2(&m_unk0xb58, &m_unk0x5a8, 8, copy3)
+		m_LastPrimitives = m_Primitives;
+		m_LastFrames = m_Frames;
+		COPY_MEMORY2(m_LastStateCounts, m_StateCounts, 0x560, copy1)
+		COPY_MEMORY2(m_LastStageCounts, m_StageCounts, 0x40, copy2)
+		COPY_MEMORY2(&m_LastTextureLoads, &m_TextureLoads, 8, copy3)
 		g_lastStatsTime = now;
 	}
 	*p_out = stats;
@@ -1019,7 +1019,7 @@ void cDisplay::SetViewMatrix(const Matrix* p_rot, const Vector* p_pos)
 	float rotation[16];
 	BuildRotationMatrix(&angles, rotation);
 	MultiplyMatrixInPlace(world, rotation);
-	MultiplyMatrixInPlace(world, (float*) &g_unk0x54add0);
+	MultiplyMatrixInPlace(world, (float*) &g_flipYMatrix);
 }
 
 // FUNCTION: LEGORACERS2 0x4de2e0
@@ -1054,7 +1054,7 @@ void cDisplay::SetProjectionMatrix(float p_scale, float p_fovX, float p_fovY, fl
 		// to the sides, which the projection has in it)
 		screenWidth = (float) (unsigned int) gpDisplayChars->m_Height * 4.0f / 3.0f;
 	}
-	m_Transforms.m_ScreenScale = ((screenWidth * 0.0015625f) * g_unk0x536bc4) * projection[0];
+	m_Transforms.m_ScreenScale = ((screenWidth * 0.0015625f) * g_screenScaleBase) * projection[0];
 	if (m_Mirrored == 1) {
 		projection[0] = projection[0] * -1.0f;
 	}
@@ -1065,7 +1065,7 @@ void cDisplay::SetProjectionMatrix(float p_scale, float p_fovX, float p_fovY, fl
 void cDisplay::CreateBumpMapDirections(cRenderGroup& p_group)
 {
 	LR2_DEAD_DEBUG_ASM();
-	// Builds the per-vertex bump map tangent / binormal pairs (p_group.m_unk0x08) of a triangle
+	// Builds the per-vertex bump map tangent / binormal pairs (p_group.pBumpData) of a triangle
 	// list once: per face from the positions and the coordinates of the base texture stage, then
 	// summed per vertex and normalised.
 	if (SupportsDotProduct3() == 1) {
@@ -1224,7 +1224,7 @@ void cDisplay::UpdateBumpMapVertices(cRenderGroup* p_call)
 	}
 	else {
 		// Scroll the texture coordinates of the stage of kind 3 along a slowly rotating direction,
-		// projected on the two per-vertex vectors in m_unk0x08.
+		// projected on the two per-vertex vectors in pBumpData.
 		Vector* vectors = (Vector*) p_call->pBumpData; // per vertex: tangent, binormal (0x4de460 writes them)
 		cTextureBlends* tex = &p_call->TextureBlends;
 		cTextureBlend* stage = tex->FindEffect(0);
@@ -1849,12 +1849,12 @@ void cDisplay::SetStageTextureTransform(cTextureBlend* p_ref, int p_stage)
 			return;
 		}
 		if (slot != 0) {
-			COPY_GLOBAL(local, g_unk0x54ae70, 0x40, copy2)
+			COPY_GLOBAL(local, g_envTexMatrix, 0x40, copy2)
 			MultiplyMatrixInPlace(local, slot->m_M);
 			gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) local);
 			return;
 		}
-		gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], &g_unk0x54ae30);
+		gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], &g_envTexMatrixQuarter);
 	}
 	else if (slot != 0) {
 		gfx::GetDevice()->SetTransform(g_textureTransformStates[p_stage], (D3DMATRIX*) slot->m_M);
@@ -1926,20 +1926,20 @@ void cDisplay::SetAmbientColour(float* p_colour)
 
 // Empty on PC; the render pass (0x4e2160) calls it before it reads either of the next two values.
 // FUNCTION: LEGORACERS2 0x479030 FOLDED
-void cDisplay::FUN_00479030()
+void cDisplay::FlushTextureFactor()
 {
 }
 
 // FUNCTION: LEGORACERS2 0x4dff90
-int cDisplay::FUN_004dff90()
+int cDisplay::GetTextureFactor()
 {
-	return m_unk0x2459c;
+	return m_TextureFactor;
 }
 
 // FUNCTION: LEGORACERS2 0x4dffa0
-unsigned int cDisplay::FUN_004dffa0()
+unsigned int cDisplay::GetInverseTextureFactor()
 {
-	return ~m_unk0x2459c & 0xffffff;
+	return ~m_TextureFactor & 0xffffff;
 }
 
 // FUNCTION: LEGORACERS2 0x4dffb0

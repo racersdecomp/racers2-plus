@@ -106,7 +106,7 @@ cMemorySystem::cMemorySystem()
 	m_pHeapStart = m_pHeap;
 	m_numFreeBlocks = 1;
 	m_pHeapEnd = (char*) m_pHeap + size;
-	InitBlock(m_pHeap, m_pHeapEnd, size);
+	InternalBlockInit(m_pHeap, m_pHeapEnd, size);
 
 	sMemBlock* block = m_pHeap;
 	gpHeaders = block;
@@ -157,7 +157,7 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 	ExitFunction();
 #ifdef LR2_ROLLBACK_TEST
 	if (ptr) { // PORT: rollback experiment: who allocated the block, in the header's unused word
-		((sMemBlock*) ptr - 1)->m_unk0x0c = (int) __builtin_return_address(0);
+		((sMemBlock*) ptr - 1)->m_pTag = (int) __builtin_return_address(0);
 	}
 #endif
 	return ptr;
@@ -220,7 +220,7 @@ void* operator new(size_t p_size)
 #ifdef LR2_ROLLBACK_TEST
 	void* ptr = cMemorySystem::GetMemorySys()->GetMemory(p_size, "Memory for New");
 	if (ptr) { // PORT: rollback experiment
-		((sMemBlock*) ptr - 1)->m_unk0x0c = (int) __builtin_return_address(0);
+		((sMemBlock*) ptr - 1)->m_pTag = (int) __builtin_return_address(0);
 	}
 	return ptr;
 #else
@@ -566,7 +566,7 @@ sMemBlock* cMemorySystem::FindBestBlockHigh(sMemBlock** p_start, unsigned int p_
 }
 
 // FUNCTION: LEGORACERS2 0x4a4510
-void cMemorySystem::InitBlock(sMemBlock* p_block, void* p_end, unsigned int p_size)
+void cMemorySystem::InternalBlockInit(sMemBlock* p_block, void* p_end, unsigned int p_size)
 {
 	p_block->m_Size = p_size / sizeof(sMemBlock); // PORT: was >> 4
 	p_block->m_pNext = NULL;

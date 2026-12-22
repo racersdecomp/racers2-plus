@@ -149,7 +149,7 @@ void cWeaponBloodhound::InitialiseObject()
 	float step = (g_pi + g_pi) * 0.125f;
 	for (i = 0; i < 8; i++) {
 		float cosA = cosf(angle) * 0.28f;
-		m_unk0x1b4[i] = cosA;
+		m_RingOffsetsCopy[i] = cosA;
 		m_RingOffsets[i] = cosA;
 		angle += step;
 	}
@@ -581,7 +581,7 @@ void cWeaponBloodhound::FlyTowardsPoint(Vector& p_target, int p_mode)
 	float* matrix = (float*) GetRotationMat();
 	Vector fwd;
 	fwd.Set(matrix[2], matrix[5], matrix[8]);
-	m_unk0x4d0 = p_target;
+	m_LastFlyTarget = p_target;
 	Vector dir = p_target;
 	Vector* mine = GetPosition();
 	dir -= *mine;

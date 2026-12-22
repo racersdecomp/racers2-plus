@@ -97,7 +97,7 @@ public:
 
 	Matrix m_invMassMatrix;  // 0x68: the points' summed inverse effective mass. UNSURE-NAME
 	Matrix m_MassMatrix;    // 0x8c inverse of m_invMassMatrix. UNSURE-NAME
-	char m_unk0xb0[0x0c]; // 0xb0
+	char m_Accumulated[0x0c]; // 0xb0 UNSURE-NAME
 	int m_JustPrepared;     // 0xbc set by PreparePhysics, cleared by the first update after it. UNSURE-NAME
 	int GetWorldForceToProduceAcceleration(Vector&, Vector&); // PS2 (no PC body; return type assumed)
 };

@@ -30,7 +30,7 @@ void cAwardDisplay::InitialiseObject()
 	cGeneralStatic::InitialiseObject();
 
 	if (IsAwardOn()) {
-		m_unk0x1c0 = 1;
+		m_AwardShown = 1;
 		pRenderObject->pModel = m_pModel2;
 	}
 }
@@ -49,9 +49,9 @@ int cAwardDisplay::UpdateObject(float p_time)
 {
 	int result = 0;
 
-	if (m_unk0x1c0 == 0 && IsAwardOn()) {
+	if (m_AwardShown == 0 && IsAwardOn()) {
 		result = 1;
-		m_unk0x1c0 = result;
+		m_AwardShown = result;
 		pRenderObject->pModel = m_pModel2;
 	}
 

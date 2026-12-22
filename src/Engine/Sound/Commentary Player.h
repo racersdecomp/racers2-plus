@@ -41,7 +41,7 @@ public:
 	Platform::sFile* m_File;      // 0x18
 	int m_FilePos;                // 0x1c offset of the next read
 	int m_EndReached;             // 0x20 silence has been written after the clip (written only) UNSURE-NAME
-	int m_unk0x24;                // 0x24
+	int m_Volume;                // 0x24 UNSURE-NAME
 	char m_Staging[0x2000];       // 0x28 decoded PCM for the DirectSound buffer
 	ogg_sync_state m_Sync;        // 0x2028
 	ogg_stream_state m_Stream;    // 0x2048

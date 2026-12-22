@@ -106,7 +106,7 @@ public:
 
 	sInitSea m_Desc;                       // 0x58
 	cSeaGrid* m_pCells;                     // 0x1b4 inner cells, then edge, then skirt (UNSURE-NAME)
-	int m_unk0x1b8;                        // 0x1b8 only zeroed by the constructor
+	int m_CellCount;                        // 0x1b8 only zeroed by the constructor UNSURE-NAME
 	cRenderGroup* m_pRenderGroup;           // 0x1bc draws each batch (UNSURE-NAME)
 	cVertexBuffer* m_pVertexBuffer;         // 0x1c0 batch vertices (UNSURE-NAME)
 	cPrimitiveBuffer* m_pIndexBuffer;       // 0x1c4 batch strip indices (UNSURE-NAME)

@@ -39,8 +39,8 @@ public:
 	void Deactivate();
 	void SelectBrick();
 	void DeselectBrick();
-	void StartFadingWireframeEffect(const Vector& p_target, const Vector& p_from, int p_unk);
-	void SetNewWireframeEffectPos(const Vector& p_target, const Vector& p_from, int p_unk);
+	void StartFadingWireframeEffect(const Vector& p_target, const Vector& p_from, int p_newWireframeEffectPos);
+	void SetNewWireframeEffectPos(const Vector& p_target, const Vector& p_from, int p_newWireframeEffectPos);
 	void EndFadingWireframeEffect();
 
 	// The position (cAtomPhysics slot 5) without a null check on the brick (Brick Builder.cpp).
@@ -53,8 +53,8 @@ public:
 
 	unsigned int m_State;          // 0xb4 0x10 hidden, 0x20 hide locked, 0x80 shown, 0x100 animating
 	Vector m_Offset;                // 0xb8
-	int m_unk0xc4;                 // 0xc4
-	int m_unk0xc8;                 // 0xc8 cleared by InitialiseObject
+	int m_IsSelected;                 // 0xc4 UNSURE-NAME
+	int m_WireframeActive;                 // 0xc8 cleared by InitialiseObject UNSURE-NAME
 	int m_BrickId;                 // 0xcc unique-brick id, indexes the brick manager's brick list (UNSURE-NAME)
 	int m_Rotation;                // 0xd0 quarter-turn rotation 0..3 (UNSURE-NAME)
 	cModel* m_pModel;        // 0xd4 model to show

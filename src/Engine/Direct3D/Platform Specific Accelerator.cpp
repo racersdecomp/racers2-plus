@@ -14,10 +14,10 @@ cPlatformSpecificAccelerator* GetPlatformSpecificAccelerator()
 {
 	// The guard of Accelerator.
 	// static local at 0x6e4e80
-	// ?$S4@?1??GetPlatformSpecificAccelerator@@YAPAVcUnk0x5370a4@@XZ@4EA
+	// ?$S4@?1??GetPlatformSpecificAccelerator@@YAPAVcPlatformSpecificAccelerator@@XZ@4EA
 
 	// static local at 0x6e4e88
-	// ?Accelerator@?1??GetPlatformSpecificAccelerator@@YAPAVcUnk0x5370a4@@XZ@4VcPCPlatformSpecificAccelerator@@A
+	// ?Accelerator@?1??GetPlatformSpecificAccelerator@@YAPAVcPlatformSpecificAccelerator@@XZ@4VcPCPlatformSpecificAccelerator@@A
 	static cPCPlatformSpecificAccelerator Accelerator;
 	return &Accelerator;
 }
@@ -186,7 +186,7 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 			const float* m = (const float*) r;
 			const float* at = (const float*) t;
 			float* out = (float*) &vertex->m_Out;
-			vertex->m_unk0x2e = 0;
+			vertex->m_Padding = 0;
 			float weight = (float) inf->m_Weight * scale;
 			float x = ((inf->m_X * m[0] + inf->m_Y * m[1]) + inf->m_Z * m[2]) + at[0];
 			float y = ((inf->m_X * m[3] + inf->m_Y * m[4]) + inf->m_Z * m[5]) + at[1];

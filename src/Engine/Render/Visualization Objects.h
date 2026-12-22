@@ -10,7 +10,7 @@ class Matrix;
 
 // Stand-in view of cPrimitiveBuffer (Primitive Buffer.h): only its index pointer and write cursor.
 struct sVisIndexBuffer {
-	char m_unk0x00[0x10];
+	char m_BufferHead[0x10]; // UNSURE-NAME
 	unsigned short* m_pVertexIndices;  // 0x10 UNSURE-NAME
 	unsigned short* m_pCurrentIndices; // 0x14 UNSURE-NAME
 };
@@ -19,22 +19,22 @@ struct sVisIndexBuffer {
 struct sVisBuffer {
 	unsigned short m_TriangleCount; // 0x00
 	unsigned short m_VertexCount;   // 0x02
-	unsigned short m_unk0x04;       // 0x04
+	unsigned short m_PrimitiveType;       // 0x04 UNSURE-NAME
 	unsigned short m_Flags;         // 0x06
-	int m_unk0x08;                  // 0x08
+	int m_Material;                  // 0x08 UNSURE-NAME
 	void* m_pVertexBuffer;          // 0x0c UNSURE-NAME
 	sVisIndexBuffer* m_pPrimitiveBuffer; // 0x10 UNSURE-NAME
 };
 
 // Stand-in view of sModelGroup (Models.h).
 struct sVisInner {
-	char m_unk0x00[0x10];
+	char m_GroupHead[0x10]; // UNSURE-NAME
 	sVisBuffer* m_pMeshes; // 0x10 UNSURE-NAME
 };
 
 // Stand-in view of the cModel pvizModel points at; null when the visualisation is switched off.
 struct sVisTarget {
-	char m_unk0x00[0xc];
+	char m_ModelHead[0xc]; // UNSURE-NAME
 	sVisInner* m_pGroups; // 0x0c UNSURE-NAME
 };
 

@@ -59,14 +59,14 @@ void cLeagueTracks::Begin(int p_a, const sPoint& p_pos, int p_b)
 	sTextStringProps desc;
 	desc.m_font = pFont;
 	m_pTitle = gOverlayManager.GetTextString(desc, -1);
-	m_unk0xb0 = 0;
-	m_unk0xb4 = 0;
+	m_ValueWidth = 0;
+	m_TitleWidth = 0;
 	if (m_pTitle) {
-		m_unk0xb0 = gTheGameManager.pMenuManager->GetMaxTrackNameWidth(-1, m_pTitle);
-		m_unk0xb0 = m_unk0xb0 * g_menuTextScale;
+		m_ValueWidth = gTheGameManager.pMenuManager->GetMaxTrackNameWidth(-1, m_pTitle);
+		m_ValueWidth = m_ValueWidth * g_menuTextScale;
 		m_pTitle->SetText((unsigned char*) g_menuWidthText, 4, 0);
-		m_unk0xb4 = m_pTitle->StringWidth;
-		m_unk0xb4 = m_unk0xb4 * g_menuTextScale;
+		m_TitleWidth = m_pTitle->StringWidth;
+		m_TitleWidth = m_TitleWidth * g_menuTextScale;
 		m_pTitle->Free();
 	}
 	desc.Layer = 9;
@@ -74,11 +74,11 @@ void cLeagueTracks::Begin(int p_a, const sPoint& p_pos, int p_b)
 		m_Labels[i] = gOverlayManager.GetTextString(desc, -1);
 		m_Values[i] = gOverlayManager.GetTextString(desc, -1);
 	}
-	float halfName = m_unk0xb4 * 0.5f;
+	float halfName = m_TitleWidth * 0.5f;
 	sPoint left = p_pos;
 	left.m_X = left.m_X - halfName;
 	sPoint right = left;
-	right.m_X = m_unk0xb0 * 0.5f + right.m_X;
+	right.m_X = m_ValueWidth * 0.5f + right.m_X;
 	for (i = 0; i < 10; i++) {
 		m_Labels[i]->SetPosition(left, -1);
 		m_Values[i]->SetPosition(right, -1);
@@ -225,12 +225,12 @@ inline char* FormatTwoDigits(char* p_text, int p_number)
 void cLeagueTracks::SetTrackStrings()
 {
 	int rows = gpRaceData->NumLeagueRaces;
-	float halfName = m_unk0xb4 * 0.5f;
+	float halfName = m_TitleWidth * 0.5f;
 	sPoint left = m_Pos;
 	left.m_X = left.m_X - halfName;
 	sPoint right = left;
 	int selected = m_Selected;
-	right.m_X = m_unk0xb0 * 0.5f + right.m_X;
+	right.m_X = m_ValueWidth * 0.5f + right.m_X;
 	if (m_Active == 0) {
 		selected = -1;
 	}
@@ -342,7 +342,7 @@ void cLeagueTracks::FindMenuItemBounds()
 			}
 		}
 	}
-	float half = (m_unk0xb4 + m_unk0xb0) * 0.5f;
+	float half = (m_TitleWidth + m_ValueWidth) * 0.5f;
 	BoundsMin.m_X = m_Pos.m_X - half;
 	BoundsMax.m_X = m_Pos.m_X + half;
 }
@@ -365,12 +365,12 @@ void cLeagueTracks::SetNewPosition(const sPoint& p_pos)
 	if (AbsBits(m_Pos.m_X - p_pos.m_X) <= 0.0001f && AbsBits(m_Pos.m_Y - p_pos.m_Y) <= 0.0001f) {
 		return;
 	}
-	float halfValue = m_unk0xb4 * 0.5f;
+	float halfValue = m_TitleWidth * 0.5f;
 	m_Pos = p_pos;
 	sPoint left = p_pos;
 	sPoint right = p_pos;
 	left.m_X = left.m_X - halfValue;
-	right.m_X = m_unk0xb0 * 0.5f + right.m_X;
+	right.m_X = m_ValueWidth * 0.5f + right.m_X;
 	for (int i = 0; i < 10; i++) {
 		m_Labels[i]->SetPosition(left, -1);
 		m_Values[i]->SetPosition(right, -1);

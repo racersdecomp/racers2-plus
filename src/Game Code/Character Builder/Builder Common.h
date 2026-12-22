@@ -121,7 +121,7 @@ struct sScrollingMenuItem {
 	int m_Link;       // 0x04 UNSURE-NAME
 	int m_Id;         // 0x08
 	int m_Texture;    // 0x0c UNSURE-NAME
-	intptr_t m_unk0x10; // 0x10 PORT: pointer-sized the item's model
+	intptr_t m_Model; // 0x10 the item's model UNSURE-NAME PORT: pointer-sized
 	intptr_t m_Creation; // 0x14 UNSURE-NAME PORT
 	float m_Scale;    // 0x18
 };
@@ -333,7 +333,7 @@ public:
 	cScrollingTextString* m_Labels[2];           // 0x1eec
 	unsigned int m_Flip;              // 0x1ef4 index into m_labels is m_flip == 0
 	cStaticOverlayManager m_Icons;                 // 0x1ef8
-	int m_unk0x22fc;                  // 0x22fc
+	int m_SelectedIconTexture;                  // 0x22fc UNSURE-NAME
 	int m_DisabledIconTexture;        // 0x2300 UNSURE-NAME
 	int m_BackgroundTexture;          // 0x2304 "icon_background" page, restored by Destroy; UNSURE-NAME
 	int m_IconsHidden;                // 0x2308 UNSURE-NAME

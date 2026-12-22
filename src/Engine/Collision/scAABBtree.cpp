@@ -15,7 +15,7 @@ extern "C" int __cdecl rand(void); // for the stand-ins
 
 // STAND-IN: an external constant read by nothing; the code that did was discarded. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5375ec
-extern const float g_unk0x5375ec = 0.001f;
+extern const float g_unusedEpsilon = 0.001f;
 
 // The triangle cell list (a pool of u16 pairs); scAABBtree Ray Intersection.cpp fills and walks it. A class static (PS2
 // scAABBtree::TriList): VC6 guards a class static's atexit destructor with a once-flag ($S, 0x6fdff4).
@@ -89,21 +89,21 @@ void scAABBtree::GetSubdivisionInfo()
 	int longZ = largest / m_Box.m_HalfExtents.z < 6.0f;
 
 	m_LongAxisMask = 0;
-	m_unk0x98 = 0;
+	m_numLongAxes = 0;
 
 	if (longX) {
 		m_LongAxisMask = eLongAxisX;
-		m_unk0x98 = 1;
+		m_numLongAxes = 1;
 	}
 
 	if (longY) {
 		m_LongAxisMask |= eLongAxisY;
-		m_unk0x98++;
+		m_numLongAxes++;
 	}
 
 	if (longZ) {
 		m_LongAxisMask |= eLongAxisZ;
-		m_unk0x98++;
+		m_numLongAxes++;
 	}
 
 	// Each corner is assigned from a vector temporary (stack stores, then int moves). The half extents

@@ -5,7 +5,7 @@
 
 class cControlData;
 
-// The sprite / texture table at 0x554488 (the Game Manager's m_unk0x90, PS2 pOverlayTextureManager) is
+// The sprite / texture table at 0x554488 (the Game Manager's 0x90, PS2 pOverlayTextureManager) is
 // Overlay Textures.h cOverlayTextureManager; its records are cTextureRect.
 
 // The mouse pointer sprite, 0x10 bytes (the pointer is at +0x7c of the global at 0x554470).

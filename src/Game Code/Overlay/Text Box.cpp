@@ -39,7 +39,7 @@ const float g_textBoxLineSpacing = 0.0f; // extra space between text lines. UNSU
 // GLOBAL: LEGORACERS2 0x530a04
 const float g_textBoxDefaultSpeed = 0.1f; // default text reveal speed. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530a08
-const float g_unk0x530a08 = 0.6f;
+const float g_textBoxSkipDelay = 0.6f; // UNSURE-NAME
 
 // The three control codes that CheckForButtonString replaces (strings at 0x541b28).
 // GLOBAL: LEGORACERS2 0x541b1c
@@ -119,7 +119,7 @@ int cTextBox::UpdateObject(float p_dt)
 	}
 
 	TextBoxTimer = p_dt * TextSpeed + TextBoxTimer;
-	if (TextBoxTimer >= g_unk0x530a08 && CheckForDownPress() != 0) {
+	if (TextBoxTimer >= g_textBoxSkipDelay && CheckForDownPress() != 0) {
 		TextBoxTimer = 0.0f;
 		LineWaitTime = 0.0f;
 	}
@@ -812,11 +812,11 @@ void cTextBoxManager::ShutDownObject()
 
 // Show a text in the first free box; returns the box, or 0 when all are in use.
 // FUNCTION: LEGORACERS2 0x438fd0
-cTextBox* cTextBoxManager::StartTextBox(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size, eNPCType p_id, eTextBoxJibberFlags p_unk, int p_mode, int p_arg)
+cTextBox* cTextBoxManager::StartTextBox(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size, eNPCType p_id, eTextBoxJibberFlags p_jibberFlags, int p_mode, int p_arg)
 {
 	for (int i = 0; i < 1; i++) {
 		if (Boxes[i]->Active == 0) {
-			Boxes[i]->Begin(p_text, p_pos, p_size, p_id, p_unk, p_mode, p_arg);
+			Boxes[i]->Begin(p_text, p_pos, p_size, p_id, p_jibberFlags, p_mode, p_arg);
 			return Boxes[i];
 		}
 	}

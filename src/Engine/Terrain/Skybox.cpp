@@ -6,7 +6,7 @@
 // zero-vector temporaries).
 
 // FUNCTION: LEGORACERS2 0x4e8ea0
-cSkyBox::cSkyBox(sInitSkyBox* p_desc) : cObject(tSkyBox, p_desc, 0), m_unk0x58(-1)
+cSkyBox::cSkyBox(sInitSkyBox* p_desc) : cObject(tSkyBox, p_desc, 0), m_EnvTextureId(-1)
 {
 	if (!GetControl().GetEditorSleepAll()) {
 		gpRenderer->SetSkyBoxClearsZBuffer(1);
@@ -102,7 +102,7 @@ void cSkyBox::InitialiseObject()
 						char path[0x80];
 						strcpy(path, name - len);
 						strcpy(path + len - 7, ".TGA");
-						m_unk0x58 = gpRenderer->LoadTexture(path, tMapTypeBase, -1, 1, 1);
+						m_EnvTextureId = gpRenderer->LoadTexture(path, tMapTypeBase, -1, 1, 1);
 						break;
 					}
 				}
@@ -114,13 +114,13 @@ void cSkyBox::InitialiseObject()
 		}
 	}
 
-	gpRenderer->SetDefaultEnvironmentMap(model->Resources, m_unk0x58);
+	gpRenderer->SetDefaultEnvironmentMap(model->Resources, m_EnvTextureId);
 }
 
 // FUNCTION: LEGORACERS2 0x4e9360
 void cSkyBox::ShutDownObject()
 {
-	gpRenderer->UnloadTexture(m_unk0x58, 1);
+	gpRenderer->UnloadTexture(m_EnvTextureId, 1);
 	cObject::ShutDownObject();
 	pRenderObject->ShutDown();
 }

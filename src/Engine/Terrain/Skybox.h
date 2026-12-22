@@ -24,7 +24,7 @@ public:
 
 	void SetPosition(const Vector& p_pos);
 
-	int m_unk0x58; // 0x58
+	int m_EnvTextureId; // 0x58. UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x536e2c

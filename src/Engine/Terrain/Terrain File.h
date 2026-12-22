@@ -25,10 +25,10 @@ struct sTerrainTileFile {
 	short m_OriginY;
 	char m_Corner[0x80]; // sTerrainCorner[8]
 	sMapGridFile m_Mip[4];
-	char m_unk0x110[8];
+	char m_MipPadding[8];
 	int m_LayerWord;
 	signed char m_Lod;
-	char m_unk0x11d;
+	char m_LodPadding;
 	unsigned char m_Flags;
 	unsigned char m_LayerCount;
 };
@@ -60,10 +60,10 @@ inline void ReadTerrainTiles(cFile* p_file, sTerrainTile* p_tiles, int p_count, 
 			mip.m_pEdges = (unsigned short*) (edgeBase + from.m_Edges);
 			memcpy(&mip.m_minXEdge, from.m_Rest, sizeof(from.m_Rest));
 		}
-		memcpy(tile.m_unk0x110, data.m_unk0x110, sizeof(data.m_unk0x110));
+		memcpy(tile.m_MipPadding, data.m_MipPadding, sizeof(data.m_MipPadding));
 		tile.m_LayerWord = data.m_LayerWord;
 		tile.m_Lod = data.m_Lod;
-		tile.m_unk0x11d = data.m_unk0x11d;
+		tile.m_LodPadding = data.m_LodPadding;
 		tile.m_Flags = data.m_Flags;
 		tile.m_LayerCount = data.m_LayerCount;
 	}
@@ -97,10 +97,10 @@ inline void PackTerrainTile(const sTerrainTile& p_tile, sTerrainTileFile& p_data
 		to.m_Edges = (unsigned int) ((size_t) mip.m_pEdges - edgeBase);
 		memcpy(to.m_Rest, &mip.m_minXEdge, sizeof(to.m_Rest));
 	}
-	memcpy(p_data.m_unk0x110, p_tile.m_unk0x110, sizeof(p_data.m_unk0x110));
+	memcpy(p_data.m_MipPadding, p_tile.m_MipPadding, sizeof(p_data.m_MipPadding));
 	p_data.m_LayerWord = p_tile.m_LayerWord;
 	p_data.m_Lod = p_tile.m_Lod;
-	p_data.m_unk0x11d = p_tile.m_unk0x11d;
+	p_data.m_LodPadding = p_tile.m_LodPadding;
 	p_data.m_Flags = p_tile.m_Flags;
 	p_data.m_LayerCount = p_tile.m_LayerCount;
 }

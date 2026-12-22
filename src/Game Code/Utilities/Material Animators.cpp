@@ -32,9 +32,9 @@ struct sGuardPad {
 // and 0x45e060 / 0x45e070 initialise RS_PowerOptimumTime and RS_PowerDownInv below.
 
 // GLOBAL: LEGORACERS2 0x532590
-const float c_unk0x532590 = 0.45f;
+const float c_crystalBaseBrightness = 0.45f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532594
-const float c_unk0x532594 = 0.004f;
+const float c_materialSpinStep = 0.004f; // UNSURE-NAME
 // 0x5325a4 (65536.0) is shared with other units: it is not annotated.
 
 // The unused globals the two dynamic initialisers fill.
@@ -78,11 +78,11 @@ int CrystalMaterialAnimator(cMaterial* p_material, int p_mode)
 	if (p_mode == tMaterialCallbackUpdate) {
 		Rotation.x += 0.0013f;
 		Rotation.y = Rotation.y + 0.0025f;
-		Rotation.z += c_unk0x532594;
+		Rotation.z += c_materialSpinStep;
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS * 8) + Intensity;
 		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
-		float dark = wave * 0.15f + c_unk0x532590;
+		float dark = wave * 0.15f + c_crystalBaseBrightness;
 		sColour diffuse;
 		diffuse.Red = dark;
 		diffuse.Green = dark;
@@ -102,7 +102,7 @@ int CrystalMaterialAnimator(cMaterial* p_material, int p_mode)
 
 // CRYSTL1 is the same callback.
 // FUNCTION: LEGORACERS2 0x45e2b0
-int FUN_0045e2b0(cMaterial* p_material, int p_mode)
+int CrystalMaterialAnimator1(cMaterial* p_material, int p_mode)
 {
 	return CrystalMaterialAnimator(p_material, p_mode);
 }
@@ -124,11 +124,11 @@ int CrystalMaterialAnimator2(cMaterial* p_material, int p_mode)
 	if (p_mode == tMaterialCallbackUpdate) {
 		Rotation.x += 0.0013f;
 		Rotation.y = Rotation.y + 0.0025f;
-		Rotation.z += c_unk0x532594;
+		Rotation.z += c_materialSpinStep;
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		Intensity = (g_pi + g_pi) / (int) (cAtomPhysics::PhysicsFPS << 4) + Intensity;
 		ExtFloat wave = sinf(Intensity); // PORT: not rounded, as in the original
-		float dark = wave * 0.15f + c_unk0x532590;
+		float dark = wave * 0.15f + c_crystalBaseBrightness;
 		sColour diffuse;
 		diffuse.Red = dark;
 		diffuse.Green = dark;
@@ -308,7 +308,7 @@ int ShaftsMaterialAnimator(cMaterial* p_material, int p_mode)
 			}
 			else {
 				rnd = cRandom::GetRandomWrapper();
-				Scale = rnd->m_Float1.FUN_inline_Next01() * 0.25f;
+				Scale = rnd->m_Float1.GetScaledRand(0.25f);
 			}
 		}
 		float level = sinf(Angle) * Scale + 0.5f;
@@ -486,7 +486,7 @@ int PortalMaterialAnimator(cMaterial* p_material, int p_mode)
 		return 1;
 	}
 	if (p_mode == tMaterialCallbackUpdate) {
-		Rotation.z += c_unk0x532594;
+		Rotation.z += c_materialSpinStep;
 		RotationMatrix.RotAnglesToMatrix(Rotation);
 		float spin = Rotation.z;
 		spin *= -3.0f;
@@ -519,7 +519,7 @@ int PortalMaterialAnimator(cMaterial* p_material, int p_mode)
 void cGameManager::RegisterMaterialAnimators()
 {
 	gpRenderer->RegisterMaterialAnimator((unsigned char*) "CRYSTL", CrystalMaterialAnimator);
-	gpRenderer->RegisterMaterialAnimator((unsigned char*) "CRYSTL1", FUN_0045e2b0);
+	gpRenderer->RegisterMaterialAnimator((unsigned char*) "CRYSTL1", CrystalMaterialAnimator1);
 	gpRenderer->RegisterMaterialAnimator((unsigned char*) "CRYSTL2", CrystalMaterialAnimator2);
 	gpRenderer->RegisterMaterialAnimator((unsigned char*) "SHIELD", ShieldMaterialAnimator);
 	gpRenderer->RegisterMaterialAnimator((unsigned char*) "MSHIELD", MechShieldMaterialAnimator);
@@ -538,6 +538,6 @@ void cGameManager::UnregisterMaterialAnimators()
 	gpRenderer->UnregisterMaterialAnimator(MechShieldMaterialAnimator);
 	gpRenderer->UnregisterMaterialAnimator(ShieldMaterialAnimator);
 	gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator2);
-	gpRenderer->UnregisterMaterialAnimator(FUN_0045e2b0);
+	gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator1);
 	gpRenderer->UnregisterMaterialAnimator(CrystalMaterialAnimator);
 }

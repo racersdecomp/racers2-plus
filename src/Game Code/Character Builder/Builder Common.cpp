@@ -37,13 +37,13 @@
 // Camera.cpp uses the same address with a literal (the linker pools identical float constants).
 
 // GLOBAL: LEGORACERS2 0x532698
-const float c_unk0x532698 = 13.5f;
+const float c_iconModelViewExtent = 13.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53269c
-const float c_unk0x53269c = 1.5f;
+const float c_iconModelGrowScale = 1.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5326a0
-const float c_unk0x5326a0 = 80.0f;
+const float c_iconCameraZoom = 80.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5326a4
 const float cScrollingMenu::ICON_SIZE = 0.08f;
@@ -85,10 +85,10 @@ const float cScrollingMenu::TEXT_SCALE = 0.4f;
 const float cScrollingTextString::TEXT_SCROLL_SPEED = -0.125f;
 
 // GLOBAL: LEGORACERS2 0x5326d8
-const float c_unk0x5326d8 = 1.5384616f;
+const float c_invWindUpPhase = 1.5384616f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5326dc
-const float c_unk0x5326dc = 2.8571427f;
+const float c_invScrollPhase = 2.8571427f; // UNSURE-NAME
 
 // 0x5326e0 (4.166667) and 0x5326e4 (0.24) are literals in 0x463390 (a const global loads first in the X16 compare).
 
@@ -500,7 +500,7 @@ void cScrollingMenu::SetUpCamera()
 
 	ScreenShape::Window(m_pCamera, cRect(x0, y1, x1, y0)); // PLUS: widescreen
 
-	float fov = c_unk0x5326a0;
+	float fov = c_iconCameraZoom;
 	m_pCamera->Zoom = fov;
 	m_pCamera->SetCameraActive();
 
@@ -894,7 +894,7 @@ int cScrollingMenu::GetCurrentSelection(sScrollingMenuItem& p_out)
 	p_out.m_Link = m_pCurrent->m_Link;
 	p_out.m_Row = m_Row;
 	p_out.m_Texture = m_pCurrent->m_Texture;
-	p_out.m_unk0x10 = (intptr_t) m_pCurrent->m_pModel; // PORT
+	p_out.m_Model = (intptr_t) m_pCurrent->m_pModel; // PORT
 	p_out.m_Creation = m_pCurrent->m_Creation;
 	p_out.m_Scale = m_pCurrent->m_Scale;
 	return 1;
@@ -1251,13 +1251,13 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				m_numObjects++;
 				obj->pRenderObject->pModel = p_item->m_pModel;
 				Vector pos = IconObjectCentrePos;
-				pos.z = IconObjectCentrePos.z - fx * c_unk0x532698;
-				pos.y -= c_unk0x532698 * p_y;
+				pos.z = IconObjectCentrePos.z - fx * c_iconModelViewExtent;
+				pos.y -= c_iconModelViewExtent * p_y;
 				Vector v = pos;
 				cCamera* camera = m_pCamera;
 				v -= *camera->GetPosition();
 				Vector w = v;
-				float s = (1.0f - (size - cScrollingMenu::ICON_SIZE) * (1.0f - 1.0f / c_unk0x53269c) * cScrollingMenu::INV_GROW_SIZE) * p_item->m_Scale - 1.0f;
+				float s = (1.0f - (size - cScrollingMenu::ICON_SIZE) * (1.0f - 1.0f / c_iconModelGrowScale) * cScrollingMenu::INV_GROW_SIZE) * p_item->m_Scale - 1.0f;
 				float wx = w.x;
 				w.x = wx * s;
 				w.y = w.y * s;
@@ -1353,15 +1353,15 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				float fx = x - 0.5f;
 				m_numCarDisplays++;
 				Vector pos = IconObjectCentrePos;
-				pos.z = IconObjectCentrePos.z - fx * c_unk0x532698;
-				pos.y -= c_unk0x532698 * p_y;
+				pos.z = IconObjectCentrePos.z - fx * c_iconModelViewExtent;
+				pos.y -= c_iconModelViewExtent * p_y;
 				Vector v = pos;
 				cCamera* camera = m_pCamera;
 				v -= *camera->GetPosition();
 				Vector center;
 				FindCarDisplayOffset((sBrickCreationWrapper*) p_item->m_Creation, center);
 				Vector w = v;
-				float s = ((1.0f - (size - cScrollingMenu::ICON_SIZE) * (1.0f - 1.0f / c_unk0x53269c) * cScrollingMenu::INV_GROW_SIZE) * 8.0f) * p_item->m_Scale - 1.0f;
+				float s = ((1.0f - (size - cScrollingMenu::ICON_SIZE) * (1.0f - 1.0f / c_iconModelGrowScale) * cScrollingMenu::INV_GROW_SIZE) * 8.0f) * p_item->m_Scale - 1.0f;
 				float wx = w.x;
 				w.x = wx * s;
 				w.y = w.y * s;
@@ -1483,12 +1483,12 @@ void cScrollingMenu::DoMoveUp()
 	float frac = m_invTime * m_Time;
 
 	if (frac > 0.65f) {
-		local = (frac - 0.65f) * c_unk0x5326dc;
+		local = (frac - 0.65f) * c_invScrollPhase;
 		value = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO * local;
 		other = (1.0f - local) * (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO;
 	}
 	else {
-		ExtFloat wave = sinf((frac * g_pi) * c_unk0x5326d8); // PORT: not rounded, as in the original
+		ExtFloat wave = sinf((frac * g_pi) * c_invWindUpPhase); // PORT: not rounded, as in the original
 		local = wave * 0.03f;
 		value = -(wave * 0.03f);
 		other = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO + local;
@@ -1508,12 +1508,12 @@ void cScrollingMenu::DoMoveDown()
 	float frac = m_invTime * m_Time;
 
 	if (frac > 0.65f) {
-		local = (frac - 0.65f) * c_unk0x5326dc;
+		local = (frac - 0.65f) * c_invScrollPhase;
 		first = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO * local;
 		second = (1.0f - local) * (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO;
 	}
 	else {
-		ExtFloat wave = sinf((frac * g_pi) * c_unk0x5326d8); // PORT: not rounded, as in the original
+		ExtFloat wave = sinf((frac * g_pi) * c_invWindUpPhase); // PORT: not rounded, as in the original
 		local = wave * 0.03f;
 		first = -(wave * 0.03f);
 		second = (cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING_Y) * cScrollingMenu::ASPECT_RATIO + local;

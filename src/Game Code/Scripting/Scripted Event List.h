@@ -52,13 +52,13 @@ struct sCutsceneSlot {
 // gTheGameManager.m_pNPCTextManager: cNPCTextManager (Bonus Games Common.h). gTheGameManager.m_pFoyerManager: cFoyerManager (Hotspots.h).
 
 // cScriptActor::m_Speed: Script Actor.h.
-extern const float g_unk0x5332d8;
-extern const float g_unk0x5332dc;
+extern const float g_eventPreRollTime; // UNSURE-NAME
+extern const float g_fastForwardDelay; // UNSURE-NAME
 extern const float g_ffRampTime;
 extern const float g_ffMaxSpeed;
 
 
-// gTheGameManager.m_pSecondaryEffectsManager: cSecondaryEffectsManager (Secondary Effects Manager.h); its m_unk0x58 is the cEffectScreenFades.
+// gTheGameManager.m_pSecondaryEffectsManager: cSecondaryEffectsManager (Secondary Effects Manager.h); its m_pScreenFades is the cEffectScreenFades.
 
 // Flag helpers FUN_inline_SetFlag / FUN_inline_ClearFlag: Object Flags.h.
 
@@ -206,7 +206,7 @@ public:
 	float m_FastForwardTime;                 // 0xa18 how long the button has been held in the current state. UNSURE-NAME
 	cSplineLinker* m_Overlays[2];      // 0xa1c
 	float m_LinkerSpeeds[2];              // 0xa24 each spline linker's unscaled speed. UNSURE-NAME
-	sCutsceneZero4 m_unk0xa2c;        // 0xa2c
+	sCutsceneZero4 m_LinkerData;        // 0xa2c UNSURE-NAME
 	int m_Result;                   // 0xa3c eEventListResult. UNSURE-NAME
 	sFileName m_Name;                 // 0xa40
 	String24 m_ScriptName;               // 0xac0 "$name", the GetEventList key. UNSURE-NAME

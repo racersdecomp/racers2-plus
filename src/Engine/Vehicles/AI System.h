@@ -33,9 +33,9 @@ class cKillBox;
 
 // Description of a cAISupervisor (the common head, then four ints).
 struct sInitAISupervisor : public sInitCObject { // PS2 name
-	int m_unk0x34;         // 0x34
-	int m_unk0x38;         // 0x38
-	int m_unk0x3c;         // 0x3c
+	int m_AgentLimit;         // 0x34 UNSURE-NAME
+	int m_Difficulty;         // 0x38 UNSURE-NAME
+	int m_TrackMode;         // 0x3c UNSURE-NAME
 	int m_Count;           // 0x40
 };
 
@@ -185,7 +185,7 @@ struct sAIQuadRec {
 	float m_Width0;    // 0x18
 	float m_Width1;    // 0x1c
 	unsigned short m_SlowDown; // 0x20 nonzero: lowers the AI speed limits in this quad (UNSURE-NAME)
-	unsigned short m_unk0x22;  // 0x22
+	unsigned short m_QuadFlags;  // 0x22 UNSURE-NAME
 };
 
 // Description of a cAISection (common head, then these from 0x34).
@@ -194,7 +194,7 @@ struct sInitAISection : public sInitCObject { // PS2 name
 	int m_Next[8];        // 0x38 successor section indices (0 = unused)
 	int m_Prev[8];        // 0x58 predecessor section indices
 	short m_Shortcut;     // 0x78 (cAISection::m_shortcut)
-	short m_unk0x7a;      // 0x7a
+	short m_Priority;      // 0x7a UNSURE-NAME
 	float m_SpeedLimit;   // 0x7c (cAISection::m_speedLimit)
 	sAIQuadRec m_Quads[8]; // 0x80
 };
@@ -202,9 +202,9 @@ struct sInitAISection : public sInitCObject { // PS2 name
 // Description of a cAIQuad.
 struct sInitAIQuad : public sInitCObject { // PS2 name
 	Vector m_Corners[4];   // 0x34
-	Vector m_unk0x64;      // 0x64
-	char m_unk0x70[0x96 - 0x70]; // 0x70
-	short m_unk0x96;      // 0x96 changed from 1 to 100 by cAIQuad::InitialiseObject
+	Vector m_Centre;      // 0x64 UNSURE-NAME
+	char m_QuadData[0x96 - 0x70]; // 0x70 UNSURE-NAME
+	short m_SpeedPercent;      // 0x96 changed from 1 to 100 by cAIQuad::InitialiseObject UNSURE-NAME
 };
 
 // A stretch of the AI track. Registers with the supervisor (the parent) in release builds.
@@ -224,7 +224,7 @@ public:
 	int m_Next[8];               // 0x60 successor indices (compact: unused entries are 0)
 	int m_Prev[8];               // 0x80 predecessor indices
 	short m_Shortcut;            // 0xa0 nonzero: branch taken only by agents that ask for it, else avoided. UNSURE-NAME
-	short m_unk0xa2;             // 0xa2 copied from the description, never read
+	short m_Priority;             // 0xa2 copied from the description, never read UNSURE-NAME
 	float m_SpeedLimit;          // 0xa4 speed limit of the section (cCarAIObject). UNSURE-NAME
 	sAIQuadRec m_Quads[8];       // 0xa8
 };
@@ -255,8 +255,8 @@ public:
 
 	cModel* m_pModel;          // 0x58
 	sAIQuadCorner m_Corners[4]; // 0x5c each starts as DefaultPosition (member-array construction loop)
-	Vector m_unk0x8c;          // 0x8c copied from the description at 0x64, never read
-	char m_unk0x98[0x28];     // 0x98 not used by this unit
+	Vector m_Centre;          // 0x8c copied from the description at 0x64, never read UNSURE-NAME
+	char m_QuadData[0x28];     // 0x98 not used by this unit UNSURE-NAME
 };
 
 // The AI driver objects (cAIObject, Berg AI.h, and its subclasses) are what the supervisor calls agents.
@@ -302,10 +302,10 @@ public:
 
 	int m_Count;                      // 0x58 number of sections
 	cAISection* m_Sections[256];      // 0x5c
-	int m_unk0x45c;                   // 0x45c description 0x3c, never read
-	int m_unk0x460;                   // 0x460 description 0x38, never read
-	char m_unk0x464[0x400];           // 0x464
-	int m_unk0x864;                   // 0x864 description 0x34, never read
+	int m_TrackMode;                   // 0x45c description 0x3c, never read UNSURE-NAME
+	int m_Difficulty;                   // 0x460 description 0x38, never read UNSURE-NAME
+	char m_SectionData[0x400];           // 0x464 UNSURE-NAME
+	int m_AgentLimit;                   // 0x864 description 0x34, never read UNSURE-NAME
 	float m_Scratch[8];               // 0x868 AdvanceSection's per-neighbour scores
 	int m_AgentCount;                 // 0x888
 	cAIObject* m_Agents[32];           // 0x88c

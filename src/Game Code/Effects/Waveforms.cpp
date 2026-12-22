@@ -99,14 +99,14 @@ float cWaveSawDown::PhaseEvaluate(float p_offset)
 float cWaveNoisySine::Evaluate(float p_time)
 {
 	float value = sin(FUN_inline_SetPhase(p_time) * TWOPI) * m_Amplitude + m_Offset;
-	return (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * value;
+	return (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * value;
 }
 
 // FUNCTION: LEGORACERS2 0x47b1c0
 float cWaveNoisySine::PhaseEvaluate(float p_offset)
 {
 	float value = sin((p_offset + m_Current) * TWOPI) * m_Amplitude + m_Offset;
-	return (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * value;
+	return (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * value;
 }
 
 // SYNTHETIC: LEGORACERS2 0x47aed0

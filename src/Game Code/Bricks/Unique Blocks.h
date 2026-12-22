@@ -90,7 +90,7 @@ struct sInitLegoUniqueBlocks : public sInitCObject {
 
 // PS2 names the type; the enumerators are ours.
 enum tBrickType { tBrickTypeChassis = 0, tBrickTypeSquare = 1, tBrickTypeSloped = 2, tBrickTypeWeird = 3, tBrickTypeWindow = 4, tBrickTypeTrim = 5 };
-// UNSURE-ENUM (hsolve4): the six categories = the brick directory names in gBrickDirNames (category < 6 loops in
+// UNSURE-ENUM: the six categories = the brick directory names in gBrickDirNames (category < 6 loops in
 // Unique Blocks.cpp / Car Builder.cpp); a -1 / count enumerator unattested
 
 // The list of LEGO bricks the car builder can use ("game data\objects\bricks\UniqueBricks.txt",
@@ -160,7 +160,7 @@ public:
 	float m_ProgressStart;               // 0x279fc UNSURE-NAME: loading bar fraction at the start (0.34)
 	float m_ProgressEnd;                 // 0x27a00 UNSURE-NAME: loading bar fraction at the end (0.7)
 	cBrickCollisionData* m_pCollision;   // 0x27a04
-	int m_unk0x27a08;                    // 0x27a08
+	int m_numTurnedBricks;                    // 0x27a08 UNSURE-NAME
 	int m_numModels;                     // 0x27a0c UNSURE-NAME: m_count as of the model load (carbuilder bound check)
 };
 

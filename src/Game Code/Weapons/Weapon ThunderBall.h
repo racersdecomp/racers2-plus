@@ -21,7 +21,7 @@ public:
 
 };
 
-// The effects manager's cExplosionManager (cFlare.h: gTheGameManager.m_pEffectsManager->m_unk0x64) with the spawner this unit calls.
+// The effects manager's cExplosionManager (cFlare.h: gTheGameManager.m_pEffectsManager->m_pExplosionManager) with the spawner this unit calls.
 class cTBEffects : public cExplosionManager {
 };
 
@@ -87,11 +87,11 @@ public:
 	int RadiusCollisionCheck(int p_state, int p_value);
 	void GenerateVertices(float p_radius, int p_mode);
 
-	int m_unk0x194;               // 0x194
-	int m_unk0x198;               // 0x198
+	int m_unused0x194;               // 0x194 UNSURE-NAME
+	int m_unused0x198;               // 0x198 UNSURE-NAME
 	float m_Time;                 // 0x19c seconds since the shot
 	float m_Radius;               // 0x1a0 radius of the sphere
-	int m_unk0x1a4;               // 0x1a4
+	int m_unused0x1a4;               // 0x1a4 UNSURE-NAME
 	float m_RadiusSpeed;          // 0x1a8
 	float m_Fade;                 // 0x1ac 0 - 1
 	eThunderBallState m_State;                  // 0x1b0 2 charging / flying, 3 blast, 4 fading

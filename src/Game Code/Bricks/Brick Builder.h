@@ -149,7 +149,7 @@ public:
 	void AddBrickToGrid(int p_brick, int p_rot, const sBCDGridVector& p_cell);
 	void RemoveBrickFromGrid(int p_brick, int p_rot, const sBCDGridVector& p_cell);
 	int CheckBrickCollision(int p_brick, int p_rot, const sBCDGridVector& p_cell);
-	int FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cell, int p_unk);
+	int FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cell, int p_anyHeight);
 	int CheckBrickPins(int p_brick, int p_rot, const sBCDGridVector& p_cell);
 	void StoreOutCarCreationData(int p_save);
 	void CalcCarBounds(sBrickCreationWrapper* p_car);
@@ -172,7 +172,7 @@ public:
 	int m_Held;                                // 0x198 index of the brick the player holds, or -1
 	cLegoBrickObject* m_pHeldBrick;             // 0x19c
 	cLegoUniqueBlocks* m_pUniqueBricks;             // 0x1a0
-	int m_unk0x1a4;                            // 0x1a4
+	int m_HasSavedBricks;                            // 0x1a4 UNSURE-NAME
 	sBrickCreationWrapper m_Saved;                         // 0x1a8
 	int m_HasCar;                              // 0x49c
 	int m_CarCount;                            // 0x4a0

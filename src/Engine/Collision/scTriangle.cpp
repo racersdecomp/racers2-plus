@@ -61,7 +61,7 @@ int scTriangle::Intersect(const scSphere& p_sphere, float p_dist, scColl& p_coll
 		edge -= m_Verts[prev]->m_Position;
 		Vector c;
 		c.Cross(edge, m_Normal);
-		float side = (c.DotXZY(rel)); // UNSURE-PAREN: one layer around the dot keeps the y product's stack copy (popped after the sum) // PORT: grouped as the original
+		float side = c.DotXZY(rel); // PORT: grouped as the original
 		if (side > 0.0f) {
 			float lenSq = edge.GetLengthSquared();
 			float inv = 1.0f / lenSq;

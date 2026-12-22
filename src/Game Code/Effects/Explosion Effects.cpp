@@ -335,7 +335,7 @@ int cExplosionBlastRing::Update()
 {
 	m_Radius = m_RadiusStep + m_Radius;
 	m_Phase += m_Step;
-	m_unk0xaa4 = m_unk0xaa8 + m_unk0xaa4;
+	m_Spin = m_SpinStep + m_Spin;
 	if (m_Phase >= m_Limit) {
 		m_Phase -= m_Limit;
 	}
@@ -447,12 +447,12 @@ void cExplosionBlastRing::Initiate(const Vector& p_pos, float p_a, float p_b, fl
 	}
 
 	m_Pos = *p_follow;
-	m_unk0xaa4 = 0;
+	m_Spin = 0;
 	m_maxRadius = p_a;
 	m_Width = p_b;
 	m_Phase = 0;
 	m_RadiusStep = p_a / p_c;
-	m_unk0xaa8 = p_d;
+	m_SpinStep = p_d;
 	m_Radius = p_b * 0.1f;
 	int step;
 	if (p_e > 0.0f) {
@@ -468,7 +468,7 @@ void cExplosionBlastRing::Initiate(const Vector& p_pos, float p_a, float p_b, fl
 	cBGRA outer = p_col2;
 	if (inner.Packed() == FxZeroColor() && outer.Packed() == FxZeroColor()) {
 		cRandqfloat* rf = &cRandom::GetRandomWrapper()->m_Float1;
-		int n = FloatToInt((rf->FUN_inline_Next() - 1.0f) * 4.0f);
+		int n = FloatToInt(rf->GetScaledRand(4.0f));
 		switch (n) {
 		case 0:
 			m_InnerColour = 0xffff0000;
@@ -699,7 +699,7 @@ inline void LaunchDebris(cExplosionSmokingDebris* p_fx, const Vector& p_vel, flo
 void cExplosionSmokingDebris::Initiate(const Vector& p_pos, cModel* p_model, float p_b, int p_c, int p_tex, float p_d, float p_e)
 {
 	float scale = p_d * 0.2f;
-	m_unk0x1d8 = 0;
+	m_SpawnCount = 0;
 	int rate;
 	if (p_b > 0.0f) {
 		rate = FloatToInt((cAtomPhysics::PhysicsDeltaMS / p_b) * 65536.0f);

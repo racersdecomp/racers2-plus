@@ -31,6 +31,7 @@ Needs 7-Zip (7z / 7za / 7zz, or C:\\Program Files\\7-Zip\\7z.exe) and about 1.5 
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -157,9 +158,29 @@ def download(name, spec, dest):
     os.replace(part, dest)
 
 
+def link_volume(args, output):
+    """A cabinet names its next volume in another case than the file has (Vs6sp52.cab for VS6sp52.cab): harmless on
+    Windows, "Can't open volume" elsewhere. Link the asked-for name to the file; True when 7z should be run again."""
+    m = re.search(r"Can't open volume: (\S+)", output)
+    if os.name == 'nt' or not m:
+        return False
+    for a in args:
+        if a.lower().endswith('.cab') and os.path.isfile(a):
+            d = os.path.dirname(a)
+            want = os.path.join(d, m.group(1))
+            for f in os.listdir(d):
+                if f.lower() == m.group(1).lower() and not os.path.exists(want):
+                    os.symlink(f, want)
+                    return True
+    return False
+
+
 def run7z(args):
     # never executes anything from the archive; 7z only unpacks
-    r = subprocess.run([find_7z()] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    while True:
+        r = subprocess.run([find_7z()] + args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if r.returncode == 0 or not link_volume(args, r.stdout.decode('utf-8', 'replace')):
+            break
     if r.returncode != 0:
         sys.exit('7z failed: %s\n%s' % (' '.join(args), r.stdout.decode('utf-8', 'replace')[-800:]))
 
@@ -209,7 +230,7 @@ def prepare_sources(needs, tmp, cache):
                 cabs = os.path.join(out, 'VS6sp51.cab')
                 out2 = os.path.join(tmp, name + '.cab.x')
                 os.makedirs(out2)
-                run7z(['x', '-y', '-o' + out2, cabs, 'VC98\\*'])
+                run7z(['x', '-y', '-ssc-', '-o' + out2, cabs, os.path.join('VC98', '*')])
                 # C2.DLL ships as msvcep.dll at the top of the self-extractor
                 src[name] = [DirSource(out2), DirSource(out)]
             elif name == 'vs6sp6.rar':
@@ -218,7 +239,7 @@ def prepare_sources(needs, tmp, cache):
                 cab = os.path.join(out, 'Service.Pack.6.for.Visual.Studio.6', 'VS6sp61.cab')
                 out2 = os.path.join(tmp, name + '.cab.x')
                 os.makedirs(out2)
-                run7z(['x', '-y', '-o' + out2, cab, 'os\\system\\msvcrt.dll'])
+                run7z(['x', '-y', '-ssc-', '-o' + out2, cab, os.path.join('os', 'system', 'msvcrt.dll')])
                 src[name] = [DirSource(out2)]
             else:
                 src[name] = [DirSource(out)]

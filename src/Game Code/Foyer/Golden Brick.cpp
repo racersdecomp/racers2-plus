@@ -20,7 +20,7 @@
 // 0x43b450/0x43b460 (the float globals below), 0x43b480/0x43b490 (the factory).
 
 // GLOBAL: LEGORACERS2 0x530ebc
-const float c_unk0x530ebc = 0.2f;
+const float c_brickFadeDuration = 0.2f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x530ec0
 const int cGoldenBrick::m_NumShards = 6;
 // GLOBAL: LEGORACERS2 0x530ec4
@@ -37,7 +37,7 @@ const float cGoldenBrick::m_ShardBounceDeltaAng = 4.0f;
 // Fade speed of the brick (per second).
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x56cbf8
-const float g_brickFadeScale = 1.0f / c_unk0x530ebc;
+const float g_brickFadeScale = 1.0f / c_brickFadeDuration;
 // Angle between the tilt of consecutive shards.
 // GLOBAL: LEGORACERS2 0x56cc00
 const float cGoldenBrick::m_ShardTiltAngle = (g_pi * 2.0f) * (1.0f / 12.0f);
@@ -229,7 +229,7 @@ int cGoldenBrick::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x43bcb0
 float cRandqfloat::rand()
 {
-	return FUN_inline_Next() - 1.0f;
+	return FUN_inline_Next01();
 }
 
 // FUNCTION: LEGORACERS2 0x43bce0

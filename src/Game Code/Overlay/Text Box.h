@@ -26,7 +26,7 @@ struct sTextBoxSpeaker {
 	int m_Icon;         // 0x04 index into cOverlayTextureManager::TextureInfo, -1 none
 	int m_VoiceSet;     // 0x08 index into g_textBoxVoices
 	const char* m_pName; // 0x0c
-	int m_unk0x10;      // 0x10
+	int m_Model;      // 0x10 UNSURE-NAME
 };
 
 // One entry of the voice set table at 0x5436e0 (0x0c bytes).
@@ -56,7 +56,7 @@ enum eNPCType {
 	tNPCTypePlayer1 = 61,
 	tNPCTypePlayer2 = 62
 };
-// UNSURE-ENUM (hsolve4): count from the 63-entry speaker table g_textBoxSpeakers (0..0x3c named speakers,
+// UNSURE-ENUM: count from the 63-entry speaker table g_textBoxSpeakers (0..0x3c named speakers,
 // 0x3d / 0x3e = player 1 / 2 in cTextBox::Begin) and the -1 default of cTalkEvent; a trailing count enumerator unattested
 
 // Voice mode of a text box (PS2 Text Box.h).
@@ -144,7 +144,7 @@ public:
 	virtual int GetObjectSize() { return sizeof(*this); }
 
 	// The speech bubble calls of the voice player (NPC Text.cpp; stubs in stubs_ui.cpp).
-	cTextBox* StartTextBox(wchar_t* p_text, const sPoint& p_a, const sPoint& p_b, eNPCType p_id, eTextBoxJibberFlags p_unk, int p_mode, int p_arg);
+	cTextBox* StartTextBox(wchar_t* p_text, const sPoint& p_a, const sPoint& p_b, eNPCType p_id, eTextBoxJibberFlags p_jibberFlags, int p_mode, int p_arg);
 	void EndAllTextBoxes(); // PS2 name: ends the active box
 	void SetTextSpeed(float p_speed);
 	void OverrideTextBoxCharTime(float p_speed);

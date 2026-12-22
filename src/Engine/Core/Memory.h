@@ -9,7 +9,7 @@ struct sMemBlock {
 	sMemBlock* m_pNext;    // 0x00
 	sMemBlock* m_pPrev;    // 0x04
 	unsigned int m_Size;  // 0x08
-	int m_unk0x0c;        // 0x0c
+	int m_pTag;        // 0x0c UNSURE-NAME
 #ifdef _WIN64 // PORT: the heap counts in blocks of sizeof(sMemBlock): 32 bytes keeps the payload 16-byte aligned
 	char m_pad[8];
 #endif
@@ -33,7 +33,7 @@ public:
 	void InternalFixgpCurr();
 	sMemBlock* FindBestBlock(sMemBlock** p_start, unsigned int p_units);
 	sMemBlock* FindBestBlockHigh(sMemBlock** p_start, unsigned int p_units);
-	void InitBlock(sMemBlock* p_block, void* p_end, unsigned int p_size);
+	void InternalBlockInit(sMemBlock* p_block, void* p_end, unsigned int p_size);
 	int FreeSpaceRemaining();
 
 	// Set by the constructor when the whole heap could be allocated in one block.
@@ -51,7 +51,6 @@ public:
 	void ShrinkBlock(void* p_ptr, unsigned int p_size); // PS2, dead-stripped; STAND-IN body
 	void InternalShrinkBlock(void* p_ptr, unsigned int p_size, unsigned int p_high); // PS2, dead-stripped; STAND-IN body
 	void ShrinkBlockHigh(void* p_ptr, unsigned int p_size); // PS2, dead-stripped; STAND-IN body
-	void InternalBlockInit(unsigned char*, unsigned char*, unsigned int); // PS2 name and parameter types of InitBlock (0x4a4510)
 	void ReadAllMemory(); // PS2 (empty there); STAND-IN body
 };
 

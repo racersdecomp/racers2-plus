@@ -50,7 +50,7 @@ public:
 	// A value in [-p_scale, p_scale) over the inline step.
 	float FUN_inline_SignedScale(float p_scale)
 	{
-		float r = (FUN_inline_Next() - 1.0f) * p_scale;
+		float r = FUN_inline_Next01() * p_scale;
 		return 2.0f * r - p_scale;
 	}
 

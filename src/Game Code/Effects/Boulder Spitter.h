@@ -12,7 +12,7 @@ class cModel;
 // Parameters of a cBoulderSpitter in its description, where sInitAtomPhysics has the rotation,
 // CoF, CoR and surface index. Offsets below are on the object's copy.
 struct sBoulderSpitterParams {
-	float m_unk0x00;  // 0x98 (unused)
+	float m_unused0x00;  // 0x98 (unused) UNSURE-NAME
 	Vector m_Center;   // 0x9c
 	float m_Radius;   // 0xa8
 	float m_Speed;    // 0xac launch speed of the boulders. UNSURE-NAME

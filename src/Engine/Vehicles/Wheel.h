@@ -46,10 +46,10 @@ struct sInitWheel : public sInitGeneralMobile {
 	float m_Friction;           // 0x128 UNSURE-NAME
 	float m_InverseSpinInertia; // 0x12c UNSURE-NAME
 	unsigned int m_WheelBit;    // 0x130 eWheelBit. UNSURE-NAME
-	int m_unk0x134;             // 0x134 not read or written; it sizes the record 0x138
+	int m_Reserved;             // 0x134 not read or written; it sizes the record 0x138 UNSURE-NAME
 };
 
-// The bit a wheel sets in the car's m_unk0x1b4 while touching the ground. Wheels 0 and 1 are the front
+// The bit a wheel sets in the car's m_ContactWheelBits while touching the ground. Wheels 0 and 1 are the front
 // (steering) pair, 2 and 3 the rear (driven) pair. UNSURE-NAME
 enum eWheelBit {
 	tWheelBitFront0 = 0x10,
@@ -100,8 +100,8 @@ public:
 	unsigned int m_WheelBit;     // 0x238 eWheelBit. UNSURE-NAME
 	unsigned int m_ContactFrame; // 0x23c frame of the last ground contact. UNSURE-NAME
 	Vector m_ContactNormal;      // 0x240 UNSURE-NAME
-	char m_unk0x24c[0x258 - 0x24c]; // 0x24c
-	float m_unk0x258;            // 0x258 the last contact's depth
+	char m_ContactPos[0x258 - 0x24c]; // 0x24c UNSURE-NAME
+	float m_ContactDepth;            // 0x258 the last contact's depth. UNSURE-NAME
 	float m_RollAngle;           // 0x25c radians, kept in [0, 2 pi]. UNSURE-NAME
 	float m_SpinSpeed;           // 0x260 UNSURE-NAME
 	float m_SmoothedCompression; // 0x264 what the wheel model is placed by. UNSURE-NAME

@@ -34,7 +34,7 @@ cSea::cSea(sInitSea* p_desc)
 {
 	m_Desc = *p_desc;
 	m_pCells = 0;
-	m_unk0x1b8 = 0;
+	m_CellCount = 0;
 	m_pRenderGroup = 0;
 	m_pTerrain = 0;
 }

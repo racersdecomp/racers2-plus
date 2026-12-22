@@ -24,7 +24,7 @@ public:
 	virtual int PreparePhysics();            // slot 2: set up (returns 0)
 	virtual int UpdatePhysics();            // slot 3: solve
 
-	Vector m_unk0xc0;      // 0xc0
+	Vector m_Normal;      // 0xc0. UNSURE-NAME
 };
 
 // List of constraints, one global instance at 0x67dd40 (constructed at 0x4e66c9). Vtable 0x536c50.

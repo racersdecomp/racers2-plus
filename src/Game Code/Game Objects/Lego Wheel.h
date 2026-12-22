@@ -68,8 +68,8 @@ public:
 	inline void IceCracks(cLegoCar* car, Vector& groundPoint, int rear);
 	inline void FlameTrails(cLegoCar* car, cLegoRacer* params, Vector& groundPoint, int rear);
 
-	Vector m_unk0x294;      // 0x294 wheel layout offset added in StoreSubFrameState
-	Vector m_unk0x2a0;      // 0x2a0 wheel layout offset subtracted in StoreSubFrameState
+	Vector m_LayoutOffsetAdd;      // 0x294 wheel layout offset added in StoreSubFrameState. UNSURE-NAME
+	Vector m_LayoutOffsetSub;      // 0x2a0 wheel layout offset subtracted in StoreSubFrameState. UNSURE-NAME
 	int m_SpecialSurfaceFrames; // 0x2ac frames left of the "special surface" state UNSURE-NAME
 	cLegoTyreMarks m_TyreMarks; // 0x2b0 UNSURE-NAME
 };

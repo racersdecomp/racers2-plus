@@ -23,24 +23,24 @@
 // The description of the pickup's child objects (the model name is set when it is used).
 
 // GLOBAL: LEGORACERS2 0x534480
-static const float k_unk0x534480 = 0.75f;
+static const float k_bobPeriod = 0.75f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x534484
-static const float k_unk0x534484 = 0.2f;
+static const float k_bobHeight = 0.2f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x534488
-static const float k_unk0x534488 = 1.0f;
+static const float k_flightDuration = 1.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53448c
-static const float k_unk0x53448c = 3.0f;
+static const float k_flightArcHeight = 3.0f; // UNSURE-NAME
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x5781f0
-static float s_bobFrequency = 1.0f / k_unk0x534480;
+static float s_bobFrequency = 1.0f / k_bobPeriod;
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x5780d0
-static float s_spinFrequency = 1.0f / k_unk0x534488;
+static float s_spinFrequency = 1.0f / k_flightDuration;
 
 // FUNCTION: LEGORACERS2 0x495b10
 cBonusPickup::cBonusPickup(sInitGeneralMobile* p_desc)
@@ -135,12 +135,12 @@ void cBonusPickup::StateActive(float p_time)
 	}
 
 	m_BobTime += p_time;
-	if (m_BobTime > k_unk0x534480) {
-		m_BobTime -= k_unk0x534480;
+	if (m_BobTime > k_bobPeriod) {
+		m_BobTime -= k_bobPeriod;
 	}
 
 	Vector pos = Pos;
-	pos.y = sinf(((s_bobFrequency * g_pi) * m_BobTime) * 2.0f) * k_unk0x534484 + pos.y;
+	pos.y = sinf(((s_bobFrequency * g_pi) * m_BobTime) * 2.0f) * k_bobHeight + pos.y;
 	m_pPickupModel->SetPosition(pos);
 }
 
@@ -149,7 +149,7 @@ void cBonusPickup::StateInAir(float p_time)
 {
 	m_FlightTime = p_time + m_FlightTime;
 
-	if (m_FlightTime > k_unk0x534488) {
+	if (m_FlightTime > k_flightDuration) {
 		SetState(tBonusPickupStateHidden, 0, 0);
 		gTheGameManager.GetEffectsManager()->GetExplosionManager()->InitiateHotFragments(*m_pPickupModel->GetPosition(), 0.75f, 3.0f, 0x50, 0xffff00, 1.0f);
 		return;
@@ -161,7 +161,7 @@ void cBonusPickup::StateInAir(float p_time)
 	vel.x = vel.x * t;
 	vel.y = vel.y * t;
 	vel.z = vel.z * t;
-	vel.y = sinf(t * g_pi) * k_unk0x53448c + vel.y;
+	vel.y = sinf(t * g_pi) * k_flightArcHeight + vel.y;
 	pos += vel;
 	m_pPickupModel->SetPosition(pos);
 }

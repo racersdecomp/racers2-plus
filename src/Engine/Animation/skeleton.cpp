@@ -145,7 +145,7 @@ void cSkeleton::InitialiseObject()
 		m_HeadBlendTime = 0.0f;
 		m_HeadMaxViewCos = 0.0f;
 		m_HeadLookAtEnabled = 0;
-		m_unk0x1d0 = 0;
+		m_BlendFlags = 0;
 		m_HeadTarget = Vector(0, 0, 0);
 		m_LastHeadRot = Quaternion(Vector(0, 0, 0), 1.0f);
 	}
@@ -229,8 +229,8 @@ int cSkeleton::UpdatePhysics()
 	if (!(m_SkeletonDisplayOff & 0x10000)) {
 		m_SkeletonDisplayOff |= 0x10000;
 		Vector* bodyPos = cObject::pPhysicsObject->GetPosition();
-		m_unk0x298 = *bodyPos;
-		m_unk0x294 = 0;
+		m_FreezeBodyPos = *bodyPos;
+		m_FreezeTime = 0;
 	}
 
 	cMobilePhysics* body = FUN_inline_MobileBody();
@@ -318,9 +318,9 @@ void cSkeleton::CalculateHeadPoint(float p_time)
 
 	float dot = target.Dot(forward);
 	if (dot < m_HeadMaxViewCos) {
-		if (m_unk0x1d0 & 1) {
+		if (m_BlendFlags & 1) {
 			m_HeadBlendTime = 0.0f;
-			m_unk0x1d0 &= ~1;
+			m_BlendFlags &= ~1;
 		}
 
 		float blend = m_HeadBlendTime;
@@ -347,7 +347,7 @@ void cSkeleton::CalculateHeadPoint(float p_time)
 	root->m_Rot = result;
 	root->CalcBonePos();
 	m_LastHeadRot = result;
-	m_unk0x1d4 = result;
+	m_PrevHeadRot = result;
 }
 
 // A matrix column as a vector, and back (file-local: the original copies the columns through vector temporaries).

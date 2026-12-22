@@ -9,7 +9,7 @@
 // the vtable pointer, so no constructor is here). The vtable (0x532d28) is shaped like the
 // particle manager's client interface: slot 1 updates, slot 2 draws. The names are guesses.
 
-// gTheGameManager.m_pEffectsManager is the effects manager (cEffectsManager, Effects Manager.h); its m_unk0x5c (cEffectWind)
+// gTheGameManager.m_pEffectsManager is the effects manager (cEffectsManager, Effects Manager.h); its m_pFXWind (cEffectWind)
 // is the camera-like object whose 0x47b400 returns a random offset vector scaled by the argument.
 
 // cParticle::m_userInts[2] of a smoke particle. UNSURE-NAME

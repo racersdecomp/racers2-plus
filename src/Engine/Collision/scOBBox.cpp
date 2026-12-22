@@ -16,8 +16,8 @@
 // The members are used directly; the few places that walk floats (half extents by axis number, the nine
 // axis floats in BuildBoundingBox) start from a member's address.
 
-void FUN_00507120(Vector* p_dst, Vector p_v);
-void FUN_00507170(Vector* p_dst, Vector p_v);
+void ExtendMinCorner(Vector* p_dst, Vector p_v);
+void ExtendMaxCorner(Vector* p_dst, Vector p_v);
 
 // FUNCTION: LEGORACERS2 0x505300
 scOBox::scOBox()
@@ -540,13 +540,12 @@ int scOBox::Intersect(scOBox& p_other)
 		// through the other box's support point that contains the normal and the other edge oaxes[ia].
 		Vector cross;
 		cross.Cross(*n, oaxes[ia]);
-		// UNSURE-PAREN: one bracket on each of the three dots (besides the one inside Vector::Dot)
-		float denom = (axes[ib].Dot(cross));
+		float denom = axes[ib].Dot(cross);
 		if (AbsBits(denom) < 1e-7f) {
 			return 0;
 		}
 		c->m_PointA = pA;
-		float t = ((pB.Dot(cross)) - (pA.Dot(cross))) / denom;
+		float t = FSUB(pB.Dot(cross), pA.Dot(cross)) / denom;
 		c->m_PointA.AddScaled(axes[ib], t);
 		pCollisionManager->CountContact();
 		return 1;
@@ -654,8 +653,8 @@ void scOBox::BuildBoundingBox(cCollisionObject** p_list, int p_count, const Vect
 				(*list)->GetOBox(box);
 				Vector bmax = box.GetPmax();
 				Vector bmin = box.GetPmin();
-				FUN_00507120(&lo, bmin);
-				FUN_00507170(&hi, bmax);
+				ExtendMinCorner(&lo, bmin);
+				ExtendMaxCorner(&hi, bmax);
 			}
 			list++;
 			count--;
@@ -725,8 +724,9 @@ haveBounds:
 	} while (base < 9);
 }
 
+// UNSURE-NAME
 // FUNCTION: LEGORACERS2 0x507120
-void FUN_00507120(Vector* p_dst, Vector p_v)
+void ExtendMinCorner(Vector* p_dst, Vector p_v)
 {
 	if (p_v.x < p_dst->x) {
 		p_dst->x = p_v.x;
@@ -739,8 +739,9 @@ void FUN_00507120(Vector* p_dst, Vector p_v)
 	}
 }
 
+// UNSURE-NAME
 // FUNCTION: LEGORACERS2 0x507170
-void FUN_00507170(Vector* p_dst, Vector p_v)
+void ExtendMaxCorner(Vector* p_dst, Vector p_v)
 {
 	if (p_v.x > p_dst->x) {
 		p_dst->x = p_v.x;

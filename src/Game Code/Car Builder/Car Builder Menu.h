@@ -1,5 +1,5 @@
-#ifndef UNK4654C0_H
-#define UNK4654C0_H
+#ifndef CAR_BUILDER_MENU_H
+#define CAR_BUILDER_MENU_H
 
 #include "Game Code/Character Builder/Builder Common.h"
 
@@ -8,4 +8,4 @@ extern int NumCarBuilderMenuTiers;
 extern cScrollingMenu::sInitScrollingMenuItem CarBuilderMenuItems[13];
 extern int NumCarBuilderMenuItems;
 
-#endif // UNK4654C0_H
+#endif // CAR_BUILDER_MENU_H

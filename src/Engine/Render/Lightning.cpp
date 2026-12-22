@@ -37,7 +37,7 @@ void cLightningThread::Initialise(sInitLightning& p_desc, int p_material, int p_
 
 	cRandom* random = cRandom::GetRandomWrapper();
 	float twoPi = g_pi + g_pi;
-	m_WavePhase = (random->m_Float1.FUN_inline_Next() - 1.0f) * twoPi;
+	m_WavePhase = random->m_Float1.GetScaledRand(twoPi);
 	m_WavePhaseStep = g_pi * (1.0f / 60.0f); // PORT: times the reciprocal, as VC6 compiled the division
 
 	random = cRandom::GetRandomWrapper();
@@ -116,7 +116,7 @@ void cLightningThread::Initialise(sInitLightning& p_desc, int p_material, int p_
 	renderer = gpRenderer;
 	renderer->FinaliseRenderGroup(*m_pMesh);
 	m_VerticesValid = i;
-	m_FramesPerCurve = FloatToInt((float) (int) cAtomPhysics::PhysicsFPS * m_pDesc->m_unk0x60);
+	m_FramesPerCurve = FloatToInt((float) (int) cAtomPhysics::PhysicsFPS * m_pDesc->m_SecondsPerCurve);
 	m_NewerCurve = i;
 
 	int n = 2;
@@ -141,9 +141,9 @@ void cLightningThread::UpdateBezier(int p_init)
 		float extent = m_pDesc->m_ControlExtent;
 		float half = extent * 0.5f;
 		for (int point = 0; point < 8; point++) {
-			ControlPoints[point].x = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * extent - half;
+			ControlPoints[point].x = cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(extent) - half;
 			ControlPoints[point].y = 0.0f;
-			ControlPoints[point].z = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * extent - half;
+			ControlPoints[point].z = cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(extent) - half;
 		}
 
 		m_NewerCurve ^= 1;
@@ -220,17 +220,17 @@ int cLightningThread::Update()
 			{
 				r = cRandom::GetRandomWrapper();
 				w = m_pDesc->m_Scatter;
-				m_Points[i].x = ((r->m_Float1.FUN_inline_Next() - 1.0f) * w + pos.x) - half;
+				m_Points[i].x = ((r->m_Float1.FUN_inline_Next01()) * w + pos.x) - half;
 			}
 			{
 				r = cRandom::GetRandomWrapper();
 				w = m_pDesc->m_Scatter;
-				m_Points[i].y = ((r->m_Float1.FUN_inline_Next() - 1.0f) * w + pos.y) - half;
+				m_Points[i].y = ((r->m_Float1.FUN_inline_Next01()) * w + pos.y) - half;
 			}
 			{
 				r = cRandom::GetRandomWrapper();
 				w = m_pDesc->m_Scatter;
-				m_Points[i].z = ((r->m_Float1.FUN_inline_Next() - 1.0f) * w + pos.z) - half;
+				m_Points[i].z = r->m_Float1.GetScaledRand(w) + pos.z - half;
 			}
 			i++;
 		} while (i < m_pDesc->m_numPoints - 1);
@@ -296,8 +296,8 @@ void cLightningThread::UpdateVertexBuffer()
 {
 	if (m_VerticesValid == 0) {
 		cVertexBuffer* vertices = m_pMesh->pVertexBuffer;
-		m_Side *= m_pDesc->m_unk0x54;
-		m_Up *= m_pDesc->m_unk0x54;
+		m_Side *= m_pDesc->m_RibbonWidth;
+		m_Up *= m_pDesc->m_RibbonWidth;
 		if (vertices->Open(0, 0, 1, 0) == 1) {
 			char* out = vertices->GetVertexOffset(0) + vertices->GetVectorOffset();
 			int stride = vertices->GetVertexSize();
@@ -426,7 +426,7 @@ int cLightning::UpdateObject(float p_time)
 		}
 	}
 
-	if (m_Desc.m_unk0x68 != 1.0f && cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() < m_Desc.m_unk0x68) {
+	if (m_Desc.m_FlipChance != 1.0f && cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() < m_Desc.m_FlipChance) {
 		m_Visible ^= 1;
 	}
 

@@ -33,7 +33,7 @@ public:
 	void RemoveLights();
 	void SetUpViewPort(const sPoint& p_pos, const sPoint& p_size);
 
-	int m_unk0x48;                    // 0x48
+	int m_HideArrows;                    // 0x48. UNSURE-NAME
 	sCharacterInfo m_Entries[10];      // 0x4c
 	int m_Count;                      // 0xec
 	int m_Current;                    // 0xf0

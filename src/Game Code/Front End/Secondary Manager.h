@@ -1,5 +1,5 @@
-#ifndef UNK554470_H
-#define UNK554470_H
+#ifndef SECONDARY_MANAGER_H
+#define SECONDARY_MANAGER_H
 
 #include "Game Code/Game Control/Game Data.h"
 class cSecondaryManager;
@@ -12,4 +12,4 @@ class cSecondaryManager;
 
 inline cSecondaryManager* FUN_inline_SecondaryManager() { return gTheGameManager.pSecondaryManager; }
 
-#endif // UNK554470_H
+#endif // SECONDARY_MANAGER_H

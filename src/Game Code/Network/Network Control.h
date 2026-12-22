@@ -83,7 +83,7 @@ struct sNetMessage16 {
 };
 
 // The sound / event object at +0x8c of the global at 0x554470.
-// The global at 0x554470 is cSecondaryManager (Secondary Manager.h; m_unk0x8c is its cMessageBox).
+// The global at 0x554470 is cSecondaryManager (Secondary Manager.h; pMessageBox is its cMessageBox).
 
 // Screen / menu objects the session pokes (globals at 0x554478 is Battle Control.h cBattleManager,
 // 0x554474, 0x5544a8).
@@ -204,7 +204,7 @@ public:
 	int m_ServerState;            // 0x60 eNetServerState
 	int m_ClientState;            // 0x64 eNetClientState
 	float m_Timer;                // 0x68
-	char m_unk0x6c[0x830];        // 0x6c
+	char m_pad0x6c[0x830];        // 0x6c
 	sNetSessionInfo m_Sessions[5]; // 0x89c session list (PS2 GetSessions takes cNetworkSessionDescription*)
 	int m_maxSessions;            // 0xb58
 	String24 m_GameName;           // 0xb5c

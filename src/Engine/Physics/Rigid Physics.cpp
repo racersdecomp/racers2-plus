@@ -295,78 +295,75 @@ int cMobilePhysics::StandardUpdatePhysics()
 // body that the object code and the constraint code use).
 
 // FUNCTION: LEGORACERS2 0x4a6a60
-void cAtomPhysics::TryToSleep()
+void cMobilePhysics::TryToSleep()
 {
-	cMobilePhysics* self = (cMobilePhysics*) this;
-	if (self->CanBePutToSleep()) {
-		if (self->Vel.DotXYZ(self->Vel) <= cMobilePhysics::SleepingMinVelSq) { // PORT: grouped as the original
-			float spin = self->w.DotXYZ(self->w); // PORT: grouped as the original
+	if (CanBePutToSleep()) {
+		if (Vel.DotXYZ(Vel) <= cMobilePhysics::SleepingMinVelSq) { // PORT: grouped as the original
+			float spin = w.DotXYZ(w); // PORT: grouped as the original
 			if (spin < cMobilePhysics::SleepingMinwSq) {
-				self->FoundContact = 1;
+				FoundContact = 1;
 				return;
 			}
 			if (spin < cMobilePhysics::DampingMinwSq) {
-				self->L *= 0.7f;
-				self->w *= 0.5f;
+				L *= 0.7f;
+				w *= 0.5f;
 				Vector zero = Vector(0.0f, 0.0f, 0.0f);
-				self->T = zero;
+				T = zero;
 			}
 		}
 	}
-	self->FoundContact = 0;
+	FoundContact = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4a6bb0
-void cAtomPhysics::LinkToParentPhysics(cAtomPhysics* p_other, int p_flag)
+void cMobilePhysics::LinkToParentPhysics(cAtomPhysics* p_other, int p_flag)
 {
-	cMobilePhysics* self = (cMobilePhysics*) this;
 	if (p_flag == 0) {
-		self->OffsetPos = *self->GetPosition();
-		self->OffsetOri = *self->GetQuaternion();
-		self->OldPhysicsGroup = self->PhysicsGroup;
+		OffsetPos = *GetPosition();
+		OffsetOri = *GetQuaternion();
+		OldPhysicsGroup = PhysicsGroup;
 		int id = p_other->GetPhysicsGroup();
-		self->pParentPhys = p_other;
-		self->PhysicsGroup = id;
+		pParentPhys = p_other;
+		PhysicsGroup = id;
 		return;
 	}
-	self->pParentPhys = p_other;
+	pParentPhys = p_other;
 }
 
 // FUNCTION: LEGORACERS2 0x4a6c30
-void cAtomPhysics::UnlinkFromParentPhysics(int p_flag)
+void cMobilePhysics::UnlinkFromParentPhysics(int p_flag)
 {
-	cMobilePhysics* self = (cMobilePhysics*) this;
 	if (p_flag == 0) {
-		self->Pos = *self->GetPosition();
-		self->Rot = *self->GetQuaternion();
-		self->m_matrix = self->Rot;
+		Pos = *GetPosition();
+		Rot = *GetQuaternion();
+		m_matrix = Rot;
 		Vector zero(0.0f, 0.0f, 0.0f);
-		self->T = zero;
-		self->F = zero;
-		self->PhysicsGroup = self->OldPhysicsGroup;
+		T = zero;
+		F = zero;
+		PhysicsGroup = OldPhysicsGroup;
 
 		Vector velocity;
-		self->GetOffsetFromParentVelWS(self->OffsetPos, velocity);
-		float scale = self->Mass;
-		self->P.SetScaled(velocity, scale);
-		self->L = Vector(0.0f, 0.0f, 0.0f);
-		self->StoreCurrentInvI();
+		GetOffsetFromParentVelWS(OffsetPos, velocity);
+		float scale = Mass;
+		P.SetScaled(velocity, scale);
+		L = Vector(0.0f, 0.0f, 0.0f);
+		StoreCurrentInvI();
 
-		cMobilePhysics* source = (cMobilePhysics*) self->GetpParentPhysics();
+		cMobilePhysics* source = (cMobilePhysics*) GetpParentPhysics();
 		if (!source->IsMobile(0)) {
-			self->w = Vector(0.0f, 0.0f, 0.0f);
+			w = Vector(0.0f, 0.0f, 0.0f);
 		}
 		else {
-			self->w = source->w;
+			w = source->w;
 		}
 		Matrix inverse;
-		inverse.Invert(self->InvI);
-		self->L = self->w;
-		self->L *= inverse;
-		self->UpdateVelAndw();
+		inverse.Invert(InvI);
+		L = w;
+		L *= inverse;
+		UpdateVelAndw();
 	}
 
-	self->pParentPhys = 0;
+	pParentPhys = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4a6e00
@@ -385,11 +382,10 @@ const Vector& cMobilePhysics::GetAttachedPos() const
 }
 
 // FUNCTION: LEGORACERS2 0x4a6ec0
-void cAtomPhysics::GetRelativeAttachedPos(Vector& p_out)
+void cMobilePhysics::GetRelativeAttachedPos(Vector& p_out)
 {
-	cMobilePhysics* self = (cMobilePhysics*) this;
-	p_out = self->OffsetPos;
-	p_out *= *self->pParentPhys->GetRotationMat();
+	p_out = OffsetPos;
+	p_out *= *pParentPhys->GetRotationMat();
 }
 
 // FUNCTION: LEGORACERS2 0x4a6f00
@@ -489,7 +485,7 @@ public:
 cRegisterWorldProperties gRegisterWorldProperties;
 
 // GLOBAL: LEGORACERS2 0x549bc0
-cObjectFactory* g_unk0x549bc0 = &gRegisterWorldProperties;
+cObjectFactory* g_pRegisterWorldProperties = &gRegisterWorldProperties; // UNSURE-NAME
 
 // STAND-IN, size fitted: PS2 cAtomPhysics::eGetSurfaceIndex is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (64 bytes, 3 relocations) and its place decide which copy of a folded function survives; both are fitted,

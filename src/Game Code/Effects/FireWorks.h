@@ -16,7 +16,7 @@ class cSoundVoice;
 // that lets a world description spawn one). A registered effect of the particle pool (the
 // five-slot interface: init, update, queue for drawing, draw, shut down) that fires a rocket
 // from a position, explodes it into a ring of 256 particles, and plays five sounds ("Launch",
-// "Squeal", "Explode1", "Explode2", "Crackle"). The effects manager (cEffectsManager::m_unk0x80)
+// "Squeal", "Explode1", "Explode2", "Crackle"). The effects manager (cEffectsManager::m_pFireWorks)
 // owns four of them in a cFireWorkSet (0x475a50).
 
 // UNSURE-NAME: states of a firework (m_state stays int: it is stepped with ++).

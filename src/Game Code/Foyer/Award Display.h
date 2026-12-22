@@ -28,7 +28,7 @@ class cAwardDisplay : public cGeneralStatic {
 public:
 	cAwardDisplay(sInitAwardDisplay* p_desc)
 		: cGeneralStatic(9, p_desc), m_Name1(AsFileName(p_desc->m_Model)), m_Name2(p_desc->m_Model2),
-		  m_Type(p_desc->m_Type), m_unk0x1c0(0)
+		  m_Type(p_desc->m_Type), m_AwardShown(0)
 	{
 	}
 
@@ -46,7 +46,7 @@ public:
 	cModel* m_pModel1;   // 0x1b4
 	cModel* m_pModel2;   // 0x1b8
 	int m_Type;         // 0x1bc
-	int m_unk0x1c0;     // 0x1c0
+	int m_AwardShown;     // 0x1c0 UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x530ad0

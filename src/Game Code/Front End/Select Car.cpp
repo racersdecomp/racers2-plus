@@ -16,7 +16,7 @@
 // initialisers behind them build the globals below, in this order.
 
 // GLOBAL: LEGORACERS2 0x53063c
-const float g_unk0x53063c = 25.0f;
+const float g_carSelectFov = 25.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x56b990
 const sPoint CarSelectViewPortSize(0.4f, 0.5f);
 // GLOBAL: LEGORACERS2 0x56b9d0
@@ -46,7 +46,7 @@ const Vector CarSelectDirLight2Dir = Vector(-0.707f, 0.0f, -0.707f);
 
 // FUNCTION: LEGORACERS2 0x42b690
 cCarSelect::cCarSelect()
-	: cHudWidget(-1), m_CameraHandle(-1), m_unk0x48(0), m_Count(0), m_Current(0), m_pCamera(0),
+	: cHudWidget(-1), m_CameraHandle(-1), m_HideArrows(0), m_Count(0), m_Current(0), m_pCamera(0),
 	  m_pView(0), m_pScene(0), m_SceneHandle(-1), m_Size(0.0f, 0.0f), m_Pos(0.0f, 0.0f)
 {
 	for (int i = 0; i < 2; i++) {
@@ -83,7 +83,7 @@ void cCarSelect::Begin(int p_id, const sPoint& p_pos, float p_scale, int p_flag,
 	cMenuItem::Begin();
 	Id = p_id;
 	Wrap = p_wrap;
-	m_unk0x48 = p_flag;
+	m_HideArrows = p_flag;
 	m_Count = 0;
 	m_Current = 0;
 	m_CameraHandle = gTheGameManager.pSecondaryManager->GetCamera3D(m_pCamera);
@@ -96,9 +96,9 @@ void cCarSelect::Begin(int p_id, const sPoint& p_pos, float p_scale, int p_flag,
 		SetUpLights();
 	}
 
-	m_pView->m_unk0x04 = (char*) gTheGameManager.pSecondaryManager->pUniqueBlocksManager;
+	m_pView->m_pUniqueBricks = (char*) gTheGameManager.pSecondaryManager->pUniqueBlocksManager;
 	SetUpViewPort(m_Pos, m_Size);
-	if (!m_unk0x48) {
+	if (!m_HideArrows) {
 		FindMenuItemBounds();
 		sPoint centre = HudMin();
 		centre += HudMax();
@@ -128,7 +128,7 @@ void cCarSelect::SetCurrCar(int p_index)
 int cCarSelect::Update(int& p_out, const sEdgeControlData& p_input)
 {
 	p_out = -1;
-	if (!m_unk0x48) {
+	if (!m_HideArrows) {
 		int step = UpdateArrows(p_input, 1);
 		if (step) {
 			int cur = m_Current;
@@ -169,7 +169,7 @@ int cCarSelect::Update(int& p_out, const sEdgeControlData& p_input)
 // FUNCTION: LEGORACERS2 0x42baa0
 void cCarSelect::End()
 {
-	if (!m_unk0x48) {
+	if (!m_HideArrows) {
 		RemoveArrowOverlays();
 	}
 
@@ -304,7 +304,7 @@ void cCarSelect::SetUpViewPort(const sPoint& p_pos, const sPoint& p_size)
 				ScreenShape::Window(m_pCamera, cRect(FloatToInt(corner.m_X * screenWidth), // PLUS: widescreen
 					FloatToInt(corner.m_Y * screenHeight), FloatToInt(screenWidth * p_size.m_X), FloatToInt(screenHeight * p_size.m_Y)));
 			}
-			float fov = g_unk0x53063c;
+			float fov = g_carSelectFov;
 			m_pCamera->Zoom = fov;
 			m_pCamera->SetCameraActive();
 			target = CarSelectCameraPos;

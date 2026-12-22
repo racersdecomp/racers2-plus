@@ -12,7 +12,7 @@
 // SIZE 0x3c
 struct sDisplayOptions {
 	sDisplayOptions()
-		: m_unk0x10(0), m_Dithering(1), m_AntiAliasing(0), m_WriteOnlyVBs(1), m_LargeVBs(1), m_HardwareTnL(1),
+		: m_RefreshRate(0), m_Dithering(1), m_AntiAliasing(0), m_WriteOnlyVBs(1), m_LargeVBs(1), m_HardwareTnL(1),
 		  m_Nvidia(0), m_Vsync(1), m_TripleBuffer(0), m_Device(0)
 	{
 	}
@@ -31,7 +31,7 @@ struct sDisplayOptions {
 	int m_Height;       // 0x04
 	int m_Bpp;          // 0x08
 	int m_Fullscreen;   // 0x0c
-	int m_unk0x10;      // 0x10
+	int m_RefreshRate;      // 0x10 UNSURE-NAME
 	float m_Aspect;     // 0x14 height / width
 	int m_Dithering;    // 0x18
 	int m_AntiAliasing; // 0x1c

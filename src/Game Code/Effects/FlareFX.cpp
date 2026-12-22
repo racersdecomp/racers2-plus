@@ -152,7 +152,7 @@ int cEffectFlares::StartFlare(sInitFlare& p_desc)
 	}
 
 	cRandqfloat* rf = &cRandom::GetRandomWrapper()->m_Float1;
-	node->UserFloats[0] = (rf->FUN_inline_Next() - 1.0f) * 0.5f;
+	node->UserFloats[0] = rf->GetScaledRand(0.5f);
 	node->UserFloats[1] = 0.5f;
 	node->m_userInts[2] = i;
 	return i;

@@ -26,7 +26,7 @@ cFile::cFile(const char* p_name, FileAccessType p_mode, int* p_result)
 	m_Size = -1;
 	m_Offset = 0;
 	m_Pos = 0;
-	m_unk0x10 = -1;
+	m_CatIndex = -1;
 	m_Compressed = 0;
 	OpenFile(p_name, p_mode, p_result);
 }
@@ -170,13 +170,6 @@ void sFileName::ConvertToUpperCase()
 	}
 }
 
-// STAND-IN: PS2 class that no PC code uses; only its discarded functions are declared.
-class sDirectoryName {
-public:
-	void GetSmallerName(String24& p_out);
-	void SetName(const char* p_name);
-};
-
 // STAND-IN, size fitted: PS2 sDirectoryName::GetSmallerName is dead-stripped there and uncalled here, so /OPT:REF discards it.
 // Its section (16 bytes, 1 relocations) and its place decide which copy of a folded function survives; both are fitted,
 // not evidence (layout rules section 12). Only the name and parameters are PS2's.
@@ -198,7 +191,7 @@ void sDirectoryName::SetName(const char* p_name)
 }
 
 // FUNCTION: LEGORACERS2 0x4a2480
-void sFileName::GetFileName(sFileName& p_out, const char* p_name)
+void sDirectoryName::GetFileName(sFileName& p_out, const char* p_name)
 {
 	strcpy(p_out.Name, Name);
 	strcat(p_out.Name, "\\");

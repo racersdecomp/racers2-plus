@@ -11,10 +11,10 @@
 cSplineSkeleton::cSplineSkeleton(sInitSplineSkeleton* p_desc)
 	: cObject(tGeneralM2, p_desc, 0), m_pSpline(0), m_pTarget(0), m_Speed(0.0f), m_Drift(0.0f, 0.0f, 0.0f),
 	  m_OffsetX(p_desc->m_OffsetX), m_OffsetY(p_desc->m_OffsetY), m_StartPercent(p_desc->m_StartPercent),
-	  m_RunSpeed(p_desc->m_RunSpeed), m_unk0xbc(0)
+	  m_RunSpeed(p_desc->m_RunSpeed), m_AnimResetPending(0)
 {
 	m_Distance = 0;
-	m_unk0x9c = 2;
+	m_Flags = 2;
 }
 
 // FUNCTION: LEGORACERS2 0x4d6350
@@ -48,7 +48,7 @@ void cSplineSkeleton::InitialiseObject()
 			m_Length = len;
 			float& startPercent = m_StartPercent; // UNSURE-REF: reference local reproduces original order; author intent unverified
 			len = len * startPercent;
-			m_unk0xbc = 1;
+			m_AnimResetPending = 1;
 			m_Distance = len * 0.01f;
 			if (m_pTarget->m_pAnimMaster) {
 				ResetAnimParams();
@@ -62,7 +62,7 @@ void cSplineSkeleton::InitialiseObject()
 		}
 	}
 
-	m_unk0x9c |= 0x20;
+	m_Flags |= 0x20;
 }
 
 // FUNCTION: LEGORACERS2 0x4d64d0
@@ -81,7 +81,7 @@ void cSplineSkeleton::StartMotion()
 {
 	if (m_pTarget && m_pSpline) {
 		float distance = m_StartPercent * m_Length * 0.01f;
-		m_unk0x9c &= 0xffffffdf;
+		m_Flags &= 0xffffffdf;
 		m_Distance = distance;
 		cAtomPhysics* body = m_pTarget->cObject::pPhysicsObject;
 		FUN_inline_SyncBody(body);
@@ -94,7 +94,7 @@ void cSplineSkeleton::StopMotion()
 	if (m_pTarget && m_pSpline) {
 		cAtomPhysics* body = m_pTarget->cObject::pPhysicsObject;
 		body->SetPathedMobile(0);
-		m_unk0x9c |= 0x20;
+		m_Flags |= 0x20;
 	}
 }
 
@@ -102,11 +102,11 @@ void cSplineSkeleton::StopMotion()
 // FUNCTION: LEGORACERS2 0x4d65d0
 int cSplineSkeleton::UpdateObject(float p_time)
 {
-	if (m_unk0x9c & 0x20) {
+	if (m_Flags & 0x20) {
 		return 0;
 	}
 
-	if (m_unk0xbc && m_pTarget->m_pAnimMaster) {
+	if (m_AnimResetPending && m_pTarget->m_pAnimMaster) {
 		ResetAnimParams();
 	}
 
@@ -118,7 +118,7 @@ int cSplineSkeleton::UpdateObject(float p_time)
 
 	float distance = drift.z * p_time + m_Distance;
 	if (distance >= m_Length) {
-		if (m_unk0x9c & 2) {
+		if (m_Flags & 2) {
 			distance = distance - m_Length;
 		}
 		else {
@@ -126,7 +126,7 @@ int cSplineSkeleton::UpdateObject(float p_time)
 		}
 	}
 	else if (distance < 0.0f) {
-		if (m_unk0x9c & 2) {
+		if (m_Flags & 2) {
 			distance = distance + m_Length;
 		}
 		else {
@@ -140,7 +140,7 @@ int cSplineSkeleton::UpdateObject(float p_time)
 	m_Distance = distance;
 
 	Vector up(0.0f, 1.0f, 0.0f);
-	if (m_unk0x9c & 4) {
+	if (m_Flags & 4) {
 		m_pSpline->GetNormal(up, segment, fraction);
 	}
 
@@ -215,5 +215,5 @@ void cSplineSkeleton::ResetAnimParams()
 	m_pTarget->m_pAnimMaster->ResetAnimations();
 	float runSpeed = m_RunSpeed;
 	m_pTarget->m_pAnimMaster->m_RunSpeed = runSpeed;
-	m_unk0xbc = 0;
+	m_AnimResetPending = 0;
 }

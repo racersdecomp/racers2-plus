@@ -187,7 +187,7 @@ int cWeaponOilslick::DropASplat()
 	m_Centre = n;
 	m_Centre *= 0.1f;
 	m_Centre += hit;
-	m_unk0x214 = n;
+	m_GroundNormal = n;
 	Vector w(0.0f, 0.0f, 1.0f);
 	if (n.y == 0.0f) {
 		w.y = 1.0f;

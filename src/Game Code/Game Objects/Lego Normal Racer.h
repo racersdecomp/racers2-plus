@@ -1,5 +1,5 @@
-#ifndef UNK447190_H
-#define UNK447190_H
+#ifndef LEGO_NORMAL_RACER_H
+#define LEGO_NORMAL_RACER_H
 
 #include "Engine/Render/Lighting.h"
 #include "Game Code/Game Objects/Lego Racer.h"
@@ -64,4 +64,4 @@ public:
 public: // PS2 method names (void: the PS2 body only stores, no v0/f0 result)
 };
 
-#endif // UNK447190_H
+#endif // LEGO_NORMAL_RACER_H

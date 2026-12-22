@@ -14,7 +14,7 @@ struct sLocalisationLookup {
 
 // Localised string table, loaded from one file per language ("Game Data\Text\Lego Strings" with
 // the language's extension appended). File layout (all ints little endian):
-//   int numChars; int charTable[numChars]; int unk; int unk; int numStrings;
+//   int numChars; int charTable[numChars]; int header0; int header1; int numStrings;
 //   records[numStrings] of m_StringLookupEntrySize bytes: key (m_StringLookupEntrySize - 4 chars) + int byte offset;
 //   UTF-16 text.
 // The record offsets are converted to UTF-16 character indices into m_strings by LoadLocalisationFile.

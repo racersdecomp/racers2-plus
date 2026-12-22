@@ -196,7 +196,7 @@ void cLegoCheatDetector::StoreButtonPress(int p_key, int p_stick)
 	}
 	sInputHistoryEntry* entry = &m_ButtonPresses[m_LastButtonPressIndex];
 	entry->m_Key = p_key;
-	entry->m_unk0x04 = p_stick;
+	entry->m_IsStick = p_stick;
 	entry->m_Time = GetCurrentTimeInSeconds();
 	CheckForCheatsActivated();
 }
@@ -227,7 +227,7 @@ void cLegoCheatDetector::CheckForCheatsActivated()
 				float previous = now;
 				float time;
 				while (1) {
-					if (m_ButtonPresses[index].m_Key == step->m_Key && m_ButtonPresses[index].m_unk0x04 == step->m_unk0x08
+					if (m_ButtonPresses[index].m_Key == step->m_Key && m_ButtonPresses[index].m_IsStick == step->m_IsStick
 						&& (time = m_ButtonPresses[index].m_Time, now - time <= m_TotalTimeLimit)) {
 						float limit;
 						if (repeat) {

@@ -20,7 +20,7 @@ const float g_ccTextScale = 0.75f; // controller config text scale. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa84
 const float g_ccTitleGap = 0.02f; // gap below the controller config title. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x52fa88
-const float g_unk0x52fa88 = 0.1f;
+const float g_buttonStringMargin = 0.1f; // UNSURE-NAME
 // 0x52fb1c is the pooled literal 0.06f (also used by Menu.cpp 0x41dec0): written as a literal (D2).
 
 // Names of the sixteen pad buttons / the 256 keys: the string id of the key name when the id is
@@ -860,7 +860,7 @@ void cControllerConfig::FindMenuItemBounds()
 	float width = GetMaxOptionStringWidth();
 	float height = GetMaxButtonStringWidth();
 	float diff = (width - height) * 0.5f;
-	float margin = g_unk0x52fa88 * 0.5f;
+	float margin = g_buttonStringMargin * 0.5f;
 	BoundsMin = m_Pos;
 	BoundsMax = m_Pos;
 	m_ExtentL = (width * 0.5f + margin) - diff;
@@ -940,7 +940,7 @@ void cControllerConfig::SetUpOptions()
 		m_pList1->End();
 	}
 
-	m_pList1->Begin(-1, pos, ids, count, selected, vals, 1, g_ccTextScale, m_unk0x184, 1);
+	m_pList1->Begin(-1, pos, ids, count, selected, vals, 1, g_ccTextScale, m_MaxTextWidth, 1);
 	if (m_pList2->Active != 0) {
 		m_pList2->End();
 	}
@@ -957,7 +957,7 @@ void cControllerConfig::SetUpOptions()
 		ids2[0] = 0xe6;
 		ids2[1] = 0xe7;
 		pos.m_X = right;
-		m_pList2->Begin(-1, pos, ids2, 2, m_Config.m_Analog == 0, 0, 1, g_ccTextScale, m_unk0x184, 1);
+		m_pList2->Begin(-1, pos, ids2, 2, m_Config.m_Analog == 0, 0, 1, g_ccTextScale, m_MaxTextWidth, 1);
 	}
 	else if (type == tKeyboard) {
 		for (row = 0; row < 2; row++) {
@@ -1170,7 +1170,7 @@ float cControllerConfig::GetMaxButtonStringWidth()
 		}
 	}
 
-	m_unk0x184 = 0.0f;
+	m_MaxTextWidth = 0.0f;
 	for (i = 0; i < NumTextIDs; i++) {
 		measure->SetText(TextIDs[i], 0xc, 0);
 		if (i == 1) {
@@ -1178,8 +1178,8 @@ float cControllerConfig::GetMaxButtonStringWidth()
 		}
 
 		float textWidth = measure->StringWidth;
-		if (textWidth > m_unk0x184) {
-			m_unk0x184 = textWidth;
+		if (textWidth > m_MaxTextWidth) {
+			m_MaxTextWidth = textWidth;
 		}
 
 		textWidth = (0.06f * g_ccTextScale) + (0.06f * g_ccTextScale) + textWidth;

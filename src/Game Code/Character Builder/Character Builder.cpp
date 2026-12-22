@@ -17,21 +17,21 @@
 // maths.h initialiser and the dynamic initialisers of the globals below.
 
 // GLOBAL: LEGORACERS2 0x532724
-static const float k_unk0x532724 = 0.1f;
+static const float k_slideDelay = 0.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532728
-static const float k_unk0x532728 = 0.009f;
+static const float k_firstPromptY = 0.009f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53272c
-static const float k_unk0x53272c = 0.055f;
+static const float k_secondPromptY = 0.055f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532730
-static const float k_unk0x532730 = 0.9f;
+static const float k_secondPromptX = 0.9f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532734
-static const float k_unk0x532734 = 0.5f;
+static const float k_promptMargin = 0.5f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532738
-static const float k_unk0x532738 = 0.005f;
+static const float k_promptShadowOffset = 0.005f; // UNSURE-NAME
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x570d80
-static float g_ScrollMaxX = k_unk0x532730 - 0.05f;
+static float g_ScrollMaxX = k_secondPromptX - 0.05f;
 
 // PS2 Character Builder.cpp fig_init.
 // GLOBAL: LEGORACERS2 0x570d00
@@ -77,7 +77,7 @@ void cCharacterBuilderManager::Initialise(cFont* p_font)
 	m_pFont = p_font;
 	m_Overlays.Build(CharBuilderProps, NumCharBuilderProps);
 	BuildScrollingMenu();
-	m_unk0x2770 = m_pFont;
+	m_pFontCopy = m_pFont;
 	sTextStringProps textDesc;
 	textDesc.m_font = m_pFont;
 	textDesc.Scale = 0.71428573f;
@@ -252,29 +252,29 @@ void cCharacterBuilderManager::Begin(int p_player)
 	m_pSecondPromptShadow->SetText(0x397, 10, 0);
 	float firstWidth = m_pFirstPromptText->StringWidth;
 	float secondWidth = m_pSecondPromptText->StringWidth;
-	float x = firstWidth * 0.5f + (k_unk0x532730 - secondWidth);
+	float x = firstWidth * 0.5f + (k_secondPromptX - secondWidth);
 	if (x > g_ScrollMaxX) {
 		x = g_ScrollMaxX;
 	}
-	float minX = firstWidth + k_unk0x532734;
+	float minX = firstWidth + k_promptMargin;
 	if (x < minX) {
 		x = minX;
 	}
 	sPoint pos;
 	pos.m_X = x;
-	float y = k_unk0x532728;
+	float y = k_firstPromptY;
 	pos.m_Y = y;
 	m_pFirstPromptText->SetPosition(pos, -1);
-	pos.m_X = k_unk0x532738 + x;
-	pos.m_Y = k_unk0x532738 + k_unk0x532728;
+	pos.m_X = k_promptShadowOffset + x;
+	pos.m_Y = k_promptShadowOffset + k_firstPromptY;
 	m_pFirstPromptShadow->SetPosition(pos, -1);
-	float posX = k_unk0x532730;
+	float posX = k_secondPromptX;
 	pos.m_X = posX;
-	float posY = k_unk0x53272c;
+	float posY = k_secondPromptY;
 	pos.m_Y = posY;
 	m_pSecondPromptText->SetPosition(pos, -1);
-	pos.m_X = k_unk0x532738 + k_unk0x532730;
-	pos.m_Y = k_unk0x53272c + k_unk0x532738;
+	pos.m_X = k_promptShadowOffset + k_secondPromptX;
+	pos.m_Y = k_secondPromptY + k_promptShadowOffset;
 	m_pSecondPromptShadow->SetPosition(pos, -1);
 	m_pPlayerNameText->SetText(gpGameData->m_PlayerName[m_Player].Chars, 9, 0);
 	m_ApplyPending = 1;
@@ -591,7 +591,7 @@ void cCharacterBuilderManager::ClipOverlayToViewport(cOverlay* p_sprite)
 // FUNCTION: LEGORACERS2 0x465210
 void cCharacterBuilderManager::InitScrollingState(int p_direction, float p_duration)
 {
-	m_SlideDelayLeft = k_unk0x532724;
+	m_SlideDelayLeft = k_slideDelay;
 	m_NextSlideDirection = p_direction;
 	m_SlideDuration = p_duration;
 	m_ApplyPending = 1;

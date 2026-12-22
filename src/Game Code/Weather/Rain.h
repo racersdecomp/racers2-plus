@@ -21,7 +21,7 @@ struct cRenderGroup;
 // SIZE 0x1c
 struct sRainMaterialDesc {
 	int m_Type;     // 0x00
-	int m_unk[6];   // 0x04
+	int m_Params[6];   // 0x04 UNSURE-NAME
 };
 
 // One splash: two screen sprites that jump to a random place and fade out.

@@ -24,7 +24,7 @@ char g_voiceFileFormatPadded[] = "Game Data\\Sounds\\Voices\\%s0%d.vag";
 
 // FUNCTION: LEGORACERS2 0x45f9e0
 cNPCTextManager::cNPCTextManager(sInitNPCTextManager* p_desc)
-	: cObject(tGeneral, p_desc, 0), m_pManager(0), m_Id(-1), m_unk0x6c(tTextBoxJibberFlagNormal)
+	: cObject(tGeneral, p_desc, 0), m_pManager(0), m_Id(-1), m_VoiceMode(tTextBoxJibberFlagNormal)
 {
 }
 
@@ -66,13 +66,13 @@ void cNPCTextManager::SetTimerSpeed(float p_speed)
 
 // Bubble position / size for the car builder prompts.
 // GLOBAL: LEGORACERS2 0x532618
-const float g_unk0x532618 = 0.15f;
+const float g_npcBubbleX = 0.15f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x53261c
-const float g_unk0x53261c = 0.8275f;
+const float g_npcBubbleY = 0.8275f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532620
-const float g_unk0x532620 = 0.7f;
+const float g_npcBubbleWidth = 0.7f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x532624
-const float g_unk0x532624 = 0.0f;
+const float g_npcBubbleHeight = 0.0f; // UNSURE-NAME
 
 // Show the bubble for a prompt: p_kind selects the text and where the bubble goes.
 // FUNCTION: LEGORACERS2 0x45faf0
@@ -197,8 +197,8 @@ void cNPCTextManager::StartNPCText(eNPCType p_type, eNPCTextType p_kind, float p
 		default:
 			return;
 		}
-		bubblePos = sPoint(g_unk0x532618, g_unk0x53261c);
-		bubbleSize = sPoint(g_unk0x532620, g_unk0x532624);
+		bubblePos = sPoint(g_npcBubbleX, g_npcBubbleY);
+		bubbleSize = sPoint(g_npcBubbleWidth, g_npcBubbleHeight);
 		flag = tTextBoxJibberFlagNoJibber;
 		break;
 	}
@@ -235,7 +235,7 @@ void cNPCTextManager::StartNPCText(eNPCType p_id, const String24& p_key, float p
 	gTheGameManager.pLocalisationStringsManager->GetString(p_key, text);
 	m_Time = p_time;
 	m_Id = p_id;
-	m_pBubble = m_pManager->StartTextBox(text, bubblePos, bubbleSize, p_id, m_unk0x6c, 2, p_arg);
+	m_pBubble = m_pManager->StartTextBox(text, bubblePos, bubbleSize, p_id, m_VoiceMode, 2, p_arg);
 	float speed = m_pManager->ResetTextBoxCharTime();
 	int length = mywcslen(text);
 	if ((float) length * speed > p_time - 0.5f) {
@@ -254,7 +254,7 @@ void cNPCTextManager::StartNPCText(eNPCType p_id, int p_textId, float p_time, in
 	gTheGameManager.pLocalisationStringsManager->GetString(p_textId, text);
 	m_Time = p_time;
 	m_Id = p_id;
-	m_pBubble = m_pManager->StartTextBox(text, bubblePos, bubbleSize, p_id, m_unk0x6c, 2, p_arg);
+	m_pBubble = m_pManager->StartTextBox(text, bubblePos, bubbleSize, p_id, m_VoiceMode, 2, p_arg);
 }
 
 // FUNCTION: LEGORACERS2 0x460050

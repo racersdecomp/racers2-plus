@@ -96,8 +96,8 @@ int cTGABitmap::LoadFile(const char* p_name, int p_unused)
 		SetPaletteSize(0x100);
 		m_pPalette = (unsigned char*) cMemorySystem::GetMemorySys()->GetMemoryHigh(0x400, "Palette Data TGA::LoadFile");
 		m_pData = (unsigned char*) cMemorySystem::GetMemorySys()->GetMemoryHigh(GetRequiredMemory(0), "BitMap Data TGA::LoadFile");
-		file.Read(m_pPalette, m_Flags.m_unk0 * (header.m_MapEntrySize >> 3), 1);
-		remaining -= m_Flags.m_unk0 * (header.m_MapEntrySize >> 3);
+		file.Read(m_pPalette, m_Flags.m_PaletteSize * (header.m_MapEntrySize >> 3), 1);
+		remaining -= m_Flags.m_PaletteSize * (header.m_MapEntrySize >> 3);
 		switch (header.m_MapEntrySize) {
 		case 0x18: {
 			// Expand the 3-byte entries to 4 bytes in place, last first.

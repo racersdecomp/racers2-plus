@@ -112,7 +112,7 @@ void cPassiveForceObject::SetupContactPoints(cCollisionInfo* p_info)
 		cAtomPhysics* parent = body->GetpParentPhysics();
 		while (parent) {
 			Vector offset;
-			body->GetRelativeAttachedPos(offset);
+			((cMobilePhysics*) body)->GetRelativeAttachedPos(offset);
 			point += offset;
 			body = parent;
 			parent = body->GetpParentPhysics();

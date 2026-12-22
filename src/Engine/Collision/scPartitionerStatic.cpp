@@ -270,7 +270,7 @@ int scCollisionManager::Intersect(cCollisionObject* p_objA, cCollisionObject* p_
 {
 	m_pA = p_objA;
 	m_pB = p_objB;
-	m_unk0x4c6c = 0;
+	m_PairContactCount = 0;
 
 	if (p_objA->m_PartitionerInfo.m_Type == tPhysicsGroupAlwaysHit || p_objB->m_PartitionerInfo.m_Type == tPhysicsGroupAlwaysHit) {
 		cCollisionInfo* contact = &m_Contacts[m_Count];

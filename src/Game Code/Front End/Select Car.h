@@ -32,7 +32,7 @@ public:
 	void RemoveLights();
 	void SetUpViewPort(const sPoint& p_pos, const sPoint& p_size);
 
-	int m_unk0x48;                    // 0x48
+	int m_HideArrows;                    // 0x48. UNSURE-NAME
 	sBrickCreationWrapper* m_Models[80];      // 0x4c
 	int m_Count;                      // 0x18c
 	int m_Current;                    // 0x190

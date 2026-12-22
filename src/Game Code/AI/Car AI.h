@@ -72,8 +72,8 @@ public:
 	int m_CarNumber;             // 0x2a8 from RefCount; picks the AIProfiles row. UNSURE-NAME
 	int m_TakeShortcuts;         // 0x2ac set on foot or on low health; lets the path search take shortcuts. UNSURE-NAME
 	int m_Forward;               // 0x2b0 nonzero: driving along the track direction. UNSURE-NAME
-	int m_unk0x2b4;              // 0x2b4
-	int m_unk0x2b8;              // 0x2b8
+	int m_TurnDirection;              // 0x2b4 UNSURE-NAME
+	int m_AvoidState;              // 0x2b8 UNSURE-NAME
 	int m_UsingRage;             // 0x2bc holds the rage button down. UNSURE-NAME
 	float m_StateTimer;          // 0x2c0 countdown of the timed states; time off line while driving. UNSURE-NAME
 	float m_FollowDist;          // 0x2c4 Following: distance to the target last update. UNSURE-NAME
@@ -82,13 +82,13 @@ public:
 	float m_WrongWayTime;        // 0x2d0 time the next checkpoint has been behind the car. UNSURE-NAME
 	float m_CheckpointTestTime;  // 0x2d4 time since the last CheckpointTest. UNSURE-NAME
 	float m_StuckTime;           // 0x2d8 grows while stopped or in one quad; above a limit: back out. UNSURE-NAME
-	int m_unk0x2dc;              // 0x2dc
+	int m_StuckCount;              // 0x2dc UNSURE-NAME
 	float m_StraightTime;        // 0x2e0 time spent steering nearly straight. UNSURE-NAME
 	float m_FireTimer;           // 0x2e4 how much longer to hold (or wait to press) fire. UNSURE-NAME
 	float m_WeaponHeldTime;      // 0x2e8 time a weapon has been held unused; then fire. UNSURE-NAME
 	Vector m_Velocity;           // 0x2ec the car's velocity, normalised when moving. UNSURE-NAME
 	Vector m_FallbackPos;        // 0x2f8 respawn position used when the saved one is in a kill sphere. UNSURE-NAME
-	int m_unk0x304;              // 0x304
+	int m_FireAfterState;              // 0x304 UNSURE-NAME
 	int m_TargetAhead;           // 0x308 an interaction found something ahead; Nemesis fires. UNSURE-NAME
 	float m_LateralOffset;       // 0x30c offset from the path, as a fraction of the quad width. UNSURE-NAME
 	float m_PathOffset;          // 0x310 wanted offset, eased towards m_targetPathOffset. UNSURE-NAME

@@ -345,9 +345,9 @@ void cD3DPrimitiveBuffer::SetModifiable(int p_modifiable)
 // FUNCTION: LEGORACERS2 0x4ab9e0
 cDisplay::cDisplay()
 	: m_pD3d(0), m_pDevice(0), m_VideoRAMScheme(tVRAMHighQuality), m_Mirrored(0), m_LoadingTexture(-1), m_TextureMem(0), m_VbUsage(0),
-	  m_StencilBufferPresent(0), m_unk0x245e4(0), m_SkyBoxClearsZBuffer(0), m_FillMode(D3DFILL_SOLID), m_SpecularEnabled(1), m_MaterialColourOverride(0),
+	  m_StencilBufferPresent(0), m_MaterialDirty(0), m_SkyBoxClearsZBuffer(0), m_FillMode(D3DFILL_SOLID), m_SpecularEnabled(1), m_MaterialColourOverride(0),
 	  m_TransparencyOverride(0), m_numLights(0), m_MapTransformsSet(0), m_StreamSource(0), m_VertexShader(0), m_PrimVertexFormat(-1),
-	  m_DrawEffects(0), m_CustomAlpha(1.0f), m_unk0xc7ec0(0), m_StencilUsedByContours(0), m_unk0xc7ecc(1), m_ResourcesLoaded(0),
+	  m_DrawEffects(0), m_CustomAlpha(1.0f), m_MovieTextureCount(0), m_StencilUsedByContours(0), m_ResourcesReleased(1), m_ResourcesLoaded(0),
 	  m_CreateImmediately(0), m_TerrainMaterial(-1), m_pTerrainVertexBuffer(0), m_pTerrainProcessedBuffer(0), m_pTerrainIndexBuffer(0), m_pShadowBuffer(0),
 	  m_pShadowIndexBuffer(0), m_numParticleVertices(0), m_pParticleVertexBuffer(0), m_pParticleIndexBuffer(0)
 {
@@ -369,7 +369,7 @@ cDisplay::cDisplay()
 
 	if (cApplication::GetApp()->IsEditor()) {
 		m_CreateImmediately = 1;
-		m_unk0xc7ecc = 1;
+		m_ResourcesReleased = 1;
 		m_ResourcesLoaded = 1;
 	}
 }
@@ -413,7 +413,7 @@ cTexture::cTexture() : cBaseTexture(0)
 // array constructor iterator is emitted here.
 // FUNCTION: LEGORACERS2 0x4abe90
 inline sCounterPair::sCounterPair()
-	: m_Count(0), m_unk0x04(0)
+	: m_Count(0), m_Extra(0)
 {
 }
 
@@ -459,7 +459,7 @@ void cDisplay::CalculateMatrices()
 
 // STAND-IN: 4 zero bytes nothing refers to (0x653074; 0x653070 is D3D Renderer Setup.h's variable), declared before the next two (= 0 variables keep declaration
 // order). UNSURE-NAME, UNSURE-TYPE.
-int g_unk0x653074 = 0;
+int g_unusedDeviceFlag = 0;
 
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x653078
@@ -924,7 +924,8 @@ int cDisplay::Init()
 // FUNCTION: LEGORACERS2 0x4acd00
 void cDisplay::CheckNVidia()
 {
-	// match-only AGG-FRAME: the original frame holds three identifiers and the middle one is filled.
+	// match-only AGG-FRAME: the original frame holds three identifiers and the middle one is filled. Probably
+	// stands for two more identifier-sized locals of the original whose use was compiled out (UNVERIFIED).
 	D3DADAPTER_IDENTIFIER8 ids[3];
 
 	m_Nvidia = 0;
@@ -1502,7 +1503,7 @@ void cDisplay::DeleteViewport(int p_index)
 }
 
 // Sets the material (and ambient colour) from a packed colour: diffuse / ambient / specular /
-// emissive colours of m_unk0x245a0 (a D3DMATERIAL8 with alpha 1).
+// emissive colours of m_Material (a D3DMATERIAL8 with alpha 1).
 // FUNCTION: LEGORACERS2 0x4ae5c0
 void cDisplay::SetBackgroundColour(sColour4 p_colour)
 {
@@ -1776,7 +1777,7 @@ int cDisplay::ChooseDepthStencilFormat()
 		count = g_numDepthFormats16;
 	}
 
-	m_unk0x24574 = 0;
+	m_StencilBits = 0;
 	m_StencilBufferPresent = 0;
 	for (i = 0; i < count; i++) {
 		if (gfx::GetDevice()->CheckDeviceFormat(m_pCurAdapter->m_Adapter, m_Mode.Format, D3DUSAGE_DEPTHSTENCIL,

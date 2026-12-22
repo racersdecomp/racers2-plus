@@ -1,7 +1,7 @@
 #ifndef TEXTUREUV_H
 #define TEXTUREUV_H
 
-// PS2 cTextureUV: one texture coordinate pair. It replaces the per-unit u/v structs (plan 12-13 S3, sco16).
+// PS2 cTextureUV: one texture coordinate pair. It replaces the per-unit u/v structs.
 // SIZE 0x08
 struct cTextureUV {
 	// FUNCTION: LEGORACERS2 0x409190 FOLDED

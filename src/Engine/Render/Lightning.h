@@ -26,12 +26,12 @@ struct sInitLightning : public sInitCObject {
 	Vector m_End;              // 0x40
 	int m_numBolts;           // 0x4c 1 - 4
 	int m_numPoints;          // 0x50 points per bolt, at most 0x20
-	float m_unk0x54;          // 0x54 scale of the side and up vectors (ribbon width)
+	float m_RibbonWidth;          // 0x54 scale of the side and up vectors (ribbon width). UNSURE-NAME
 	float m_WaveAmplitude;    // 0x58 amplitude of the wave UNSURE-NAME
 	float m_ControlExtent;    // 0x5c extent of the random control points UNSURE-NAME
-	float m_unk0x60;          // 0x60 seconds per curve
+	float m_SecondsPerCurve;          // 0x60 seconds per curve. UNSURE-NAME
 	float m_Scatter;          // 0x64 random scatter of the points UNSURE-NAME
-	float m_unk0x68;          // 0x68 chance per update that visibility flips (1.0 = never)
+	float m_FlipChance;          // 0x68 chance per update that visibility flips (1.0 = never). UNSURE-NAME
 	float m_FlareSize;        // 0x6c UNSURE-NAME
 };
 

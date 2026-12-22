@@ -38,7 +38,7 @@ unsigned int g_commentaryWriteCursor = 0x1000; // IDirectSoundBuffer::Lock offse
 // An int set to 1 that nothing reads, after the write cursor in .data (this unit or Network.cpp's first
 // variable; the layout cannot tell). UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x54b72c
-int g_unk0x54b72c = 1;
+int g_commentaryEnabled = 1;
 
 // FUNCTION: LEGORACERS2 0x4f2110
 cCommentaryPlayer::cCommentaryPlayer(intptr_t p_file, // PORT: it is the name

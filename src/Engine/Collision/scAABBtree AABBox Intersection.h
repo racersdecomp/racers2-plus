@@ -101,7 +101,7 @@ inline void sNodeQueue::Reset(float p_x, float p_y, float p_z)
 {
 	m_Tail = 0;
 	m_Head = 0;
-	m_unk0x1010 = 0;
+	m_Overflowed = 0;
 	m_pNext = m_Ring;
 	m_pCur = m_Ring;
 	Push(0, 1, p_x, p_y, p_z);
@@ -405,7 +405,7 @@ inline void scAABBtree::Subdivide1D(float p_lo, float p_hi, sNodeEntry* p_entry,
 	unsigned int hit = m_pNodes[p_entry->m_Node];
 	unsigned int both = hit & mask;
 	if (both != 0) {
-		const float* off = m_unk0xd4;
+		const float* off = m_LongAxisChildOffsets;
 		unsigned short* child = &m_pNodes[p_entry->m_Node + 1];
 		int scale = p_entry->m_Scale << 1;
 		sNodeEntry* out = p_queue->m_pNext;

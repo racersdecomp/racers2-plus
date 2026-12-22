@@ -42,7 +42,7 @@ struct sBhQuad : public sBhQuadHead {
 	sBhQuad() : sBhQuadHead(0), m_Flags(0) {}
 
 	short m_Flags;        // 0x08 cPolygon flags, 0 (UNSURE-NAME)
-	short m_unk0x0a;      // 0x0a
+	short m_pad0x0a;      // 0x0a
 	int m_Texture;        // 0x0c
 	sBhVertex m_V[3];     // 0x10
 };
@@ -117,7 +117,7 @@ public:
 	void FlyTowardsPoint(Vector& p_target, int p_mode);
 
 	float m_RingOffsets[8];          // 0x194 cosine table of the exhaust ring; entry i+2 is the matching sine (UNSURE-NAME)
-	float m_unk0x1b4[8];             // 0x1b4 copy of the table, never read
+	float m_RingOffsetsCopy[8];             // 0x1b4 copy of the table, never read UNSURE-NAME
 	float m_StateTime;               // 0x1d4 seconds in the climb / seek phase (UNSURE-NAME)
 	float m_LaunchVel;               // 0x1d8 speed added along m_up while climbing (UNSURE-NAME)
 	Vector m_Up;                     // 0x1dc up axis, kept perpendicular to the track direction (UNSURE-NAME)
@@ -130,9 +130,9 @@ public:
 	cAISection* m_pTrackSection;      // 0x4c4 track position followed while seeking (UNSURE-NAME)
 	int m_TrackQuad;                 // 0x4c8 quad in m_trackSection (UNSURE-NAME)
 	cLegoRacer* m_pTarget;            // 0x4cc target racer (UNSURE-NAME)
-	Vector m_unk0x4d0;               // 0x4d0 last point flown towards, never read
+	Vector m_LastFlyTarget;               // 0x4d0 last point flown towards, never read UNSURE-NAME
 	float m_FlySpeed;                // 0x4dc (UNSURE-NAME)
-	int m_unk0x4e0;                  // 0x4e0 unused
+	int m_unused0x4e0;                  // 0x4e0 unused UNSURE-NAME
 	cSoundVoice* m_pLaunchSound;      // 0x4e4 "Launch" (UNSURE-NAME)
 	cSoundVoice* m_pFlySound;         // 0x4e8 "FlyLoop" (UNSURE-NAME)
 	cSoundVoice* m_pExplodeSound;     // 0x4ec "Explode" (UNSURE-NAME)

@@ -20,20 +20,20 @@ enum eReverbGatewayMode {
 
 // Description of a cReverbArea. UNSURE-NAME
 struct sInitReverbArea : public sInitCObject {
-	float m_unk0x34;     // 0x34 reverb parameter (passed to the sound manager)
-	float m_unk0x38;     // 0x38 reverb parameter
+	float m_ReverbParam0;     // 0x34 reverb parameter (passed to the sound manager). UNSURE-NAME
+	float m_ReverbParam1;     // 0x38 reverb parameter. UNSURE-NAME
 	int m_Effect;      // 0x3c reverb effect
-	int m_unk0x40;     // 0x40 matched against the camera test (see cReverbAreaManager::GetReverbArea)
+	int m_BelowGroundFlag;     // 0x40 matched against the camera test (see cReverbAreaManager::GetReverbArea). UNSURE-NAME
 };
 
 // Description of a cReverbInit: the sInitCObject head, 0x18 bytes the object never reads, then the world's default
 // reverb. UNSURE-NAME: PS2 names no cReverbInit ctor or desc type; sInit<Class> deriving sInitCObject is the PS2 pattern.
 // SIZE 0x58
 struct sInitReverbInit : public sInitCObject {
-	char m_unk0x34[0x18]; // 0x34
+	char m_pad0x34[0x18]; // 0x34
 	int m_Effect;        // 0x4c default reverb effect
-	float m_unk0x50;       // 0x50 default reverb parameter
-	float m_unk0x54;       // 0x54 default reverb parameter
+	float m_ReverbParam0;       // 0x50 default reverb parameter. UNSURE-NAME
+	float m_ReverbParam1;       // 0x54 default reverb parameter. UNSURE-NAME
 };
 
 // Sound manager (cSoundInterface::GetSoundSystem(1)): slot 0x28 sets the reverb. cPS2SoundInterface, PC Sound Engine.h.
@@ -71,10 +71,10 @@ public:
 	int Contains(const Vector* p_pos, int p_flag);
 	int IsCrossed(const Vector* p_start, const Vector* p_dir, const Vector* p_end, float* p_t);
 
-	float m_ReverbParam0;         // 0x58 first MasterSetReverb argument
-	float m_ReverbParam1;         // 0x5c second MasterSetReverb argument
+	float m_ReverbParam0;         // 0x58 first MasterSetReverb argument. UNSURE-NAME
+	float m_ReverbParam1;         // 0x5c second MasterSetReverb argument. UNSURE-NAME
 	int m_Effect;                 // 0x60
-	int m_BelowGroundFlag;        // 0x64 area applies when the listener is on this side of the terrain
+	int m_BelowGroundFlag;        // 0x64 area applies when the listener is on this side of the terrain. UNSURE-NAME
 	int m_numGateways;            // 0x68
 	cReverbGateway* m_Gateways[8]; // 0x6c
 };
@@ -139,7 +139,7 @@ public:
 	{
 		cObject::InitialiseObject();
 		sInitReverbInit* desc = (sInitReverbInit*) pDesc;
-		gTheGameManager.pReverbAreaManager->SetDefaultsAndInitialise(desc->m_Effect, desc->m_unk0x50, desc->m_unk0x54);
+		gTheGameManager.pReverbAreaManager->SetDefaultsAndInitialise(desc->m_Effect, desc->m_ReverbParam0, desc->m_ReverbParam1);
 		gTheGameManager.pReverbAreaManager->LeaveArea(0, 1);
 	}
 	// FUNCTION: LEGORACERS2 0x43dda0

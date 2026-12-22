@@ -92,7 +92,7 @@ void DebugOutput(const char* p_text)
 
 // The head of a packed stream with a header.
 struct sPackedHead {
-	char m_unk0x00[0xc];
+	char m_Signature[0xc]; // UNSURE-NAME
 	int m_headSize;   // 0x0c size of the data between the head and the packed bits
 };
 

@@ -64,13 +64,13 @@ public:
 	float m_Length;           // 0x90
 	float m_Speed;             // 0x94 UNSURE-NAME: along-spline speed (the target's z velocity)
 	float m_Distance;          // 0x98 UNSURE-NAME: distance along the spline
-	unsigned int m_unk0x9c;    // 0x9c flags
+	unsigned int m_Flags;    // 0x9c flags. UNSURE-NAME
 	Vector m_Drift;            // 0xa0 UNSURE-NAME: accumulated sideways movement
 	float m_OffsetX;           // 0xac UNSURE-NAME
 	float m_OffsetY;           // 0xb0 UNSURE-NAME
 	float m_StartPercent;      // 0xb4 UNSURE-NAME
 	float m_RunSpeed;          // 0xb8 UNSURE-NAME
-	int m_unk0xbc;            // 0xbc
+	int m_AnimResetPending;            // 0xbc UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x536aa4

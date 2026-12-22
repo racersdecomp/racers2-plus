@@ -347,7 +347,7 @@ int cKillSphereSupervisor::TestPosition(const Vector& p_pos)
 // ---------------------------------------------------------------------------
 
 // FUNCTION: LEGORACERS2 0x4b5680
-cAISection::cAISection(sInitAISection* p_desc) : cObject(tGeneral, p_desc, 0), m_Index(p_desc->m_Index), m_Shortcut(p_desc->m_Shortcut), m_unk0xa2(p_desc->m_unk0x7a), m_SpeedLimit(p_desc->m_SpeedLimit)
+cAISection::cAISection(sInitAISection* p_desc) : cObject(tGeneral, p_desc, 0), m_Index(p_desc->m_Index), m_Shortcut(p_desc->m_Shortcut), m_Priority(p_desc->m_Priority), m_SpeedLimit(p_desc->m_SpeedLimit)
 {
 }
 
@@ -358,7 +358,7 @@ void cAISection::InitialiseObject()
 	sInitAISection* desc = (sInitAISection*) pDesc;
 	m_Index = desc->m_Index;
 	m_Shortcut = desc->m_Shortcut;
-	m_unk0xa2 = desc->m_unk0x7a;
+	m_Priority = desc->m_Priority;
 	m_SpeedLimit = desc->m_SpeedLimit;
 
 	int i;
@@ -422,7 +422,7 @@ void cAIQuad::InitialiseObject()
 			(Vector&) m_Corners[i] = desc->m_Corners[i];
 		}
 
-		m_unk0x8c = desc->m_unk0x64;
+		m_Centre = desc->m_Centre;
 		m_pModel = 0;
 		CreateRenderObject(DummyFilename2, &Vector(0.0f, 0.0f, 0.0f), &DefaultOrientation, 1);
 		m_pModel = new cModel;
@@ -437,9 +437,9 @@ void cAIQuad::InitialiseObject()
 		(Vector&) m_Corners[i] = desc->m_Corners[i];
 	}
 
-	m_unk0x8c = desc->m_unk0x64;
-	if (desc->m_unk0x96 == 1) {
-		desc->m_unk0x96 = 100;
+	m_Centre = desc->m_Centre;
+	if (desc->m_SpeedPercent == 1) {
+		desc->m_SpeedPercent = 100;
 	}
 }
 
@@ -536,7 +536,7 @@ void cAIQuad::MakeModel()
 
 // FUNCTION: LEGORACERS2 0x4b5ff0
 cAISupervisor::cAISupervisor(sInitAISupervisor* p_desc)
-	: cObject(tGeneralM1, p_desc, 0), m_Count(p_desc->m_Count), m_unk0x45c(p_desc->m_unk0x3c), m_unk0x460(p_desc->m_unk0x38), m_unk0x864(p_desc->m_unk0x34), m_AgentCount(0)
+	: cObject(tGeneralM1, p_desc, 0), m_Count(p_desc->m_Count), m_TrackMode(p_desc->m_TrackMode), m_Difficulty(p_desc->m_Difficulty), m_AgentLimit(p_desc->m_AgentLimit), m_AgentCount(0)
 {
 }
 
@@ -546,9 +546,9 @@ void cAISupervisor::InitialiseObject()
 	cObject::InitialiseObject();
 	sInitAISupervisor* desc = (sInitAISupervisor*) pDesc;
 	m_Count = desc->m_Count;
-	m_unk0x45c = desc->m_unk0x3c;
-	m_unk0x460 = desc->m_unk0x38;
-	m_unk0x864 = desc->m_unk0x34;
+	m_TrackMode = desc->m_TrackMode;
+	m_Difficulty = desc->m_Difficulty;
+	m_AgentLimit = desc->m_AgentLimit;
 	m_AgentCount = 0;
 
 	int i;
@@ -582,7 +582,7 @@ cObject* cAISupervisor::RegisterObject(cGeneralMobile* p_car, String24 p_classNa
 	m_Agents[m_AgentCount] = (cAIObject*) object;
 	m_Agents[m_AgentCount]->m_pSupervisor = this;
 	m_Agents[m_AgentCount]->m_pCar = p_car;
-	m_Agents[m_AgentCount]->m_unk0x64 = p_extra;
+	m_Agents[m_AgentCount]->m_RegisterFlag = p_extra;
 	m_AgentCount++;
 	return m_Agents[m_AgentCount - 1];
 }

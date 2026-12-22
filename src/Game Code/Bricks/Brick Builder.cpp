@@ -86,7 +86,7 @@ void cBrickManager::InitialiseObject()
 	m_Held = -1;
 	m_pHeldBrick = 0;
 	m_ppBricks = (cLegoBrickObject**) cMemorySystem::GetMemorySys()->GetMemory(36 * sizeof(cLegoBrickObject*), /* PORT: was 0x90 */ "lego brick array in brickmanager");
-	m_unk0x1a4 = 0;
+	m_HasSavedBricks = 0;
 	int n = 0x24;
 	do {
 		m_ppBricks[m_numBricks] = cLegoBrickUtils::CreateALegoBrick();
@@ -933,9 +933,9 @@ int cBrickManager::CheckBrickCollision(int p_brick, int p_rot, const sBCDGridVec
 
 // Lowers the brick from the top of the voxel grid until it hits something; returns 0 (nothing
 // fits), 2 (fits, but only at the top), 3, or 4 (fits and is supported). The cell is written back
-// when p_commit is set, or when it reached the grid height.
+// when p_anyHeight is set, or when it reached the grid height.
 // FUNCTION: LEGORACERS2 0x402d70
-int cBrickManager::FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cell, int p_commit)
+int cBrickManager::FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cell, int p_anyHeight)
 {
 	int result = eBrickFit_OutOfBounds;
 	sBrickCollisionHeader* header = m_pUniqueBricks->m_pCollision->m_Headers[p_brick];
@@ -968,7 +968,7 @@ int cBrickManager::FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cel
 		case eBrickFit_AboveGrid:
 			if (result <= eBrickFit_AboveGrid) {
 				result = eBrickFit_AboveGrid;
-				if (cur.m_Y >= top || p_commit) {
+				if (cur.m_Y >= top || p_anyHeight) {
 					p_cell = cur;
 				}
 			}
@@ -976,14 +976,14 @@ int cBrickManager::FindBestGridPos(int p_brick, int p_rot, sBCDGridVector& p_cel
 		case eBrickFit_Unsupported:
 			if (result <= eBrickFit_Unsupported) {
 				result = eBrickFit_Unsupported;
-				if (cur.m_Y >= top || p_commit) {
+				if (cur.m_Y >= top || p_anyHeight) {
 					p_cell = cur;
 				}
 			}
 			break;
 		case eBrickFit_Supported:
 			result = eBrickFit_Supported;
-			if (cur.m_Y >= top || p_commit) {
+			if (cur.m_Y >= top || p_anyHeight) {
 				p_cell = cur;
 			}
 			break;

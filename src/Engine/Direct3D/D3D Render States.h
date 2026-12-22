@@ -7,7 +7,7 @@
 // combination (map type mask), each with up to four passes. All struct and class names here are guesses.
 
 // Where a render state's value comes from when it is computed as the pass is applied (sRenderState::m_type;
-// see sRenderPass::Apply): 2 and 3 read cDisplay::FUN_004dff90 / FUN_004dffa0; the alpha sources give opaque
+// see sRenderPass::Apply): 2 and 3 read cDisplay::GetTextureFactor / GetInverseTextureFactor; the alpha sources give opaque
 // white with the alpha of cDisplay::m_drawMaterial.Ambient (4), that alpha scaled by m_customAlpha (5) or by
 // 1 - m_customAlpha (6). Names are ours.
 enum eRenderStateSource {
@@ -84,7 +84,7 @@ struct sRenderPass {
 
 	int m_StageMapTypes[8];    // 0x00 index = texture stage, value = map type of the layer to bind; -1 = none
 	sRenderStateNode* m_pHead;  // 0x20
-	int m_unk0x24;             // 0x24
+	int m_NodeCount;             // 0x24 UNSURE-NAME
 	int m_maxIndex;            // 0x28 highest stage set in m_stageMapTypes
 	int m_DrawsGeometry;       // 0x2c 1 = draw the geometry after Apply; 0 = state-only pass
 };
@@ -119,7 +119,7 @@ struct sMaterialSlot {
 // SIZE 0x3620
 class cMaterialList {
 public:
-	// Init-list form: the counts are stored before m_unk0x35f8 is constructed.
+	// Init-list form: the counts are stored before m_TextureBlends is constructed.
 	cMaterialList() : m_numMaterials(0), m_numNodes(0) {}
 
 	void InitializeTables(); // clears the index table and fills the tier and stage setup tables
@@ -144,8 +144,8 @@ public:
 	int m_SavedNumNodes;             // 0x348c
 	sMaterialTier m_Tiers[10];       // 0x3490
 	sMaterialSlot m_Slots[9];        // 0x34e0
-	char m_unk0x35dc[0x35f8 - 0x35dc]; // 0x35dc
-	cTextureBlends m_unk0x35f8;    // 0x35f8 (its constructor 0x479490 is called from cDisplay's)
+	char m_SlotPadding[0x35f8 - 0x35dc]; // 0x35dc UNSURE-NAME
+	cTextureBlends m_TextureBlends;    // 0x35f8 (its constructor 0x479490 is called from cDisplay's). UNSURE-NAME
 };
 
 #endif // RENDERSTATE_H

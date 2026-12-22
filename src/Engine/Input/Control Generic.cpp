@@ -242,9 +242,8 @@ cController* cControlInterface::GetController(cObject* p_owner, int p_device, in
 // not evidence (layout rules section 12). Only the name and parameters are PS2's.
 void cController::WrapBuffer()
 {
-	volatile int fill;
-
-	fill++; fill++;
+	m_HighInputFrame &= 0x3fff;
+	ValidForSaving = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4b8010

@@ -12,17 +12,17 @@
 struct sPauseScreenData {
 	sPauseScreenData()
 	{
-		m_unk0x14 = 0;
-		m_unk0x10 = 0;
-		m_unk0x0c = 0;
-		m_unk0x08 = 0;
+		m_unused0x14 = 0;
+		m_unused0x10 = 0;
+		m_unused0x0c = 0;
+		m_unused0x08 = 0;
 		m_pSprite = 0;
 	}
 
-	int m_unk0x08;        // 0x08 role unknown
-	int m_unk0x0c;        // 0x0c role unknown
-	int m_unk0x10;        // 0x10 role unknown
-	int m_unk0x14;        // 0x14 role unknown
+	int m_unused0x08;        // 0x08 role unknown UNSURE-NAME
+	int m_unused0x0c;        // 0x0c role unknown UNSURE-NAME
+	int m_unused0x10;        // 0x10 role unknown UNSURE-NAME
+	int m_unused0x14;        // 0x14 role unknown UNSURE-NAME
 	cOverlay* m_pSprite; // 0x18 the pause screen overlay
 };
 

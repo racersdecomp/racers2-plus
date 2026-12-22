@@ -64,7 +64,7 @@ void cClouds::InitialiseObject()
 		float sine = (float) sin((r * spread + angle0));
 		float cosine = (float) cos((r * spread + angle0));
 		for (int i = 0; i < m_Desc.m_Counts[layer]; i++, cloud++) {
-			float dist = FUN_inline_NonCriticalScaled(m_Desc.m_unk0x40[layer] * 0.25f, cRandom::GetRandomWrapper()) - 0.125f + m_Desc.m_unk0x40[layer];
+			float dist = FUN_inline_NonCriticalScaled(m_Desc.m_LayerSpeeds[layer] * 0.25f, cRandom::GetRandomWrapper()) - 0.125f + m_Desc.m_LayerSpeeds[layer];
 			Vector vel(FPROD(dist, sine), 0.0f, FPROD(dist, cosine));
 			cloud->m_HalfWidth = RAND_RANGE(minW, w);
 			cloud->m_HalfHeight = RAND_RANGE(minH, h);
@@ -75,7 +75,7 @@ void cClouds::InitialiseObject()
 			cloud->m_Vel = vel;
 			cloud->m_Alpha = m_Desc.m_Alphas[layer];
 			cPolygon* mesh = &cloud->m_Mesh;
-			int flags = m_Desc.m_unk0x170 ? 6 : 2;
+			int flags = m_Desc.m_AlternateBlend ? 6 : 2;
 			mesh->m_Blend = flags;
 			// A pointer local for the vertices: the loop pointer is anchored at its second use (&verts[1].m_color).
 			cPolygonVertex* verts = mesh->m_Verts;

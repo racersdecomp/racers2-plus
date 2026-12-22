@@ -2,7 +2,7 @@
 #define ATOMPHYSICS_H
 
 // PS2 cAtomPhysics (Rigid Physics.cpp) and its init data sInitAtomPhysics: the physical part of every game object
-// (cObject::m_unk0x54, PS2 pPhysicsObject) and the base of cMobilePhysics (Rigid Physics.h).
+// (cObject::pPhysicsObject) and the base of cMobilePhysics (Rigid Physics.h).
 
 #include "Engine/Core/maths.h"
 
@@ -35,7 +35,7 @@ struct sInitAtomPhysics {
 };
 typedef sInitAtomPhysics sPlacementDesc;
 
-// Physical part of an object; cObject::m_unk0x54 points at one. Base class of cMobilePhysics
+// Physical part of an object; cObject::pPhysicsObject points at one. Base class of cMobilePhysics
 // (Rigid Physics.h): cMobilePhysics's constructor 0x4a6070 inlines this constructor (vtable 0x531c3c,
 // then 0x535398). The slot names are cMobilePhysics's: GetPosition .. SetOrientation for 0x14 - 0x24, and the
 // slots 0x08 / 0x2c / 0x30 / 0x3c are named so that a class deriving from cObject and a body
@@ -152,10 +152,6 @@ public:
 	}
 	sPhysicalSurfaceProps* GetSurfaceProps();                      // Rigid Physics.cpp: cSurfaceManagerBase::pSurfaceManager->GetpSurface(m_surfaceIndex)
 	int eGetSurfaceIndex(); // PS2 cAtomPhysics::eGetSurfaceIndex() (unreferenced); declaration only, no PC body; return type not attested
-	void LinkToParentPhysics(cAtomPhysics* p_other, int p_flag);
-	void TryToSleep();
-	void GetRelativeAttachedPos(Vector& p_out);
-	void UnlinkFromParentPhysics(int p_flag);
 public: // PS2-DECL block: PS2 method names; return types unknown (void placeholder), all UNSURE-SIG
 };
 

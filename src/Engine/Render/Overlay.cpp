@@ -155,9 +155,9 @@ void cOverlay::SetAlpha(unsigned char p_alpha)
 }
 
 // FUNCTION: LEGORACERS2 0x4b3060
-void cOverlay::SetAngle(float p_unk)
+void cOverlay::SetAngle(float p_angle)
 {
-	Desc.Angle = p_unk;
+	Desc.Angle = p_angle;
 }
 
 // FUNCTION: LEGORACERS2 0x4b3070
@@ -465,23 +465,23 @@ void cOverlayManager::RenderOverlay(int p_front)
 }
 
 // FUNCTION: LEGORACERS2 0x4b3880
-void cOverlayManager::RegisterLocalisationManager(cLocalisationStringsManager* p_unk)
+void cOverlayManager::RegisterLocalisationManager(cLocalisationStringsManager* p_manager)
 {
-	pLocalisationManager = p_unk;
+	pLocalisationManager = p_manager;
 }
 
 // FUNCTION: LEGORACERS2 0x4b3890
-void cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager* p_unk)
+void cOverlayManager::UnregisterLocalisationManager(cLocalisationStringsManager* p_manager)
 {
-	if (pLocalisationManager == p_unk) {
+	if (pLocalisationManager == p_manager) {
 		pLocalisationManager = 0;
 	}
 }
 
 // FUNCTION: LEGORACERS2 0x4b38b0
-void cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager* p_unk)
+void cOverlayManager::RegisterSpecialCharManager(cSpecialCharManager* p_manager)
 {
-	pSpecialCharManager = p_unk;
+	pSpecialCharManager = p_manager;
 }
 
 // FUNCTION: LEGORACERS2 0x4b38c0

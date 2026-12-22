@@ -42,7 +42,7 @@ public:
 	int m_Type;               // 0x2a4 1 BLUE, 2 HOPPER, 3 BEAST, 4 TREX, 5 STEG, 0 unknown
 	int m_StepCount;          // 0x2a8
 	int m_StepIndex;          // 0x2ac
-	int m_unk0x2b0;           // 0x2b0
+	int m_PreviousStepIndex;           // 0x2b0 UNSURE-NAME
 	sStomperStep m_Steps[8];  // 0x2b4
 	int m_Wrapped;            // 0x314
 	float m_WrapTime;         // 0x318

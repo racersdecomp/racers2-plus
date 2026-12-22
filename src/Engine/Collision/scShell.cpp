@@ -11,7 +11,7 @@
 
 // FUNCTION: LEGORACERS2 0x4d78b0
 cCollisionShell::cCollisionShell(const scOBox& p_box)
-	: m_Type(0x82), m_unk0x4c(0)
+	: m_Type(0x82), m_pUserData(0)
 {
 	m_Shape.Reset();
 	m_Shape.Allocate(0, 1, 0, 0);
@@ -33,7 +33,7 @@ cCollisionShell::~cCollisionShell()
 
 // FUNCTION: LEGORACERS2 0x4d7be0
 cCollisionShell::cCollisionShell(cTerrain2* p_source)
-	: m_Type(0x82), m_Shape(p_source), m_unk0x4c(0)
+	: m_Type(0x82), m_Shape(p_source), m_pUserData(0)
 {
 	m_Bounds = scBoundingVolume(m_Shape.GetPmin(), m_Shape.GetPmax());
 	// match-only DEAD-DEBUG-PAD (RECONSTRUCTION, B16): the PS2 constructor (scShell.cpp, 260 B) has no such
@@ -108,7 +108,7 @@ void cCollisionShell::Reset(cTerrain2* p_terrain)
 
 // FUNCTION: LEGORACERS2 0x4d7eb0
 cCollisionObject::cCollisionObject(cCollisionShell* p_model, cAtomPhysics* p_owner)
-	: m_pModel(p_model), m_unk0x38(0), m_PartitionerInfo(this)
+	: m_pModel(p_model), m_CollisionFlags(0), m_PartitionerInfo(this)
 {
 	m_pOwner = p_owner;
 	if (m_pModel) {

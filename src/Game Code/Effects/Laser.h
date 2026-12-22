@@ -42,7 +42,7 @@ typedef cWave cLaserCurveObj;
 struct sInitLaser : public sInitCObject {
 	Vector m_Start;          // 0x34
 	Vector m_End;            // 0x40
-	int m_CurveType;         // 0x4c sWaveDesc::m_type; the same dword is copied to cLaserEffect::m_unk0x8c
+	int m_CurveType;         // 0x4c sWaveDesc::m_type; the same dword is copied to cLaserEffect::m_CurveType UNSURE-NAME
 	unsigned char m_Rgba[4]; // 0x50
 	float m_Offset;          // 0x54
 	float m_Amplitude;       // 0x58
@@ -67,11 +67,11 @@ public:
 	void ShutDownObject();
 	void Render();
 
-	char m_unk0x58[0x10];     // 0x58
+	char m_pad0x58[0x10];     // 0x58
 	Vector m_Start;            // 0x68
 	Vector m_End;              // 0x74
 	Vector m_Dir;              // 0x80
-	int m_unk0x8c;            // 0x8c
+	int m_CurveType;            // 0x8c UNSURE-NAME
 	cBGRA m_Color;            // 0x90
 	sLaserCurve m_Curve;      // 0x94
 	cLaserCurveObj* m_pCurveObj; // 0xa8

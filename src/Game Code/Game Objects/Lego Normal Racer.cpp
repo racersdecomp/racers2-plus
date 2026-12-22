@@ -33,9 +33,9 @@ struct sRacerHitForce {
 // below. The next unit's initialiser pair starts at 0x4483b0.
 
 // GLOBAL: LEGORACERS2 0x5317f8
-static const float k_unk0x5317f8 = 8.0f;
+static const float k_slizerDiskDamage = 8.0f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5317fc
-static const float k_unk0x5317fc = 20.0f;
+static const float k_slizerDiskLaunchSpeed = 20.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x531800
 const float cLegoNormalRacer::m_MaxWheelieAngle = 0.2f;
@@ -504,12 +504,12 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 			if (m_pCurrentMobile == m_pCar) {
 				cLegoCar* car = m_pCar;
 				Vector vel = car->GetVel();
-				car->DamageCar(k_unk0x5317f8);
+				car->DamageCar(k_slizerDiskDamage);
 				m_pCar->m_pRacer->TriggerShield(0.0f);
 				vel.x = vel.x * 0.5f;
 				cLegoCar* body = m_pCar;
 				vel.z = vel.z * 0.5f;
-				vel.y = vel.y + k_unk0x5317fc;
+				vel.y = vel.y + k_slizerDiskLaunchSpeed;
 				body->SetVelocity(vel);
 				m_HitTimer = m_HitTimer + 2.0f;
 				m_RacerFlags |= 2;

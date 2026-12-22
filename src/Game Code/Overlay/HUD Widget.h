@@ -22,7 +22,7 @@
 
 // The select screen's figure (0x429180 hands it out) is a cLegoMiniFig (Minifigs.h).
 
-// The manager at *0x554470 (the Game Manager's m_unk0x78; ctor 0x426f20, 0x4f8 bytes) is w/g38's
+// The manager at *0x554470 (the Game Manager's pSecondaryManager; ctor 0x426f20, 0x4f8 bytes) is w/g38's
 // cSecondaryManager (Secondaries.h, included at the end of this header); the Game Manager holds it at 0x78.
 
 // The 0xa0-byte scene that places a car's bricks (0x46a2e0 ...) is cCarDisplay.

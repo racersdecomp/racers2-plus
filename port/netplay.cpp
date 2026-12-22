@@ -860,7 +860,7 @@ int Referenced(cPS2SoundInterface* p_sound, void* p_unknown)
 {
 	for (int i = 0; i < c_voices; i++) {
 		cSoundVoice& voice = p_sound->m_Voices[i];
-		if (voice.m_Buffer == p_unknown || (void*) voice.m_pBuffer3D == p_unknown || (void*) voice.m_unk0xc8 == p_unknown) {
+		if (voice.m_Buffer == p_unknown || (void*) voice.m_pBuffer3D == p_unknown || (void*) voice.m_p3DBuffer == p_unknown) {
 			return 1;
 		}
 	}
@@ -909,7 +909,7 @@ void SaveVoices()
 		saved.active = voice.m_Active;
 		saved.buffer = voice.m_Buffer;
 		saved.buffer3d = (void*) voice.m_pBuffer3D;
-		saved.extra = (void*) voice.m_unk0xc8;
+		saved.extra = (void*) voice.m_p3DBuffer;
 		saved.sample = voice.m_pSample;
 		saved.owner = voice.m_pOwner;
 		memcpy(saved.name, &voice.m_Name, sizeof(saved.name));
@@ -951,10 +951,10 @@ void MergeVoices()
 		if (voice.m_Buffer != old.buffer) {
 			HoldPointer(voice.m_Buffer);
 			HoldPointer((void*) voice.m_pBuffer3D);
-			HoldPointer((void*) voice.m_unk0xc8);
+			HoldPointer((void*) voice.m_p3DBuffer);
 			voice.m_Buffer = old.buffer;
 			*(void**) &voice.m_pBuffer3D = old.buffer3d;
-			*(void**) &voice.m_unk0xc8 = old.extra;
+			*(void**) &voice.m_p3DBuffer = old.extra;
 		}
 		voice.m_PlayPending = old.play;
 		voice.m_RewindPending = old.rewind;

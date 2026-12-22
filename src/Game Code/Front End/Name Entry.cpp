@@ -18,19 +18,19 @@
 const sPoint AlphabetGridGap(0.06f, 0.06f); // key spacing
 
 // GLOBAL: LEGORACERS2 0x5303e0
-static const float k_unk0x5303e0 = 0.08f;
+static const float k_gridTopOffset = 0.08f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303e4
-static const float k_unk0x5303e4 = 0.1f;
+static const float k_bottomRowGap = 0.1f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303e8
-static const float k_unk0x5303e8 = 0.07f;
+static const float k_nameLetterSpacing = 0.07f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303ec
-static const float k_unk0x5303ec = 0.04f;
+static const float k_nameRowGap = 0.04f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303f0
-static const float k_unk0x5303f0 = 1.6f;
+static const float k_nameLetterScale = 1.6f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303f4
-static const float k_unk0x5303f4 = 0.04f;
+static const float k_cursorRowOffset = 0.04f; // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x5303f8
-static const float k_unk0x5303f8 = 1.8f;
+static const float k_cursorScale = 1.8f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5619f0
 float BottomRowOffset1X = AlphabetGridGap.m_X * 3.0f; // offsets of the second and third button
@@ -133,7 +133,7 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 		int row;
 		int remainder = length - rows * j;
 		float startX = p_pos.m_X - 4.5f * AlphabetGridGap.m_X;
-		pos.m_Y = k_unk0x5303e0 + p_pos.m_Y;
+		pos.m_Y = k_gridTopOffset + p_pos.m_Y;
 		int skip = (10 - j) >> 1;
 		const wchar_t* letter = letters;
 
@@ -201,7 +201,7 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 		}
 
 		pos.m_X = p_pos.m_X;
-		pos.m_Y = pos.m_Y + k_unk0x5303e4;
+		pos.m_Y = pos.m_Y + k_bottomRowGap;
 		m_Sprites[tNameEntryButtonSpace]->SetPosition(pos);
 		m_Sprites[tNameEntryButtonSpace]->SetSize(BottomRowSpaceBarSize);
 		pos.m_X = pos.m_X + BottomRowOffset1X;
@@ -221,9 +221,9 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 		} while (*src++ != 0);
 		m_Len--;
 
-		float rowX = p_pos.m_X - k_unk0x5303e8 * 3.5f;
+		float rowX = p_pos.m_X - k_nameLetterSpacing * 3.5f;
 		pos.m_X = rowX;
-		pos.m_Y = pos.m_Y + k_unk0x5303ec;
+		pos.m_Y = pos.m_Y + k_nameRowGap;
 		wchar_t text[2];
 		text[1] = 0;
 		for (i = 0; i < 8; i++) {
@@ -234,18 +234,18 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 				text[0] = 0;
 			}
 			m_NameText[i]->SetText(text, 1, 0);
-			m_NameText[i]->SetScale(k_unk0x5303f0);
+			m_NameText[i]->SetScale(k_nameLetterScale);
 			m_NameText[i]->SetPosition(pos, -1);
-			pos.m_X = pos.m_X + k_unk0x5303e8;
+			pos.m_X = pos.m_X + k_nameLetterSpacing;
 		}
 
-		pos.m_Y = pos.m_Y + k_unk0x5303f4;
+		pos.m_Y = pos.m_Y + k_cursorRowOffset;
 		pos.m_X = rowX;
 		for (i = 0; i < 8; i++) {
 			m_CursorText[i]->SetText((unsigned char*) "-", 1, 0);
-			m_CursorText[i]->SetScale(k_unk0x5303f8);
+			m_CursorText[i]->SetScale(k_cursorScale);
 			m_CursorText[i]->SetPosition(pos, -1);
-			pos.m_X = pos.m_X + k_unk0x5303e8;
+			pos.m_X = pos.m_X + k_nameLetterSpacing;
 		}
 
 		m_Row = 5;

@@ -27,8 +27,8 @@ cScrollingMenu::cScrollingMenu(int) 0x4609e0
 cScrollingMenu::~cScrollingMenu() 0x460a50
 cSoundSample::cSoundSample() 0x4b0a20
 cSoundSample::~cSoundSample() 0x4b0a80
-cSoundUnk0x34::cSoundUnk0x34() 0x4b0fa0
-cSoundUnk0x34::~cSoundUnk0x34() 0x4b1000
+cSoundListener::cSoundListener() 0x4b0fa0
+cSoundListener::~cSoundListener() 0x4b1000
 cUnk0x460680::cUnk0x460680() 0x460680
 cExplosionManager::cExplosionManager() 0x4731f0
 cFireWorkManager::cFireWorkManager() 0x475a50
@@ -87,7 +87,7 @@ sPoint::sPoint() 0x409190
 sVec3C::sVec3C() -  # 0x409190 (the shared empty constructor) is annotated as sPoint::sPoint.
 CUnknown::NonDelegatingAddRef() 0x4a04d0
 CUnknown::NonDelegatingRelease() 0x4a04f0
-?Reset@cSoundUnk0x34@@QAEXXZ 0x4b0fc0 keep  # cSoundUnk0x34::Reset: not referenced by our code, but names a call target in the original
+?Reset@cSoundListener@@QAEXXZ 0x4b0fc0 keep  # cSoundListener::Reset: not referenced by our code, but names a call target in the original
 ?Render@cShadowRenderCache@@UAEXXZ 0x4bd900 keep  # cShadowRenderCache::Render: not referenced by our code, but names a call target in the original
 cBonusAIObject::VTable0x54() -  # 0x41c3f0 is cMenuManager::GetObjectSize (Menu.cpp; this slot points at the same folded body): unannotated.
 cMenuBoxManager::Begin(int) 0x4194c0  # Callees of the front-end unit (w/g36, Menu.cpp) that are not decompiled yet.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Merge queue: agents submit finished branches, the coordinator (or a background loop) lands them.
 
-  tools/queue.sh submit <branch> [--note "..."] [--expect-drops FILE] [--after DEP[,DEP]]
+  tools/queue.sh submit <branch> [--note "..."] [--expect-drops FILE] [--after DEP[,DEP]] [--allow-exe-diff]
                  any agent, any worktree; records commit, time, note
                  REFUSED (here and again by land.py) if any commit in integration..branch adds a build artifact, a file
                  under build/ or ghidra_proj*/, or a file over 1 MB, even if a later commit removes it (artifactcheck.py)
@@ -9,6 +9,7 @@
                  runners started from this version on; an older running runner ignores it
                  --expect-drops: FILE committed on the branch lists correct-over-percent drops (tools/expected_drops.py);
                  check e reports those as INFO, fails on unlisted ones; accepted drops go to tools/repair_ledger.tsv
+                 --allow-exe-diff: land even if the whole exe is no longer byte-identical (land.py fails it otherwise)
   tools/queue.sh status [--all|--failed]           pending / running / recent results (default: open + last 15)
   tools/queue.sh run [--once] [--push] [--ship-every N] [--loop SEC] [--no-ship] [--no-build]
   tools/queue.sh retry <id|branch>                 put a FAILED entry back in the queue (a new submit also works)
@@ -362,7 +363,8 @@ def cmd_submit(a):
         xd = a[i + 1]
         a = a[:i] + a[i + 2:]
     cancel_carried = '--cancel-carried' in a
-    a = [x for x in a if x != '--cancel-carried']
+    allow_exe = '--allow-exe-diff' in a
+    a = [x for x in a if x not in ('--cancel-carried', '--allow-exe-diff')]
     after = []
     while '--after' in a:
         i = a.index('--after')
@@ -430,6 +432,9 @@ def cmd_submit(a):
             return 2
     for e in es:
         if e['branch'] == branch and e['commit'] == sha and e['status'] in ('PENDING', 'RUNNING', 'LANDED'):
+            if allow_exe and e['status'] == 'PENDING' and not e.get('allow_exe_diff'):
+                e['allow_exe_diff'] = True
+                save(e)
             print('queue: already queued: %s @ %s (%s, id %s)' % (branch, sha[:7], e['status'], e['id'][-6:]))
             return 0
     # shp2: expected-drops files the branch brings are read by land.py even without --expect-drops
@@ -473,6 +478,8 @@ def cmd_submit(a):
         e['expect_drops'] = xd
     if after:
         e['after'] = after
+    if allow_exe:
+        e['allow_exe_diff'] = True
     save(e)
     facts_warning(branch, sha, integ)
     pos = len([x for x in es if x['status'] == 'PENDING' and x['branch'] != branch]) + 1
@@ -705,6 +712,8 @@ def land_one(e, integ, nobuild):
         cmd.append('--no-build')
     if e.get('expect_drops'):
         cmd += ['--expect-drops', e['expect_drops']]
+    if e.get('allow_exe_diff'):
+        cmd.append('--allow-exe-diff')
     t0 = time.time()
     rc = run_cmd(cmd, log)
     text = open(log, errors='replace').read()

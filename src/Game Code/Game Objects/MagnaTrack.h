@@ -1,5 +1,5 @@
-#ifndef UNK44CA50_H
-#define UNK44CA50_H
+#ifndef MAGNATRACK_H
+#define MAGNATRACK_H
 
 #include "Engine/Core/maths.h"
 
@@ -26,4 +26,4 @@ struct cMagnaTrack {
 	Vector m_Up;         // 0x0c UNSURE-NAME: reset to (0, 1, 0), read as the racer's up vector
 };
 
-#endif // UNK44CA50_H
+#endif // MAGNATRACK_H

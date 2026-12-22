@@ -14,31 +14,31 @@
 // constructor is 8-aligned here, so each 0x9004 hole is 4 bytes of padding plus a 3072 x 12 object.
 // The eight arrays reproduce the original .bss (0x6e4ed0..0x6f9964) and the eight ret-only initialisers. How the
 // bytes split over them is UNVERIFIED, and the names here are NAME-FIT: chosen for the original order only.
-struct sUnk0x4f8e30 {
-	sUnk0x4f8e30() {}
+struct sPhysicsStorageVector { // UNSURE-NAME
+	sPhysicsStorageVector() {}
 	float m_x, m_y, m_z;
 };
 
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsMediumArray[256];
+sPhysicsStorageVector g_physicsMediumArray[256];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsMediumBlock[256];
+sPhysicsStorageVector g_physicsMediumBlock[256];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsLargeArray[3072];
+sPhysicsStorageVector g_physicsLargeArray[3072];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsSmallStore0[128];
+sPhysicsStorageVector g_physicsSmallStore0[128];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsSmallStore1[128];
+sPhysicsStorageVector g_physicsSmallStore1[128];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsSmallStore2[128];
+sPhysicsStorageVector g_physicsSmallStore2[128];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsLargePool[3072];
+sPhysicsStorageVector g_physicsLargePool[3072];
 // UNSURE-NAME (NAME-FIT)
-sUnk0x4f8e30 g_physicsUnusedVector[1];
+sPhysicsStorageVector g_physicsUnusedVector[1];
 
 // SIZE 0x60
-struct sUnk0x4f8f30 {
-	sUnk0x4f8f30()
+struct sCubeCorners { // UNSURE-NAME
+	sCubeCorners()
 	{
 		m_corners[0][0] = -1.0f; m_corners[0][1] = -1.0f; m_corners[0][2] = -1.0f;
 		m_corners[1][0] = 1.0f; m_corners[1][1] = -1.0f; m_corners[1][2] = -1.0f;
@@ -55,7 +55,7 @@ struct sUnk0x4f8f30 {
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x6ef6e0
-sUnk0x4f8f30 g_cubeCorners;
+sCubeCorners g_cubeCorners;
 
 
 

@@ -48,7 +48,7 @@ public:
 	int m_Current;         // 0x23c
 	int m_PlayerId;        // 0x240
 	int m_Dirty;           // 0x244
-	int m_unk0x248;        // 0x248
+	int m_IsEditing;        // 0x248 UNSURE-NAME
 	cKeyboardBuffer m_Keys; // 0x24c
 	void AddNewLine(sPacket_ChatMessage* p_msg, int p_arg); // PS2, dead-stripped; STAND-IN body
 };

@@ -57,7 +57,7 @@ struct cCheckPointObjectInfo {
 struct sCheckPointGate {
 	int m_Count;          // 0x00
 	Vector m_Verts[8];     // 0x04
-	Vector m_unk0x64[2];   // 0x64
+	Vector m_Bounds[2];   // 0x64 UNSURE-NAME
 	Vector m_Normal;       // 0x7c
 	Vector m_Centre;       // 0x88
 };
@@ -74,7 +74,7 @@ struct sInitCheckPoint : public sInitGeneralStatic {
 
 // The grown (0xfc) init data of ConvertInitDataToNewFormat: the 0x3c-byte old form followed by 8 names.
 struct sCheckPointGrownDesc : public sInitCObject {
-	char m_unk0x34[8];    // 0x34 UNSURE-LAYOUT: the rest of the 0x3c-byte old form
+	char m_OldFields[8];    // 0x34 UNSURE-LAYOUT: the rest of the 0x3c-byte old form UNSURE-NAME
 	String24 m_Names[8]; // 0x3c
 };
 
@@ -165,7 +165,7 @@ public:
 	int m_HumanCount;                // 0x13c
 	cCheckPointObjectInfo m_Racers[8];      // 0x140
 	int m_Finished;                  // 0x360
-	int m_unk0x364;                  // 0x364
+	int m_LeaderIndex;                  // 0x364 UNSURE-NAME
 	void UnRegisterObject(cGeneralMobile*); // PS2, dead-stripped; STAND-IN body
 };
 

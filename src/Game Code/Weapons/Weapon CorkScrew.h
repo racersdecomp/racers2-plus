@@ -45,7 +45,7 @@ struct sCorkQuad : public sCorkQuadHead {
 	sCorkQuad() : sCorkQuadHead(2), m_Flags(0) {}
 
 	short m_Flags;             // 0x08 (UNSURE-NAME)
-	short m_unk0x0a;           // 0x0a
+	short m_pad0x0a;           // 0x0a
 	int m_Texture;             // 0x0c
 	sCorkVertex m_Verts[4];    // 0x10
 };
@@ -114,8 +114,8 @@ public:
 	void UpdateEngineEffect();
 
 	// Member names from here on are UNSURE-NAME (from what this file does with them).
-	int m_unk0x194;                 // 0x194
-	int m_unk0x198;                 // 0x198
+	int m_unused0x194;                 // 0x194 UNSURE-NAME
+	int m_unused0x198;                 // 0x198 UNSURE-NAME
 	float m_FlightTime;             // 0x19c time since launch
 	int m_CorkState;                // 0x1a0 eCorkScrewState
 	int m_Hit;                      // 0x1a4 hit something
@@ -126,8 +126,8 @@ public:
 	Vector m_KartOffset;            // 0x1d0 offset from the kart
 	Vector m_TrailDir;              // 0x1dc trail direction
 	float m_Speed;                  // 0x1e8
-	int m_unk0x1ec;                 // 0x1ec
-	int m_unk0x1f0;                 // 0x1f0
+	int m_unused0x1ec;                 // 0x1ec UNSURE-NAME
+	int m_SteerTime;                 // 0x1f0 UNSURE-NAME
 	cGeneralMobile* m_pDrill;        // 0x1f4 drill model
 	cSpinner* m_pSpinner;            // 0x1f8
 	cBGRA m_RingColour1;            // 0x1fc colour

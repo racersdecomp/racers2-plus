@@ -10,7 +10,7 @@ cLaserEffect::cLaserEffect(sInitLaser* p_desc)
 	: cObject(tGeneral, p_desc, 0),
 	  m_Start(p_desc->m_Start),
 	  m_End(p_desc->m_End),
-	  m_unk0x8c(p_desc->m_CurveType),
+	  m_CurveType(p_desc->m_CurveType),
 	  m_Color(p_desc->m_Rgba),
 	  m_Count(p_desc->m_SegmentCount), m_TubeRadius(p_desc->m_TubeRadius), m_SpiralRadius(p_desc->m_SpiralRadius),
 	  m_SpiralTurns(p_desc->m_SpiralTurns)

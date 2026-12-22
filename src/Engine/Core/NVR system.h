@@ -1,5 +1,5 @@
-#ifndef UNK53648C_H
-#define UNK53648C_H
+#ifndef NVR_SYSTEM_H
+#define NVR_SYSTEM_H
 
 // Unit 0x4c1cb0 - 0x4c1d80: the save-device (NVR, memory card) interface (PS2 cNVRInterface: the same thirteen
 // slots, the base vtable all pure after the destructor) and the PC implementation, which does nothing (PS2 name
@@ -56,4 +56,4 @@ public:
 	void ResourceSync();
 };
 
-#endif // UNK53648C_H
+#endif // NVR_SYSTEM_H

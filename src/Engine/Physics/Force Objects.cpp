@@ -12,7 +12,7 @@
 
 // An int set to 1 that nothing reads: the head of this unit's .data. UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x54b950
-int g_unk0x54b950 = 1;
+int g_forceObjectsEnabled = 1;
 
 #define AT(T, p, off) (*(T*) ((char*) (p) + (off)))
 
@@ -57,7 +57,7 @@ int cForceContact::UpdatePhysics()
 		// own scope: `normal` below shares this vector's stack slot
 		Vector sep;
 		GetWorldPositionDiff(sep);
-		dir = &m_unk0xc0;
+		dir = &m_Normal;
 		// the grouping of the terms below matters: regrouping changes race behaviour
 		scale = ((sep.y * dir->y) + (sep.z * dir->z)) + (sep.x * dir->x);
 	}
@@ -71,7 +71,7 @@ int cForceContact::UpdatePhysics()
 	Vector push(0.0f, 0.0f, 0.0f);
 	// UNSURE-REF: reference local reproduces original order; author intent unverified. Reading the normal through
 	// its own reference gives this sum the z, y, x term order.
-	const Vector& normalDir = m_unk0xc0;
+	const Vector& normalDir = m_Normal;
 	float v = ((rel.y * normalDir.y) + (rel.z * normalDir.z)) + (rel.x * normalDir.x); // PORT: grouped as the original
 	Vector normal;
 	normal = normalDir;
@@ -153,7 +153,7 @@ void cContactForceController::AddContacts(cCollisionInfo* p_contacts, int p_coun
 
 				cForceContact* constraint = &m_Constraints[m_Count++];
 				constraint->SetupContactPoints(contact);
-				constraint->m_unk0xc0 = contact->m_Normal;
+				constraint->m_Normal = contact->m_Normal;
 				constraint->m_Force = Vector(0, 0, 0);
 			}
 		}

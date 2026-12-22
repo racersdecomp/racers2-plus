@@ -63,7 +63,7 @@ public:
 	int m_numB;               // 0x20
 	int m_numC;               // 0x24
 	unsigned short m_NextId;  // 0x28
-	short m_unk0x2a;          // 0x2a
+	short m_IdPadding;          // 0x2a UNSURE-NAME
 };
 
 // UNSURE-NAME: sNetSendEntry::m_state.
@@ -82,7 +82,7 @@ struct sNetSendEntry {
 	void Start(short p_id);
 
 	short m_Id;           // 0x00
-	short m_unk0x02;      // 0x02
+	short m_IdPadding;      // 0x02 UNSURE-NAME
 	DPNHANDLE m_Handle;   // 0x04
 	int m_State;          // 0x08 0 free, 1 pending, 2 done, 3 failed
 	DWORD m_Time;         // 0x0c
@@ -157,7 +157,7 @@ struct sDpnPlayer {
 	int m_PlayerId;                  // 0x04 game-level player id
 	char m_Name[0x20];               // 0x08
 	int m_IsHost;                    // 0x28 1 when the player is the host
-	char m_unk0x2c[0x18];            // 0x2c
+	char m_PlayerData[0x18];            // 0x2c UNSURE-NAME
 	cController* m_pRecord;     // 0x44
 	volatile unsigned int m_SeqA[64]; // 0x48
 	volatile unsigned int m_SeqB[64]; // 0x148
@@ -270,7 +270,7 @@ struct sNetSessionInfo {  // SIZE 0x8c
 	char m_Name[0x80];
 	int m_maxPlayers;
 	int m_numPlayers;
-	int m_unk0x88;
+	int m_Ping; // UNSURE-NAME
 };
 
 struct sNetProviderInfo {  // SIZE 0x84
@@ -295,7 +295,7 @@ struct sNetInit {
 	int m_SendEntries;    // 0x14 outstanding send table size
 	int m_PoolB;          // 0x18
 	int m_PoolC;          // 0x1c
-	int m_unk0x20;        // 0x20
+	int m_PoolFlags;        // 0x20 UNSURE-NAME
 	int m_QueueSize;      // 0x24 receive queue size
 };
 
@@ -385,7 +385,7 @@ public:
 	unsigned int m_WaitFrame;             // 0xe0
 	cController* m_pWaitRecord;      // 0xe4
 	sDpnPlayer* m_pWaitPlayer;             // 0xe8
-	int m_unk0xec;                        // 0xec
+	int m_WaitTimeout;                        // 0xec UNSURE-NAME
 	cNetHandleTable m_Handles;            // 0xf0
 };
 
@@ -413,7 +413,7 @@ public:
 	virtual int IsServerReady();                                    // 0x40
 	virtual int GetConnectionStatus();                                    // 0x44 session state
 	virtual int TransmitMessage(void* p_data, int p_size, int p_flags, int p_target, int* p_out); // 0x48 send
-	int FUN_004047a0(int p_id); // returns 0 (ICF group 0x4047a0, library_folds.txt)
+	int IsPlayerCongested(int p_id); // returns 0 (ICF group 0x4047a0, library_folds.txt)
 	virtual int GetMessageStatus(int p_id);                // 0x4c state of a send
 	virtual void FreeMessage(int p_id);               // 0x50 release a send
 	virtual int Update();                          // 0x54 service

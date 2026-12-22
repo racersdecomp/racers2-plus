@@ -26,14 +26,14 @@ void cControlInterface::UnlockControlInterface(Platform::sLock* p_mutex)
 	g_pTimer->UnlockNamedMutex(&p_mutex);
 }
 
-static void FUN_004b95b0(void*);
+static void PollInputTimerProc(void*);
 
 // FUNCTION: LEGORACERS2 0x4b9500
 int cControlInterface::InitialiseThread()
 {
 	cMMTimer::Start();
 	g_pTimer->CreateNamedMutex("ATDControlInterfacePollMutex", &m_Mutex);
-	g_pTimer->StartPeriodicEvent(&m_Timer, FUN_004b95b0, m_TicksPerFrame * 1000 / m_Rate - 5);
+	g_pTimer->StartPeriodicEvent(&m_Timer, PollInputTimerProc, m_TicksPerFrame * 1000 / m_Rate - 5);
 	PollInputDevices(1);
 	return 1;
 }
@@ -53,8 +53,9 @@ void cControlInterface::ShutdownThread()
 }
 
 // Timer callback: polls the controllers once per frame.
+// UNSURE-NAME
 // FUNCTION: LEGORACERS2 0x4b95b0
-static void FUN_004b95b0(void*)
+static void PollInputTimerProc(void*)
 {
 	g_controlInterface.PollInputDevices(1);
 }

@@ -33,7 +33,7 @@ inline cBGRA FlakeColour(unsigned char p_value)
 // FUNCTION: LEGORACERS2 0x46d7f0
 float sSnowSlot::GetRandomPos()
 {
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f;
+	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
 	return (r - 0.1f) * 1.2f;
 }
 
@@ -59,7 +59,7 @@ void sSnowSlot::Regenerate(float p_aspect)
 	m_pSprite->SetAngle(FUN_inline_NonCriticalScaled(g_pi + g_pi));
 
 	m_Life = FloatToInt(cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(150.0f, 250.0f));
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f;
+	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
 	m_Cur = 0;
 	m_Age = 0;
 	m_Target = 0;
@@ -69,7 +69,7 @@ void sSnowSlot::Regenerate(float p_aspect)
 // FUNCTION: LEGORACERS2 0x46d9e0
 float cWorldSnow::GetRandomPos()
 {
-	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f;
+	float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
 	return (r - 0.5f) * 50.0f;
 }
 
@@ -267,14 +267,14 @@ int cWorldSnow::Update()
 
 		if (speed > 0.005f) {
 			if ((dy * fwd.y + dz * fwd.z) + dx * fwd.x > 0.0f) {
-				float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f;
+				float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
 				if (r > 1.0f - HALF(FMIN(speed, 1.0f))) { // UNSURE-FORM: the clamp and the halving as the shared macros
 					spawn = 1;
 				}
 			}
 		}
 		else if ((fwd.z * m_Vel.z + fwd.y * m_Vel.y) + fwd.x * m_Vel.x < 0.0f) {
-			if (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f > 0.95f) {
+			if (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() > 0.95f) {
 				spawn = 1;
 			}
 		}
@@ -287,7 +287,7 @@ slots:
 			int age = s->m_Age;
 			s->m_Age = age + 1;
 			if (age >= 0x1e) {
-				float v = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 0.8f;
+				float v = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.8f;
 				s->m_Target = FloatToInt(v) + 2;
 				m_Slots[i].m_Age = 0;
 			}
@@ -417,9 +417,9 @@ void cWorldSnow::GetRandomVelocity(Vector* p_out)
 		*p_out = Vector(0.0f, -0.1f, 0.0f);
 		return;
 	}
-	float z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 0.1f;
-	float y = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 0.05f - 0.1f;
-	float x = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f - 0.5f) * 0.1f;
+	float z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.1f;
+	float y = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.05f - 0.1f;
+	float x = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * 0.1f;
 	*p_out = Vector(x, y, z);
 }
 

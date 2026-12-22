@@ -29,73 +29,73 @@
 // are the dynamic initialisers of the globals below.
 
 // GLOBAL: LEGORACERS2 0x53205c
-static const float k_unk0x53205c = 0.05f;
+static const float k_pathOffsetBlend = 0.05f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532060
-static const float k_unk0x532060 = 0.6f;
+static const float k_pathOffsetSteerGain = 0.6f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532064
-static const float k_unk0x532064 = 10.0f;
+static const float k_powerslideMaxPathOffset = 10.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532068
-static const float k_unk0x532068 = 0.9f;
+static const float k_maxPathOffset = 0.9f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53206c
-static const float k_unk0x53206c = 50.0f;
+static const float k_avoidTurnDegrees = 50.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532070
-static const float k_unk0x532070 = 0.3f;
+static const float k_overtakePathOffset = 0.3f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532074
-static const float k_unk0x532074 = 1.5f;
+static const float k_recoveryDelay = 1.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532078
-static const float k_unk0x532078 = 0.21f;
+static const float k_avoidDuration = 0.21f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53207c
-static const float k_unk0x53207c = 4.0f;
+static const float k_stuckTimeLimit = 4.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532080
-static const float k_unk0x532080 = 0.6f;
+static const float k_reverseDuration = 0.6f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532084
-static const float k_unk0x532084 = 1.0f;
+static const float k_straightTimeForBoost = 1.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532088
-static const float k_unk0x532088 = 10.0f;
+static const float k_maxWeaponHoldTime = 10.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53208c
-static const float k_unk0x53208c = 10.0f;
+static const float k_powerDemandInterval = 10.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532090
-static const float k_unk0x532090 = 20.0f;
+static const float k_minCornerSpeed = 20.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532094
-static const float k_unk0x532094 = 35.0f;
+static const float k_maxCornerSpeed = 35.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532098
-static const float k_unk0x532098 = 15.0f;
+static const float k_minCornerSpeedArctic = 15.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53209c
-static const float k_unk0x53209c = 25.0f;
+static const float k_maxCornerSpeedArctic = 25.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320a0
-static const float k_unk0x5320a0 = 60.0f;
+static const float k_baseTopSpeed = 60.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320a4
-static const float k_unk0x5320a4 = 26.0f;
+static const float k_farClosingSpeed = 26.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320a8
-static const float k_unk0x5320a8 = 10.0f;
+static const float k_minClosingSpeed = 10.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320ac
-static const float k_unk0x5320ac = 6.0f;
+static const float k_nearCarDistance = 6.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320b0
-static const float k_unk0x5320b0 = 4096.0f;
+static const float k_thunderballNearDistance = 4096.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320b4
-static const float k_unk0x5320b4 = 0.1f;
+static const float k_fireDelay = 0.1f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5320b8
 static const int PerceptPriority[6] = {tAIDataPickup, tAIDataCheckpoint, tAIDataRacerCar,
@@ -116,7 +116,7 @@ static const float AIProfiles[8][5] = {
 
 // UNSURE-NAME (NAME-FIT)
 // GLOBAL: LEGORACERS2 0x56f7c8
-static float g_nearCarDistanceSq = k_unk0x5320ac * k_unk0x5320ac;
+static float g_nearCarDistanceSq = k_nearCarDistance * k_nearCarDistance;
 
 // GLOBAL: LEGORACERS2 0x56f7dc
 static float PickupMaxDotP = (float) cos((float) (g_pi * 0.0055555557f) * 20.0f);
@@ -192,7 +192,7 @@ void cCarAIObject::ResetObject()
 		m_Quad = 0;
 	}
 	// the store order affects the emitted code
-	float f = k_unk0x5320a0 * 0.5f;
+	float f = k_baseTopSpeed * 0.5f;
 	float scaled = f * gpRaceData->CurrentDifficulty; // named: c2 folds f * x + f into (x + 1) * f
 	m_maxSpeed = scaled + f;
 	m_State = tCarAIStateWaiting;
@@ -204,15 +204,15 @@ void cCarAIObject::ResetObject()
 	m_Velocity = Vector(0.0f, 0.0f, 0.0f);
 	m_StuckTime = 0.0f;
 	m_FollowDist = 0.0f;
-	m_unk0x2dc = 0;
+	m_StuckCount = 0;
 	m_StraightTime = 0.0f;
 	m_WrongWayTime = 0.0f;
 	m_FireTimer = 0.0f;
 	m_WeaponHeldTime = 0.0f;
 	m_CheckpointTestTime = 0.0f;
-	m_unk0x2b8 = 0;
+	m_AvoidState = 0;
 	m_Locked = 1;
-	m_unk0x304 = 0;
+	m_FireAfterState = 0;
 	m_AiReachedTarget = 1;
 	m_SaveTimer = 0.0f;
 	m_LateralOffset = 0.0f;
@@ -235,10 +235,10 @@ void cCarAIObject::ResetObject()
 	m_NearCount = 0;
 	int p = m_CarNumber;
 	m_Skill = AIParam(p, 0) * gpRaceData->CurrentDifficulty;
-	m_unk0x244 = AIParam(p, 1);
-	m_unk0x248 = AIParam(p, 2);
+	m_CorneringSkill = AIParam(p, 1);
+	m_BrakingSkill = AIParam(p, 2);
 	m_PowerSkill = AIParam(p, 3) * gpRaceData->CurrentDifficulty;
-	m_unk0x250 = AIParam(p, 4);
+	m_AwarenessSkill = AIParam(p, 4);
 	m_Input.SetAxis(0, 0.0f);
 	m_Input.SetAxis(1, 0.0f);
 	m_Input.SetBit0(0);
@@ -266,14 +266,14 @@ void cCarAIObject::StartSequenceInitiated()
 			// `* 2.0f` (emitted as fadd st,st) rather than `g + g`: one arithmetic node less, which sets
 			// the RNG imul operand tie (matching_rules X15).
 			cRandqfloat* stream = &random2->m_Float0;
-			jitter = stream->FUN_inline_Next01() * 2.0f - 1.0f;
+			jitter = stream->GetScaledRand(2.0f) - 1.0f;
 		}
 		m_StateTimer = RS_PowerStepTime * jitter + base;
-		m_DemandInterval = k_unk0x53208c;
+		m_DemandInterval = k_powerDemandInterval;
 		return;
 	}
 	m_StateTimer = RS_PowerStepTime + base;
-	m_DemandInterval = k_unk0x53208c;
+	m_DemandInterval = k_powerDemandInterval;
 }
 
 // Whether the car's driver is not computer controlled. The compare is written in each arm to match the code.
@@ -408,7 +408,7 @@ int cCarAIObject::UpdateObject(float p_time)
 		if (!IsCar(c)) {
 			m_TakeShortcuts = 1;
 		}
-		else if (c->m_Health / c->m_maxHealth < m_unk0x244 * 0.5f) {
+		else if (c->m_Health / c->m_maxHealth < m_CorneringSkill * 0.5f) {
 			m_TakeShortcuts = 1;
 		}
 		else {
@@ -428,7 +428,7 @@ int cCarAIObject::UpdateObject(float p_time)
 	case tCarAIStateStopping:
 		m_StateTimer = m_StateTimer - p_time;
 		if (m_StateTimer < 0.0f) {
-			m_StuckTime = k_unk0x53207c + 1.0f;
+			m_StuckTime = k_stuckTimeLimit + 1.0f;
 			if (IsTrackAIIsCrapAt() != 0) {
 				IAmStuckHelpMe();
 			}
@@ -471,7 +471,7 @@ int cCarAIObject::UpdateObject(float p_time)
 			DecideWhereToGo(p_time);
 		}
 	}
-	else if (m_StuckTime > k_unk0x53207c) {
+	else if (m_StuckTime > k_stuckTimeLimit) {
 		switch (state) {
 		case tCarAIStateReversing:
 			IAmStuckHelpMe();
@@ -483,7 +483,7 @@ int cCarAIObject::UpdateObject(float p_time)
 			m_Input.SetBit2(1);
 			m_State = tCarAIStateReversing;
 			m_ReverseCount = m_ReverseCount + 1;
-			m_StateTimer = k_unk0x532080;
+			m_StateTimer = k_reverseDuration;
 			m_Locked = 1;
 			m_StuckTime = 0.0f;
 			break;
@@ -519,9 +519,9 @@ int cCarAIObject::UpdateObject(float p_time)
 	else {
 		m_WeaponHeldTime = 0.0f;
 	}
-	if (m_WeaponHeldTime > k_unk0x532088) {
+	if (m_WeaponHeldTime > k_maxWeaponHoldTime) {
 		m_WeaponHeldTime = 0.0f;
-		m_FireTimer = k_unk0x5320b4;
+		m_FireTimer = k_fireDelay;
 		m_Input.SetBit3(1);
 	}
 	if (m_FireTimer > 0.0f) {
@@ -667,21 +667,21 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 			m_FallbackPos = *body->GetPosition();
 			m_PathOffset = m_LateralOffset;
 		}
-		steer = steer - (m_PathOffset - m_LateralOffset) * k_unk0x532060;
+		steer = steer - (m_PathOffset - m_LateralOffset) * k_pathOffsetSteerGain;
 		UpdateDesiredPathOffset();
 		lat = m_LateralOffset;
 		if (lat < 0.0f) {
 			lat = -lat;
 		}
-		if (absLat < k_unk0x532064 && lat > k_unk0x532068 && m_Speed > k_unk0x532090) {
+		if (absLat < k_powerslideMaxPathOffset && lat > k_maxPathOffset && m_Speed > k_minCornerSpeed) {
 			m_Input.m_Buttons[1] = m_Input.m_Buttons[1] | 2;
-			steer = (m_unk0x244 + 1.0f) * steer;
+			steer = (m_CorneringSkill + 1.0f) * steer;
 			m_StateTimer += p_time;
 		}
 		else if (lat > 1.0f) {
 			// releases accelerate only: bit 1 (brake) is not set here
 			m_Input.SetBit0(0);
-			steer = (m_unk0x244 + 1.0f) * steer;
+			steer = (m_CorneringSkill + 1.0f) * steer;
 			m_StateTimer += p_time;
 		}
 		else {
@@ -702,12 +702,12 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		float low;
 		float high;
 		if (gpRaceData->WorldID == tWorldArctic) {
-			low = (k_unk0x5320a0 - k_unk0x532098) * speedScale + k_unk0x532098;
-			high = (k_unk0x5320a0 - k_unk0x53209c) * speedScale + k_unk0x53209c;
+			low = (k_baseTopSpeed - k_minCornerSpeedArctic) * speedScale + k_minCornerSpeedArctic;
+			high = (k_baseTopSpeed - k_maxCornerSpeedArctic) * speedScale + k_maxCornerSpeedArctic;
 		}
 		else {
-			low = (k_unk0x5320a0 - k_unk0x532090) * speedScale + k_unk0x532090;
-			high = (k_unk0x5320a0 - k_unk0x532094) * speedScale + k_unk0x532094;
+			low = (k_baseTopSpeed - k_minCornerSpeed) * speedScale + k_minCornerSpeed;
+			high = (k_baseTopSpeed - k_maxCornerSpeed) * speedScale + k_maxCornerSpeed;
 		}
 		if (extra > 0) {
 			if (extra > 0x32) {
@@ -726,7 +726,7 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 		if ((m_Input.m_Buttons[1] & 0x10) == 0 && m_Speed > m_maxSpeed) {
 			m_Input.SetBit0(0);
 		}
-		if (m_StateTimer > k_unk0x532074) {
+		if (m_StateTimer > k_recoveryDelay) {
 			m_pLastSection = m_pSection;
 			m_LastQuad = m_Quad;
 			((cAISupervisor*) m_pSupervisor)->FindWhereIAm(&m_pSection, &m_Quad, *m_pCar->GetPosition());
@@ -758,11 +758,11 @@ void cCarAIObject::DecideWhereToGo(float p_time)
 void cCarAIObject::UpdateDesiredPathOffset()
 {
 	int found = 0;
-	if (m_TargetPathOffset > k_unk0x532068) {
-		m_TargetPathOffset = k_unk0x532068;
+	if (m_TargetPathOffset > k_maxPathOffset) {
+		m_TargetPathOffset = k_maxPathOffset;
 	}
-	else if (-k_unk0x532068 > m_TargetPathOffset) {
-		m_TargetPathOffset = -k_unk0x532068;
+	else if (-k_maxPathOffset > m_TargetPathOffset) {
+		m_TargetPathOffset = -k_maxPathOffset;
 	}
 
 	float diff = m_TargetPathOffset - m_PathOffset;
@@ -804,7 +804,7 @@ void cCarAIObject::UpdateDesiredPathOffset()
 	// PORT: the offset decays to about 1e-37, where this step is below the smallest normal float. x87 keeps its 24
 	// bits (wider exponent) and rounds again on the store: both roundings done scaled up, as there.
 	float diffNow = m_PathOffset - m_TargetPathOffset;
-	double step = (double) (float) ((double) diffNow * k_unk0x53205c * 0x1p64) * 0x1p-64;
+	double step = (double) (float) ((double) diffNow * k_pathOffsetBlend * 0x1p64) * 0x1p-64;
 	double eased = (double) (float) (((double) m_PathOffset - step) * 0x1p64) * 0x1p-64;
 	m_PathOffset = (float) eased;
 }
@@ -862,17 +862,17 @@ void cCarAIObject::Following(float p_time)
 		*target = Vector(0.0f, 0.0f, 1.0f);
 	}
 	float len = target->Normalise();
-	if (len > m_FollowDist || m_unk0x304 != 0) {
+	if (len > m_FollowDist || m_FireAfterState != 0) {
 		m_StateTimer = m_StateTimer - p_time;
 	}
 	m_FollowDist = len;
 	if (m_StateTimer < 0.0f) {
 		m_State = tCarAIStateDriving;
 		m_Locked = 0;
-		if (m_unk0x304 != 0) {
+		if (m_FireAfterState != 0) {
 			m_Input.SetBit3(1);
-			m_FireTimer = k_unk0x5320b4;
-			m_unk0x304 = 0;
+			m_FireTimer = k_fireDelay;
+			m_FireAfterState = 0;
 		}
 	}
 	m_Input.SetBit0(1);
@@ -914,7 +914,7 @@ void cCarAIObject::ExaminePerception()
 				switch (type) {
 				case tAIDataWeapon: {
 					float r = gRandom()->FUN_inline_RandFloat();
-					if (r >= m_unk0x250) {
+					if (r >= m_AwarenessSkill) {
 						break;
 					}
 				}
@@ -973,7 +973,7 @@ void cCarAIObject::ExaminePerception()
 		char type = (char) m_Near[selected].m_pBody->pOwner->GetControl().GetAIData();
 		if (type == tAIDataRacerCar) {
 			float r = gRandom()->FUN_inline_RandFloat();
-			if (r < m_unk0x250) {
+			if (r < m_AwarenessSkill) {
 				m_pTargetCar = OwnerMobile(m_pTarget);
 			}
 		}
@@ -983,7 +983,7 @@ void cCarAIObject::ExaminePerception()
 // FUNCTION: LEGORACERS2 0x457ab0
 int cCarAIObject::DoObstacleAvoid()
 {
-	if (m_Speed < k_unk0x5320a8) {
+	if (m_Speed < k_minClosingSpeed) {
 		return 0;
 	}
 	Vector position = *m_pTarget->GetPosition();
@@ -1027,19 +1027,19 @@ int cCarAIObject::DoObstacleAvoid()
 	}
 	float angle;
 	if (side.Dot(aim) < 0.0f) {
-		angle = -((g_pi * 0.0055555557f) * k_unk0x53206c);
+		angle = -((g_pi * 0.0055555557f) * k_avoidTurnDegrees);
 	}
 	else {
-		angle = (g_pi * 0.0055555557f) * k_unk0x53206c;
+		angle = (g_pi * 0.0055555557f) * k_avoidTurnDegrees;
 	}
 	RotVectorAroundAnAxis(aim, axis, ((closeness * 0.5f) + 0.5f) * angle, 0);
 	m_Dir = aim;
 	m_State = (m_State != tCarAIStateMovingToPoint) ? tCarAIStateAvoiding : tCarAIStateAvoidingToPoint;
-	m_StateTimer = k_unk0x532078;
+	m_StateTimer = k_avoidDuration;
 	m_Input.SetBit0(1);
 	m_Input.SetBit1(0);
 	m_Input.SetBit2(0);
-	if (m_Speed > k_unk0x532094) {
+	if (m_Speed > k_maxCornerSpeed) {
 		if (closeness > 0.5f) {
 			m_Input.SetBit0(0);
 		}
@@ -1080,23 +1080,23 @@ int cCarAIObject::DoCarInteraction()
 		float dist = other.Normalise();
 		cRandom* rnd = cRandom::GetRandomWrapper();
 		if (rnd->FUN_inline_RandFloat() >= m_Skill) {
-			if ((relative > k_unk0x5320a4 && dist < 20.0f) || (relative > k_unk0x5320a8 && dist < 5.0f)) {
+			if ((relative > k_farClosingSpeed && dist < 20.0f) || (relative > k_minClosingSpeed && dist < 5.0f)) {
 				result = DoObstacleAvoid();
 			}
-			else if (relative > 0.0f && relative < k_unk0x5320a8 && dist < k_unk0x5320ac) {
+			else if (relative > 0.0f && relative < k_minClosingSpeed && dist < k_nearCarDistance) {
 				if (m_TargetPathOffset > 0.05f) {
-					m_TargetPathOffset = k_unk0x532070;
+					m_TargetPathOffset = k_overtakePathOffset;
 				}
 				else if (m_TargetPathOffset < -0.05f) {
-					m_TargetPathOffset = -k_unk0x532070;
+					m_TargetPathOffset = -k_overtakePathOffset;
 				}
 				else {
 					cRandom* r2 = cRandom::GetRandomWrapper();
 					if (r2->m_CriticalEnabled != 0 && r2->FUN_inline_RandFloat() > 0.5f) {
-						m_TargetPathOffset = k_unk0x532070;
+						m_TargetPathOffset = k_overtakePathOffset;
 					}
 					else {
-						m_TargetPathOffset = -k_unk0x532070;
+						m_TargetPathOffset = -k_overtakePathOffset;
 					}
 				}
 			}
@@ -1387,7 +1387,7 @@ void cCarAIObject::CheckpointTest(float p_time)
 	else {
 		m_WrongWayTime = 0.0f;
 	}
-	if (m_WrongWayTime > k_unk0x532074) {
+	if (m_WrongWayTime > k_recoveryDelay) {
 		m_Forward = (m_Forward == 0);
 		m_WrongWayTime = 0.0f;
 	}
@@ -1408,13 +1408,13 @@ void cCarAIObject::DoRageUsage()
 		}
 	}
 	if (m_UsingRage != 0) {
-		if (m_StraightTime < k_unk0x532084) {
+		if (m_StraightTime < k_straightTimeForBoost) {
 			m_UsingRage = 0;
 		}
 	}
 	else {
-		float scaled = k_unk0x532084 * m_unk0x244;
-		if (scaled + k_unk0x532084 * 0.5f < m_StraightTime
+		float scaled = k_straightTimeForBoost * m_CorneringSkill;
+		if (scaled + k_straightTimeForBoost * 0.5f < m_StraightTime
 			&& ((cLegoCar*) m_pCar)->m_pRacer->GetRage() > m_PowerSkill * 0.5f) {
 			m_UsingRage = 1;
 		}
@@ -1518,7 +1518,7 @@ void cCarAIObject::UseThunderball(int p_flag)
 		int n = m_NearCount;
 		do {
 			if ((char) entry->m_pBody->pOwner->GetControl().GetAIData() == tAIDataRacerCar) {
-				if (entry->m_Dist < k_unk0x5320b0) {
+				if (entry->m_Dist < k_thunderballNearDistance) {
 					near2 = near2 + 1.0f;
 				}
 				else {
@@ -1529,7 +1529,7 @@ void cCarAIObject::UseThunderball(int p_flag)
 			n--;
 		} while (n != 0);
 	}
-	float quarter = m_unk0x250 * 0.25f;
+	float quarter = m_AwarenessSkill * 0.25f;
 	float limit = quarter + m_Skill * 0.25f;
 	if ((near2 * 10.0f + far2 * 5.0f) * (1.0f / 70.0f) > limit) {
 		m_Input.SetBit3(1);
@@ -1541,7 +1541,7 @@ void cCarAIObject::UseThunderball(int p_flag)
 				return;
 			}
 		}
-		m_FireTimer = k_unk0x5320b4;
+		m_FireTimer = k_fireDelay;
 	}
 }
 
@@ -1549,15 +1549,15 @@ void cCarAIObject::UseThunderball(int p_flag)
 void cCarAIObject::UseBloodhound(int p_flag)
 {
 	m_Input.SetBit3(1);
-	m_FireTimer = k_unk0x5320b4;
+	m_FireTimer = k_fireDelay;
 }
 
 // FUNCTION: LEGORACERS2 0x458fe0
 void cCarAIObject::UseCorkscrew(int p_flag)
 {
 	StandardProjectileUsage();
-	float scaled = k_unk0x532084 * m_unk0x244;
-	if (p_flag && !(m_Input.m_Buttons[1] & 8) && scaled + k_unk0x532084 * 0.75f < m_StraightTime) {
+	float scaled = k_straightTimeForBoost * m_CorneringSkill;
+	if (p_flag && !(m_Input.m_Buttons[1] & 8) && scaled + k_straightTimeForBoost * 0.75f < m_StraightTime) {
 		m_Input.SetBit3(1);
 		m_FireTimer = 1.0f;
 	}
@@ -1568,7 +1568,7 @@ void cCarAIObject::UseStealth(int p_flag)
 {
 	if (p_flag == 0) {
 		m_Input.SetBit3(1);
-		m_FireTimer = k_unk0x5320b4;
+		m_FireTimer = k_fireDelay;
 		return;
 	}
 	int n = m_NearCount;
@@ -1579,7 +1579,7 @@ void cCarAIObject::UseStealth(int p_flag)
 			if (type == tAIDataRacerCar || type == tAIDataWeapon) {
 				m_Input.SetBit3(1);
 				n = m_NearCount;
-				m_FireTimer = k_unk0x5320b4;
+				m_FireTimer = k_fireDelay;
 				i = n;
 			}
 			i++;
@@ -1593,14 +1593,14 @@ void cCarAIObject::UseNemesis(int p_flag)
 	if (m_TargetAhead != 0) {
 		m_Input.SetBit3(1);
 		if (p_flag == 0) {
-			m_FireTimer = k_unk0x5320b4;
+			m_FireTimer = k_fireDelay;
 			return;
 		}
 		float f = 1.0f - m_PowerSkill;
 		cRandom* r = cRandom::GetRandomWrapper();
 		float lo = -f;
 		if (r->m_CriticalEnabled != 0) {
-			lo = (f - lo) * r->m_Float0.FUN_inline_Next01() + lo;
+			lo = r->m_Float0.FUN_inline_Range(lo, f);
 		}
 		float t = lo * 4.0f;
 		t += cWeaponNemesis::m_ReleaseTime - 1.0f;
@@ -1612,7 +1612,7 @@ void cCarAIObject::UseNemesis(int p_flag)
 void cCarAIObject::UseShockwave(int p_flag)
 {
 	m_Input.SetBit3(1);
-	m_FireTimer = k_unk0x5320b4;
+	m_FireTimer = k_fireDelay;
 }
 
 // FUNCTION: LEGORACERS2 0x459180
@@ -1684,7 +1684,7 @@ void cCarAIObject::StandardProjectileUsage()
 			}
 			if (dot > PickupMaxDotP) {
 				m_Input.m_Buttons[1] = m_Input.m_Buttons[1] | 8;
-				m_FireTimer = k_unk0x5320b4;
+				m_FireTimer = k_fireDelay;
 				return;
 			}
 		}

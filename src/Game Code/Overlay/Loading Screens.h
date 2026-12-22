@@ -1,5 +1,5 @@
-#ifndef UNK4337B0_H
-#define UNK4337B0_H
+#ifndef LOADING_SCREENS_H
+#define LOADING_SCREENS_H
 
 #include "Game Code/Front End/League Tracks.h" // AbsBits
 
@@ -10,11 +10,11 @@ class cPauseMode;
 // targets, drawn with 18 overlay sprites). Its purpose and name are unknown; it is probably a
 // loading / level-meter display. Called from code that is not decompiled yet.
 
-// The SecondaryFX manager (gTheGameManager.m_pSecondaryEffectsManager, Game View.h view; its m_unk0x58 is Secondary Effects Manager.h's
+// The SecondaryFX manager (gTheGameManager.m_pSecondaryEffectsManager, Game View.h view; its m_pScreenFades is Secondary Effects Manager.h's
 // cEffectScreenFades), the sprite table gTheGameManager.m_pOverlayTextureManager (Overlay Textures.h cOverlayTextureManager) and the game state
 // gpRaceData (Game Data.h sRaceData) are Game Manager members (Game Data.h).
 
-// The Game Manager's m_unk0xd4 (gTheGameManager.m_pLoadingScreensManager), a loading progress display.
+// The Game Manager's 0xd4 (gTheGameManager.m_pLoadingScreensManager), a loading progress display.
 // SIZE 0x98
 class cLoadingScreensManager {
 public:
@@ -44,4 +44,4 @@ public:
 	cOverlay* m_pOverlays[18]; // 0x50
 };
 
-#endif // UNK4337B0_H
+#endif // LOADING_SCREENS_H

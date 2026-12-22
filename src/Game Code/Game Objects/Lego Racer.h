@@ -77,7 +77,7 @@ struct sAIShieldName {
 	void SetAnimName(const char* p_name) { ((cMaterial*) this)->SetAnimName((char*) p_name); } // 0x4c04e0 (Models.h)
 };
 struct sAIShieldDesc {
-	int m_unk[27]; // 0x6c bytes; the name is copied to +0x4c (cMaterialProps)
+	int m_Data[27]; // 0x6c bytes; the name is copied to +0x4c (cMaterialProps) UNSURE-NAME
 };
 
 // (0x45ba20 is cCinematicDirector::Instance, the singleton accessor)
@@ -268,8 +268,8 @@ public:
 	sPhysicalSurfaceProps m_Surface;                     // 0xe4 the surface under the racer; UNSURE-NAME
 	cMagnaTrack m_MagnaTrack;               // 0xf8 magnet track state; UNSURE-NAME
 	float m_GripLoss;                       // 0x110 loss of wheel grip, 0 - 1, fades out (set by the tornado); UNSURE-NAME
-	int m_unk0x114;                    // 0x114
-	int m_unk0x118;                    // 0x118
+	int m_PartnerPlayer;                    // 0x114. UNSURE-NAME
+	int m_GhostMode;                    // 0x118. UNSURE-NAME
 	cRacerGhostCar* m_pGhostCar;             // 0x11c ghost recorder / player; UNSURE-NAME
 	cCheckPointObjectInfo* m_pRaceProgress;  // 0x120 lap and checkpoint progress; UNSURE-NAME
 	float m_StartBoost;                     // 0x124 start-line boost power; UNSURE-NAME
@@ -280,7 +280,7 @@ public:
 	Vector m_Position;                // 0x14c
 	sAIQuat m_Orientation;                // 0x158
 	sRacerFollowCamera m_FollowCamera; // 0x168
-	int m_unk0x18c;                    // 0x18c
+	int m_CameraMode;                    // 0x18c UNSURE-NAME
 	float m_Rage;                           // 0x190 rage, 0 - 1; UNSURE-NAME
 	float m_RageBoost;                      // 0x194 rage boost in effect: 0.25, 0.5 from a full bar, 0 off; UNSURE-NAME
 	float m_RageRequested;                  // 0x198 the rage button is held this frame; UNSURE-NAME
@@ -352,10 +352,10 @@ public:
 	cMechBody* m_pBody;                      // 0x1f4 the walking body; UNSURE-NAME
 	cAnimMaster* m_pAnim;                    // 0x1f8 the body's animation master; UNSURE-NAME
 	int m_IdleAnimID;                       // 0x1fc IDLE_LOOP animation; UNSURE-NAME
-	int m_unk0x200;                  // 0x200
+	int m_WalkAnimID;                  // 0x200 UNSURE-NAME
 	int m_RunAnimID;                        // 0x204 SUPERRUN_LOOP animation; UNSURE-NAME
-	char m_unk0x208[0x214 - 0x208];  // 0x208
-	Vector m_unk0x214;                // 0x214
+	char m_pad0x208[0x214 - 0x208];  // 0x208
+	Vector m_MoveVelocity;                // 0x214 UNSURE-NAME
 	float m_RunScale;                       // 0x220 playback speed of the run animation; UNSURE-NAME
 	float m_RunBlend;                       // 0x224 idle to run blend, 0 - 1; UNSURE-NAME
 };

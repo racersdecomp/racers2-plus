@@ -680,7 +680,7 @@ int cNetworkManager::GetSessions(sNetSessionInfo* p_out, int* p_count)
 			strcpy(p_out[i].m_Name, m_pSessions[i].m_Name);
 			p_out[i].m_maxPlayers = m_pSessions[i].m_Desc.dwMaxPlayers;
 			p_out[i].m_numPlayers = m_pSessions[i].m_Desc.dwCurrentPlayers;
-			p_out[i].m_unk0x88 = 0;
+			p_out[i].m_Ping = 0;
 			i++;
 		} while (i < *p_count);
 	}

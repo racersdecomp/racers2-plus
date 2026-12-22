@@ -48,7 +48,7 @@ public:
 	static int FreeMemory(cCollisionShell*& p_shell);
 	static cCollisionShell* AddTerrain(cTerrain2* p_terrain);
 
-	int m_unk0x04; // 0x04
+	int m_SystemFlags; // 0x04 UNSURE-NAME
 
 public: // PS2-DECL block: dead-stripped in PS2 (listed in the map, no body); void return is a placeholder, UNSURE-SIG
 	void IsUpToDate(cCollisionShell*); // stripped on PS2, absent from PS2 function list (unused in LR2.MAP): cCollisionSystem::IsUpToDate(cCollisionShell*)

@@ -27,7 +27,7 @@
 // (NoName, a name), 0x493500 (MF_IntoRunBlend) and 0x493530 (MF_FromBuilderAnimBlend).
 
 // GLOBAL: LEGORACERS2 0x5342b8
-static const float k_unk0x5342b8 = 2.0f;
+static const float k_networkTimeout = 2.0f; // UNSURE-NAME
 
 // PORT: FILL_MEMORY: the original's hand-written fill, as memset.
 #include "Engine/Core/Asm Memory.h"
@@ -533,11 +533,11 @@ void cNetworkControl::ServerStartingRace()
 	sNetMessage16 msg;
 	cNetworkManager* net = gpNetworkManager;
 	net->GetActiveGameIDs(ids, &count);
-	int n = FloatToInt((cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 10.0f);
+	int n = FloatToInt((cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 10.0f);
 	int i;
 	for (int k = 0; k < n; k++) {
 		for (int j = 0; j < count - 1; j++) {
-			float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f;
+			float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01();
 			if (r > 0.5f) {
 				int a = ids[j];
 				int b = ids[j + 1];
@@ -616,7 +616,7 @@ void cNetworkControl::MaintainPlayerData(float p_time)
 			}
 
 			if (!found) {
-				if ((player->m_MissingTime = p_time + player->m_MissingTime) > k_unk0x5342b8) {
+				if ((player->m_MissingTime = p_time + player->m_MissingTime) > k_networkTimeout) {
 					if (id == gpNetworkManager->GetHostPlayerGameID() && m_Mode == eNetControlModeClient) {
 						if (m_ClientState == eNetClientStateLobby) {
 							StopClient();
@@ -675,7 +675,7 @@ int cNetworkControl::CheckDataIsPresent(float p_time)
 	m_Countdown = m_Countdown - p_time;
 	if (m_Countdown < 0.0f) {
 		result = 1;
-		m_Countdown = k_unk0x5342b8;
+		m_Countdown = k_networkTimeout;
 		for (int i = 0; i < 8; i++) {
 			sNetPlayer* player = &m_Players[i];
 			int id = player->m_Id;

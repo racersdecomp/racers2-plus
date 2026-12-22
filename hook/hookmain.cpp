@@ -3474,7 +3474,7 @@ void WINAPI TapSleep(DWORD p_ms)
 	g_realSleep(p_ms);
 }
 
-// Fixed step (rt4): multimedia timers (the controller poll, FUN_004b95b0) do not get a thread of their own;
+// Fixed step (rt4): multimedia timers (the controller poll, PollInputTimerProc) do not get a thread of their own;
 // their callbacks run on the main thread from the Present tap, once per period of fake time that elapsed.
 // Input is then sampled at the same game frames on every run. LR2HOOK_SYNCTIMERS=0 keeps real timers.
 struct sSyncTimer {

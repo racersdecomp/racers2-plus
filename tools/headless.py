@@ -30,11 +30,18 @@ headless sessions write 1-hour cache (measured 2026-11-28, notes/queue.md).
   headless.py result TAG                      the worker's final report (the hand-back text)
   headless.py stop TAG                        kill the worker (a WAITING tag is cancelled: BLOCKED)
 """
-import argparse, json, msvcrt, os, re, shutil, subprocess, sys, time, uuid
+import argparse, json, os, re, shutil, subprocess, sys, time, uuid
 from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lr2paths, mergequeue, tagdb
+WINDOWS = os.name == "nt"
+if WINDOWS:
+    import msvcrt
+else:
+    import fcntl, signal
+# NEW_PROCESS_GROUP | CREATE_NO_WINDOW on Windows (see start()); elsewhere a new session does the same job
+DETACH = {"creationflags": 0x00000200 | 0x08000000} if WINDOWS else {"start_new_session": True}
 ROOT = lr2paths.SHARED
 STATE = os.environ.get("LR2_HEADLESS_STATE") or os.path.join(ROOT, "notes", "headless")   # override: selftest
 OCRUN = os.environ.get("LR2_OCRUN") or os.path.join(ROOT, "notes", "headless", "qtools", "ocrun.sh")
@@ -136,6 +143,12 @@ def recent_same_prompt(tag, prompt_file, hours=6):
 
 
 def alive(pid):
+    if not WINDOWS:
+        try:
+            with open(f"/proc/{int(pid)}/stat") as f:
+                return f.read().rsplit(")", 1)[1].split()[0] != "Z"
+        except (OSError, TypeError, ValueError):
+            return False
     out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True).stdout
     return str(pid) in out
 
@@ -146,6 +159,8 @@ def is_oc(model):
 
 def git_bash():
     """Git's bash, not the WSL launcher that a bare "bash" finds first on Windows."""
+    if not WINDOWS:
+        return "bash"
     g = shutil.which("git")
     d = os.path.dirname(g) if g else ""
     for _ in range(3):
@@ -158,7 +173,9 @@ def git_bash():
 
 def spawn(cmd, **kw):
     """Detached child with a hidden console that outlives the caller's shell (breaks away from its job if allowed)."""
-    flags = 0x00000200 | 0x08000000     # NEW_PROCESS_GROUP | CREATE_NO_WINDOW (see start())
+    if not WINDOWS:
+        return subprocess.Popen(cmd, **DETACH, **kw)
+    flags = DETACH["creationflags"]
     try:
         return subprocess.Popen(cmd, creationflags=flags | 0x01000000, **kw)     # CREATE_BREAKAWAY_FROM_JOB
     except OSError:
@@ -225,7 +242,7 @@ def start(tag, st, prompt_file, resume):
         cmd += ["-p", msg]
         stdin = subprocess.DEVNULL
     else:
-        cmd = ["claude", "-p", "--model", st["model"], "--dangerously-skip-permissions",
+        cmd = ["claude", "-p", "--model", st["model"], "--permission-mode", "auto",
                "--output-format", "stream-json", "--verbose", "--name", tag]
         cmd += ["--resume", st["session"]] if resume else ["--session-id", st["session"]]
         stdin = open(prompt_file, "rb")
@@ -233,9 +250,8 @@ def start(tag, st, prompt_file, resume):
     # NEW_PROCESS_GROUP | CREATE_NO_WINDOW: the worker gets a hidden console that its shell children inherit.
     # DETACHED_PROCESS (no console at all) made every child powershell open its own Windows Terminal window,
     # which stayed on the desktop as a launch-error tab (agy/Neon workers, 2026-12-06).
-    flags = 0x00000200 | 0x08000000
     p = subprocess.Popen(cmd, stdin=stdin, stdout=log, stderr=subprocess.STDOUT,
-                         cwd=st["cwd"], creationflags=flags, shell=False)
+                         cwd=st["cwd"], shell=False, **DETACH)
     st["pid"] = p.pid
     st.setdefault("runs", []).append({"at": datetime.now().isoformat(timespec="seconds"), "prompt": prompt_file,
                                       "resume": resume})
@@ -339,7 +355,10 @@ def gate_lock(tag, wait=0.0):
     while True:
         try:
             f.seek(0)
-            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            if WINDOWS:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             return f
         except OSError:
             if time.time() >= end:
@@ -683,7 +702,10 @@ def main():
         if st.get("status") == "WAITING":
             block(a.tag, st, "stopped by the coordinator before launch")
         elif st.get("pid"):
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(st["pid"])])
+            if WINDOWS:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(st["pid"])])
+            else:
+                os.killpg(st["pid"], signal.SIGTERM)
         else:
             sys.exit(f"{a.tag}: no pid recorded")
     elif a.cmd == "supervise":

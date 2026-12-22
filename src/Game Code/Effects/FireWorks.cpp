@@ -173,8 +173,8 @@ int cFireWork::Update()
 	// w is the sparks' velocity in the last loop. The trail's step is a separate local that shares its slot.
 	Vector w;
 	Vector vel;
-	float velX = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 0.3f - 0.15f;
-	float velZ = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 0.3f - 0.15f;
+	float velX = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.3f - 0.15f;
+	float velZ = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.3f - 0.15f;
 	vel.x = velX;
 	vel.y = 0.0f;
 	vel.z = velZ;

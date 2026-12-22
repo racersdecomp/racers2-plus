@@ -32,7 +32,7 @@ void cWheel::InitialiseObject()
 	GetControl().SetAIData(tAIDataIgnored);
 	m_ContactNormal = Vector(0, 0, 0);
 	m_ContactFrame = 0;
-	m_unk0x258 = 0;
+	m_ContactDepth = 0;
 	m_RollAngle = 0;
 	m_SpinSpeed = 0;
 	m_pTouchedObject = 0;
@@ -86,7 +86,7 @@ void cWheel::StoreSpecialContact(cCollisionInfo* contact)
 		if (m_ContactFrame != cAtomPhysics::UniqueFrameID) {
 			SetupContactPoints(contact);
 			m_ContactNormal = contact->m_Normal;
-			m_unk0x258 = contact->m_Depth;
+			m_ContactDepth = contact->m_Depth;
 			float y = m_ContactNormal.y;
 			if (0.25f <= y) {
 				m_ContactFrame = cAtomPhysics::UniqueFrameID;

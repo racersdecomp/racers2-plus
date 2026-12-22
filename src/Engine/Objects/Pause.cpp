@@ -163,7 +163,7 @@ void cPauseModeController::ShutDown()
 // FUNCTION: LEGORACERS2 0x4bb9a0
 void cPauseModeController::BeginPauseMode(cObject* p_a)
 {
-	m_unk0x04 = p_a;
+	m_pObject = p_a;
 }
 
 // PS2 Pause.cpp defines it (8 bytes). The original linker folded it with the identical scListPtr::Init
@@ -171,7 +171,7 @@ void cPauseModeController::BeginPauseMode(cObject* p_a)
 // FUNCTION: LEGORACERS2 0x5075d0 FOLDED
 void cPauseModeController::EndPauseMode()
 {
-	m_unk0x04 = 0;
+	m_pObject = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4bb9b0

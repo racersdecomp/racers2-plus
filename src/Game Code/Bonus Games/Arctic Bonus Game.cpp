@@ -14,10 +14,10 @@
 // (NoName), 0x495620/0x495630 and 0x495650/0x495660 are further dynamic initialisers.
 
 // GLOBAL: LEGORACERS2 0x5343d4
-static const float k_unk0x5343d4 = 500.0f;
+static const float k_dropZoneRadiusSq = 500.0f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x5343d8
-static const float k_unk0x5343d8 = 0.5f;
+static const float k_dropInterval = 0.5f; // UNSURE-NAME
 
 // Indexed by m_numCarriedItems.
 // GLOBAL: LEGORACERS2 0x54927c
@@ -129,10 +129,10 @@ int cArcticBonusGame::StateActive(float p_time)
 
 		pos -= *target;
 		float distSq = pos.GetLengthSquared();
-		if (distSq < k_unk0x5343d4) {
+		if (distSq < k_dropZoneRadiusSq) {
 			m_DropTimer -= p_time;
 			if (m_DropTimer < 0.0f) {
-				m_DropTimer = k_unk0x5343d8;
+				m_DropTimer = k_dropInterval;
 				DropPickup();
 			}
 		}

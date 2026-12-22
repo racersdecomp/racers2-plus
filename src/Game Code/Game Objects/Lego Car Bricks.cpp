@@ -101,7 +101,7 @@ void cDetachedBricksManager::RemoveBrick(cLegoCarBrick* p_brick)
 
 // FUNCTION: LEGORACERS2 0x43eb40
 cCarBrickManager::cCarBrickManager(sInitCarBrickManager* p_desc)
-	: cObject(tGeneralP1, p_desc, 0), m_pCar(p_desc->m_pCar), m_pLayout(p_desc->m_pLayout), m_CarModel(0), m_unk0x6c(0)
+	: cObject(tGeneralP1, p_desc, 0), m_pCar(p_desc->m_pCar), m_pLayout(p_desc->m_pLayout), m_CarModel(0), m_ShellModel(0)
 {
 }
 
@@ -220,7 +220,7 @@ void cCarBrickManager::InitialiseObject()
 			AttatchBrickToCar(i, 0.0f);
 		}
 	}
-	m_unk0x74 = 0;
+	m_numBricksReturning = 0;
 
 	// match-only DEAD-DEBUG-PAD (RECONSTRUCTED): stands in for a compiled-out car-brick setup validation and
 	// table dump (also reproducible with a Visualization Objects.h brick-slot draw; exact body is not recoverable from the
@@ -455,7 +455,7 @@ cLegoCarBrick::cLegoCarBrick(sInitLegoCarBrick& p_desc)
 	: cGeneralMobileFadable(11, &p_desc), m_pManager(p_desc.m_owner), m_pInitPosition(p_desc.m_entry)
 {
 	m_OverrideFlags = 0;
-	m_unk0x1bc = 0;
+	m_ReturnState = 0;
 }
 
 // 0x43f910 cLegoCarBrick::GetObjectSize is in-class (header).
@@ -482,7 +482,8 @@ void cLegoCarBrick::ShutDownObject()
 }
 
 // match-only GUARD-PAD (rules D35, D37): 2 unused class-static declarations; they give the next once-guard its number.
-// The original has 2 more counted declarations between these two guards. What they are is unknown.
+// The original has 2 more counted declarations between these two guards. What they are is unknown: probably
+// class statics, anonymous unions or const references bound to temporaries (rules D35).
 struct sGuardPadUpdate {
 	static int s_pad00, s_pad01;
 };
@@ -642,7 +643,8 @@ Vector* cLegoCarBrick::GetInitPosition() const
 }
 
 // match-only GUARD-PAD (rules D35, D37): 2 unused class-static declarations; they give the next once-guard its number.
-// The original has 2 more counted declarations between these two guards. What they are is unknown.
+// The original has 2 more counted declarations between these two guards. What they are is unknown: probably
+// class statics, anonymous unions or const references bound to temporaries (rules D35).
 struct sGuardPadOrientation {
 	static int s_pad00, s_pad01;
 };
@@ -730,15 +732,15 @@ void cLegoCollisionEffects::SpawnSparks(const Vector* p_pos, float p_strength, c
 		cRandqfloat* rnd = &random->m_Float1;
 		float minScale = 0.4f;
 		float maxScale = 1.0f;
-		p_strength = ((rnd->FUN_inline_Next() - 1.0f) * 0.8f + 0.6f) * ((p_strength - 10.0f) * (1.0f / 20.0f)); // PORT: times the reciprocal, as VC6 compiled the division
+		p_strength = ((rnd->FUN_inline_Next01()) * 0.8f + 0.6f) * ((p_strength - 10.0f) * (1.0f / 20.0f)); // PORT: times the reciprocal, as VC6 compiled the division
 		p_strength = p_strength * (maxScale - minScale) + minScale;
 		if (p_scale > 0.5f) {
 			p_scale = 0.5f;
 		}
 		p_colour *= p_scale * 0.4f;
 		Vector at = *p_pos;
-		at.x += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 0.5f - 0.25f;
-		at.z += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next() - 1.0f) * 0.5f - 0.25f;
+		at.x += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.5f - 0.25f;
+		at.z += (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * 0.5f - 0.25f;
 		at.y = p_strength * 0.5f + at.y;
 		gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(at, p_colour, p_strength, 0.0f);
 	}

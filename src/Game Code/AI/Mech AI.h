@@ -32,17 +32,17 @@ public:
 
 	// The same members as cAIController's (Berg AI.h).
 	float m_StateTimer;          // 0x2a8 times the start delay, manoeuvres and time off line. UNSURE-NAME
-	int m_unk0x2ac;              // 0x2ac
+	int m_ManoeuvreCount;              // 0x2ac UNSURE-NAME
 	int m_State;                 // 0x2b0 1 = following the track, 2/5/6 = timed manoeuvre, 7 = recovering
 	float m_Speed;               // 0x2b4 length of the car's velocity
 	float m_WrongWayTime;        // 0x2b8 time the next checkpoint has been behind the car. UNSURE-NAME
 	float m_CheckpointTestTime;  // 0x2bc time since the last CheckpointTest. UNSURE-NAME
 	float m_SameQuadTime;        // 0x2c0 time spent in the same quad. UNSURE-NAME
-	int m_unk0x2c4;              // 0x2c4
+	int m_StuckCount;              // 0x2c4 UNSURE-NAME
 	Vector m_Vel;                // 0x2c8 the car's velocity, normalised
 	int m_Forward;               // 0x2d4 nonzero: driving along the track direction
-	float m_unk0x2d8;            // 0x2d8
-	float m_unk0x2dc;            // 0x2dc
+	float m_FireTimer;            // 0x2d8. UNSURE-NAME
+	float m_WeaponDelay;            // 0x2dc UNSURE-NAME
 };
 
 // VTABLE: LEGORACERS2 0x53225c

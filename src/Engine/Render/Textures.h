@@ -9,7 +9,6 @@
 #include "Engine/Render/Models.h"
 
 
-int ComputeHash(const char* p_str); // name hash (byte sum); PS2: a member of cBaseTexture
 
 // The renderer's texture slots are cTexture (D3D Renderer Setup.h).
 

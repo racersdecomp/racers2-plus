@@ -22,15 +22,15 @@ struct sGuardPad {
 void cWorld::InitialiseObject()
 {
 	int size;
-	int unk1;
-	int unk2;
+	int header0;
+	int header1;
 
 	cObject::InitialiseObject();
 
 	cFile file(FileName.Name, tFileRead, 0);
 
-	file.Read(&unk1, 4, 1);
-	file.Read(&unk2, 4, 1);
+	file.Read(&header0, 4, 1);
+	file.Read(&header1, 4, 1);
 
 	sObjectRecordHeader header;
 	while (file.Read(&header, 0x20, 0)) {

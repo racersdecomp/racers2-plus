@@ -11,8 +11,8 @@
 // placement. UNSURE-NAME
 struct sMiniFigParams : public sInitCObject {
 	int m_character; // 0x34 index into MiniFigCharacters
-	Vector m_unk0x38; // 0x38
-	Quaternion m_unk0x44; // 0x44
+	Vector m_StartPos; // 0x38
+	Quaternion m_StartRot; // 0x44
 };
 
 // GLOBAL: LEGORACERS2 0x541f10
@@ -100,8 +100,8 @@ cObject* cRegisterMiniFig::MakeGameObj(int p_unused, void* p_desc)
 
 	cLegoMiniFig* fig = new cLegoMiniFig(fig_init);
 	sMiniFigParams* params = (sMiniFigParams*) p_desc;
-	(Vector&) fig->m_StartPos = params->m_unk0x38;
-	(Quaternion&) fig->m_StartRot = params->m_unk0x44;
+	(Vector&) fig->m_StartPos = params->m_StartPos;
+	(Quaternion&) fig->m_StartRot = params->m_StartRot;
 	return fig;
 }
 

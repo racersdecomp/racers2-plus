@@ -231,7 +231,7 @@ public:
 	scShape m_Shape;         // 0x04 UNSURE-NAME
 	scBoundingVolume m_Bounds;  // 0x1c
 	scChilds m_Childs;        // 0x38 UNSURE-NAME
-	int m_unk0x4c;                // 0x4c
+	int m_pUserData;                // 0x4c UNSURE-NAME
 };
 
 // scPartitionerInfo, a body's link into the collision world, is in scPartitionerMobile.h.
@@ -247,15 +247,15 @@ inline Vector MakeVector(float p_x, float p_y, float p_z)
 	return v;
 }
 
-struct sUnk0x70 {
-	sUnk0x70()
-		: m_unk0x00(MakeVector(0.0f, 0.0f, 0.0f)), m_unk0x0c(0), m_unk0x10(0)
+struct sCollisionMotion { // UNSURE-NAME
+	sCollisionMotion()
+		: m_Velocity(MakeVector(0.0f, 0.0f, 0.0f)), m_Frame(0), m_State(0)
 	{
 	}
 
-	Vector m_unk0x00; // 0x00
-	int m_unk0x0c;   // 0x0c
-	int m_unk0x10;   // 0x10
+	Vector m_Velocity; // 0x00 UNSURE-NAME
+	int m_Frame;   // 0x0c UNSURE-NAME
+	int m_State;   // 0x10 UNSURE-NAME
 };
 
 // Collision body: a model placed in the world, with sub-bodies.
@@ -301,11 +301,11 @@ public:
 	cCollisionShell* m_pModel;          // 0x00
 	scPhysics m_Placement;       // 0x04
 	cAtomPhysics* m_pOwner;              // 0x34
-	int m_unk0x38;                  // 0x38
+	int m_CollisionFlags;                  // 0x38 UNSURE-NAME
 	int IsLinked() const { return m_PartitionerInfo.m_Index != -1; } // UNSURE-NAME
 	void SetFixed() { m_IndexAndFlags |= 0x80000000; }
 	scPartitionerInfo m_PartitionerInfo; // 0x3c UNSURE-NAME
-	sUnk0x70 m_unk0x70;             // 0x70
+	sCollisionMotion m_Motion;             // 0x70 UNSURE-NAME
 	cCollisionObject* m_pParent;         // 0x84
 	union {
 		union {

@@ -22,7 +22,7 @@ extern const char MIPExtention[] = ".MIP";
 
 // STAND-IN: 0x4c, read by nothing; the code that did was discarded. UNSURE-NAME, UNSURE-TYPE
 // GLOBAL: LEGORACERS2 0x5363c8
-extern const int g_unk0x5363c8 = 0x4c;
+extern const int g_unusedTextureConstant = 0x4c;
 
 // FUNCTION: LEGORACERS2 0x4bf920
 int cTexture::LoadNormalMapMIPFile(char* p_name, cTGABitmap* p_image)
@@ -71,7 +71,7 @@ cBaseTexture* cRenderer::CreateTGATexture(const char* p_name, eMapType p_type, i
 {
 	int i;
 	cTexture* item;
-	int hash = ComputeHash(p_name);
+	int hash = cBaseTexture::ComputeHash(p_name);
 	cTGABitmap image;
 	if (*p_name == 0) {
 		p_mode = 0;
@@ -115,7 +115,7 @@ void cTexture::Initialise(const char* p_name, eMapType p_type, int p_flag)
 	DefaultSkybox = 0;
 	MapType = p_type;
 	AlphaMapType = 0;
-	hash = ComputeHash(m_Name);
+	hash = cBaseTexture::ComputeHash(m_Name);
 	m_nameHash = hash;
 }
 
@@ -150,7 +150,7 @@ int cTexture::Load()
 		}
 		else {
 			int result;
-			// DUP-TAIL (fr8): the check / upload / release tail is written in both arms
+			// DUP-TAIL: the check / upload / release tail is written in both arms
 			if (MapType == tMapTypeBump) {
 				result = LoadNormalMapMIPFile(m_Name, &image);
 				if (result != 1) {
@@ -175,7 +175,7 @@ int cTexture::Load()
 }
 
 // FUNCTION: LEGORACERS2 0x4bffb0
-int ComputeHash(const char* p_str)
+int cBaseTexture::ComputeHash(const char* p_str)
 {
 	int sum = 0;
 	char ch = *p_str;
@@ -860,7 +860,7 @@ void cRenderer::SetDelayedTextureLoading(int p_flag)
 }
 
 // Look up the six sky box faces ("..._RT.", "_LF.", ...) among the textures of p_resources; all six
-// found: m_unk0x4dc = 1 and m_unk0x4f8 = p_value.
+// found: DefaultSkyBox = 1 and DefaultEnvironmentMap = p_value.
 // FUNCTION: LEGORACERS2 0x4c1540
 void cRenderer::SetDefaultEnvironmentMap(const cModelResources& p_resources, int p_value)
 {

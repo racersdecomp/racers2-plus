@@ -11,31 +11,31 @@
 // annotation (compiler-generated).
 
 // GLOBAL: LEGORACERS2 0x53277c
-static const float k_unk0x53277c = 0.015f;
+static const float k_topDownFrameX = 0.015f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532780
-static const float k_unk0x532780 = 0.315f;
+static const float k_topDownFrameY = 0.315f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532784
-static const float k_unk0x532784 = 0.585f;
+static const float k_topDownFrameWidth = 0.585f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532788
-static const float k_unk0x532788 = 0.5f;
+static const float k_topDownFrameHeight = 0.5f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53278c
-static const float k_unk0x53278c = 0.615f;
+static const float k_threeDFrameX = 0.615f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532790
-static const float k_unk0x532790 = 0.36f;
+static const float k_threeDFrameY = 0.36f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532794
-static const float k_unk0x532794 = 0.365f;
+static const float k_threeDFrameWidth = 0.365f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x532798
-static const float k_unk0x532798 = 0.455f;
+static const float k_threeDFrameHeight = 0.455f; // UNSURE-NAME
 
 // GLOBAL: LEGORACERS2 0x53279c
-static const float k_unk0x53279c = 0.07f;
+static const float k_threeDFrameBorder = 0.07f; // UNSURE-NAME
 
 #define k_texTL "Game Data\\Frontend\\Ch Builder Bits\\ch top left.tga"
 #define k_texTM "Game Data\\Frontend\\Ch Builder Bits\\ch top mid.tga"
@@ -57,24 +57,24 @@ static const float k_unk0x53279c = 0.07f;
 #define SUB(a, b, c) ((float) ((double) (a) + (b) - (float) (c))) // a + b - the rounded border width
 
 // Top-down frame: column and row edges (border width 5% of the width).
-#define TD_X0 k_unk0x53277c
-#define TD_X1 ADD((double) k_unk0x532784 * 0.05f, k_unk0x53277c)
-#define TD_X2 SUB(k_unk0x532784, k_unk0x53277c, k_unk0x532784 * 0.05f)
-#define TD_X3 (k_unk0x532784 + k_unk0x53277c)
-#define TD_Y0 k_unk0x532780
-#define TD_Y1 ADD((float) (k_unk0x532784 * 0.05f), k_unk0x532780)
-#define TD_Y2 SUB(k_unk0x532788, k_unk0x532780, k_unk0x532784 * 0.05f)
-#define TD_Y3 (k_unk0x532788 + k_unk0x532780)
+#define TD_X0 k_topDownFrameX
+#define TD_X1 ADD((double) k_topDownFrameWidth * 0.05f, k_topDownFrameX)
+#define TD_X2 SUB(k_topDownFrameWidth, k_topDownFrameX, k_topDownFrameWidth * 0.05f)
+#define TD_X3 (k_topDownFrameWidth + k_topDownFrameX)
+#define TD_Y0 k_topDownFrameY
+#define TD_Y1 ADD((float) (k_topDownFrameWidth * 0.05f), k_topDownFrameY)
+#define TD_Y2 SUB(k_topDownFrameHeight, k_topDownFrameY, k_topDownFrameWidth * 0.05f)
+#define TD_Y3 (k_topDownFrameHeight + k_topDownFrameY)
 
 // 3D frame.
-#define TH_X0 k_unk0x53278c
-#define TH_X1 ADD(k_unk0x53278c, (float) (k_unk0x53279c * k_unk0x532794))
-#define TH_X2 SUB(k_unk0x532794, k_unk0x53278c, k_unk0x53279c * k_unk0x532794)
-#define TH_X3 (k_unk0x532794 + k_unk0x53278c)
-#define TH_Y0 k_unk0x532790
-#define TH_Y1 ADD(k_unk0x532790, (float) (k_unk0x532798 * k_unk0x53279c))
-#define TH_Y2 SUB(k_unk0x532798, k_unk0x532790, k_unk0x532798 * k_unk0x53279c)
-#define TH_Y3 (k_unk0x532798 + k_unk0x532790)
+#define TH_X0 k_threeDFrameX
+#define TH_X1 ADD(k_threeDFrameX, (float) (k_threeDFrameBorder * k_threeDFrameWidth))
+#define TH_X2 SUB(k_threeDFrameWidth, k_threeDFrameX, k_threeDFrameBorder * k_threeDFrameWidth)
+#define TH_X3 (k_threeDFrameWidth + k_threeDFrameX)
+#define TH_Y0 k_threeDFrameY
+#define TH_Y1 ADD(k_threeDFrameY, (float) (k_threeDFrameHeight * k_threeDFrameBorder))
+#define TH_Y2 SUB(k_threeDFrameHeight, k_threeDFrameY, k_threeDFrameHeight * k_threeDFrameBorder)
+#define TH_Y3 (k_threeDFrameHeight + k_threeDFrameY)
 
 // The icons of the car builder screen: entries 0-7 and the name of entry 8 are constant (static data in the
 // image); the compiler emits the rest as the dynamic initialiser 0x4658f0 (run by the C runtime).

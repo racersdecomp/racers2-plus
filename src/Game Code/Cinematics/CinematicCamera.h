@@ -22,9 +22,9 @@ public:
 	cSpline* m_pSpline;       // 0x00
 	Vector m_Point;          // 0x04 UNSURE-NAME: the point GetPoint returns
 	int m_IsLastCPAttached;  // 0x10 UNSURE-NAME: GetPoint first moves the last control point
-	char m_unk0x14[0x20 - 0x14];
+	char m_pad0x14[0x20 - 0x14];
 	cAtomPhysics* m_pLastCPPhysics;  // 0x20 UNSURE-NAME: the object the last control point trails
-	char m_unk0x24[0x30 - 0x24];
+	char m_pad0x24[0x30 - 0x24];
 	void AttachLastCP(cAtomPhysics* p_physics, Vector& p_offset); // PS2, unreferenced (no PC code)
 };
 
