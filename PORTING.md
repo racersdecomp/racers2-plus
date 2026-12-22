@@ -80,9 +80,8 @@ Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) nee
 
 x87 build (`--x87`):
 
-- Draw and sound calls equal in every frame: menu, builder, options, options2, graphics, cheats, race_arctic.
-  race_mars, adventure and pause too. Sound equal, draws differ: race, race_dino, race_xalax, weapons, twoplayer, bonus,
-  bossmars (queue 33).
+- Draw and sound calls equal in every frame: every scenario but demo, demoweapons, fullfire, bossarctic, race_mars_t2,
+  race_arctic_t2 and intro (queue 33); `boot` not run.
 - Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
   builder: texture compression).
 
@@ -152,7 +151,8 @@ Exactness is reachable; do not add tolerances.
 - **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable (also a `const float`)
   stays a division. All literal divisors in `src/` that are not powers of two were checked (son432); write new ones as products.
 - **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.
-  Draw into locals in the original's order. The random generators' state matches either way, so only the objects show it.
+  Draw into locals in the original's order, read from its disassembly: with inline helpers it is often not right to left
+  (hot fragments draw y, x, z; the snow gust x, z). The random generators' state matches either way, so only the objects show it.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).
 - On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there.
 

@@ -10,17 +10,17 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     which objects are updated twice while a level loads (pickup spin one step behind); the pickup band's vertices rounded the
     cosine before scaling it.
 29. Done (son428): adventure frame 1922. The car builder's frame edges are computed at 53 bits in the original's static initialiser.
-33. x87 draws differ, state and sound equal. son432 and son434 fixed the causes listed in their notes; adventure, pause and
-    race_mars are now equal. Left (`port.py draws NAME --frame N --exact` prints hex and the call chain):
+33. x87 draws differ, state and sound equal. son440 fixed the seven scenarios son434 left (race, race_dino, race_xalax,
+    weapons, twoplayer, bonus, bossmars are equal in every frame). Then every other scenario but `boot` was checked; left
+    (`port.py draws NAME --frame N --exact`, which now ignores the return addresses when comparing):
     | Scenario | First frame | Frames differing | Seen |
     | --- | --- | --- | --- |
-    | race | 1841 | 46 of 3600 | one brick 1 ulp off: `cLegoCarBrick::UpdateObject` (0x43f9b0) fails the function test on x; its inputs from the car (`GetPos`) are outside what the test sees |
-    | race_dino | 2617 | 4 of 3300 | vertex data |
-    | race_xalax | 1628 | 147 of 3300 | transforms (not looked at since the minifig fix) |
-    | weapons | 2637 | 42 of 3300 | a 2D sprite system: other sprite count and positions |
-    | bossmars | 1383 | 20 of 5100 | the same kind: ours draws 6 sprites fewer; no function test fails in Effects, Foyer, Front End |
-    | bonus | 1231 | 774 of 4500 | particles; the count changes from run to run although state is equal |
-    | twoplayer | 2937 | 9 of 3000 | not looked at |
+    | demo, demoweapons | 4916 | 108 of 6000 | texture; not looked at |
+    | fullfire | 4916 | 225 of 7800 | the same frame; not looked at |
+    | bossarctic | 4182 | 5 of 5100 | vertex data; not looked at |
+    | race_mars_t2 | 1307 | 15 of 3300 | vertex data; not looked at |
+    | race_arctic_t2 | 2402 | 7 of 3300 | draws, textures; not looked at (19 frames before the snow gust fix) |
+    | intro | 12 | 129 of 140 | texture; its state check also stops at frame 140 of 1650 (27) |
 34. Done (son434): every `fsin` / `fcos` / `fptan` / `fpatan` of the original checked against our source (`port_trigsites.py`
     lists them with what consumes each result). Also: the CRT's `acos` rounds its square root at 24 bits and leaves the arc
     tangent unrounded (bonus game steering).
