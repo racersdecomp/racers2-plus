@@ -89,6 +89,19 @@ Vector& Vector::TransposedMatMul(const Matrix& p_m)
 	return *this;
 }
 
+#ifndef LR2_X87
+// PORT: the original adds the products in x87 registers, whose exponent range is wider: a product too small for a normal
+// float is rounded once, when the sum is stored. SSE rounds each to a denormal first, and left 1e-45 where the original
+// has 0 (bossmars). Done here 2^64 higher, for sums this small only.
+static float TinySum(float p_a0, float p_a1, float p_a2, float p_b0, float p_b1, float p_b2)
+{
+	float sum = p_a0 * (p_b0 * 0x1p64f);
+	sum += p_a1 * (p_b1 * 0x1p64f);
+	sum += p_a2 * (p_b2 * 0x1p64f);
+	return sum * 0x1p-64f;
+}
+#endif
+
 // FUNCTION: LEGORACERS2 0x4a4ea0
 Matrix& Matrix::GetMatMul(const Matrix& p_a, const Matrix& p_b)
 {
@@ -100,6 +113,11 @@ Matrix& Matrix::GetMatMul(const Matrix& p_a, const Matrix& p_b)
 			float sum = a0 * p_b.m[0][j];
 			sum += a1 * p_b.m[1][j];
 			sum += a2 * p_b.m[2][j];
+#ifndef LR2_X87
+			if (fabsf(sum) < 0x1p-100f) {
+				sum = TinySum(a0, a1, a2, p_b.m[0][j], p_b.m[1][j], p_b.m[2][j]);
+			}
+#endif
 			m[i][j] = sum;
 		}
 	}

@@ -156,6 +156,7 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 	sMovieScreen screen;
 	if (OpenScreen(&screen, width, height)) {
 		Platform::KeyHit(Platform::eKey_Escape); // forget an earlier press
+		Platform::PadHit();
 		unsigned int start = Platform::Milliseconds();
 		Platform::MoviePlay(movie);
 
@@ -168,7 +169,7 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 				ShowPicture(&screen, movie);
 			}
 			// KeyHit takes the system's events too, so the window stays alive.
-			int escape = Platform::KeyHit(Platform::eKey_Escape);
+			int escape = Platform::KeyHit(Platform::eKey_Escape) | Platform::PadHit();
 			if ((p_skippable == 1 && escape) || Platform::CloseRequested()) {
 				break;
 			}
