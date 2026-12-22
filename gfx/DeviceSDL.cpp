@@ -4,8 +4,9 @@
 // with the state they were drawn with. At present the arena is uploaded once and the list is replayed into an offscreen
 // colour and depth-stencil target, which keeps its contents from frame to frame and is then blitted to the window.
 //
-// So far (step 5): screen-space (XYZRHW) and transformed, unlit vertices, two texture stages, 2D textures, blends, depth
-// and stencil state, culling, viewports, clears. No lighting or texture-coordinate generation.
+// So far (step 6): screen-space (XYZRHW) and transformed vertices, lighting and materials, texture coordinate generation
+// and transforms, two texture stages, 2D and cube textures, blends, depth and stencil state, culling, viewports, clears.
+// Not yet (step 7): depth bias; the stencil, wireframe and skybox paths are written but not compared.
 //
 // The environment: LR2_GFX_DEBUG=1 (the GPU API's debug mode), LR2_GFX_LOG=<file>, LR2_FRAMEDUMP /
 // LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames), LR2_GFX_UNLIT=1 (both backends: no lighting, specular or
@@ -184,7 +185,24 @@ struct sVertexUniforms {
 	float m_viewport[4];
 	int m_mode[4];
 	float m_clip[4][4];
+	float m_camera[3][4];
+	int m_sources[4];
+	float m_material[4][4]; // diffuse, specular, ambient, emissive
+	float m_ambient[4];     // w: the power
+	int m_coordinates[4];
+	float m_texture[2][3][4];
 };
+
+struct sLightUniform {
+	float m_diffuse[4], m_specular[4], m_ambient[4], m_position[4], m_direction[4], m_attenuation[4], m_cone[4];
+};
+
+struct sLightUniforms {
+	int m_count[4];
+	sLightUniform m_lights[8];
+};
+
+const unsigned int c_lights = 64; // the game's table has 32
 
 struct sFragmentUniforms {
 	float m_factor[4];
@@ -205,7 +223,8 @@ struct sDraw {
 	unsigned int m_stencilRef;
 	sVertexUniforms m_vertexUniforms;
 	sFragmentUniforms m_uniforms;
-	SDL_GPUTextureSamplerBinding m_textures[2];
+	int m_lights; // the light block of a lit draw, or -1
+	SDL_GPUTextureSamplerBinding m_textures[4]; // 2D of stage 0 and 1, cube of stage 0 and 1
 };
 
 struct sUpload {
@@ -308,7 +327,7 @@ class cSDLDevice : public Device, public CrtObject {
 public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
-		  m_white(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
+		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
 		  m_draws(0)
 	{
 		const char* unlit = getenv("LR2_GFX_UNLIT");
@@ -457,12 +476,13 @@ public:
 		SDL_ReleaseGPUShader(m_gpu, m_vertexShader);
 		SDL_ReleaseGPUShader(m_gpu, m_fragmentShader);
 		SDL_ReleaseGPUTexture(m_gpu, m_white);
+		SDL_ReleaseGPUTexture(m_gpu, m_whiteCube);
 		SDL_ReleaseGPUTexture(m_gpu, m_colour);
 		SDL_ReleaseGPUTexture(m_gpu, m_depth);
 		SDL_ReleaseGPUBuffer(m_gpu, m_vertexBuffer);
 		SDL_ReleaseGPUBuffer(m_gpu, m_indexBuffer);
 		m_vertexShader = m_fragmentShader = 0;
-		m_white = m_colour = m_depth = 0;
+		m_white = m_whiteCube = m_colour = m_depth = 0;
 		m_vertexBuffer = m_indexBuffer = 0;
 		m_vertexCapacity = m_indexCapacity = 0;
 		if (m_claimed) {
@@ -574,16 +594,48 @@ public:
 		}
 		else if (p_state == (int) D3DTS_VIEW) {
 			m_view = *p_matrix;
+			m_lightsChanged = 1;
+		}
+		else if (p_state == (int) D3DTS_TEXTURE0 || p_state == (int) D3DTS_TEXTURE1) {
+			m_textureMatrices[p_state - (int) D3DTS_TEXTURE0] = *p_matrix;
 		}
 		else if (p_state == (int) D3DTS_PROJECTION) {
 			m_projection = *p_matrix;
 		}
 		return 0;
 	}
-	// Material and lights: step 6.
-	virtual Result SetMaterial(const Material*) { return 0; }
-	virtual Result SetLight(unsigned long, const Light*) { return 0; }
-	virtual Result LightEnable(unsigned long, int) { return 0; }
+	virtual Result SetMaterial(const Material* p_material)
+	{
+		m_material = *p_material;
+		return 0;
+	}
+	virtual Result SetLight(unsigned long p_index, const Light* p_light)
+	{
+		if (p_index >= c_lights) {
+			return c_fail;
+		}
+		m_lights[p_index] = *p_light;
+		m_lightSet[p_index] = 1;
+		m_lightsChanged = 1;
+		return 0;
+	}
+	virtual Result LightEnable(unsigned long p_index, int p_enable)
+	{
+		if (p_index >= c_lights) {
+			return c_fail;
+		}
+		if (!m_lightSet[p_index]) { // Direct3D's light for an index never set: white, directional, along z
+			Light light;
+			memset(&light, 0, sizeof(light));
+			light.Type = D3DLIGHT_DIRECTIONAL;
+			light.Diffuse.r = light.Diffuse.g = light.Diffuse.b = 1.0f;
+			light.Direction.z = 1.0f;
+			SetLight(p_index, &light);
+		}
+		m_lightOn[p_index] = p_enable != 0;
+		m_lightsChanged = 1;
+		return 0;
+	}
 	virtual Result SetTexture(unsigned long p_stage, Texture* p_texture)
 	{
 		if (p_stage < 8) {
@@ -882,7 +934,12 @@ private:
 		m_pipelinesMade = 0;
 		memset(&m_world, 0, sizeof(m_world));
 		m_world._11 = m_world._22 = m_world._33 = m_world._44 = 1.0f;
-		m_view = m_projection = m_world;
+		m_view = m_projection = m_textureMatrices[0] = m_textureMatrices[1] = m_world;
+		memset(&m_material, 0, sizeof(m_material));
+		memset(m_lights, 0, sizeof(m_lights));
+		memset(m_lightSet, 0, sizeof(m_lightSet));
+		memset(m_lightOn, 0, sizeof(m_lightOn));
+		m_lightsChanged = 1;
 		// Direct3D 8's defaults, where they are not 0.
 		m_states[D3DRS_ZENABLE] = 1;
 		m_states[D3DRS_ZWRITEENABLE] = 1;
@@ -899,6 +956,11 @@ private:
 		m_states[D3DRS_STENCILMASK] = 0xffffffff;
 		m_states[D3DRS_STENCILWRITEMASK] = 0xffffffff;
 		m_states[D3DRS_TEXTUREFACTOR] = 0xffffffff;
+		m_states[D3DRS_LIGHTING] = 1;
+		m_states[D3DRS_COLORVERTEX] = 1;
+		m_states[D3DRS_LOCALVIEWER] = 1;
+		m_states[D3DRS_DIFFUSEMATERIALSOURCE] = 1;
+		m_states[D3DRS_SPECULARMATERIALSOURCE] = 2;
 		for (int i = 0; i < 8; i++) {
 			m_stageStates[i][D3DTSS_COLOROP] = i ? D3DTOP_DISABLE : D3DTOP_MODULATE;
 			m_stageStates[i][D3DTSS_ALPHAOP] = i ? D3DTOP_DISABLE : D3DTOP_SELECTARG1;
@@ -958,8 +1020,8 @@ private:
 			info.code = p_msl;
 			info.code_size = p_mslSize - 1;
 		}
-		info.num_uniform_buffers = 1;
-		info.num_samplers = p_stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? 2 : 0;
+		info.num_uniform_buffers = p_stage == SDL_GPU_SHADERSTAGE_VERTEX ? 2 : 1;
+		info.num_samplers = p_stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? 4 : 0;
 		return SDL_CreateGPUShader(m_gpu, &info);
 	}
 
@@ -973,14 +1035,23 @@ private:
 		m_fragmentShader = Shader(SDL_GPU_SHADERSTAGE_FRAGMENT, g_screen_frag_spv, sizeof(g_screen_frag_spv),
 			g_screen_frag_dxil, sizeof(g_screen_frag_dxil), g_screen_frag_msl, sizeof(g_screen_frag_msl));
 		m_white = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-		if (!m_vertexShader || !m_fragmentShader || !m_white) {
+		m_whiteCube = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 6, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+		if (!m_vertexShader || !m_fragmentShader || !m_white || !m_whiteCube) {
 			return 0;
 		}
-		sUpload upload = {m_white, 0, 0, 1, 1, ArenaSpace(4)};
+		WhiteTexel(m_white, 0);
+		for (unsigned int face = 0; face < 6; face++) {
+			WhiteTexel(m_whiteCube, face);
+		}
+		return 1;
+	}
+
+	void WhiteTexel(SDL_GPUTexture* p_texture, unsigned int p_layer)
+	{
+		sUpload upload = {p_texture, p_layer, 0, 1, 1, ArenaSpace(4)};
 		memset(&m_uploadArena[upload.m_offset], 0xff, 4);
 		Command(eUpload, (unsigned int) m_uploads.size());
 		m_uploads.push_back(upload);
-		return 1;
 	}
 
 	SDL_GPUTexture* GpuTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels,
@@ -1375,11 +1446,11 @@ private:
 		for (int i = 0; i < 2; i++) {
 			const unsigned long* stage = m_stageStates[i];
 			Texture* texture = m_textures[i];
-			int bound = texture && texture->m_gpu && texture->m_faces == 1; // cube maps: step 6
+			int bound = texture && texture->m_gpu;
+			int cube = bound && texture->m_faces == 6;
 			colour[i][0] = stage[D3DTSS_COLOROP];
 			colour[i][1] = stage[D3DTSS_COLORARG1];
 			colour[i][2] = stage[D3DTSS_COLORARG2];
-			colour[i][3] = stage[D3DTSS_TEXCOORDINDEX] & 0xffff;
 			alpha[i][0] = stage[D3DTSS_ALPHAOP];
 			alpha[i][1] = stage[D3DTSS_ALPHAARG1];
 			alpha[i][2] = stage[D3DTSS_ALPHAARG2];
@@ -1392,8 +1463,12 @@ private:
 			if (m_unlit && i == 1) {
 				colour[i][0] = D3DTOP_DISABLE;
 			}
-			p_draw.m_textures[i].texture = bound ? texture->m_gpu : m_white;
-			p_draw.m_textures[i].sampler = Sampler(stage);
+			SDL_GPUSampler* sampler = Sampler(stage);
+			p_draw.m_textures[i].texture = bound && !cube ? texture->m_gpu : m_white;
+			p_draw.m_textures[i].sampler = sampler;
+			p_draw.m_textures[2 + i].texture = cube ? texture->m_gpu : m_whiteCube;
+			p_draw.m_textures[2 + i].sampler = sampler;
+			uniforms.m_misc[3] |= cube << i;
 		}
 		if (m_states[D3DRS_ALPHATESTENABLE]) {
 			uniforms.m_misc[0] = m_states[D3DRS_ALPHAFUNC];
@@ -1418,6 +1493,9 @@ private:
 		draw.m_pipeline = Pipeline(state);
 		draw.m_viewport = ClampedViewport();
 		VertexUniforms(draw, transformed);
+		if (draw.m_vertexUniforms.m_mode[1]) {
+			draw.m_lights = LightBlock();
+		}
 		draw.m_first = p_first;
 		draw.m_count = p_count;
 		draw.m_vertexOffset = p_vertexOffset;
@@ -1437,6 +1515,12 @@ private:
 		uniforms.m_viewport[2] = 2.0f / p_draw.m_viewport.Width;
 		uniforms.m_viewport[3] = 2.0f / p_draw.m_viewport.Height;
 		uniforms.m_mode[0] = p_transformed;
+		p_draw.m_lights = -1;
+		for (int i = 0; i < 2; i++) {
+			unsigned long index = m_stageStates[i][D3DTSS_TEXCOORDINDEX];
+			unsigned int generated = (index >> 16) & 3; // D3DTSS_TCI_*
+			uniforms.m_coordinates[i * 2] = generated ? 1 + generated : (index & 0xffff) != 0;
+		}
 		if (!p_transformed) {
 			p_draw.m_viewport.MinZ = 0.0f; // z is written as given
 			p_draw.m_viewport.MaxZ = 1.0f;
@@ -1445,11 +1529,86 @@ private:
 		Matrix worldView, clip;
 		Multiply(worldView, m_world, m_view);
 		Multiply(clip, worldView, m_projection);
-		for (int column = 0; column < 4; column++) {
+		Columns(uniforms.m_clip, clip, 4);
+		Columns(uniforms.m_camera, worldView, 3);
+		for (int i = 0; i < 2; i++) {
+			uniforms.m_coordinates[i * 2 + 1] = m_stageStates[i][D3DTSS_TEXTURETRANSFORMFLAGS] & 7;
+			Columns(uniforms.m_texture[i], m_textureMatrices[i], 3);
+		}
+		uniforms.m_mode[1] = !m_unlit && m_states[D3DRS_LIGHTING];
+		uniforms.m_mode[2] = m_states[D3DRS_LOCALVIEWER] != 0;
+
+		// Where each material colour comes from: the material, unless a vertex colour is asked for and there.
+		static const int c_states[4] = {D3DRS_DIFFUSEMATERIALSOURCE, D3DRS_SPECULARMATERIALSOURCE,
+			D3DRS_AMBIENTMATERIALSOURCE, D3DRS_EMISSIVEMATERIALSOURCE};
+		for (int i = 0; i < 4; i++) {
+			unsigned long source = m_states[D3DRS_COLORVERTEX] ? m_states[c_states[i]] : 0;
+			int there = (source == 1 && (m_fvf & D3DFVF_DIFFUSE)) || (source == 2 && (m_fvf & D3DFVF_SPECULAR));
+			uniforms.m_sources[i] = there ? (int) source : 0;
+		}
+		memcpy(uniforms.m_material[0], &m_material.Diffuse, 16);
+		memcpy(uniforms.m_material[1], &m_material.Specular, 16);
+		memcpy(uniforms.m_material[2], &m_material.Ambient, 16);
+		memcpy(uniforms.m_material[3], &m_material.Emissive, 16);
+		Colour(m_states[D3DRS_AMBIENT], uniforms.m_ambient);
+		uniforms.m_ambient[3] = m_material.Power;
+	}
+
+	template <int N>
+	static void Columns(float (&p_out)[N][4], const Matrix& p_matrix, int p_count)
+	{
+		for (int column = 0; column < p_count; column++) {
 			for (int row = 0; row < 4; row++) {
-				uniforms.m_clip[column][row] = clip.m[row][column];
+				p_out[column][row] = p_matrix.m[row][column];
 			}
 		}
+	}
+
+	// A position (p_w 1) or direction (p_w 0) in camera space.
+	void ToCamera(const Vector3& p_from, float p_w, float* p_out) const
+	{
+		for (int i = 0; i < 3; i++) {
+			p_out[i] = p_from.x * m_view.m[0][i] + p_from.y * m_view.m[1][i] + p_from.z * m_view.m[2][i] +
+					   p_w * m_view.m[3][i];
+		}
+	}
+
+	// The enabled lights as the shader takes them. -> the block's number
+	int LightBlock()
+	{
+		if (!m_lightsChanged) {
+			return (int) m_lightBlocks.size() - 1;
+		}
+		sLightUniforms block;
+		memset(&block, 0, sizeof(block));
+		for (unsigned int i = 0; i < c_lights && block.m_count[0] < 8; i++) {
+			if (!m_lightOn[i]) {
+				continue;
+			}
+			const Light& light = m_lights[i];
+			sLightUniform& out = block.m_lights[block.m_count[0]++];
+			memcpy(out.m_diffuse, &light.Diffuse, 16);
+			memcpy(out.m_specular, &light.Specular, 16);
+			memcpy(out.m_ambient, &light.Ambient, 16);
+			ToCamera(light.Position, 1.0f, out.m_position);
+			out.m_position[3] = (float) (int) light.Type;
+			ToCamera(light.Direction, 0.0f, out.m_direction);
+			float length = SDL_sqrtf(out.m_direction[0] * out.m_direction[0] +
+									 out.m_direction[1] * out.m_direction[1] + out.m_direction[2] * out.m_direction[2]);
+			for (int k = 0; k < 3 && length > 0.0f; k++) {
+				out.m_direction[k] /= length;
+			}
+			out.m_direction[3] = light.Range;
+			out.m_attenuation[0] = light.Attenuation0;
+			out.m_attenuation[1] = light.Attenuation1;
+			out.m_attenuation[2] = light.Attenuation2;
+			out.m_attenuation[3] = light.Falloff;
+			out.m_cone[0] = SDL_cosf(light.Theta * 0.5f);
+			out.m_cone[1] = SDL_cosf(light.Phi * 0.5f);
+		}
+		m_lightBlocks.push_back(block);
+		m_lightsChanged = 0;
+		return (int) m_lightBlocks.size() - 1;
 	}
 
 	static void Multiply(Matrix& p_out, const Matrix& p_a, const Matrix& p_b)
@@ -1500,9 +1659,9 @@ private:
 			m_vertices.push_back(vertex);
 		}
 		draw.m_uniforms.m_colour0[0] = D3DTOP_DISABLE;
-		for (int i = 0; i < 2; i++) {
-			draw.m_textures[i].texture = m_white;
-			draw.m_textures[i].sampler = Sampler(m_stageStates[i]);
+		for (int i = 0; i < 4; i++) {
+			draw.m_textures[i].texture = i < 2 ? m_white : m_whiteCube;
+			draw.m_textures[i].sampler = Sampler(m_stageStates[0]);
 		}
 		Push(draw);
 		m_draws++;
@@ -1636,6 +1795,10 @@ private:
 		SDL_GPUCopyPass* copy = 0;
 		sClear pending;
 		memset(&pending, 0, sizeof(pending));
+		sLightUniforms none;
+		memset(&none, 0, sizeof(none));
+		SDL_PushGPUVertexUniformData(commands, 1, &none, sizeof(none));
+		int lights = -1; // the block that was pushed
 		for (unsigned int i = 0; i < m_commands.size(); i++) {
 			const sCommand& command = m_commands[i];
 			if (command.m_type == eClear) {
@@ -1698,7 +1861,11 @@ private:
 				SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
 				SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
 				SDL_PushGPUFragmentUniformData(commands, 0, &draw.m_uniforms, sizeof(draw.m_uniforms));
-				SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 2);
+				if (draw.m_lights >= 0 && draw.m_lights != lights) {
+					lights = draw.m_lights;
+					SDL_PushGPUVertexUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
+				}
+				SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 4);
 				if (draw.m_indexed) {
 					SDL_DrawGPUIndexedPrimitives(pass, draw.m_count, 1, draw.m_first, draw.m_vertexOffset, 0);
 				}
@@ -1739,6 +1906,8 @@ private:
 			SDL_ReleaseGPUTexture(m_gpu, m_released[i]);
 		}
 		m_released.clear();
+		m_lightBlocks.clear();
+		m_lightsChanged = 1;
 		m_draws = 0;
 	}
 
@@ -1851,6 +2020,7 @@ private:
 	SDL_GPUShader* m_vertexShader;
 	SDL_GPUShader* m_fragmentShader;
 	SDL_GPUTexture* m_white;
+	SDL_GPUTexture* m_whiteCube;
 	SDL_GPUBuffer* m_vertexBuffer;
 	SDL_GPUBuffer* m_indexBuffer;
 	unsigned int m_vertexCapacity, m_indexCapacity;
@@ -1858,6 +2028,12 @@ private:
 	unsigned int m_pipelinesMade;
 	int m_unlit;
 	Matrix m_world, m_view, m_projection;
+	Matrix m_textureMatrices[2];
+	Material m_material;
+	Light m_lights[c_lights];
+	unsigned char m_lightSet[c_lights], m_lightOn[c_lights];
+	int m_lightsChanged;
+	List<sLightUniforms> m_lightBlocks;
 	Surface m_backBuffer, m_depthSurface;
 	List<DisplayMode> m_modes;
 	PipelineMap m_pipelines;
