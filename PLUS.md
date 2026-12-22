@@ -141,10 +141,10 @@ Connection design (agreed 2026-12-22):
 - Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
 - Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
   mechs' short shield.
-- Berg AND the mechs shrink with each hit until they pop into a minifig (were-berg style). Popped works like a
-  wrecked car: on foot until the next repair lane, which turns you back. No regrowth between hits; a repair lane
-  restores size as it repairs a car.
-- Faked brick loss for the walkers: not asked for.
+- Mechs are built from real bricks and lose them like cars (prototype: branch w/op348, red mech; owner likes the look).
+  Finish the red mech first (leg animation, drop order, sounds, car select, split screen, online), then the hopper and
+  beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
+  minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
