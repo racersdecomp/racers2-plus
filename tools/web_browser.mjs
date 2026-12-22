@@ -5,6 +5,8 @@
 //
 // --inject FILE.js runs in the page before its own scripts (to watch what it asks of the browser).
 // STEPs, in order:  wait:SECONDS   until:REGEX (a console line, 300 s at most)   shot:FILE.png   key:NAME[:SECONDS held]
+//   reload (waits for the saves to be written first)   eval:JAVASCRIPT (its value is printed)
+//   get:PAGE_PATH:FILE (a file of the page's file system, written here)
 // NAME: Enter Escape Space ArrowUp ArrowDown ArrowLeft ArrowRight or a letter. Ends the browser it started.
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -72,6 +74,21 @@ try {
       const r = await Promise.race([send('Page.captureScreenshot'), sleep(20000)]);
       if (r?.result?.data) writeFileSync(rest.join(':'), Buffer.from(r.result.data, 'base64'));
       else log('no screenshot: the page does not answer');
+    } else if (kind === 'reload') {
+      // the same tab and profile again: what the page kept (IndexedDB) is still there
+      await sleep(6000); // the page writes its saves every 5 s
+      logs.length = 0;
+      await send('Page.reload');
+    } else if (kind === 'get') { // get:/path/in/the/page's/file/system:LOCAL_FILE
+      const [from, ...to] = rest;
+      const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => { const b = Module.FS.readFile(${JSON.stringify(from)});
+        let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768));
+        return btoa(s); })()` });
+      if (r.result?.result?.value !== undefined) writeFileSync(to.join(':'), Buffer.from(r.result.result.value, 'base64'));
+      else log('cannot read ' + from);
+    } else if (kind === 'eval') {
+      const r = await send('Runtime.evaluate', { expression: rest.join(':'), awaitPromise: true, returnByValue: true });
+      log('eval: ' + JSON.stringify(r.result?.result?.value ?? r.result?.exceptionDetails?.text));
     } else if (kind === 'key') {
       const [name, held = '0.15'] = rest;
       const letter = name.length === 1;

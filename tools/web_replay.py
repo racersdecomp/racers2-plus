@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""The browser build against the native 32-bit one: both run the same scripted, fixed-step replay (platform/Replay.h,
+tools/port_replay.py); the game state of every frame is compared bit for bit, and dumped frames pixel for pixel.
+
+  python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N]
+
+Scenarios and keys are tools/rt.py's (not the ones that need a save fixture). Build first: tools/port.py build and
+tools/web.py build. Needs Chrome or Edge (--edge). Everything is written under build-web/replay/. A browser shows one
+frame per screen refresh: 6000 frames take 100 s. Exit 0 equal, 1 different."""
+import argparse
+import json
+import struct
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import port
+import port_replay
+import web
+
+
+def pixels(path):
+    """A 24-bit BMP -> (width, height, rows of bytes without the padding)"""
+    data = path.read_bytes()
+    width, height = struct.unpack("<ii", data[18:26])
+    stride = (width * 3 + 3) & ~3
+    return width, height, b"".join(data[54 + y * stride:54 + y * stride + width * 3] for y in range(height))
+
+
+def compare_pictures(native, browser, frames):
+    ok = True
+    for n in frames:
+        name = f"frame-{n:06d}.bmp"
+        if not (native / name).exists() or not (browser / name).exists():
+            print(f"  frame {n}: missing")
+            ok = False
+            continue
+        (w, h, a), (bw, bh, b) = pixels(native / name), pixels(browser / name)
+        if (w, h) != (bw, bh):
+            print(f"  frame {n}: {w}x{h} native, {bw}x{bh} web")
+            ok = False
+            continue
+        worst = [max(abs(a[i + k] - b[i + k]) for k in range(3)) for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3]]
+        big = sum(d > 8 for d in worst)
+        print(f"  frame {n}: {len(worst)} of {w * h} pixels differ, {big} by more than 8 of 255")
+        ok = ok and big * 1000 <= w * h  # a rasteriser's edge pixels are allowed
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("scenario")
+    ap.add_argument("--frames", type=int)
+    ap.add_argument("--shot", default="", help="frames to dump, comma separated")
+    ap.add_argument("--port", type=int, default=8421)
+    ap.add_argument("--edge", action="store_true")
+    a = ap.parse_args()
+    import os
+    os.environ["LR2_SHARED"] = port.config()["shared"]
+    import rt
+    if a.scenario not in rt.SCENARIOS:
+        port.die(f"unknown scenario {a.scenario}")
+    extra = rt._SCENARIO_ENV.get(a.scenario, {})
+    if "LR2_SAVES" in extra:
+        port.die("a scenario with a save fixture: not in the browser")
+    keys = rt.SCENARIOS[a.scenario][1]
+    frames = a.frames or rt.SCENARIOS[a.scenario][2] * 30
+    shots = [int(n) for n in a.shot.split(",") if n]
+
+    print(f"{a.scenario}: {frames} frames", flush=True)
+    rows, ok = port_replay.run("x86", a.scenario, keys, frames, "", extra, a.shot or None)
+    native_shots = port_replay.shot_dir("x86", a.scenario, "")
+
+    out = web.BUILD / "replay" / a.scenario
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.iterdir():
+        old.unlink()
+    env = {"LR2_REPLAY": "/replay.txt", "LR2_REPLAY_KEYS": keys, "LR2_REPLAY_FRAMES": str(frames)}
+    files = {}
+    for ours, theirs in (("LR2_REPLAY_STEER", "LR2HOOK_AUTOSTEER"), ("LR2_REPLAY_ACTIONS", "LR2HOOK_ACTIONS")):
+        if theirs in extra:
+            env[ours] = f"/{ours}.txt"
+            files[env[ours]] = Path(extra[theirs]).read_text()
+    if shots:
+        env.update(LR2_FRAMEDUMP=a.shot, LR2_FRAMEDUMP_DIR="/dump")
+    # Before the page's own script: hang the files on the Module it will make.
+    inject = out / "inject.js"
+    inject.write_text("let M; Object.defineProperty(window, 'Module', { configurable: true, get: () => M, set: v => { M = v;\n"
+                      "  v.preRun.push(() => { v.FS.mkdirTree('/dump');\n"
+                      f"    for (const [p, t] of Object.entries({json.dumps(files)})) v.FS.writeFile(p, t); }}); }} }});\n")
+    query = ["env=" + urllib.parse.quote(f"{k}={v}", safe=":,/=") for k, v in env.items()]
+    if shots:  # the native window's picture is smaller than 640x480 by its frame: the same size here
+        width, height, _ = pixels(native_shots / f"frame-{shots[0]:06d}.bmp")
+        query.append(f"args=/width,{width},/height,{height}")
+
+    server = subprocess.Popen([sys.executable, str(ROOT / "tools/web.py"), "serve", "--port", str(a.port)],
+                              stdout=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{a.port}/", timeout=1).close()
+                break
+            except OSError:
+                server.poll() is None or port.die("the server did not start")
+        # each "until" gives up after 300 s
+        steps = ["until:main returned|^Failed:"] * (1 + frames // 12000)
+        steps += [f"get:/dump/frame-{n:06d}.bmp:{out / f'frame-{n:06d}.bmp'}" for n in shots]
+        steps.append(f"get:/replay.txt:{out / 'replay.txt'}")
+        p = subprocess.run([str(web.TOOLS / "node/node.exe"), str(ROOT / "tools/web_browser.mjs"), *(["--edge"] if a.edge else []),
+                            "--port", str(a.port), "--inject", str(inject), "--query", "&".join(query), *steps],
+                           capture_output=True, text=True, errors="replace")
+        (out / "console.log").write_text(p.stdout, errors="replace")
+    finally:
+        server.kill()  # ours, by its handle
+
+    state = out / "replay.txt"
+    lines = state.read_text().splitlines() if state.exists() else []
+    theirs = [l.split() for l in lines if l[:1].isdigit()]
+    finished = bool(lines) and lines[-1].startswith("end ")
+    print(f"  web: {len(theirs)} frames" + ("" if finished else f": DID NOT FINISH (see {out / 'console.log'})"))
+    ok = port_replay.compare(rows, theirs, ["native", "web"]) and ok and finished
+    # port_replay leaves the sound's words to the pictures' own columns: here they count.
+    sound = next((x[0] for x, y in zip(rows, theirs) if x[-1] != y[-1]), None)
+    print(f"  sound state: {'equal' if sound is None else f'DIFFERENT from frame {sound}'}")
+    ok = ok and sound is None
+    if shots:
+        ok = compare_pictures(native_shots, out, shots) and ok
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
