@@ -62,6 +62,15 @@ Connection design (agreed 2026-12-22):
   with a manual override. Art: Kenney "Input Prompts" (CC0; check the pack covers each). Test what Steam Input reports.
 - Native Linux build of Plus, widescreen at the Deck's 1280x800.
 
+## Also agreed (owner, 2026-12-22)
+- Online: each player gets a full screen of their own, not split screen.
+- Find out how many racers a track can hold before designing the 8-player lobby.
+- In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
+- First-run setup: point at a disc image or installed folder.
+- High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
+- Rumble; suspend and resume on the Deck.
+- Not for now: ghost sharing, photo mode, rejoin / spectate.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
