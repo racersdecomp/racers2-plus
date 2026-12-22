@@ -19,38 +19,6 @@ struct sEdgeControlData;
 
 // Constants of other units, loaded from memory.
 
-// The sound manager's volume slots, as used by the volume slider (cSoundInterface::GetSoundSystem returns it).
-class cMenuSound {
-public:
-	virtual void VTable0x00();
-	virtual void Suspend();
-	virtual void IsSuspended();
-	virtual void Restore();
-	virtual void GetQuality();
-	virtual void SetQuality();
-	virtual void CreateSoundSample();
-	virtual void UpdateSoundSystem();
-	virtual void MasterSetVolume(float p_left, float p_right); // music volume?
-	virtual void MasterGetVolume();
-	virtual void MasterSetReverb();
-	virtual void MasterPauseSounds();
-	virtual void MasterStopSounds();
-	virtual void SfxAddSound();
-	virtual void UpLoadAllSounds();
-	virtual void SfxRemoveSound();
-	virtual void SfxRemoveAllFromObj();
-	virtual void SfxGetSound();
-	virtual void GetSoundStatus();
-	virtual void SetCacheSizes();
-	virtual void FlushCache();
-	virtual void SetFileRootPath();
-	virtual void CdSetStreamingMusic();
-	virtual void CdPlayTrack();
-	virtual void CdStopTrack();
-	virtual void CdPauseTrack();
-	virtual void CdSetVol(float p_left, float p_right); // effects volume?
-};
-
 // UNSURE-NAME: non-zero results of cMenuItem::Update (0 nothing happened).
 enum eMenuItemResult { eMenuItemResultBack = 1, eMenuItemResultSelect = 2 };
 
