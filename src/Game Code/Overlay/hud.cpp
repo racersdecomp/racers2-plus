@@ -486,7 +486,7 @@ void cHUD::EndHUD()
 	HudState = HUDStateInactive;
 }
 
-// PLUS: widescreen. Which edge of the screen a 2D element moves out to: that of the third of the 4:3 screen it is in, for
+// PLUS: widescreen. Which edge of the screen a 2D element moves out to: the one it is near on the 4:3 screen, for
 // the race HUD's elements (0 for all others). What is placed from the 3D picture (the target, the steal icons) stays, and
 // the dots go with their map.
 int HudSide(const void* p_element, float p_x)
@@ -497,7 +497,7 @@ int HudSide(const void* p_element, float p_x)
 	}
 	for (int i = 0; i < manager->NumHUDs; i++) {
 		cHUD* hud = manager->pHUDs[i];
-		if (!hud || hud->HudState == HUDStateInactive) {
+		if (!hud || hud->HudState == HUDStateInactive || hud->HudState == HUDStateFinished) { // the results stay together
 			continue;
 		}
 		int element = -1;
@@ -532,7 +532,7 @@ int HudSide(const void* p_element, float p_x)
 				p_x = (map->Desc.Positions[0].m_X + map->Desc.Positions[1].m_X) * 0.5f;
 			}
 		}
-		return p_x < 0.34f ? -1 : p_x > 0.66f ? 1 : 0;
+		return p_x < 0.4f ? -1 : p_x > 0.6f ? 1 : 0;
 	}
 	return 0;
 }

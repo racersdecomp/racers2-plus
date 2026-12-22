@@ -1453,7 +1453,8 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	SetRenderState(D3DRS_ZWRITEENABLE, 0);
 	m_MaterialList.ApplyMaterialPass(&p_blends, 0);
 	// PLUS: widescreen. 2D keeps to the 4:3 part of the viewport, except what was placed from the 3D picture (rain, snow,
-	// the sun's flare) and what covers the whole width or height (fades, backgrounds).
+	// the sun's flare). A sprite of half the screen or more reaches the screen's edges where it reaches the 4:3 part's, so
+	// that fades and backgrounds (which are 2 x 2 sprites) fill the screen.
 	sPoint viewPos = m_View.m_Pos;
 	sPoint viewSize = m_View.m_Size;
 	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView) {
@@ -1462,14 +1463,32 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		float width = viewSize.m_X;
 		float height = viewSize.m_Y;
 		ScreenShape::Fit(x, y, width, height);
+		float marginX = (x - viewPos.m_X) / width;
+		float marginY = (y - viewPos.m_Y) / height;
 		x += (x - viewPos.m_X) * (float) ScreenShape::Side(); // the race HUD's corners, out to the edges
-		if (p_sprite->Positions[0].m_X > 0.001f || p_sprite->Positions[1].m_X < 0.999f) {
-			viewPos.m_X = x;
-			viewSize.m_X = width;
+		viewPos.m_X = x;
+		viewPos.m_Y = y;
+		viewSize.m_X = width;
+		viewSize.m_Y = height;
+		if (sprite != &clipped) {
+			clipped = *sprite;
+			sprite = &clipped;
 		}
-		if (p_sprite->Positions[0].m_Y > 0.001f || p_sprite->Positions[1].m_Y < 0.999f) {
-			viewPos.m_Y = y;
-			viewSize.m_Y = height;
+		if (clipped.Positions[1].m_X - clipped.Positions[0].m_X >= 0.49f) {
+			if (clipped.Positions[0].m_X <= 0.001f) {
+				clipped.Positions[0].m_X -= marginX;
+			}
+			if (clipped.Positions[1].m_X >= 0.999f) {
+				clipped.Positions[1].m_X += marginX;
+			}
+		}
+		if (clipped.Positions[1].m_Y - clipped.Positions[0].m_Y >= 0.49f) {
+			if (clipped.Positions[0].m_Y <= 0.001f) {
+				clipped.Positions[0].m_Y -= marginY;
+			}
+			if (clipped.Positions[1].m_Y >= 0.999f) {
+				clipped.Positions[1].m_Y += marginY;
+			}
 		}
 	}
 	// original: listing 0x4df3db emits cmp dword ptr [esi+0x40], ebx (0) before fld [esi+0x40] (same bit-pattern float test as FLOAT_BITS in 0x4df7d0)

@@ -30,8 +30,8 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen; only there does GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION do anything (the
-original's rule), and the choice is written to `LR2.cfg` when a game is saved (also the original's). Menus: arrows, Enter, Escape. Look and listen for:
+Without `/windowed` it runs full screen. Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape"
+below. Look and listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
    LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
@@ -53,6 +53,31 @@ comes later. In the "Play it" commands above: `-ArgumentList "/windowed /playas 
 
 Controls: Up runs, Left / Right turn, Space brakes; there is no reverse (turn on the spot). The fire button (keyboard `1`)
 fires a picked-up weapon; Berg with none drops an ice spike at its feet, at most one a second.
+
+## Screen size and shape
+
+How a player picks the resolution:
+
+| Wanted | How |
+| --- | --- |
+| Full screen at the desktop's resolution | nothing: the default |
+| Full screen at another resolution | GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION, then save a game (the choice is written to `LR2.cfg` with a save, as in the original) |
+| A window | `/windowed`: three quarters of the desktop; resize or maximise it and the picture is redrawn at its size |
+| A window or full screen of a given size, this run only | `/width 2560 /height 1440` |
+| The original's picture, stretched to the screen's shape | `/stretch` |
+
+`LR2.cfg` holding 640 x 480 x 16 counts as nothing chosen (the original writes that with every save), so it gives the
+desktop's resolution; picking 640 x 480 in 16-bit in the menu is therefore not remembered.
+
+At other shapes than 4:3 (`src/Engine/Render/Screen Shape.h`; drawing only):
+
+- The 3D view shows more to the sides (below 4:3, more above and below). Split screen keeps each half's 4:3 framing and
+  widens it the same way. There is no cap for very wide screens.
+- Menus, text and the mouse pointer keep to a centred 4:3 part; what covers the whole width (fades, backgrounds) fills the
+  screen. The race HUD's corner elements move out to the screen's edges.
+- Movies keep to 4:3, black beside them.
+
+The harness asks for `/stretch`: its picture, 630 x 447, is not 4:3, and it compares with the original.
 
 ## The checks
 

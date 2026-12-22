@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Engine/Core/maths.h"
 
 #include "Game Code/Weather/Snow.h"
@@ -52,6 +53,7 @@ void sSnowSlot::Regenerate(float p_aspect)
 	float y = GetRandomPos();
 	float x = GetRandomPos();
 	m_pSprite->SetPosition(sPoint(x, y));
+	size *= ScreenShape::FromWidth(); // PLUS: widescreen
 	m_pSprite->SetSize(sPoint(size, size * p_aspect));
 
 	m_pSprite->SetAngle(FUN_inline_NonCriticalScaled(g_pi + g_pi));

@@ -83,6 +83,13 @@ inline cRect Unplace(const cRect& p_rect)
 				 (int) (p_rect.Height * sy + 0.5f));
 }
 
+// For a sprite placed anywhere on the whole viewport whose size is a fraction of its width (rain and snow on the lens):
+// what keeps it the size it is at 4:3 by the height. 1 unless the screen is wider.
+inline float FromWidth()
+{
+	return Get() > 0 ? (float) gpDisplayChars->m_Height * 4.0f / ((float) gpDisplayChars->m_Width * 3.0f) : 1.0f;
+}
+
 // The side of the screen that the 2D element being drawn moves out to: -1 left, 0 none, 1 right (the race HUD's corners).
 inline int& Side()
 {

@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Screen Shape.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "Game Code/Weather/Rain.h"
 
@@ -33,6 +34,7 @@ void sRainSplash::Regenerate(float p_aspect)
 {
 	float x = (gRandom()->m_Float1.FUN_inline_Next() - 1.0f) * 0.01f;
 	x += 0.015f;
+	x *= ScreenShape::FromWidth(); // PLUS: widescreen
 	// PORT: y drawn before x, as VC6 evaluates arguments (right to left)
 	float posY = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;
 	float posX = ((gRandom()->m_Float1.FUN_inline_Next() - 1.0f) - 0.1f) * 1.2f;

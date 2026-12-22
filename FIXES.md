@@ -85,6 +85,9 @@ Harness only (the game was right, the check was not)
 - Static constructors are forced into the original's order; files are found whatever their case or slash.
 - Full screen starts when Windows lists no 16-bit modes (32-bit is tried next); the original quits at once.
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
+- Plus: without a chosen size, the desktop's resolution (640 x 480 x 16 in `LR2.cfg` counts as none); a resized window
+  gets a back buffer of its size; other shapes than 4:3 see more (Hor+) instead of being stretched, with 2D and movies in a
+  4:3 part and the race HUD at the edges. `/stretch` gives the original's picture ([PORTING.md](PORTING.md), "Screen size").
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one
