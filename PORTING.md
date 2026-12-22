@@ -50,7 +50,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options, highsound, resolution | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options, highsound, resolution; on SSE2 also `resolution` on the SDL GPU backend (state, no error logged, a picture there) | about 1 min |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
@@ -64,6 +64,8 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
+| `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
+| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)) | 10-20 s each |
 | `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a

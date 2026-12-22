@@ -120,3 +120,22 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     original's do not, this is why.
 46. Done (son466): harness. `boot` traces no state while a movie plays, so `check` took the silence for a hang after 30 s;
     it now waits 180 s. `check boot` passes (state; draws and sound of `boot` not run).
+
+## Review of the 12-21 code (op328; findings and reasons in REVIEW.md)
+
+50. The SDL GPU backend has no answer to a lost device (driver reset, GPU removed): `TestCooperativeLevel` always says fine,
+    and a failure is only seen with `LR2_GFX_LOG` set. Wanted: make the device again and upload the textures' CPU copies.
+51. No check sees a movie's picture: with `ShowPicture` drawing nothing the gate passed. `frames boot --at mN` compares the two
+    backends by hand.
+52. Saves are written over the old file: a crash or a full disk while saving loses both. Write another file, then rename.
+53. Paths to saves are cut at 128 bytes less the longest name appended (`sFileName`); a deep `Documents` folder has no saves.
+54. Gamepads are looked for once, at the first `GamepadCount`: one plugged in later is not seen.
+55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.
+56. `cWavStream`: the destructor waits for ever if `Open` failed part way (`m_Busy` stays 1), or if its thread has no message
+    queue yet when the quit message is posted (original's; the thread is still Win32).
+57. Level files are trusted: the readers in `Model File.h` and `Terrain File.h` ignore a short read, and `ReadTerrainOrder` /
+    `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
+58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
+59. `cMenuManager::Selected(0)` (no menu open) reads a member before the stack; another one on x86_64. Same value so far.
+60. `tools/port_asan.py` does not reach: bosses, the bonus game, movies, a full race's end, saving. Its use-after-return check
+    does not exist on Windows; objects keep a pointer to a description on the stack (`pDesc`) that may be gone.
