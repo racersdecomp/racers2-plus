@@ -117,26 +117,38 @@ void Block(float p_x, float p_y, float p_width, float p_height, unsigned int p_c
 	cRenderer::Instance()->RenderOverlay(&quad, p_state);
 }
 
-// A brick of two studs, its body's top left at p_x, p_y. Colours are 0xAARRGGBB.
-void Brick(float p_x, float p_y, unsigned int p_side, unsigned int p_top, unsigned int p_alpha, cTextureBlends& p_state)
+// The loading screen's brick (its "equaliser <world>.tga"): a flat square with two short studs, a colour per world.
+// The same shapes in the same proportions, drawn here because that art is only loaded while loading.
+unsigned int BrickColour()
 {
-	const float width = 0.052f, height = 0.060f, edge = 0.003f;
-	const float stud = 0.016f, studHeight = 0.0055f;
-	unsigned int dark = (p_alpha << 24) | 0x101010;
-	unsigned int side = (p_alpha << 24) | p_side;
-	unsigned int top = (p_alpha << 24) | p_top;
-	for (int i = 0; i < 2; i++) {
-		float x = p_x + 0.007f + i * 0.022f;
-		Block(x - edge * 0.75f, p_y - studHeight - edge, stud + edge * 1.5f, studHeight + edge, dark, p_state);
+	switch (gpRaceData->WorldID) { // 0xRRGGBB
+	case tWorldSandyBay:
+		return 0x0094ff;
+	case tWorldArctic:
+	case tWorldMars:
+		return 0xff9800;
+	case tWorldDino:
+		return 0xcfd94a;
+	case tWorldXalax:
+		return 0xff6565;
+	default:
+		return 0xcbcbcb;
 	}
-	Block(p_x - edge * 0.75f, p_y - edge, width + edge * 1.5f, height + edge * 2.0f, dark, p_state);
+}
+
+// The brick standing on p_bottom, p_squash times its height (and as much wider).
+void Brick(float p_centre, float p_bottom, float p_squash, unsigned int p_colour, cTextureBlends& p_state)
+{
+	const float side = 0.052f; // of the width; the art's body is 40 x 40 texels
+	float width = side * (2.0f - p_squash);
+	float texelX = width / 40.0f;
+	float texelY = side * (4.0f / 3.0f) * p_squash / 40.0f;
+	float left = p_centre - width * 0.5f;
+	float top = p_bottom - 40.0f * texelY;
+	Block(left, top, width, 40.0f * texelY, p_colour, p_state);
 	for (int i = 0; i < 2; i++) {
-		float x = p_x + 0.007f + i * 0.022f;
-		Block(x, p_y - studHeight, stud, studHeight + 0.001f, side, p_state);
-		Block(x, p_y - studHeight, stud, 0.003f, top, p_state);
+		Block(left + (3.0f + i * 20.0f) * texelX, top - 8.0f * texelY, 14.0f * texelX, 6.0f * texelY, p_colour, p_state);
 	}
-	Block(p_x, p_y, width, height, side, p_state);
-	Block(p_x, p_y, width, 0.006f, top, p_state);
 }
 
 } // namespace
@@ -180,7 +192,7 @@ void Update()
 	}
 }
 
-// Two bricks at the right edge, above the map: the red one drops onto the yellow one.
+// A brick hops at the right edge, above the map, and squashes as it lands.
 void Draw()
 {
 	if (!s_showing) {
@@ -190,7 +202,7 @@ void Draw()
 	if (!s_shownAt) {
 		s_shownAt = now ? now : 1; // timed from the first time it is seen, not from a save behind a loading screen
 	}
-	const unsigned int showFor = 2600, fade = 400, cycle = 900;
+	const unsigned int showFor = 2600, fade = 400, cycle = 750;
 	unsigned int age = now - s_shownAt;
 	if (age >= showFor) {
 		s_showing = 0;
@@ -198,24 +210,23 @@ void Draw()
 	}
 	unsigned int alpha = showFor - age < fade ? (showFor - age) * 255 / fade : 255;
 
-	// held above, falls, clicks on with a small bounce, rests
 	float t = (float) (age % cycle) / (float) cycle;
 	float lift = 0.0f;
-	if (t < 0.45f) {
-		float fall = t / 0.45f;
-		lift = 0.045f * (1.0f - fall * fall);
+	float squash = 1.0f;
+	if (t < 0.7f) {
+		float air = t / 0.7f;
+		lift = 0.055f * 4.0f * air * (1.0f - air);
 	}
-	else if (t < 0.62f) {
-		float bounce = (t - 0.45f) / 0.17f;
-		lift = 0.012f * 4.0f * bounce * (1.0f - bounce);
+	else {
+		float ground = (t - 0.7f) / 0.3f;
+		squash = 1.0f - 0.2f * 4.0f * ground * (1.0f - ground);
 	}
 
 	cTextureBlends state;
 	state.FUN_inline_Reset(1);
 	state.FUN_inline_AddLayer(0, -1, 0, 0);
 	ScreenShape::Side() = 1; // out to a wide screen's edge, as the map is
-	Brick(0.915f, 0.740f, 0xd8a000, 0xffd838, alpha, state);
-	Brick(0.915f, 0.740f - 0.060f - lift, 0xb81818, 0xf04838, alpha, state);
+	Brick(0.940f, 0.800f - lift, squash, (alpha << 24) | BrickColour(), state);
 	ScreenShape::Side() = 0;
 }
 
