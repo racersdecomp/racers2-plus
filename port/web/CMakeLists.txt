@@ -75,7 +75,7 @@ foreach(mode asyncify jspi)
   add_executable(${name} $<TARGET_OBJECTS:game>)
   target_link_libraries(${name} PRIVATE game)
   target_link_options(${name} PRIVATE ${suspend} -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=8388608
-    -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,callMain
+    -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,callMain,addRunDependency,removeRunDependency
     -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -lidbfs.js
     --profiling-funcs)
 endforeach()

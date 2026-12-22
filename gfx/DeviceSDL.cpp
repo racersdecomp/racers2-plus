@@ -343,7 +343,7 @@ public:
 	{
 		const char* debug = getenv("LR2_GFX_DEBUG");
 		m_gpu = SDL_CreateGPUDevice(
-			SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL,
+			SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_WGSL,
 			debug && debug[0] == '1', NULL);
 		if (!m_gpu) {
 			Log("no GPU device: %s", SDL_GetError());
@@ -1009,7 +1009,8 @@ private:
 	}
 
 	SDL_GPUShader* Shader(SDL_GPUShaderStage p_stage, const unsigned char* p_spirv, size_t p_spirvSize,
-						  const unsigned char* p_dxil, size_t p_dxilSize, const unsigned char* p_msl, size_t p_mslSize)
+						  const unsigned char* p_dxil, size_t p_dxilSize, const unsigned char* p_msl, size_t p_mslSize,
+						  const unsigned char* p_wgsl, size_t p_wgslSize)
 	{
 		SDL_GPUShaderCreateInfo info;
 		SDL_zero(info);
@@ -1025,6 +1026,11 @@ private:
 			info.format = SDL_GPU_SHADERFORMAT_SPIRV;
 			info.code = p_spirv;
 			info.code_size = p_spirvSize;
+		}
+		else if (formats & SDL_GPU_SHADERFORMAT_WGSL) {
+			info.format = SDL_GPU_SHADERFORMAT_WGSL;
+			info.code = p_wgsl;
+			info.code_size = p_wgslSize - 1;
 		}
 		else {
 			info.format = SDL_GPU_SHADERFORMAT_MSL;
@@ -1043,9 +1049,11 @@ private:
 			return 1;
 		}
 		m_vertexShader = Shader(SDL_GPU_SHADERSTAGE_VERTEX, g_screen_vert_spv, sizeof(g_screen_vert_spv),
-			g_screen_vert_dxil, sizeof(g_screen_vert_dxil), g_screen_vert_msl, sizeof(g_screen_vert_msl));
+			g_screen_vert_dxil, sizeof(g_screen_vert_dxil), g_screen_vert_msl, sizeof(g_screen_vert_msl),
+			g_screen_vert_wgsl, sizeof(g_screen_vert_wgsl));
 		m_fragmentShader = Shader(SDL_GPU_SHADERSTAGE_FRAGMENT, g_screen_frag_spv, sizeof(g_screen_frag_spv),
-			g_screen_frag_dxil, sizeof(g_screen_frag_dxil), g_screen_frag_msl, sizeof(g_screen_frag_msl));
+			g_screen_frag_dxil, sizeof(g_screen_frag_dxil), g_screen_frag_msl, sizeof(g_screen_frag_msl),
+			g_screen_frag_wgsl, sizeof(g_screen_frag_wgsl));
 		m_white = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
 		m_whiteCube = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 6, SDL_GPU_TEXTUREUSAGE_SAMPLER);
 		if (!m_vertexShader || !m_fragmentShader || !m_white || !m_whiteCube) {
@@ -1939,7 +1947,9 @@ private:
 					lights = draw.m_lights;
 					SDL_PushGPUVertexUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
 				}
-				if (!last || memcmp(last->m_textures, draw.m_textures, sizeof(draw.m_textures))) {
+				// SDL's WebGPU backend forgets the textures when a pipeline is bound.
+				if (!last || last->m_pipeline != draw.m_pipeline ||
+					memcmp(last->m_textures, draw.m_textures, sizeof(draw.m_textures))) {
 					SDL_BindGPUFragmentSamplers(pass, 0, draw.m_textures, 4);
 				}
 				last = &draw;

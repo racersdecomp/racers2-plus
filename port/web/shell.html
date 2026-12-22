@@ -13,18 +13,24 @@ canvas { display: block; margin: 0 auto; }
 </div>
 <canvas id="canvas" width="640" height="480" tabindex="0" oncontextmenu="return false"></canvas>
 <script>
-// ?args=/width,640 : command line. ?nomovies : leave the movies out (dev server). ?asyncify : not the JSPI build.
-// ?pick : the folder picker even where a dev server has the files.
+// ?args=/width,640 : command line. ?movies : copy the movies too (they crash the page at present: WEB.md). ?asyncify : not the JSPI build.
+// ?pick : the folder picker even where a dev server has the files. ?env=NAME=value : an environment variable (repeatable);
+// with LR2_GFX_LOG=/gfx.log the file is printed when the game returns.
 const query = new URLSearchParams(location.search);
 const status = text => { document.getElementById('status').textContent = text; console.log(text); };
 const jspi = 'Suspending' in WebAssembly && !query.has('asyncify');
-let runtimeReady;
-const ready = new Promise(resolve => runtimeReady = resolve);
+// The game's static constructors read its files (the archive's index), so the files must be there before the runtime
+// starts: everything happens in preRun, behind a run dependency.
 var Module = {
   canvas: document.getElementById('canvas'),
   print: t => console.log(t),
+  preRun: [() => {
+    query.getAll('env').forEach(e => { const i = e.indexOf('='); Module.ENV[e.slice(0, i)] = e.slice(i + 1); });
+    Module.addRunDependency('game');
+    prepare().then(() => Module.removeRunDependency('game'), failed);
+  }],
   printErr: t => console.log(t),
-  onRuntimeInitialized: () => runtimeReady(),
+  onRuntimeInitialized: () => play().catch(failed),
   onAbort: why => status('The game stopped: ' + why),
 };
 // The game's error box must not stop the page.
@@ -36,13 +42,14 @@ function put(path, bytes) {
   Module.FS.writeFile(full, bytes, { canOwn: true });
 }
 
-const wanted = path => !/\.(exe|dll)$/i.test(path);
+// Without its .mpg files the game skips the movies.
+const wanted = path => !/\.(exe|dll)$/i.test(path) && (query.has('movies') || !/\.mpg$/i.test(path));
 
 async function fromServer() {
   if (query.has('pick')) return false;
   const index = await fetch('game/index.json');
   if (!index.ok) return false;
-  const files = (await index.json()).filter(f => !(query.has('nomovies') && /\.mpg$/i.test(f.path)));
+  const files = (await index.json()).filter(f => wanted(f.path));
   const total = files.reduce((sum, f) => sum + f.size, 0);
   let done = 0;
   for (const file of files) {
@@ -112,22 +119,34 @@ async function mountSaves() {
   setInterval(() => { if (!busy) { busy = true; FS.syncfs(false, () => busy = false); } }, 5000);
 }
 
-async function main() {
-  if (!navigator.gpu) return status('This browser has no WebGPU.');
-  const script = document.createElement('script');
-  script.src = jspi ? 'lr2-jspi.js' : 'lr2.js';
-  script.onerror = () => status('Cannot load ' + script.src);
-  document.body.appendChild(script);
-  await ready;
+function failed(e) {
+  status('Failed: ' + e);
+  console.log(e && e.stack);
+}
+
+async function prepare() {
   await mountSaves();
   Module.FS.mkdirTree('/game');
   if (!await fromServer()) await fromPlayer();
   Module.FS.chdir('/game');
+}
+
+async function play() {
   document.getElementById('setup').hidden = true;
   Module.canvas.focus();
   console.log(`starting (${jspi ? 'JSPI' : 'Asyncify'})`);
-  await Module.callMain(query.get('args') ? query.get('args').split(',') : []);
+  // Windowed: the canvas is the window, and a page has no display modes to choose from.
+  await Module.callMain(['/windowed', ...(query.get('args') ? query.get('args').split(',') : [])]);
   console.log('main returned');
+  if (Module.FS.analyzePath('/gfx.log').exists) console.log(Module.FS.readFile('/gfx.log', { encoding: 'utf8' }));
 }
-main().catch(e => { status('Failed: ' + e); console.log(e && e.stack); });
+
+if (!navigator.gpu) {
+  status('This browser has no WebGPU.');
+} else {
+  const script = document.createElement('script');
+  script.src = jspi ? 'lr2-jspi.js' : 'lr2.js';
+  script.onerror = () => status('Cannot load ' + script.src);
+  document.body.appendChild(script);
+}
 </script>
