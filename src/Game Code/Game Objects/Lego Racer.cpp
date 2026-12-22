@@ -1267,7 +1267,9 @@ void cLegoRacer::UpdateShield()
 void cLegoRacer::TriggerShield(float p_unused)
 {
 	// PLUS: the mech's shield also outside adventure when a human drives it
-	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker() || Tour::Active())) {
+	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
+	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker()
+			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking())))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
 			cStoryManager* save = gTheGameManager.pStoryManager;
 			if (save->m_Medals.HasCarUpgrade(tCarUpgradeShield) == 0) {
@@ -1292,8 +1294,9 @@ void cLegoRacer::TriggerShield(float p_unused)
 // FUNCTION: LEGORACERS2 0x44b060
 int cLegoRacer::CanHaveShield()
 {
-	// PLUS: a tour's ARMOUR or MARS SHIELD card
-	if (m_ControlType == tRacerControlHuman && (Tour::Cards(tTourCardShield) || Tour::Cards(tTourCardBlock))) {
+	// PLUS: every tour race loads the player's shield, whatever the cards: ShutdownShield asks again after the next
+	// card has been picked
+	if (m_ControlType == tRacerControlHuman && Tour::Active()) {
 		return 1;
 	}
 	// PLUS: the played mech has its ability in every race

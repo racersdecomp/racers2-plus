@@ -49,6 +49,7 @@ int LastRaceWon();
 void UpdateRacer(cLegoRacer* p_racer, float p_time);
 void Fire(cLegoRacer* p_racer);      // the fire button: drops oil or ice when no weapon is held
 int BlockHit(cLegoRacer* p_racer);   // 1: a weapon hit is absorbed
+int Blocking();                      // the MARS SHIELD is up
 } // namespace Tour
 
 #endif // TOUR_CONTROL_H

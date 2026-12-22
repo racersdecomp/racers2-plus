@@ -193,6 +193,11 @@ int Tour::LastRaceWon()
 	return s_LastRaceWon;
 }
 
+int Tour::Blocking()
+{
+	return Active() && s_BlockLeft > 0.0f;
+}
+
 void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 {
 	if (!Active() || p_racer->m_ControlType != tRacerControlHuman) {
