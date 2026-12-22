@@ -119,7 +119,8 @@ int ChangeDirectory(const char* p_path);
 // p_path as the system knows it: its slashes, and the case the parts that exist have on disk.
 void ResolvePath(const char* p_path, char* p_out, int p_size);
 // The directory the game makes its own folder in for saves and settings, without a slash at the end. Windows: My
-// Documents, as the original; elsewhere SDL's preferences directory. The harness replaces it.
+// Documents, as the original; elsewhere SDL's preferences directory; the environment's LR2_USER_DIR, if set, instead. The
+// harness replaces it.
 void UserPath(char* p_out, int p_size);
 // What drive p_root ("X:\"; null: the current one) is: 0 removable, 1 fixed, 2 network, 3 RAM, 4 CD, 5 other.
 int DriveType(const char* p_root);

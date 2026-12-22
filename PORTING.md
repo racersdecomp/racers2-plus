@@ -14,6 +14,35 @@ python tools/port.py build --x87                     # the x87 build, build-port
 
 Run the exe with the installed game's directory as the current directory (`/windowed` for a window). No game data is copied.
 
+## Play it
+
+For a person, in PowerShell at the repository's root, on Windows with the game installed. `LR2_USER_DIR` puts saves and
+`LR2.cfg` in a test directory (it must exist and be short: the game's path buffers hold 128 bytes), so the real ones in
+My Documents are not touched. One thing is not redirected: changing the language writes the registry value the original
+uses.
+
+```
+python tools/port.py build
+$exe = (Resolve-Path build-port\LEGORacers2.exe).Path
+$env:LR2_USER_DIR = "$env:TEMP\lr2play"; New-Item -ItemType Directory -Force $env:LR2_USER_DIR | Out-Null
+$game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed game
+Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
+```
+
+Without `/windowed` it runs full screen. Menus: arrows, Enter, Escape. Look and listen for:
+
+1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
+   LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
+   no stutter; sound clean and in step with the picture to the end; no leftover sound after a skip. The window can be
+   dragged and closed while a movie plays.
+2. **Menus**: music, a sound on each move; the car builder's model turns and looks right.
+3. **A race** (1 Player): engines and pickups sound from the correct side, pitch falls as a car passes; Escape pauses; the
+   keys (or a pad, with rumble) feel right.
+4. **Adventure**: the world's movies play and can be skipped, the game continues after them with its music.
+5. **Save, quit, start again, load**: the save is there, and new files are only under `$env:LR2_USER_DIR`.
+
+Also worth a try: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size.
+
 ## The checks
 
 | Command | What | Time (22 threads) |

@@ -784,14 +784,21 @@ int ChangeDirectory(const char* p_path)
 
 void UserPath(char* p_out, int p_size)
 {
+	// LR2_USER_DIR: another directory, so that a test run leaves the real saves alone (PORTING.md "Play it").
+	const char* other = SDL_getenv("LR2_USER_DIR");
+	if (other && *other) {
+		SDL_strlcpy(p_out, other, p_size);
+	}
+	else {
 #ifdef _WIN32
-	const char* folder = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
-	SDL_strlcpy(p_out, folder ? folder : ".", p_size);
+		const char* folder = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
+		SDL_strlcpy(p_out, folder ? folder : ".", p_size);
 #else
-	char* folder = SDL_GetPrefPath("LEGO Media", "LEGO Racers 2");
-	SDL_strlcpy(p_out, folder ? folder : ".", p_size);
-	SDL_free(folder);
+		char* folder = SDL_GetPrefPath("LEGO Media", "LEGO Racers 2");
+		SDL_strlcpy(p_out, folder ? folder : ".", p_size);
+		SDL_free(folder);
 #endif
+	}
 	size_t length = strlen(p_out);
 	if (length && (p_out[length - 1] == '/' || p_out[length - 1] == '\\')) {
 		p_out[length - 1] = 0;
