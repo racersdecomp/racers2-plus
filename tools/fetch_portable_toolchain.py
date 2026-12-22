@@ -9,7 +9,8 @@ checkout; its git worktrees use the same copy.
   python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py)
 
 Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
-unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide.
+unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide. On Linux (x86_64 host) only
+llvm-mingw and SDL3 are fetched; cmake and ninja are the system's.
 """
 import argparse
 import concurrent.futures
@@ -55,6 +56,15 @@ TOOLS = {
         GH + f"libsdl-org/SDL/archive/{SDL_COMMIT}.zip",
         "770b7eba58973291e7c790a0a20acc87612d85641289e5f25aa9ceddb242113b", None),
 }
+
+# Linux cross-builds the Windows exe: the same llvm-mingw release for a Linux host, and the system's cmake and ninja.
+if sys.platform.startswith("linux"):
+    TOOLS = {
+        "llvm-mingw": (
+            GH + "mstorsjo/llvm-mingw/releases/download/20261215/llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64.tar.xz",
+            "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be", "bin"),
+        SDL: TOOLS[SDL],
+    }
 
 
 # The shader compilers (SPIKE_WEBGPU.md): HLSL to DXIL and SPIR-V (DXC), SPIR-V to WGSL (Tint) and to MSL (shadercross).
@@ -165,6 +175,8 @@ def main():
     if rc:
         return rc
     dirs = [(DEST / n / sub) for n, (_, _, sub) in TOOLS.items() if sub is not None]
+    if sys.platform.startswith("linux"):
+        return 0  # tools/port.py finds toolchain/ by itself
     print("\nPowerShell:  $env:PATH = \"" + ";".join(str(d) for d in dirs) + ";$env:PATH\"")
     print("bash:        export PATH=\"" + ":".join("$(cygpath -u '%s')" % d for d in dirs) + ":$PATH\"")
     print("(tools/port.py finds toolchain/ by itself; PATH is only needed for running cmake or ninja by hand)")

@@ -2,6 +2,7 @@
 """Portable build: build it, run it, and compare its behaviour with the original exe, frame by frame. See PORTING.md.
 
   python tools/port.py build [ninja args]      configure if needed, incremental build in build-port/
+  (Linux: PORTING.md "Linux"; gate leaves `resolution` out and runs the SDL GPU check on `options`.)
   python tools/port.py gate                    THE CHECK: build x87 and SSE2, `check race builder options adventure` on each,
                                                and on x87 `check menu builder options highsound resolution
                                                --draws --sound`, on SSE2 `check resolution` on the SDL GPU backend and a movie's picture on it.
@@ -105,9 +106,33 @@ OBJECT_LIST = [(0x5499b0, "__ZN11cObjectList17ppMainpObjectListE"), (0x578bf8, "
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
 GATE_PICTURES = ("menu", "builder", "options", "highsound", "resolution")
+SDL_SCENARIO = "resolution"  # of check_sdl: long enough for its frames, and a device reset on the way
+if os.name != "nt":  # Wine: the original leaves at once in full screen (PORTING.md "Linux")
+    GATE_PICTURES, SDL_SCENARIO = GATE_PICTURES[:-1], "options"
 STALL = 30  # seconds without a new frame = a hang
 MOVIE_STALL = 180  # `boot` plays every movie (under two minutes) on the wall clock, and no state is traced meanwhile
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
+
+
+# Linux cross-builds with a Linux llvm-mingw and the system's cmake and ninja, and runs the Windows exes under Wine
+# (WINEPREFIX and DISPLAY are the caller's; PORTING.md "Linux").
+LINUX = os.name != "nt"
+
+
+def native(path):
+    """A program of the toolchain (`path` below toolchain/, without .exe); on Linux cmake and ninja are the system's."""
+    if not LINUX:
+        return str(TOOLS / f"{path}.exe")
+    return str(TOOLS / path) if path.startswith("llvm-mingw") else Path(path).name
+
+
+def win(path):
+    """`path` as a Windows program under test sees it."""
+    return "Z:" + str(path).replace("/", "\\") if LINUX else str(path)
+
+
+def windows_command(cmd):
+    return ["wine", *cmd] if LINUX else cmd
 
 
 def use_build(x87):
@@ -142,8 +167,8 @@ def cmd_setup(a):
 
 def cmake(src, out, *defs):
     """Configure `src` into the build directory `out`. -> the failed process, or None"""
-    p = subprocess.run([str(TOOLS / "cmake/bin/cmake.exe"), "-S", str(src), "-B", str(out), "-G", "Ninja",
-                        f"-DCMAKE_MAKE_PROGRAM={(TOOLS / 'ninja/ninja.exe').as_posix()}",
+    p = subprocess.run([native("cmake/bin/cmake"), "-S", str(src), "-B", str(out), "-G", "Ninja",
+                        f"-DCMAKE_MAKE_PROGRAM={shutil.which('ninja') if LINUX else (TOOLS / 'ninja/ninja.exe').as_posix()}",
                         f"-DLLVM_MINGW={(TOOLS / 'llvm-mingw').as_posix()}",
                         f"-DCMAKE_TOOLCHAIN_FILE={(ROOT / 'port/toolchain.cmake').as_posix()}",
                         f"-DLR2_ARCH={'x86_64' if X64 else 'i686'}", *defs],
@@ -176,7 +201,7 @@ def sdl():
     tmp = TOOLS / f".sdl3-{key}-{os.getpid()}"
     p = cmake(TOOLS / tc.SDL, tmp / "build", *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
     if not p:
-        p = subprocess.run([str(TOOLS / "ninja/ninja.exe"), "-C", str(tmp / "build"), *jobs(), "install"],
+        p = subprocess.run([native("ninja/ninja"), "-C", str(tmp / "build"), *jobs(), "install"],
                            capture_output=True, text=True, errors="replace")
     if p.returncode:
         print(p.stdout[-3000:] + p.stderr[-3000:])
@@ -205,7 +230,7 @@ def build(args=()):
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1
-    p = subprocess.run([str(TOOLS / "ninja/ninja.exe"), "-C", str(BUILD), *jobs(args), *args], capture_output=True, text=True,
+    p = subprocess.run([native("ninja/ninja"), "-C", str(BUILD), *jobs(args), *args], capture_output=True, text=True,
                        errors="replace")
     if p.returncode:
         lines = [l for l in p.stdout.splitlines() if not re.match(r"\[\d+/\d+\] Building", l)]
@@ -236,7 +261,7 @@ def translate(expr, syms):
 
 
 def symbolize(addrs):
-    p = subprocess.run([str(BIN / "llvm-symbolizer.exe"), f"--obj={EXE}", "--demangle",
+    p = subprocess.run([native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={EXE}", "--demangle",
                         "--output-style=LLVM", "--basenames", "--inlines", *[hex(a) for a in addrs]], capture_output=True, text=True)
     return [" <- ".join(b.splitlines()[k] + " " + ":".join(b.splitlines()[k + 1].split(":")[:-1])
                         for k in range(0, len(b.splitlines()) - 1, 2)) for b in p.stdout.strip().split("\n\n")]
@@ -354,6 +379,11 @@ class Run:
             env.update(LR2HOOK_TRACE_DIR=str(self.dir), LR2HOOK_TRACE_FRAMES=str(self.a.trace_frame - 1))
         if getattr(self.a, "shot_times", None):
             env.update(LR2HOOK_SHOT_DIR=str(self.dir), LR2HOOK_SHOTS=self.a.shot_times)
+        if LINUX:
+            for k in ("LR2HOOK_LOG", "LR2TAP_SYMS", "LR2HOOK_TRACE", "LR2HOOK_TRACEOUT", "LR2HOOK_OBJECTS", "LR2HOOK_DOCS",
+                      "LR2HOOK_D3DDATA", "LR2HOOK_OBJDUMPOUT", "LR2HOOK_TRACE_DIR", "LR2HOOK_SHOT_DIR", *LOGS.values()):
+                if env.get(k):
+                    env[k] = win(env[k])
         env["PATH"] = str(BIN) + os.pathsep + env["PATH"]
         for k, heads in (("LR2HOOK_AUTOSTEER", ("LR2HOOK_STEER_AT", "0x554450;0x554474>0x58;0x554474>0x64>0x140")),
                          ("LR2HOOK_ACTIONS", ("LR2HOOK_ACT_AT", "0x554450;0x55447c>0x58;0x55447c>0x64;0x53e3c0>0xc"))):
@@ -364,9 +394,10 @@ class Run:
             env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x554474>0x64>0x140;0x5544a4", syms)
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         extra = max(getattr(self.a, "extra_time", 0), MOVIE_STALL if self.scenario == "boot" else 0)
-        cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra), "--result", str(self.dir / "result.txt"),
-               "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])]
+        cmd = windows_command([str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra),
+               "--result", win(self.dir / "result.txt"), "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS),
+               "--cwd", win(Path(config()["game"]).parent), "--dll", win(BUILD / "lr2tap.dll"), "--close", "10", win(self.exe),
+               *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])])
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 
@@ -1180,7 +1211,7 @@ def check_sdl(a):
     saved = dict(os.environ)
     os.environ.update(env)
     try:
-        worst = cmd_check(argparse.Namespace(**{**vars(a), "scenario": ["resolution"], "dirty_heap": True}))
+        worst = cmd_check(argparse.Namespace(**{**vars(a), "scenario": [SDL_SCENARIO], "dirty_heap": True}))
     finally:
         os.environ.clear()
         os.environ.update(saved)
@@ -1228,6 +1259,8 @@ def check_movie(a):
 def cmd_gate(a):
     """Both builds must equal the original bit for bit."""
     worst = 0
+    if LINUX:
+        print("not checked under Wine: full screen (`resolution`: no draw / sound comparison, no device reset on SDL GPU)")
     for x87 in (True, False):
         use_build(x87)
         name, t0 = "x87" if x87 else "SSE2", time.time()
@@ -1235,7 +1268,7 @@ def cmd_gate(a):
             return 1
         print(f"{name} build: ok ({time.time() - t0:.1f} s)", flush=True)
         if x87:  # the platform layer's input, which the harness replaces in the game
-            p = subprocess.run([str(BUILD / "lr2platformtest.exe")], capture_output=True, text=True, errors="replace",
+            p = subprocess.run(windows_command([str(BUILD / "lr2platformtest.exe")]), capture_output=True, text=True, errors="replace",
                                timeout=60)
             print((p.stdout + p.stderr).strip(), flush=True)
             worst = max(worst, p.returncode if p.returncode in (0, 1, 2) else 1)
@@ -1248,11 +1281,22 @@ def cmd_gate(a):
     return worst
 
 
+def wine_window_frame():
+    """Give Wine's windows the frame of FRAME (its own caption is 3 lines taller), in the prefix the games run in. A
+    picture of another height is not only another OUR_ARGS: the SSE2 build's camera drifted from the original there."""
+    if not os.environ.get("WINEPREFIX"):
+        die("set WINEPREFIX to a prefix of the harness's own (it changes the window metrics there)")
+    subprocess.run(["wine", "reg", "add", r"HKCU\Control Panel\Desktop\WindowMetrics", "/v", "CaptionHeight", "/d", "-330",
+                    "/f"], check=True, capture_output=True)
+
+
 def harness(a):
+    if LINUX:
+        wine_window_frame()
     os.environ["LR2_SHARED"] = config()["shared"]
     os.environ["LR2_GAME_EXE"] = config()["game"]
     import rt
-    ok, msg = rt.disc_state()
+    ok, msg = (True, "") if LINUX else rt.disc_state()  # (the game's CD check: rt reads the Windows registry)
     if not ok:
         die(msg)
     if not a.real_display and not rt.D3D_CAPTURE.exists():
@@ -1264,7 +1308,8 @@ def cmd_check(a):
     rt = harness(a)
     if getattr(a, "draws", False) and a.real_display:
         die("--draws needs the null Direct3D")
-    with concurrent.futures.ThreadPoolExecutor(4) as ex:  # Run() edits os.environ: build the runs one by one
+    # Under Wine one at a time: games side by side on one X display ended early (both exes, X "BadWindow" errors).
+    with concurrent.futures.ThreadPoolExecutor(1 if LINUX else 4) as ex:  # Run() edits os.environ: build the runs one by one
         futs = []
         for s in dict.fromkeys(a.scenario or ["race"]):
             if s not in rt.SCENARIOS:

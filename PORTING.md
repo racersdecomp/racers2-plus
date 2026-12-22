@@ -15,6 +15,33 @@ python tools/port.py build --x87                     # the x87 build, build-port
 
 Run the exe with the installed game's directory as the current directory (`/windowed` for a window). No game data is copied.
 
+## Linux (cross-build and check under Wine)
+
+The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
+wine (32-bit) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
+
+```
+python3 -I tools/fetch_portable_toolchain.py      # llvm-mingw for Linux and SDL3's source, pinned and SHA-256 checked
+export WINEPREFIX=/a/new/dir/for/this DISPLAY=:86 WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+Xvfb :86 -screen 0 1280x1024x24 -nolisten tcp &   # any free display number
+wineboot -i                                       # once
+python3 tools/port.py setup --game "/a/COPY/of/the/game/LEGO Racers 2.exe"
+python3 tools/port.py gate
+```
+
+Once per prefix and checkout, besides:
+
+- The original's disc check: the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2` (`CDpath`, `moviespath`)
+  and a Wine drive of type `cdrom` holding the disc, as an installed game has them.
+- The null Direct3D's capture, `build-hook/d3d8_capture.txt` in the shared directory: set `LR2HOOK_D3DCAPTURE` to a
+  `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
+
+What differs from Windows: one game at a time (side by side on one X display both exes ended early); the harness sets the
+prefix's caption height so that the window frame is Windows' 10 x 33 pixels; full screen does not work (the original
+leaves at once, scenario `resolution`). Wine's C runtime math rounds to the x87's precision, which the game sets to 24
+bits; Windows' does not. So the port calls `fma` and `log2` at 53 bits (`port/include/port_crt53.h`) and computes `log10`
+itself. A new call of an inexact CRT math function needs the same.
+
 ## Play it
 
 For a person, in PowerShell at the repository's root, on Windows with the game installed. `LR2_USER_DIR` puts saves and
