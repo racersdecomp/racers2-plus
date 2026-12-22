@@ -751,6 +751,10 @@ public:
 		unsigned int firstIndex = (unsigned int) m_indexArena.size();
 		const unsigned short* indices = (const unsigned short*) &m_indices->m_data[p_startIndex * 2];
 #ifdef __EMSCRIPTEN__
+		if (m_states[D3DRS_FILLMODE] == D3DFILL_WIREFRAME && (p_type == D3DPT_TRIANGLELIST || p_type == D3DPT_TRIANGLESTRIP)) {
+			RecordEdges(p_type, &m_stream->m_data[start], indices, p_minIndex, count, (int) firstVertex);
+			return 0;
+		}
 		// SDL's WebGPU backend makes strip pipelines for 32-bit indices only, and these are 16-bit: a list instead. The
 		// odd triangles keep their winding and their first vertex (flat shading).
 		if (p_type == D3DPT_TRIANGLESTRIP) {
@@ -770,6 +774,58 @@ public:
 		Record(p_type, firstIndex, count, (int) firstVertex, 1);
 		return 0;
 	}
+#ifdef __EMSCRIPTEN__
+	// WebGPU has no wireframe fill: the triangles' edges as lines. Lines are not culled, so the faces turned away are
+	// left out here.
+	void RecordEdges(int p_type, const unsigned char* p_vertices, const unsigned short* p_indices, unsigned int p_minIndex,
+					 unsigned int p_count, int p_firstVertex)
+	{
+		Matrix worldView, clip;
+		Multiply(worldView, m_world, m_view);
+		Multiply(clip, worldView, m_projection);
+		int transformed = !(m_fvf & D3DFVF_XYZRHW);
+		int strip = p_type == D3DPT_TRIANGLESTRIP;
+		unsigned long cull = m_states[D3DRS_CULLMODE];
+		unsigned int first = (unsigned int) m_indexArena.size();
+		unsigned int triangles = strip ? p_count - 2 : p_count / 3;
+		for (unsigned int i = 0; i < triangles; i++) {
+			unsigned int at = strip ? i : i * 3, odd = strip ? i & 1 : 0;
+			unsigned short corner[3] = {p_indices[at], p_indices[at + 1 + odd], p_indices[at + 2 - odd]};
+			float x[3], y[3];
+			int inFront = 1;
+			for (int k = 0; k < 3; k++) {
+				const float* v = (const float*) (p_vertices + (size_t) (corner[k] - p_minIndex) * m_stride);
+				float w = 1;
+				x[k] = v[0];
+				y[k] = -v[1]; // pixels go down
+				if (transformed) {
+					x[k] = v[0] * clip.m[0][0] + v[1] * clip.m[1][0] + v[2] * clip.m[2][0] + clip.m[3][0];
+					y[k] = v[0] * clip.m[0][1] + v[1] * clip.m[1][1] + v[2] * clip.m[2][1] + clip.m[3][1];
+					w = v[0] * clip.m[0][3] + v[1] * clip.m[1][3] + v[2] * clip.m[2][3] + clip.m[3][3];
+				}
+				if (w <= 0) {
+					inFront = 0; // no side to tell: kept
+				}
+				else {
+					x[k] /= w;
+					y[k] /= w;
+				}
+			}
+			float area = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); // > 0: counterclockwise
+			if (inFront && ((cull == D3DCULL_CCW && area > 0) || (cull == D3DCULL_CW && area < 0))) {
+				continue;
+			}
+			for (int k = 0; k < 3; k++) {
+				m_indexArena.push_back((unsigned short) (corner[k] - p_minIndex));
+				m_indexArena.push_back((unsigned short) (corner[(k + 1) % 3] - p_minIndex));
+			}
+		}
+		unsigned int made = (unsigned int) m_indexArena.size() - first;
+		if (made) {
+			Record(D3DPT_LINELIST, first, made, p_firstVertex, 1);
+		}
+	}
+#endif
 	virtual Result ProcessVertices(unsigned int, unsigned int, unsigned int, VertexBuffer*, unsigned long)
 	{
 		return c_fail; // software vertex processing only, which the capabilities rule out
@@ -1651,7 +1707,9 @@ private:
 			state.m_zBias = m_states[D3DRS_ZBIAS] <= 16 ? m_states[D3DRS_ZBIAS] : 16;
 		}
 		state.m_cull = m_states[D3DRS_CULLMODE];
+#ifndef __EMSCRIPTEN__ // there: RecordEdges
 		state.m_wireframe = m_states[D3DRS_FILLMODE] == D3DFILL_WIREFRAME;
+#endif
 		if (m_states[D3DRS_STENCILENABLE]) {
 			state.m_stencil = 1;
 			state.m_stencilFunc = m_states[D3DRS_STENCILFUNC];

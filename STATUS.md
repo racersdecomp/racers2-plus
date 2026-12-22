@@ -16,16 +16,12 @@ forked from it. "Equal" means equal in what the 40 scenarios of `tools/rt.py` ru
 | `port.py gate` (platform test 143 / 143) | pass |
 | x64 against x86 (`port_replay.py`, state and sampled pictures) | 40 / 40 |
 | SDL GPU (Direct3D 12) against Direct3D 8 (`port.py frames`) | 40 / 40 run, 210 frames, at most 0.21% of a frame differs; no threshold agreed |
-| Web against native (`web_replay.py`, headless Chrome) | 17 of the 21 without a save fixture; the other 19 cannot run |
+| Web against native (`web_replay.py`, headless Chrome; rerun after queue 62, 63) | 37 of 38; `graphics`: one picture lacks a menu row a browser cannot have (WEB.md) |
 
-Failures, all in the web build:
-
-| Scenario | First failing frame | What | Queue |
-|---|---|---|---|
-| `demo` | sound 5677 (`rng1` from 4898) | game state and pictures pass | 62 |
-| `demoweapons` | sound 5619 (`rng1` from 4898) | game state and pictures pass | 62 |
-| `resolution` | sound 617, picture 800 | no resolution slider in the browser; game state passes | 63 |
-| `resolutionw` | sound 617, picture 800 | the same | 63 |
+The web build's failures of that pass (`demo`, `demoweapons`, `resolution`, `resolutionw`) and those the save fixtures
+then showed (`race_mars_t1`, `race_mars_t2`, a picture in `adventure`) are dealt with (queue 62, 63; son474). After that
+change: the 40 scenarios against the original (SSE2; state, draws, sound) 40 / 40; web as above, state, all random
+streams and sound equal in all 38 that apply. x87, x64, frames and the gate were not rerun.
 
 ## What works on which build
 
@@ -35,7 +31,7 @@ Failures, all in the web build:
 | x86 x87 (`build-port-x87/`) | every scenario | the original: state, draws, sound |
 | x86_64 (`build-port-x64/`, SDL GPU only) | every scenario | x86: state, sound buffer controls, sampled pictures |
 | SDL GPU backend (`LR2_GFX=sdl`, Direct3D 12) | every scenario | Direct3D 8: pictures at 5 frames each, and movie pictures |
-| Web (WebAssembly, WebGPU) | arcade race, menus, builders, adventure start, demo, split screen | native x86: see above |
+| Web (WebAssembly, WebGPU) | the 38 scenarios that apply to a browser | native x86: see above |
 | Linux, macOS | do not build (PLATFORMS.md) | |
 
 ## Never checked, or not in this pass
@@ -51,8 +47,7 @@ Never, by anything in the repository:
 
 Not in this pass:
 
-- Web: Asyncify, Edge, a visible window, save and reload (not run since saving changed, queue 52), the worlds that need a
-  save fixture.
+- Web: Asyncify, Edge, a visible window, save and reload (not run since saving changed, queue 52).
 - SDL GPU on Vulkan.
 - `port_asan.py`, `rollback.py`, the static checks (`port_fpgroup.py`, `port_argorder.py`, `port_layout.py`).
 - `port.py shots` (screenshots of both exes on the real display).

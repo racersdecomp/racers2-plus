@@ -156,10 +156,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## Full verification before racers2-plus (son471, 2026-12-22; STATUS.md)
 
-62. Web build: in `demo` and `demoweapons` the cosmetic random stream `rng1` leaves the native one at frame 4898 (the
-    second attract race's countdown; 1103 frames differ to the end), and the sound state differs for a while: `demo`
-    frames 5677-5712 and 5731-5786, `demoweapons` 5619-5648. Game state is equal, x64 equals x86 in every column, and a
-    second run of web `demo` failed at the same frame. Cause not looked for. `port_replay.compare` skips `rng1`, so only
-    the sound shows it. `python tools/web_replay.py demo`.
-63. `web_replay.py resolution` / `resolutionw` fail (sound from frame 617, the picture at frame 800): the browser build
-    offers no SCREEN RESOLUTION slider, so the scripted keys go elsewhere (WEB.md). Make the script fit, or refuse the two.
+62. Done (son474). `cThrusterMobile::InitialiseObject` left the steam points' `m_StartAsleep` unset: nonzero stack junk
+    in the Windows builds and the original (asleep; `rng1` draws equal the original's in every frame of `demo`), zero in
+    wasm, so 28 more steam points ran and drew from `rng1`. Now 1. Native code was exposed to the same: any compiler change
+    could have left zero there. `web_replay.py` now compares `rng1` / `rng3` too.
+63. Done (son474). A browser has one display mode, so there is no SCREEN RESOLUTION slider (WEB.md): `web_replay.py`
+    refuses `resolution` and `resolutionw`.

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """The browser build against the native 32-bit one: both run the same scripted, fixed-step replay (platform/Replay.h,
-tools/port_replay.py); the game state of every frame is compared bit for bit, and dumped frames pixel for pixel.
+tools/port_replay.py); the game state (all random streams) and sound state of every frame are compared bit for bit, and
+dumped frames pixel for pixel.
 
   python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N]
 
-Scenarios and keys are tools/rt.py's (not the ones that need a save fixture). Build first: tools/port.py build and
-tools/web.py build. Needs Chrome or Edge (--edge). Everything is written under build-web/replay/. A browser shows one
-frame per screen refresh: 6000 frames take 100 s. Exit 0 equal, 1 different."""
+Scenarios and keys are tools/rt.py's; a save fixture is put into the page's file system, in a user directory of its own.
+Build first: tools/port.py build and tools/web.py build. Needs Chrome or Edge (--edge). Everything is written under
+build-web/replay/. A browser shows one frame per screen refresh: 6000 frames take 100 s. Exit 0 equal, 1 different,
+2 could not run or does not apply to a browser (NOT_IN_BROWSER)."""
 import argparse
+import base64
 import json
 import struct
 import subprocess
@@ -21,6 +24,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 import port
 import port_replay
 import web
+
+# The SCREEN RESOLUTION slider is there only with more than one display mode (Menu.cpp), and SDL's browser driver lists
+# one: the page has no modes to choose from. The scripted keys would move through another menu than the native build's.
+NO_MODES = "a browser has one display mode, so the menu has no SCREEN RESOLUTION slider"
+NOT_IN_BROWSER = {"resolution": NO_MODES, "resolutionw": NO_MODES}
 
 
 def pixels(path):
@@ -65,8 +73,8 @@ def main():
     if a.scenario not in rt.SCENARIOS:
         port.die(f"unknown scenario {a.scenario}")
     extra = rt._SCENARIO_ENV.get(a.scenario, {})
-    if "LR2_SAVES" in extra:
-        port.die("a scenario with a save fixture: not in the browser")
+    if a.scenario in NOT_IN_BROWSER:
+        port.die(f"{a.scenario}: not applicable in a browser: {NOT_IN_BROWSER[a.scenario]}")
     keys = rt.SCENARIOS[a.scenario][1]
     frames = a.frames or rt.SCENARIOS[a.scenario][2] * 30
     shots = [int(n) for n in a.shot.split(",") if n]
@@ -84,14 +92,21 @@ def main():
     for ours, theirs in (("LR2_REPLAY_STEER", "LR2HOOK_AUTOSTEER"), ("LR2_REPLAY_ACTIONS", "LR2HOOK_ACTIONS")):
         if theirs in extra:
             env[ours] = f"/{ours}.txt"
-            files[env[ours]] = Path(extra[theirs]).read_text()
+            files[env[ours]] = Path(extra[theirs]).read_bytes()
+    if "LR2_SAVES" in extra:  # port_replay.run above has checked that the fixture is there
+        env["LR2_USER_DIR"] = "/user"
+        for f in (Path(port.config()["shared"]) / "build-hook" / "rtsaves" / extra["LR2_SAVES"]).iterdir():
+            files[f"/user/Games/LEGO Racers 2/Saved Games/{f.name}"] = f.read_bytes()
+    files = {p: base64.b64encode(b).decode() for p, b in files.items()}
     if shots:
         env.update(LR2_FRAMEDUMP=a.shot, LR2_FRAMEDUMP_DIR="/dump")
     # Before the page's own script: hang the files on the Module it will make.
     inject = out / "inject.js"
     inject.write_text("let M; Object.defineProperty(window, 'Module', { configurable: true, get: () => M, set: v => { M = v;\n"
                       "  v.preRun.push(() => { v.FS.mkdirTree('/dump');\n"
-                      f"    for (const [p, t] of Object.entries({json.dumps(files)})) v.FS.writeFile(p, t); }}); }} }});\n")
+                      f"    for (const [p, b] of Object.entries({json.dumps(files)})) {{\n"
+                      "      v.FS.mkdirTree(p.slice(0, p.lastIndexOf('/')) || '/');\n"
+                      "      v.FS.writeFile(p, Uint8Array.from(atob(b), c => c.charCodeAt(0))); } }); } });\n")
     query = ["env=" + urllib.parse.quote(f"{k}={v}", safe=":,/=") for k, v in env.items()]
     if shots:  # the native window's picture is smaller than 640x480 by its frame: the same size here
         width, height, _ = pixels(native_shots / f"frame-{shots[0]:06d}.bmp")
@@ -123,6 +138,12 @@ def main():
     finished = bool(lines) and lines[-1].startswith("end ")
     print(f"  web: {len(theirs)} frames" + ("" if finished else f": DID NOT FINISH (see {out / 'console.log'})"))
     ok = port_replay.compare(rows, theirs, ["native", "web"]) and ok and finished
+    # port_replay leaves the cosmetic random streams out (the original's may differ from run to run); ours must not.
+    for i in sorted(port_replay.HEAD.index(n) for n in port_replay.COSMETIC):
+        first = next((x[0] for x, y in zip(rows, theirs) if x[i:i + 1] != y[i:i + 1]), None)
+        if first is not None:
+            print(f"  {port_replay.HEAD[i]}: DIFFERENT from frame {first}")
+            ok = False
     # port_replay leaves the sound's words to the pictures' own columns: here they count.
     sound = next((x[0] for x, y in zip(rows, theirs) if x[-1] != y[-1]), None)
     print(f"  sound state: {'equal' if sound is None else f'DIFFERENT from frame {sound}'}")

@@ -136,6 +136,9 @@ remain: they show up only when the code runs.
 
 ## What Linux or macOS would take
 
+The game calls the C library's `rand` (intermittent sounds, the corkscrew's trail) and expects Microsoft's sequence: take
+the replacement in `port/web/web_compat.cpp` along.
+
 Downloads we do not have: a compiler and headers for the system (a machine or a sysroot), its SDL3 build dependencies. Code:
 a `gfx` backend (no Direct3D), the calls and types above, 16-bit characters, `DWORD` and friends declared by us,
 DirectSound's declarations for the mixer's interface, the registry settings as a file.

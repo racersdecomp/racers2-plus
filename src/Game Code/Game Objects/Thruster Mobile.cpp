@@ -49,6 +49,9 @@ void cThrusterMobile::InitialiseObject()
 		desc.m_Opacity = 1.0f;
 		desc.m_Spin = 0.5f;
 		desc.m_Rot = Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f);
+		// PORT: the original leaves this unset. Its stack holds nonzero junk, so the steam sleeps for the whole race;
+		// zero (WebAssembly) woke it, and its cosmetic random draws moved the sounds picked from the same stream.
+		desc.m_StartAsleep = 1;
 		m_pSteamPoint01 = new cSteamPoint(&desc);
 		m_pSteamPoint01->InitialiseObject();
 		m_pSteamPoint02 = new cSteamPoint(&desc);
