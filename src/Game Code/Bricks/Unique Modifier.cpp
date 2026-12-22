@@ -3,6 +3,7 @@
 
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Bricks/Brick Collision.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Core/File Support.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Engine/Core/maths.h"
@@ -42,6 +43,7 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 	}
 	SetUniqueBlockMask(m_GenericList, BlockMask, -1);
 	SetUniqueBlockMask(m_WorldList, BlockMask, -1);
+	PlusBrickWalker::MarkBricks(BlockMask, m_Count); // PLUS
 
 	int i;
 	if (m_numGarageCars + m_numCars != 0) {

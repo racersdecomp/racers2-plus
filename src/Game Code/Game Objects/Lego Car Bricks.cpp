@@ -9,6 +9,7 @@
 #include <string.h>
 
 #include "Game Code/Game Objects/Lego Car.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Render/Camera.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Engine/Core/Memory.h"
@@ -584,6 +585,7 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		if (m_pInitPosition->UniqueRotation != 0) {
 			rot *= BrickRots[m_pInitPosition->UniqueRotation];
 		}
+		PlusBrickWalker::Place(this, pos, rot); // PLUS
 		if (m_State & 1) {
 			SetPosition(pos);
 			SetOrientation(rot);

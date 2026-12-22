@@ -1,4 +1,5 @@
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/GenMobile.h"
 #include "Engine/Terrain/Terrain Oclusion.h"
@@ -97,6 +98,9 @@ void cGeneralMobileFadable::Render()
 {
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
 		if (PlusVehicle::Car && PlusVehicle::Draw(this)) {
+			return; // PLUS
+		}
+		if (PlusBrickWalker::Car && PlusBrickWalker::Draw(this)) {
 			return; // PLUS
 		}
 
