@@ -141,7 +141,8 @@ Connection design (agreed 2026-12-22):
 - Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
 - Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
   mechs' short shield.
-- Berg shrinks as it takes damage, as the visible sign.
+- Berg AND the mechs shrink with each hit until they pop into a minifig (were-berg style). What happens after the
+  pop: proposed, a few seconds on foot, then back to full size (not yet confirmed).
 - Faked brick loss for the walkers: not asked for.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
