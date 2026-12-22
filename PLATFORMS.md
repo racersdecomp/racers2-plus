@@ -7,8 +7,8 @@ configured and built `build-port/`):
   pointer casts and errors by file, records whose layout changes.
 - `python tools/port_windows.py [--files]`: Windows headers, type names and imported calls in `src/`.
 
-Neither compiles for Linux or macOS: the toolchain has no headers for them. What is said about those below is from reading
-the code.
+**Linux x86_64 builds and runs: [LINUX.md](LINUX.md)** (2026-12-22). The lists below are from before it; what they say of
+Linux is solved there, in the compatibility headers rather than in `src/`. macOS is still only from reading the code.
 
 ## Windows left in `src/` (outside `platform/` and `gfx/`)
 
@@ -134,11 +134,10 @@ are padded to the x86_64 layout by number. A field added to the class behind one
 `Anim Master.cpp`, which checks its offsets when compiled. Other places with a size or offset written as a number may
 remain: they show up only when the code runs.
 
-## What Linux or macOS would take
+## What macOS would take
 
 The game calls the C library's `rand` (intermittent sounds, the corkscrew's trail) and expects Microsoft's sequence: take
 the replacement in `port/web/web_compat.cpp` along.
 
-Downloads we do not have: a compiler and headers for the system (a machine or a sysroot), its SDL3 build dependencies. Code:
-a `gfx` backend (no Direct3D), the calls and types above, 16-bit characters, `DWORD` and friends declared by us,
-DirectSound's declarations for the mixer's interface, the registry settings as a file.
+Most of it is there from the Linux build: the SDL GPU backend, the calls and types (`port/web/include`,
+`port/linux/linux_compat.cpp`), 16-bit characters, the settings as a file. Missing: a Mac or Apple's headers, ARM64.

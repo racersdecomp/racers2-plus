@@ -23,7 +23,7 @@ the names the PS2 release of the game carries.
 ## Status and building
 
 The game builds with llvm-mingw (32-bit) on Windows and is checked against the original exe. How to build, run and
-check it: [PORTING.md](PORTING.md). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
+check it: [PORTING.md](PORTING.md). A native 64-bit Linux build (PC, Steam Deck): [LINUX.md](LINUX.md). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
 
 ## Source layout
 

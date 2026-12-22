@@ -10,7 +10,7 @@ struct sMemBlock {
 	sMemBlock* m_pPrev;    // 0x04
 	unsigned int m_Size;  // 0x08
 	int m_pTag;        // 0x0c UNSURE-NAME
-#ifdef _WIN64 // PORT: the heap counts in blocks of sizeof(sMemBlock): 32 bytes keeps the payload 16-byte aligned
+#if __SIZEOF_POINTER__ == 8 // PORT: the heap counts in blocks of sizeof(sMemBlock): 32 bytes keeps the payload 16-byte aligned
 	char m_pad[8];
 #endif
 };

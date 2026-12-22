@@ -82,6 +82,12 @@ void cGameManager::InitialiseGameData()
 	}
 
 	for (int player = 0; player < 2; player++) {
+#ifdef __linux__ // PORT: a Steam Deck has no keyboard, and without one a race with the original's default cannot be driven
+		if (gpInputSystem->GetNextDevice(player, tJoystick)) {
+			SetDefaultControllerMappings(&GameData.m_ControllerMappings[player], tJoystick, player);
+			continue;
+		}
+#endif
 		SetDefaultControllerMappings(&GameData.m_ControllerMappings[player], tKeyboard, player);
 	}
 

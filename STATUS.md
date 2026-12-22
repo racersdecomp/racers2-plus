@@ -32,7 +32,8 @@ streams and sound equal in all 38 that apply. x87, x64, frames and the gate were
 | x86_64 (`build-port-x64/`, SDL GPU only) | every scenario | x86: state, sound buffer controls, sampled pictures |
 | SDL GPU backend (`LR2_GFX=sdl`, Direct3D 12) | every scenario | Direct3D 8: pictures at 5 frames each, and movie pictures |
 | Web (WebAssembly, WebGPU) | the 38 scenarios that apply to a browser | native x86: see above |
-| Linux, macOS | do not build (PLATFORMS.md) | |
+| Linux x86_64 (`build-linux/`, SDL GPU on Vulkan; [LINUX.md](LINUX.md)) | 38 scenarios; `resolution`, `resolutionw` not comparable | x86 under Wine: state, sound buffer controls, sampled pictures |
+| macOS | does not build (PLATFORMS.md) | |
 
 ## Never checked, or not in this pass
 
@@ -48,7 +49,7 @@ Never, by anything in the repository:
 Not in this pass:
 
 - Web: Asyncify, Edge, a visible window, save and reload (not run since saving changed, queue 52).
-- SDL GPU on Vulkan.
+- SDL GPU on Vulkan with a real driver (Mesa's software one: LINUX.md).
 - `port_asan.py`, `rollback.py`, the static checks (`port_fpgroup.py`, `port_argorder.py`, `port_layout.py`).
 - `port.py shots` (screenshots of both exes on the real display).
 - A fresh download by `fetch_portable_toolchain.py` (only `--check`).
@@ -58,5 +59,6 @@ Not in this pass:
 - Play it (PORTING.md "Play it"): the five points there, and Alt-Tab, minimise, full screen in a race.
 - Listen: music, movies against their picture, sound quality HIGH.
 - Real keyboard, gamepad (rumble, binding screen), two pads, force-feedback wheel, mouse in full screen (queue 37).
+- The Linux build on a Steam Deck: start from Gaming Mode, pad, sound, speed, suspend and resume (LINUX.md).
 - A web session by hand: folder picker or drag and drop, save and reload, gamepad.
 - Agree a pixel threshold for the SDL GPU backend (GRAPHICS.md).

@@ -48,9 +48,9 @@ void PrintDirectSoundError(int p_result, const char* p_format, ...); // printf +
 
 // Linear volume to hundredths of a dB for the 2D (mono / stereo) voices. The 3D voices use their own, steeper
 // curve (Sound 3D.cpp).
-inline long VolumeToDb(float p_volume)
+inline LONG VolumeToDb(float p_volume)
 {
-	return (long) ((LinearToLogVolume(p_volume) * 4.0f - 4.0f) * 1000.0f);
+	return (LONG) ((LinearToLogVolume(p_volume) * 4.0f - 4.0f) * 1000.0f);
 }
 
 #endif // SOUNDDEVICE_H

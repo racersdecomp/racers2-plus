@@ -10,7 +10,7 @@
 // (and holds nothing usable). These convert it to and from a 64-bit build's struct, whose one difference is that
 // member. p_material: the member's offset in the file, p_size: the record's size, p_tail: the native offset of the
 // member after it.
-#ifdef _WIN64
+#if __SIZEOF_POINTER__ == 8
 enum { eMaterialFileSize = 0x58, eMaterialValueSize = 0x54 };
 
 inline void WidenMaterialDesc(char* p_native, const char* p_file, size_t p_material, size_t p_nativeMaterial, size_t p_tail, size_t p_size)

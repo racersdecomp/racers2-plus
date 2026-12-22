@@ -96,6 +96,14 @@ Harness only (the game was right, the check was not)
 - SCREEN RESOLUTION works in a window too: moving the slider and confirming resizes it (the original does nothing). The
   colour depth stays the desktop's; the choice is saved as in full screen, when a game is saved. Scenario `resolutionw`
   equals the original only up to the confirmation where the slider is shown (it needs more than one listed mode).
+- Linux: a player's device in a race is a gamepad when one is there at the start and nothing is saved; the original's is always
+  the keyboard, and a Steam Deck has none.
+- Linux: the first start takes the largest 4:3 size of the screen's height instead of 640x480; full screen leaves the
+  desktop's mode alone. No disc check and no `/options` dialog.
+- SDL GPU: with the window hidden or minimised the game waits for the graphics card after each frame. The frames piled up
+  before (more than 6 GB in a replay on software Vulkan).
+- The music stream's destructor reads its thread's state afresh each time (the compiler could keep it in a register and wait
+  for ever).
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
@@ -115,6 +123,11 @@ Harness only (the game was right, the check was not)
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
+- A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
+  that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held
+  up or left until the game was started again. Joysticks and wheels SDL does not know keep the original's guess.
+- A gamepad plugged in while the game uses the C heap (movies, sound changes) no longer crashes the game when it ends: a block
+  goes back to the heap it came from. (Ours only: the original has no late gamepads.)
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 - A save holds no leftover memory. The original writes what follows a player name's end, the car records' unused bricks and,
   in a save made outside an adventure, about 7.6 KB of the story block straight from uninitialised memory (in one of ours, part

@@ -22,8 +22,8 @@ struct sMovieVertex {
 	float m_Y;
 	float m_Z;
 	float m_Rhw;
-	unsigned long m_Diffuse;
-	unsigned long m_Specular;
+	unsigned int m_Diffuse;
+	unsigned int m_Specular;
 	float m_Tu;
 	float m_Tv;
 };

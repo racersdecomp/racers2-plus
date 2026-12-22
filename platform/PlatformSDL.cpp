@@ -233,6 +233,7 @@ static void AddPad(SDL_JoystickID p_id)
 	const char* name = SDL_GetJoystickName(pad->m_pJoystick);
 	SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
 	info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+	info->m_RangesKnown = pad->m_pGamepad != NULL;
 	info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
 
 	if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
@@ -401,6 +402,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 		p_y = screen.y;
 		p_width = screen.w;
 		p_height = screen.h;
+#ifndef _WIN32
+		flags = SDL_WINDOW_FULLSCREEN; // over the whole desktop, without a mode change; Wayland has no other way
+#endif
 	}
 	else {
 		p_x = p_x ? p_x : (int) SDL_WINDOWPOS_UNDEFINED;
@@ -431,7 +435,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	if (!Replay::Active()) {
 		SDL_RaiseWindow(s_window);
 	}
+#ifdef _WIN32
 	s_topmost = p_fullscreen;
+#endif
 	if (p_fullscreen) {
 		// The mouse moves the game, not a pointer: no screen edge stops it.
 		SDL_SetWindowRelativeMouseMode(s_window, true);
@@ -1174,9 +1180,38 @@ int DriveType(const char*)
 	return 1;
 }
 
-int UserSetting(const char*, const char*, int*, int)
+// The registry's place takes "settings.txt" in the user directory: a line "name=number" for each setting.
+int UserSetting(const char*, const char* p_name, int* p_value, int p_write)
 {
-	return 0;
+	char path[1024];
+	UserPath(path, sizeof(path) - 16);
+	SDL_strlcat(path, "/settings.txt", sizeof(path));
+	char* text = (char*) SDL_LoadFile(path, NULL);
+
+	char rest[1024] = ""; // the other settings
+	size_t length = strlen(p_name);
+	int found = 0;
+	char* next = NULL;
+	for (char* line = text ? SDL_strtok_r(text, "\r\n", &next) : NULL; line; line = SDL_strtok_r(NULL, "\r\n", &next)) {
+		if (!strncmp(line, p_name, length) && line[length] == '=') {
+			found = 1;
+			if (!p_write) {
+				*p_value = atoi(line + length + 1);
+			}
+		}
+		else {
+			SDL_strlcat(rest, line, sizeof(rest));
+			SDL_strlcat(rest, "\n", sizeof(rest));
+		}
+	}
+	SDL_free(text);
+	if (!p_write) {
+		return found;
+	}
+
+	char all[1200];
+	SDL_snprintf(all, sizeof(all), "%s%s=%d\n", rest, p_name, *p_value);
+	return SaveFile(path, all, (unsigned int) strlen(all));
 }
 
 int InstallSetting(const char*, const char*, char*, int)

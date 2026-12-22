@@ -8,6 +8,7 @@
 #include "Engine/Render/Textures.h"
 
 #include "Engine/Core/File Support.h"
+#include "Engine/Core/Text Case.h"
 #include "Engine/Render/TGA Reader.h"
 #include "Engine/Core/Memory.h"
 
@@ -1415,7 +1416,7 @@ int cDisplay::CreateMipMaps(const char* p_name, const char* p_ext, cTGABitmap* p
 	for (i = strlen(path); i >= 0; i--) {
 		if (path[i] == '.') {
 			strcpy(&path[i], p_ext);
-			strupr(path);
+			StrToUpper(path);
 			break;
 		}
 	}
@@ -1537,7 +1538,7 @@ int ReadBitmapOptions(const char* p_name, sMipOptions* p_options)
 				char* text = (char*) cMemorySystem::GetMemorySys()->GetMemoryHigh(size + 1, "Temporary bitmap info");
 				file.Read(text, size, 0);
 				text[size] = 0;
-				strupr(text);
+				StrToUpper(text);
 				int value;
 				if (ReadNumberAfterKey(text, "MIP MAPS", &value) == 1) {
 					p_options->m_maxLevel = value;

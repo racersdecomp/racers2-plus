@@ -1,0 +1,34 @@
+LEGO Racers 2 for Linux (x86-64), also for the Steam Deck
+=========================================================
+
+This is a rebuilt program without the game's files. You need your own copy of the game (PC, 2001), installed.
+
+You need: 64-bit Linux with glibc 2.31 or newer, and a graphics driver with Vulkan. SteamOS has both.
+
+1. Copy your installed game folder (the one with GAMEDATA.GTC and "Game Data" in it) into this folder and name the
+   copy "game". Upper and lower case in its file names do not matter. The .exe and .dll files are not needed.
+2. Start lr2.sh. Another place for the game's files:  ./lr2.sh "/path/to/the game folder"
+
+Steam Deck
+----------
+1. Desktop Mode: copy this folder to the Deck, for example to /home/deck/lr2, with the game's files in lr2/game.
+2. In a terminal (Konsole):   chmod +x ~/lr2/lr2.sh ~/lr2/LEGORacers2
+3. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh. Leave "Force the use of a specific Steam Play compatibility
+   tool" off: this is a Linux program.
+4. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad" (the game reads an Xbox pad).
+
+Controls
+--------
+Menus with a pad: left stick, A to confirm, LB to go back (the original's choice of buttons). The d-pad does nothing, as in the original.
+In a race with a pad: left stick to steer, A to accelerate, press the left stick to pause. Each player's device and
+buttons are under GAME OPTIONS > CONTROLS.
+Keyboard: arrows, Enter, Escape.
+
+Full screen is the normal way; the picture is 4:3 with black at the sides, as large as the screen allows. The size is
+under GAME OPTIONS > GRAPHICS.
+
+Switches: /windowed (with /width 1024 /height 768), /skipintro.
+Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/
+
+If something goes wrong, lr2.log beside lr2.sh says what happened.
+Network play is not in this version. Licences: the folder "licenses".

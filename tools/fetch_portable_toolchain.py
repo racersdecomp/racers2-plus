@@ -7,6 +7,8 @@ checkout; its git worktrees use the same copy.
   python -I tools/fetch_portable_toolchain.py --shaders  also the shader compilers. Only needed to change a shader: the
                                                          compiled blobs are committed (tools/build_shaders.py)
   python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py)
+  python -I tools/fetch_portable_toolchain.py --linux    also the Steam Runtime's headers and libraries (1.2 GB, about 1 GB
+                                                         kept), for the native Linux build (tools/linux.py; Linux hosts)
 
 Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
 unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide. On Linux (x86_64 host) only
@@ -15,6 +17,7 @@ llvm-mingw and SDL3 are fetched; cmake and ninja are the system's.
 import argparse
 import concurrent.futures
 import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -93,9 +96,22 @@ WEB_TOOLS = {
              "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73", None),
 }
 
+# The native Linux build (tools/linux.py): headers and libraries of Valve's Steam Runtime 3 "sniper" (Debian 11, glibc 2.31),
+# so that the program also starts on a system older than the one it was built on. The compiler is llvm-mingw's clang.
+LINUX_TOOLS = {
+    "steamrt-sniper": (
+        "https://repo.steampowered.com/steamrt-images-sniper/snapshots/3.0.20261110.268881/"
+        "com.valvesoftware.SteamRuntime.Sdk-amd64,i386-sniper-sysroot.tar.gz",
+        "89e18e0b0605609b1313e3177ae90a4cac04bb765a13ddc1692c8da5c2898ef1", None),
+}
+# What is kept of it: 64-bit headers and libraries, and two programs SDL's build runs.
+SYSROOT_KEEP = re.compile(r"(lib64|lib/x86_64-linux-gnu|usr/include|usr/lib/x86_64-linux-gnu/([^/]+|pkgconfig/.*)|"
+                          r"usr/lib/gcc/x86_64-linux-gnu|usr/share/(pkgconfig|wayland[^/]*)|usr/bin/(wayland-scanner|pkg-config))(/|$)")
+SYSROOT_DROP = re.compile(r"usr/include/(i386-linux-gnu|llvm|boost|gtk|c\+\+/14)|/(32|x32)(/|$)")
+
 
 def spec(name):
-    return {**TOOLS, **SHADER_TOOLS, **WEB_TOOLS}[name]
+    return {**TOOLS, **SHADER_TOOLS, **WEB_TOOLS, **LINUX_TOOLS}[name]
 
 
 def installed(name):
@@ -125,6 +141,20 @@ def unpack(path, out):
         z.extractall(out)
 
 
+def unpack_sysroot(path, out):
+    """The kept part; links to an absolute path (inside the sysroot) become relative."""
+    def members(t):
+        for m in t:
+            m.name = m.name.removeprefix("./").rstrip("/")
+            if m.isdir() or not SYSROOT_KEEP.match(m.name) or SYSROOT_DROP.search(m.name):
+                continue
+            if m.issym() and m.linkname.startswith("/"):
+                m.linkname = "../" * m.name.count("/") + m.linkname.lstrip("/")
+            yield m
+    with tarfile.open(path, "r|gz") as t:
+        t.extractall(out, members(t), filter="data")
+
+
 def install(name):
     url, sha, _ = spec(name)
     tmp = DEST / f".{name}.tmp"
@@ -138,7 +168,8 @@ def install(name):
         shutil.rmtree(tmp)
         raise RuntimeError(f"{name}: SHA-256 is {got}, expected {sha}")
     out = tmp / "x"
-    unpack(archive, out)
+    out.mkdir()
+    (unpack_sysroot if name in LINUX_TOOLS else unpack)(archive, out)
     inner = list(out.glob("*.tar.gz"))
     if len(inner) == 1 and len(list(out.iterdir())) == 1:  # a CI artifact: a zip around the release archive
         out = tmp / "y"
@@ -157,8 +188,10 @@ def main():
     p.add_argument("--check", action="store_true")
     p.add_argument("--shaders", action="store_true")
     p.add_argument("--web", action="store_true")
+    p.add_argument("--linux", action="store_true")
     a = p.parse_args()
-    wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else []), *(WEB_TOOLS if a.web else [])]
+    wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else []), *(WEB_TOOLS if a.web else []),
+              *(LINUX_TOOLS if a.linux else [])]
     missing = [n for n in wanted if not installed(n)]
     if a.check:
         for n in wanted:
