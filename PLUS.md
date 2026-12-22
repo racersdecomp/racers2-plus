@@ -43,6 +43,14 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - Lobby: the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
   promote another player to leader and kick players.
 
+Connection design (agreed 2026-12-22):
+- WebRTC data channels on every platform, web included.
+- Join by room code. A Cloudflare Durable Object per room holds the member list and leader and passes connection
+  details; game traffic goes between players.
+- No TURN at launch. A player who can reach both relays for a pair that cannot connect directly; otherwise show a clear
+  message. Keep the relay server a setting so TURN can be added; count failed connections in testing.
+- No typed names (preset or word-list names) and no public room list, so there is nothing to moderate.
+
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 
 - Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
