@@ -2,7 +2,7 @@
 """Two instances of our exe play one netplay race against each other on this computer (port/netplay.cpp).
 
   python tools/netplay_test.py [--ticks 1800] [--lag MS] [--jitter MS] [--loss PCT] [--delay N] [--map W T] [--laps N]
-                               [--vanish TICKS] [--show] [-- extra game switches]
+                               [--vanish TICKS] [--unlike [WHAT]] [--speed N] [--seed N] [--show] [-- extra game switches]
 
 Both run headless (null Direct3D, silent sound, a desktop of their own) on the real clock, listen on 127.0.0.1 only,
 have their own empty "My Documents", and drive by themselves (/netbot). The logs stay in build-port/runs/net-host and
@@ -39,18 +39,27 @@ def start(role, a, rt, game_args):
     net = ["/host", str(PORT)] if role == "host" else ["/join", f"127.0.0.1:{PORT}"]
     net += ["/netbind", "127.0.0.1", "/netlog", str(d / "netplay.log"), "/netend", str(a.ticks),
             "/netbot", str(port.ROOT / "tools/steer/sandybay.txt")]
+    if a.speed > 1:
+        net += ["/netspeed", str(a.speed)]
     for switch, value in (("/netlag", a.lag), ("/netjitter", a.jitter), ("/netloss", a.loss)):
         if value:
             net += [switch, str(value)]
     if role == "host":
         net += ["/netdelay", str(a.delay), "/netmap", str(a.map[0]), str(a.map[1])]
+        if a.seed:
+            net += ["/netseed", str(a.seed)]
         if a.laps:
             net += ["/netlaps", str(a.laps)]
     elif a.vanish:
         net += ["/netvanish", str(a.vanish)]
+    size = ["/width", "640", "/height", "480"]
+    if a.unlike and role == "join":
+        net += ["/netunlike", str(a.unlike)]
+        if a.unlike & 32:
+            size = ["/width", "1000", "/height", "430"]
     cmd = [str(port.BUILD / "lr2launch.exe"), "--timeout", str(150 + a.ticks // 20), "--result", str(d / "result.txt"),
            "--slots", "8", "--lockwait", "60", "--cwd", str(Path(port.config()["game"]).parent),
-           "--dll", str(port.BUILD / "lr2tap.dll"), str(port.EXE), "/windowed", "/width", "640", "/height", "480",
+           "--dll", str(port.BUILD / "lr2tap.dll"), str(port.EXE), "/windowed", *size,
            *net, *game_args]
     p = subprocess.Popen(cmd, env=env, stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT)
     return p, d, docs
@@ -66,6 +75,10 @@ def main():
     p.add_argument("--map", type=int, nargs=2, default=[0, 1])
     p.add_argument("--laps", type=int, default=0)
     p.add_argument("--vanish", type=int, default=0, help="the joiner dies after this many ticks")
+    p.add_argument("--unlike", type=int, nargs="?", const=63, default=0,
+                   help="the joiner has other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
+    p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
+    p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
     a, extra = p.parse_known_args()
     os.environ["LR2_SHARED"] = port.config()["shared"]
@@ -79,7 +92,7 @@ def main():
         log = (d / "netplay.log").read_text(errors="replace") if (d / "netplay.log").exists() else ""
         print(f"== {role}: {outcome[1] if outcome else 'no result'}")
         lines = log.splitlines()
-        keep = [l for l in lines if not re.search(r" race: tick ", l)]
+        keep = [l for l in lines if not re.search(r" race: tick |^object ", l)]
         print("\n".join(keep[-16:]))
         end = re.search(r" end: tick (\d+) .*hashes equal (\d+)", log)
         ended = bool(end) and (a.vanish > 0 or (int(end[2]) > 0 and "LOST THE" not in log and "HAS LEFT" not in log.split(" race over:")[0]
