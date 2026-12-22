@@ -2,6 +2,12 @@
 #include "Engine/Collision/scInterface Implementation.h"
 
 #include "Engine/Core/Memory.h"
+#include "Engine/Collision/Hull Model.h" // PORT
+
+// PORT: the packed sizes of a terrain's shell (0x90 triangles, 0x5a vertices: scTerrain::Build) and of a box's,
+// 0x1894 and 0x8c in a 32-bit build.
+static const int kTerrainShellSize = sizeof(cCollisionShell) + sizeof(scTerrain) + 0x90 * sizeof(scTriangle) + 0x5a * sizeof(scVertex);
+static const int kBoxShellSize = sizeof(cCollisionShell) + sizeof(scOBox);
 
 // Compilation unit 0x4f4c30 - 0x4f50c0. 0x4f4c30 (jmp thunk) / 0x4f4c40: compiler-generated
 // dynamic initialiser of this unit's copy of TWOPI (0x6e4e70), from maths.h. Not annotated.
@@ -62,10 +68,10 @@ cCollisionShell* ciCollisionSystem::AddTerrainInternal(cTerrain2* p_source)
 		return 0;
 	}
 
-	cCollisionShell* buffer = (cCollisionShell*) cMemorySystem::GetMemorySys()->GetMemory(0x1894, "Creating a new terrain.");
+	cCollisionShell* buffer = (cCollisionShell*) cMemorySystem::GetMemorySys()->GetMemory(kTerrainShellSize, "Creating a new terrain.");
 	cCollisionShell* builder = new cCollisionShell(p_source);
 	int offset = 0;
-	builder->Write((char*) buffer, offset, 0x1894);
+	builder->Write((char*) buffer, offset, kTerrainShellSize);
 	buffer->Read((char*) buffer);
 	delete builder;
 	return buffer;
@@ -178,11 +184,11 @@ void ciCollisionSystem::GenerateBoundingBoxInternal(cCollisionShell*& p_shell, c
 
 	if (!p_shell) {
 		cCollisionShell* shellBuffer =
-			(cCollisionShell*) cMemorySystem::GetMemorySys()->GetMemory(0x8c, "Creating a new Bounding box shell.");
+			(cCollisionShell*) cMemorySystem::GetMemorySys()->GetMemory(kBoxShellSize, "Creating a new Bounding box shell.");
 		cCollisionShell* builder = new cCollisionShell(box);
 		p_shell = builder;
 		int size = 0;
-		builder->Write((char*) shellBuffer, size, 0x8c);
+		builder->Write((char*) shellBuffer, size, kBoxShellSize);
 		shellBuffer->Read((char*) shellBuffer);
 		delete p_shell;
 		p_shell = shellBuffer;

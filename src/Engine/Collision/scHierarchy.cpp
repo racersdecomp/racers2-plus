@@ -50,19 +50,19 @@ char* scChilds::Write(char* p_dst, int& p_size, int p_arg)
 
 	int count;
 	const void* src;
-	count = m_numChildren * 0x30;
+	count = m_numChildren * sizeof(scPhysics); // PORT: sizes by sizeof (scFile Read.cpp)
 	src = m_pPhysics;
 	COPY_VARS(dst, src, count, copy0);
 	dst += count;
 	p_size += count;
 
-	count = m_numChildren * 4;
+	count = m_numChildren * sizeof(int);
 	src = m_pShellIndices;
 	COPY_VARS(dst, src, count, copy1);
 	dst += count;
 	p_size += count;
 
-	count = m_numShells * 4;
+	count = m_numShells * sizeof(cCollisionShell*);
 	src = m_ppShells;
 	COPY_VARS(dst, src, count, copy2);
 	dst += count;
@@ -85,11 +85,11 @@ char* scChilds::Read(char* p_base)
 
 	char* base = p_base;
 	m_pPhysics = (scPhysics*) base;
-	base += m_numChildren * 0x30;
+	base += m_numChildren * sizeof(scPhysics);
 	m_pShellIndices = (int*) base;
-	base += m_numChildren * 4;
+	base += m_numChildren * sizeof(int);
 	m_ppShells = (cCollisionShell**) base;
-	base += m_numShells * 4;
+	base += m_numShells * sizeof(cCollisionShell*);
 	for (int i = 0; i < m_numShells; i++) {
 		m_ppShells[i] = (cCollisionShell*) base;
 		base = m_ppShells[i]->Read(base);
@@ -108,7 +108,7 @@ cCollisionObject** scChilds::AddCollisionObjects(cCollisionObject* p_owner, int&
 
 	int count = m_numChildren;
 	p_count = count;
-	cCollisionObject** objects = (cCollisionObject**) operator new(count * 4);
+	cCollisionObject** objects = (cCollisionObject**) operator new(count * sizeof(cCollisionObject*));
 	for (int i = 0; i < m_numChildren; i++) {
 		cAtomPhysics* owner = p_owner->m_pOwner;
 		cCollisionObject* object = cCollisionSystem::Add(m_ppShells[m_pShellIndices[i]], owner);

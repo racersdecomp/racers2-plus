@@ -15,6 +15,10 @@ struct cCollisionInfo;
 
 void InitCollisionSystem(); // create the singletons
 
+// PORT: a model file's collision block (32-bit slots) as this build's block, not yet patched (scFile Read.cpp).
+// -> the native block's length; p_out 0: only that.
+unsigned int ConvertHullBlock(const char* p_file, unsigned int p_length, char* p_out);
+
 // ---------------------------------------------------------------------------
 // The collision interface (PS2 cCollisionSystem, scInterface.cpp: the same destructor + seven pure slots). One
 // 8-byte instance of the implementation ciCollisionSystem, created by InitCollisionSystem (0x4b95e0) and kept in

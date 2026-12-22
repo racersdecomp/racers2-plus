@@ -2,6 +2,7 @@
 
 #include "Engine/Core/Asm Memory.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Collision/scSphere.h" // PORT
 
 // Compilation unit 0x4faae0 - 0x4fae00: writing a node of the collision geometry tree out as a
 // packed block (the inverse of scFile Read.cpp). Starts with the compiler-generated initialiser of
@@ -15,10 +16,10 @@ char* cCollisionShell::Write(char* p_dst, int& p_size, int p_arg)
 
 	p_size = 0;
 	dst = p_dst;
-	count = 0x50;
+	count = sizeof(cCollisionShell); // PORT: sizes by sizeof (scFile Read.cpp)
 	COPY_VARS(dst, this, count, copy);
 	((cCollisionShell*) p_dst)->m_unk0x4c = 0;
-	p_size += 0x50;
+	p_size += sizeof(cCollisionShell);
 	char* next = m_Shape.Write(p_dst + sizeof(cCollisionShell), p_size, p_arg);
 	return m_Childs.Write(next, p_size, p_arg);
 }
@@ -32,26 +33,26 @@ char* scShape::Write(char* p_dst, int& p_size, int p_arg)
 
 	if (m_pTree) {
 		const void* src0;
-		count = 0x100; src0 = m_pTree;
+		count = sizeof(scAABBtree); src0 = m_pTree;
 		COPY_VARS(dst, src0, count, copy0);
-		dst += 0x100;
-		p_size += 0x100;
+		dst += sizeof(scAABBtree);
+		p_size += sizeof(scAABBtree);
 	}
 
 	if (m_pTerrain) {
-		count = 0x14; src = m_pTerrain;
+		count = sizeof(scTerrain); src = m_pTerrain;
 		COPY_VARS(dst, src, count, copy1);
-		dst += 0x14;
-		p_size += 0x14;
+		dst += sizeof(scTerrain);
+		p_size += sizeof(scTerrain);
 	}
 
-	count = m_numSpheres * 0x14;
+	count = m_numSpheres * sizeof(scSphere);
 	src = m_pSpheres;
 	COPY_VARS(dst, src, count, copy2);
 	dst += count;
 	p_size += count;
 
-	count = m_numBoxes * 0x3c;
+	count = m_numBoxes * sizeof(scOBox);
 	src = m_pBoxes;
 	COPY_VARS(dst, src, count, copy3);
 	dst += count;
@@ -88,13 +89,13 @@ char* scTerrain::Read(char* p_base)
 char* scMesh::Write(char* p_dst, int& p_size, int p_arg)
 {
 	char* dst = p_dst;
-	int count = m_numTris * 0x1c;
+	int count = m_numTris * sizeof(scTriangle);
 	const void* src = m_pTris;
 	COPY_VARS(dst, src, count, copy0);
 	dst += count;
 	p_size += count;
 
-	count = m_numVerts * 0x18;
+	count = m_numVerts * sizeof(scVertex);
 	p_dst = (char*) m_pVerts;
 	COPY_VARS(dst, p_dst, count, copy1);
 	p_size += count;

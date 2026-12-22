@@ -1,3 +1,4 @@
+#include <stdlib.h> // PORT
 #include "Engine/Core/Text Case.h" // PORT
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Load World.h"
@@ -554,8 +555,13 @@ int cModel::ReadCollisionData(cFile& p_file, unsigned int p_tag, int p_size)
 	}
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
+	// PORT: read aside and converted to this build's layout
+	char* fileData = (char*) malloc(CollDataLen);
+	p_file.Read(fileData, CollDataLen, 1);
+	CollDataLen = ConvertHullBlock(fileData, p_size, 0);
 	pCollData = (cCollisionShell*) mm->GetMemory(CollDataLen, "New Collision Data");
-	p_file.Read(pCollData, CollDataLen, 1);
+	ConvertHullBlock(fileData, p_size, (char*) pCollData);
+	free(fileData);
 	return cCollisionSystem::FixUpPointers(pCollData) != 0;
 }
 
