@@ -264,6 +264,8 @@ git merge --no-ff upstream/main        # a real merge commit, so the next sync s
   compiles the same but clang does not. So: build both, `port.py gate`, then every scenario but `boot`, state on both builds
   and `--draws --sound` on x87. First sync (2026-12-21): `GetAxis` in the steering product regrouped a float
   multiplication and drifted race at frame 1212.
+- A new `D3D*` name from upstream does not compile until `gfx/D3D8Names.h` has it (value from `d3d8types.h` /
+  `d3d8caps.h`); upstream's `#include <d3d8.h>` stays removed.
 - Renames: look in `tools/rename_applied.tsv`'s new lines and grep `hook/`, `platform/`, `gfx/` and `tools/port*.py` for old names.
 
 ## The PORT: list
@@ -279,6 +281,8 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `D3D Buffers.h`, `D3D Renderer Setup.h` | pure functions of classes that are used in arrays got empty bodies |
 | `D3D Rendering.cpp` | a reference used in `__asm` |
 | `D3D Textures.cpp` | D3DX8 calls replaced by `port/d3dx_port.cpp` (no `d3dx8.lib`); const |
+| `D3D Renderer Setup.h`, `D3D Buffers.h` | our own `gfx/D3D8Names.h` instead of `d3d8.h`; the Direct3D and device pointers are opaque |
+| `Screen Shot.cpp`, `Lighting.h` | on `gfx::Device`; `gfx::Light` |
 | `Pause.h`, `Pause.cpp` | const parameter |
 | `CD Music.cpp`, `Sound Streaming.cpp` | mingw's `IDirectSound8` is another type |
 | `PC Sound Engine.cpp` | redeclaration outside the class removed |

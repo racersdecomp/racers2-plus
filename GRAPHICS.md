@@ -1,7 +1,8 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
-Status: step 1 of section 4 is done (2026-12-21, son441): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
-(`gfx/DeviceD3D8.cpp`). No SDL renderer yet. Sections 1 and 2 describe the code before step 1.
+Status: steps 1 to 3 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
+(`gfx/DeviceD3D8.cpp`), no Direct3D header outside that backend, and the spike (SPIKE_WEBGPU.md). No SDL renderer yet.
+Sections 1 and 2 describe the code before step 1; section 3 is the design as written before the spike.
 Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
 compare against the original with the draw-call check and screenshots.
 
@@ -187,7 +188,8 @@ D3D8's numbering so the D3D8 backend is a cast):
 | odds | validate the material setup (`ValidateDevice`) |
 
 The existing state caches in `cDisplay` stay where they are. The movie renderer and the screenshot code move onto the
-interface. `Texture Slot.h` holds an opaque texture handle. DXT compression works on memory, not on D3D surfaces.
+interface. `Texture Slot.h` holds an opaque texture handle. DXT compression happens in `Device::LoadSurface`, on the
+backend's surfaces.
 
 ### 3.2 SDL GPU facts the design rests on
 
@@ -327,14 +329,39 @@ exes on the real display today; it needs a way to run the port twice with differ
 7. **Buffer churn** (index buffers every frame, re-locked static buffers): needs the arena and sub-allocation from
    the start.
 
-### After step 1: what step 2 starts from
+### After step 2: what step 4 starts from
 
-- Every graphics call of `cDisplay`, the buffers and the textures goes through `gfx::GetDevice()`.
-- The screen shot still uses the native device (`cDisplay::m_pDevice`, set by `CreateDevice`). The movies were moved onto
-  the interface with their pl_mpeg rewrite (`Game Code/Movies/Movie Renderer.cpp`: one texture, one quad).
-- `gfx/Device.h` names the Direct3D 8 structures (lights, materials, caps, present parameters ...) by their tags without
-  including a header; shared headers still include `d3d8.h` for them and for the `D3D*` enums.
-- `D3D Textures.cpp` still includes `d3dx8tex.h` (for `D3DX_FILTER_NONE`); the call itself is `Device::LoadSurface`.
+The interface:
+
+- `gfx/Device.h` (the calls) and `gfx/Types.h` (the structures, Direct3D 8's layouts) need no Direct3D header.
+  `gfx/D3D8Names.h` names the numbers (`D3DRS_*`, `D3DFMT_*` ...): the SDL backend includes it to decode them. `cDisplay`
+  uses the same names; a new one is added there with Direct3D 8's value.
+- Only `gfx/DeviceD3D8.cpp` and `port/d3dx_port.cpp` (its `LoadSurface`) include Direct3D headers; the harness's `hook/`
+  does too and is not part of the game.
+- `Open` and `CreateDevice` hand out opaque pointers that `cDisplay` only tests for 0. `GetDevice()` returns one fixed
+  object: the backend switch goes there.
+
+Needed before the first SDL triangle of the game:
+
+- SDL3 built with the GPU API: take `GPU` and `VULKAN` off `SDL_OFF` in `tools/port.py` (a second library, beside the old).
+- Shaders: the pinned tools of SPIKE_WEBGPU.md (DXC, Tint, shadercross) in `tools/fetch_portable_toolchain.py` or a script
+  of their own, and the compiled blobs committed. Fetching them is a download.
+- The window: `CreateDevice` gets the value of `g_appState.m_View`, the `HWND`; SDL needs its `SDL_Window`, so
+  `platform/` has to hand that to the backend.
+- A capability answer that passes `cDisplay`'s start-up (section 1.1's risk 5): one adapter and its display modes;
+  `DevCaps` with hardware T&L, hardware rasterisation and `DRAWPRIMTLVERTEX` (without T&L the game asks for software
+  vertex processing and `ProcessVertices`); `TextureCaps`, `TextureFilterCaps`, `TextureOpCaps`, two or more blend
+  stages and textures, maximum texture sizes; `CheckDeviceFormat` (textures, depth), `CheckDeviceMultiSampleType`,
+  `GetAvailableTextureMem`, `ValidateDevice`, `TestCooperativeLevel` = 0.
+- Surfaces are part of the interface, not only draws: textures are filled by locking a system-memory surface,
+  `LoadSurface` converts or compresses between two of them, `UpdateTexture` copies to the drawn one. The SDL backend keeps
+  its system copies in memory and needs its own `LoadSurface` (the converter in `port/d3dx_port.cpp` is written against
+  `IDirect3DSurface8`; its pixel and DXT code would move to plain memory).
+- `GetFrontBuffer` (screen shot) reads back the offscreen target. The screen shot code still crops it with
+  `GetSystemMetrics` / `GetClientRect` positions of a whole screen, so the backend has to give that picture or the code
+  has to change.
+- A way to compare: a frame dump by frame number in both backends (section 4, below). `boot` cannot be one of the scenes
+  (the original fails in it under the harness, PORT_QUEUE.md 18); `menu` and `intro` can.
 
 ## 5. Open questions for the owner
 

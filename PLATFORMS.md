@@ -16,12 +16,12 @@ the code.
 | --- | --- |
 | `<windows.h>` | 16 |
 | `<dsound.h>` | 5 |
-| `<d3d8.h>` | 4 |
 | `<mmsystem.h>` | 4 |
 | `<new.h>` | 2 (`Skidmark.cpp`, `Game Control.cpp`) |
-| `<mmreg.h>`, `<objbase.h>`, `<shfolder.h>`, `<dplay8.h>`, `<dplobby8.h>`, `<d3dx8tex.h>` | 1 each |
+| `<mmreg.h>`, `<objbase.h>`, `<shfolder.h>`, `<dplay8.h>`, `<dplobby8.h>` | 1 each |
 
-Windows and Direct* type names: 830 uses in 10 files of `Engine/Direct3D` (the renderer's; goes with `gfx/`), 557 uses in
+No Direct3D header is included in `src/` (graphics step 2). Windows and Direct* type names: 828 uses in 10 files of
+`Engine/Direct3D` (the renderer's; its `D3D*` names are our own, `gfx/D3D8Names.h`), 556 uses in
 48 files elsewhere, mostly networking (`Network.cpp`, `PC Network.cpp`, `Network.h`: 153), sound (`Wav Stream`, `Sound 3D`,
 `Sound Mono`, `Sound Stereo`, `Commentary Player`: the DirectSound interfaces of `platform/Sound.h`) and `File Support`.
 COM methods are calls through a vtable and are only seen as these type names.
@@ -48,6 +48,8 @@ Also outside Windows:
   handles those that reach a file call through the layer.
 - `platform/PlatformSDL.cpp` itself has a few Windows calls (registry, single instance, window raising) and
   `platform/Sound.h` takes DirectSound's types from `<dsound.h>`: another system needs those declarations.
+- `gfx/D3D8Names.h` includes `<windows.h>` for `HRESULT` and `DWORD`, and `gfx/Types.h` uses `long` and `unsigned long`
+  where Direct3D 8 has 32 bits (the backend's size checks fail where `long` is 8 bytes).
 - `hook/` (the test harness) is Windows only and stays so: it compares against the original exe.
 
 ## Inline asm
