@@ -1,4 +1,4 @@
-// The browser build's stand-in for <windows.h>: the Windows types the game's sources still name, at their 32-bit Windows
+// The browser and the Linux build's stand-in for <windows.h>: the Windows types the game's sources still name, at their 32-bit Windows
 // sizes, and the few calls left outside platform/ (port/web/web_compat.cpp). Not a Windows emulation: add only what a
 // unit needs. Never on the include path of a Windows build.
 #ifndef WEB_WINDOWS_H
@@ -12,8 +12,13 @@ typedef unsigned char BYTE, UCHAR, BOOLEAN;
 typedef unsigned short WORD, USHORT;
 typedef short SHORT;
 typedef char CHAR;
+#ifdef __LP64__ // Linux: long is 64 bits
+typedef unsigned int DWORD, ULONG;
+typedef int LONG, HRESULT;
+#else
 typedef unsigned long DWORD, ULONG;
 typedef long LONG, HRESULT;
+#endif
 typedef int BOOL, INT;
 typedef unsigned int UINT;
 typedef float FLOAT;
@@ -110,12 +115,10 @@ inline void CoUninitialize() {}
 
 inline LONG InterlockedExchange(volatile LONG* p, LONG v)
 {
-	LONG old = *p;
-	*p = v;
-	return old;
+	return __atomic_exchange_n(p, v, __ATOMIC_SEQ_CST);
 }
-inline LONG InterlockedIncrement(volatile LONG* p) { return ++*p; }
-inline LONG InterlockedDecrement(volatile LONG* p) { return --*p; }
+inline LONG InterlockedIncrement(volatile LONG* p) { return __atomic_add_fetch(p, 1, __ATOMIC_SEQ_CST); }
+inline LONG InterlockedDecrement(volatile LONG* p) { return __atomic_sub_fetch(p, 1, __ATOMIC_SEQ_CST); }
 
 #define CP_ACP 0
 int MultiByteToWideChar(UINT p_page, DWORD p_flags, LPCSTR p_from, int p_fromLength, LPWSTR p_to, int p_toLength);
@@ -147,16 +150,24 @@ typedef struct tagBITMAPINFOHEADER {
 	DWORD biClrUsed, biClrImportant;
 } BITMAPINFOHEADER;
 
-// --- Events and the one thread of the music stream (web_compat.cpp: there are no threads; see Wav Stream.cpp)
+// --- Events and the music stream's thread (a browser has no threads: WebOnEvent; see Wav Stream.cpp)
 #define INFINITE 0xffffffffu
 #define WAIT_OBJECT_0 0
 HANDLE CreateEvent(void* p_attributes, BOOL p_manualReset, BOOL p_initialState, const char* p_name);
 BOOL SetEvent(HANDLE p_event);
 BOOL CloseHandle(HANDLE p_handle);
 #define CreateEventA CreateEvent
+#ifdef __EMSCRIPTEN__
 // p_callback(p_user) runs at the next WebPumpEvents() after the event was set.
 void WebOnEvent(HANDLE p_event, void (*p_callback)(void*), void* p_user);
 void WebPumpEvents();
+#else // port/linux/linux_compat.cpp: events reset themselves, waits are for ever, a handle is an event or a thread
+#define WAIT_TIMEOUT 258
+#define THREAD_PRIORITY_HIGHEST 2
+HANDLE CreateThread(void* p_attributes, size_t p_stack, DWORD(WINAPI* p_proc)(void*), void* p_param, DWORD p_flags, DWORD* p_id);
+BOOL SetThreadPriority(HANDLE p_thread, int p_priority);
+DWORD WaitForSingleObject(HANDLE p_handle, DWORD p_ms);
+#endif
 
 // --- The /options dialog (Load World.cpp, left out here) keeps its check states in a global
 #define BST_UNCHECKED 0

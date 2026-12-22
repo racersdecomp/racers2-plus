@@ -376,7 +376,7 @@ void cSoundStereo::Update(cSoundInstance* p_sound)
 					pan = delta.x;
 				}
 
-				buffer->SetPan((long) (fabsf(pan) * pan * 10000.0f));
+				buffer->SetPan((LONG) (fabsf(pan) * pan * 10000.0f));
 
 				pos.x = pos.x - listenerPos.x;
 				pos.y = pos.y - listenerPos.y;
@@ -394,12 +394,12 @@ void cSoundStereo::Update(cSoundInstance* p_sound)
 				}
 
 				float volume = s_sound->m_SfxVolume * p_sound->m_Gain * p_sound->m_Pan * ratio;
-				long db = VolumeToDb(volume);
+				LONG db = VolumeToDb(volume);
 				buffer->SetVolume(db);
 			}
 		}
 		else {
-			long db = VolumeToDb(s_sound->m_SfxVolume * p_sound->m_Pan);
+			LONG db = VolumeToDb(s_sound->m_SfxVolume * p_sound->m_Pan);
 			buffer->SetVolume(db);
 		}
 	}

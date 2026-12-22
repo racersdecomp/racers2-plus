@@ -61,7 +61,7 @@ cDisplay g_display;
 // GLOBAL: LEGORACERS2 0x549dfc
 cRenderer* gpRenderer = &g_display;
 
-#ifndef _WIN64 // PORT: the sizes are the 32-bit ones
+#if __SIZEOF_POINTER__ != 8 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
 typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c ? 1 : -1];
@@ -582,13 +582,13 @@ int cDisplay::Init()
 	bpp = mode.m_Bpp;
 	hz = 0x3c;
 	m_Adapter = -1;
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 	memset(&status, 0, sizeof(status));
 #else
 	ZERO_MEMORY(&status, 0x20, zeroStatus);
 #endif
 	GlobalMemoryStatus(&status);
-	#ifdef _WIN64 // PORT: a 32-bit process is told at most 2 GB
+	#if __SIZEOF_POINTER__ == 8 // PORT: a 32-bit process is told at most 2 GB
 	m_TotalPhys = status.dwTotalPhys > 0x7fffffff ? 0x7fffffff : status.dwTotalPhys;
 #else
 	m_TotalPhys = status.dwTotalPhys;
@@ -716,7 +716,7 @@ int cDisplay::Init()
 			m_BehaviorFlags |= D3DCREATE_MULTITHREADED;
 		}
 
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 		memset(&m_PresentParams, 0, sizeof(m_PresentParams));
 #else
 		ZERO_MEMORY(&m_PresentParams, 0x34, zeroPresent);

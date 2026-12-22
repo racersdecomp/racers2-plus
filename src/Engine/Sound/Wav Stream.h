@@ -104,6 +104,9 @@ public:
 	HANDLE m_Thread;              // 0x84
 	DWORD m_ThreadId;             // 0x88
 	int m_WritePos;               // 0x8c
+#ifndef _WIN32
+	volatile int m_Quit;          // PORT: ends the thread (Windows: WM_QUIT)
+#endif
 	volatile LONG m_Busy;         // 0x90
 	volatile int m_Playing;       // 0x94
 	volatile int m_WasPlaying;    // 0x98

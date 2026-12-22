@@ -1,4 +1,4 @@
-// The calls of port/web/include: what is left of Windows outside platform/, for the browser.
+// The calls of port/web/include: what is left of Windows outside platform/, for the browser, and for Linux (port/linux).
 #include "platform/Platform.h"
 #include "platform/PlatformWin32.h"
 
@@ -12,6 +12,7 @@ const GUID IID_IDirectSound3DListener = {0x279afa84, 0x4981, 0x11ce, {0xa5, 0x21
 const GUID IID_IDirectSoundNotify = {0xb0210783, 0x89cd, 0x11d0, {0xaf, 0x08, 0, 0xa0, 0xc9, 0x25, 0xcd, 0x16}};
 const GUID DS3DALG_NO_VIRTUALIZATION = {0xc241333f, 0x1c1b, 0x11d2, {0x94, 0xf5, 0, 0xc0, 0x4f, 0xc2, 0x8a, 0xca}};
 
+#ifdef __EMSCRIPTEN__ // Linux: port/linux/linux_compat.cpp
 // --- The game's C runtime random numbers (when an intermittent sound plays, the corkscrew's trail) are Microsoft's, from
 // seed 1: the original's and the Windows builds'. In place of Emscripten's generator, another sequence.
 static unsigned int s_randSeed = 1;
@@ -86,6 +87,8 @@ void WebPumpEvents()
 	}
 }
 
+#endif
+
 // platform/PlatformWin32.h: what the game still asks for by handle. The window stands for itself.
 namespace Platform
 {
@@ -93,7 +96,7 @@ void* NativeWindow() { return SdlWindow(); }
 void* NativeInstance() { return 0; }
 } // namespace Platform
 
-// --- The window is the canvas: the picture and its "screen" are the same.
+// --- The browser: the window is the canvas. Linux: a pixel of the picture is all the game asks about. The picture and its "screen" are the same.
 int GetSystemMetrics(int p_index)
 {
 	int width, height;

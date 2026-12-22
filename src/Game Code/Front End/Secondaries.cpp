@@ -2147,7 +2147,7 @@ void cSecondaryManager::FindKeyboardLayoutType()
 // FUNCTION: LEGORACERS2 0x42ac90
 int cSecondaryManager::DoCDCheck(int p_a)
 {
-#ifdef __EMSCRIPTEN__ // PORT: a page has no disc drive to look at: the player hands it the files (WEB.md)
+#ifndef _WIN32 // PORT: no disc drive to look at in a page or on Linux: the player hands the game its files (WEB.md, LINUX.md)
 	return 1;
 #endif
 	if (cFile::UserFunc_GetFileSysMode() != tFileSysModeCD) {
