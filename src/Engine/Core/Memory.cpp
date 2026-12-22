@@ -42,6 +42,13 @@ cMemorySystem* cMemorySystem::GetMemorySys()
 	if (pMemSys)
 		return pMemSys;
 
+	// PORT: the constructor calls GetApp(), which can come back here (LoadConfigFile reads LR2.cfg through cFileCat).
+	// Build the application first, so that the heap is built once, inside it: VC6 sets the guard before the
+	// constructor, clang after it.
+	cApplication::GetApp();
+	if (pMemSys)
+		return pMemSys;
+
 	static cMemorySystem MemSys;
 	pMemSys = &MemSys;
 	return pMemSys;
