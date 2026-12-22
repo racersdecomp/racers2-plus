@@ -55,7 +55,8 @@ if "--x87" in sys.argv:  # the x87 build (bit-exact with the original) instead o
     sys.argv.remove("--x87")
     os.environ["LR2_X87"] = "1"  # also for the tools that import this file again
 X87 = bool(os.environ.get("LR2_X87"))
-BUILD = ROOT / ("build-port-x87" if X87 else "build-port")
+ROLLBACK = bool(os.environ.get("LR2_ROLLBACK_BUILD"))  # tools/rollback.py
+BUILD = ROOT / (("build-port-x87" if X87 else "build-port") + ("-rollback" if ROLLBACK else ""))
 REF = tc.main_checkout() / "build-ref"
 CONFIG = TOOLS / "local.json"
 EXE, MAP = BUILD / "LEGORacers2.exe", BUILD / "LEGORacers2.map"
@@ -186,7 +187,8 @@ def build(args=()):
     cache = BUILD / "CMakeCache.txt"
     if not (BUILD / "build.ninja").exists() or lib.as_posix() not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
-        p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}")
+        p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
+                  f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}")
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1

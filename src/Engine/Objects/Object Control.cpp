@@ -18,6 +18,9 @@
 #include "Engine/Core/Debug Handling.h"
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Timer bars.h"
+#ifdef LR2_ROLLBACK_TEST
+#include "rollback_test.h"
+#endif
 
 // GLOBAL: LEGORACERS2 0x578b68
 cObject* StaticObjList[0x20];
@@ -630,6 +633,9 @@ void AppMainLoop()
 	InitFpu();
 
 	while (frameTimer->UpdateNewFrame(dt)) {
+#ifdef LR2_ROLLBACK_TEST
+		RollbackBeforeTick(list, frameTimer, time); // PORT: rollback experiment (ROLLBACK.md)
+#endif
 		sTimeBarHandle* handle = TimeBar_Start(String24("Move All Time"));
 		list->DoNetworkStoreRecall(&frameTimer->m_Ticks);
 
@@ -650,6 +656,9 @@ void AppMainLoop()
 
 		frameTimer->m_Ticks++;
 		TimeBar_Stop(handle);
+#ifdef LR2_ROLLBACK_TEST
+		RollbackAfterTick();
+#endif
 	}
 
 	sTimeBarHandle* handle = TimeBar_Start(String24("Update Sound Time"));

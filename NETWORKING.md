@@ -182,7 +182,7 @@ managers, the physics and collision structures, AI, weapons, random generators, 
 serialisation anywhere. Two routes: put the whole simulation in its own memory arena and snapshot it (needs simulation
 allocations separated from renderer, sound and file handles, and every global found), or write save/restore per class
 (large, and each omission is a desync). Both need sound, particles, force feedback and HUD made safe to re-run, and a
-simulation step that runs several times per frame. State size and step cost: **not measured**.
+simulation step that runs several times per frame. State size and step cost: measured since, in [ROLLBACK.md](ROLLBACK.md).
 
 **(d)** avoids determinism across machines, which helps if 64-bit, ARM and browser players must mix. The ghost-car overlay
 (`Lego Racer.cpp:923`) shows position playback exists, but it is not a network protocol.

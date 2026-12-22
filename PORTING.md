@@ -62,6 +62,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
+| `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
 desktop of its own, so nothing shows; `LR2HOOK_HIDDEN_DESKTOP=0` shows it), writes the game state after every

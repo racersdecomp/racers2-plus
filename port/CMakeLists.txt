@@ -78,6 +78,16 @@ target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-
   -Wl,--major-os-version,4 -Wl,--minor-os-version,0
   "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 
+# The rollback experiment (ROLLBACK.md, tools/rollback.py): off, nothing of it is compiled.
+option(LR2_ROLLBACK "snapshot / restore / re-run test of the simulation" OFF)
+if(LR2_ROLLBACK)
+  target_sources(lr2 PRIVATE rollback_test.cpp)
+  target_compile_definitions(lr2 PRIVATE LR2_ROLLBACK_TEST)
+  target_include_directories(lr2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+  # which input section of which unit is where
+  target_link_options(lr2 PRIVATE "-Wl,--Xlink=-lldmap:${CMAKE_BINARY_DIR}/LEGORacers2.lldmap")
+endif()
+
 # The harness replaces the platform layer's clock, timers and window state at their entry points: nothing may inline them.
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)

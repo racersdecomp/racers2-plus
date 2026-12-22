@@ -141,6 +141,11 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 	}
 
 	ExitFunction();
+#ifdef LR2_ROLLBACK_TEST
+	if (ptr) { // PORT: rollback experiment: who allocated the block, in the header's unused word
+		((sMemBlock*) ptr - 1)->m_unk0x0c = (int) __builtin_return_address(0);
+	}
+#endif
 	return ptr;
 }
 
@@ -186,7 +191,15 @@ void cMemorySystem::FreeMemory(void* p_ptr)
 // FUNCTION: LEGORACERS2 0x4a4190
 void* operator new(size_t p_size)
 {
+#ifdef LR2_ROLLBACK_TEST
+	void* ptr = cMemorySystem::GetMemorySys()->GetMemory(p_size, "Memory for New");
+	if (ptr) { // PORT: rollback experiment
+		((sMemBlock*) ptr - 1)->m_unk0x0c = (int) __builtin_return_address(0);
+	}
+	return ptr;
+#else
 	return cMemorySystem::GetMemorySys()->GetMemory(p_size, "Memory for New");
+#endif
 }
 
 // FUNCTION: LEGORACERS2 0x4a41b0
