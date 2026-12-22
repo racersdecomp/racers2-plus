@@ -5,9 +5,10 @@ set(CMAKE_SYSTEM_PROCESSOR x86_64)
 list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES LLVM_MINGW SYSROOT)
 set(CMAKE_SYSROOT "${SYSROOT}")
 set(CMAKE_LIBRARY_ARCHITECTURE x86_64-linux-gnu)
+get_filename_component(TOP "${CMAKE_SOURCE_DIR}/.." ABSOLUTE)
 foreach(l C CXX ASM)
   set(CMAKE_${l}_COMPILER_TARGET x86_64-linux-gnu)
-  set(CMAKE_${l}_FLAGS_INIT "--gcc-install-dir=${SYSROOT}/usr/lib/gcc/x86_64-linux-gnu/10 -ffile-prefix-map=${SYSROOT}=sysroot -ffile-prefix-map=${CMAKE_SOURCE_DIR}/..=lr2") # no paths of this machine
+  set(CMAKE_${l}_FLAGS_INIT "--gcc-install-dir=${SYSROOT}/usr/lib/gcc/x86_64-linux-gnu/10 -ffile-prefix-map=${SYSROOT}=sysroot -ffile-prefix-map=${TOP}=lr2") # no paths of this machine
 endforeach()
 set(CMAKE_C_COMPILER "${LLVM_MINGW}/bin/clang")
 set(CMAKE_ASM_COMPILER "${LLVM_MINGW}/bin/clang")

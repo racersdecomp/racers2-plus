@@ -101,7 +101,7 @@ def build(args=()):
         port.die(f"toolchain incomplete ({', '.join(missing)}): python3 -I tools/fetch_portable_toolchain.py --linux")
     lib = sdl()
     cache = BUILD / "CMakeCache.txt"
-    if not (BUILD / "build.ninja").exists() or str(lib) not in cache.read_text(errors="replace"):
+    if not (BUILD / "build.ninja").exists() or not cache.exists() or str(lib) not in cache.read_text(errors="replace"):
         cache.unlink(missing_ok=True)
         configure(ROOT / "port", BUILD, f"-DSDL3_LIB={lib}")
     run(["ninja", "-C", BUILD, *port.jobs(args), *args], "the build")
