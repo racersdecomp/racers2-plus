@@ -102,6 +102,10 @@ Harness only (the game was right, the check was not)
   model shares bitmap 9 of 5; the menu ring took an angle from a pointer's bits; lap timers read a description that was gone.
 - A save or `LR2.cfg` is written beside the old file and renamed over it; the original writes over it, so a crash or a
   full disk loses the old one too. Same bytes.
+- Dino Island's volcano no longer flickers. The list of opaque groups holds 512; when it filled up in mid-frame the original
+  drew it without forgetting the last object, so after lava, sea or terrain had set the world matrix, that object's other
+  groups were drawn at the lava's place for a frame. It takes two full lists in a frame (seen at detail level 10, not at 8 or 9).
+  Only those frames differ from the original's.
 - A lost GPU device is made again by the SDL backend itself; the game is not told (the original has Direct3D 8's
   `TestCooperativeLevel` path, which the D3D8 backend keeps).
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
