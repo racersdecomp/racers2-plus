@@ -833,8 +833,18 @@ void Frame(unsigned int p_now)
 		if (s_me >= 0) {
 			s_link->Lead(s_leader == s_me ? -1 : s_members[s_leader].peer);
 		}
-		else if (s_called < 0 || s_link->State(s_called) != Net::ePeerOpen) {
-			s_called = s_link->Leader();
+		else {
+			// Whoever we reached first may be on the way in like us and never answer: the leader before all others then.
+			static int s_asked;
+			static unsigned int s_askedAt;
+			if (s_called < 0 || s_link->State(s_called) != Net::ePeerOpen || (s_called == s_asked && p_now - s_askedAt > 1000)) {
+				s_called = s_link->Leader();
+				s_askedAt = p_now;
+			}
+			if (s_called != s_asked) {
+				s_asked = s_called;
+				s_askedAt = p_now;
+			}
 		}
 	}
 	lobby.me = s_me < 0 ? 0 : s_me;

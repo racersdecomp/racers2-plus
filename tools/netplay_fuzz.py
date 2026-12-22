@@ -197,7 +197,7 @@ def main():
     import rt
     game = argparse.Namespace(ticks=1 << 20, lag=0, jitter=0, loss=0, delay=2, map=[0, 1], laps=0, vanish=0, show=False,
                               unlike=0, speed=1, seed=0, mode=0, races=0, keys=None, timeout=0, port=a.port, cut=0, steer="sandybay.txt", each=[],
-                              sides=[a.side] * 2, name=a.name.lower())
+                              sides=[a.side] * 2, name=a.name.lower(), menu=False, code=None, late=0)
     side = 1 if a.test == "host" else 0
     peer = Peer(nt.PORT if side else 0)
     game.timeout = 60 + a.seconds
