@@ -32,3 +32,15 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - Which house is the postman's house?
 - Is "the spaceship" the Mars shuttle (`shuttle.MD2`)?
 - Is the "Rocket Racer circuit" the Xalax boss race (world 4, track 5)?
+
+## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
+
+- Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
+  and a rider there), time attack (the ghost would be a car), battle, bonus games, split screen or network.
+- Each keeps its boss ability: the mech's 5 s shield when hit by a weapon (now outside adventure too); Berg ignores
+  weapon hits and drops ice spikes (fire with no weapon held, one a second).
+- Both collect pickups and fire weapons 1-7 like a car. AI weapons that need a car in driving mode (bloodhound lock, oil
+  slick) still pass walkers by, as they do the bosses.
+- Speed, turning and jumping are the boss walkers' own, not tuned: turning is slow for the narrow tracks. Start grid place
+  is the player's usual one (the mech drops in from 10 units up, as the boss does).
+- No rage boost and no start boost (the walker classes have neither); the rage ring stays on the HUD.

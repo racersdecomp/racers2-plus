@@ -98,6 +98,9 @@ Harness only (the game was right, the check was not)
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
+- Plus: `/playas mech|berg` (PORTING.md) lets a player drive a boss walker. For such a driver only: held at the start and
+  finish, own position updated (mech), pickups and firing, put back when off the world, the mech's shield in every race.
+  Changed lines are marked `PLUS:`.
 
 ## Original-game quirks kept (candidates for Plus)
 
