@@ -1,7 +1,9 @@
-// Which backend is the graphics device: the environment's LR2_GFX, Direct3D 8 without it.
+// Which backend is the graphics device: the environment's LR2_GFX, else the player's choice (PLUS: SDL if there is none; the
+// original's renderer under "/stretch", which the test harness compares with the original).
 
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
+#include "platform/Platform.h"
 #include "platform/Replay.h"
 
 #include <stdlib.h>
@@ -14,17 +16,46 @@
 EM_ASYNC_JS(void, WaitForAnimationFrame, (), { await new Promise(resolve => requestAnimationFrame(resolve)); });
 #endif
 
+int PlusWantsD3D8(); // PLUS: Plus Settings.cpp
+
+// No initialiser with code: the device can be asked for before the static constructors have run.
+static gfx::Device* s_device;
+
+int gfx::OtherDevice()
+{
+#if defined(_WIN64) || !defined(_WIN32)
+	return 0;
+#else
+	if (getenv("LR2_GFX") || s_device != GetSDLDevice()) {
+		return 0;
+	}
+	s_device = GetD3D8Device();
+	return 1;
+#endif
+}
+
+int& gfx::VerticalSync()
+{
+	static int s_sync = -1;
+	return s_sync;
+}
+
+int& gfx::ScaledSizes()
+{
+	static int s_scaled;
+	return s_scaled;
+}
+
 gfx::Device* gfx::GetDevice()
 {
-	// No initialiser with code: the device can be asked for before the static constructors have run.
-	static Device* s_device;
 	if (!s_device) {
 		const char* name = getenv("LR2_GFX");
 #if defined(_WIN64) || !defined(_WIN32)
 		(void) name;
 		s_device = GetSDLDevice(); // there is no Direct3D 8
 #else
-		s_device = name && strcmp(name, "sdl") == 0 ? GetSDLDevice() : GetD3D8Device();
+		int d3d8 = name && *name ? strcmp(name, "sdl") != 0 : PlusWantsD3D8();
+		s_device = d3d8 ? GetD3D8Device() : GetSDLDevice();
 #endif
 	}
 	return s_device;
@@ -35,6 +66,7 @@ __attribute__((noinline)) gfx::ULong gfx::FrameBoundary(gfx::ULong p_frame)
 {
 	__asm__ __volatile__("");
 	Replay::Frame();
+	Platform::PaceFrame(); // PLUS: the frame limit
 #ifdef __EMSCRIPTEN__
 	WebPumpEvents();
 	WaitForAnimationFrame();

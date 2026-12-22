@@ -15,6 +15,8 @@
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Engine/Render/Texture UV.h"
+#include "Game Code/Game Control/Plus Settings.h"
+#include "gfx/Device.h"
 #include "platform/Platform.h"
 
 #include <new>
@@ -599,6 +601,21 @@ int cDisplay::Init()
 	strcpy(g_appState.m_Title, cApplication::GetApp()->GetAppName());
 
 #ifndef __EMSCRIPTEN__ // the page sets the canvas
+	// PLUS: the size chosen in the menu; one that the desktop has no room for (a Steam Deck taken off its dock) is left for later
+	if (PlusSettings::Get(PlusSettings::eWidth) != PlusSettings::c_unset) {
+		int desktopWidth;
+		int desktopHeight;
+		Platform::GetDesktopSize(&desktopWidth, &desktopHeight);
+		width = PlusSettings::Get(PlusSettings::eWidth);
+		height = PlusSettings::Get(PlusSettings::eHeight);
+		bpp = 32;
+		if (width < 640 || height < 480 || width > desktopWidth || height > desktopHeight) {
+			width = 640;
+			height = 480;
+			bpp = 16; // none chosen: below
+		}
+	}
+	gfx::ScaledSizes() = !HasCommandLineSwitch("/stretch");
 	// PLUS: without a size asked for, the desktop's: full screen at its resolution, a window of three quarters of it (size
 	// 0 to Platform::OpenWindow). 640 x 480 x 16 in LR2.cfg is what the original writes with every save when nothing was
 	// chosen, so it counts as that.
@@ -665,7 +682,11 @@ int cDisplay::Init()
 	SaveFpuControlWord();
 	InitFpu();
 
+	PlusSettings::ApplyFrameLimit();
 	m_pD3d = gfx::GetDevice()->Open();
+	if (!m_pD3d && gfx::OtherDevice()) { // PLUS: no Vulkan and no Direct3D 12
+		m_pD3d = gfx::GetDevice()->Open();
+	}
 	if (m_pD3d) {
 		if (!EnumAdapters()) {
 			return 0;
@@ -1182,6 +1203,15 @@ int cDisplay::ResizeBackBuffer(int p_width, int p_height)
 	cRect rect(0, 0, p_width, p_height);
 	SetViewport(m_FullScreenViewport, rect);
 	return SetScreenResolution(p_width, p_height, m_Bpp, -1);
+}
+
+int cDisplay::FollowVerticalSync()
+{
+	if (m_Fullscreen != 1) {
+		return 0;
+	}
+	m_PresentParams.FullScreen_PresentationInterval = gpDisplayChars->m_Vsync != 0 ? 1 : D3DPRESENT_INTERVAL_IMMEDIATE;
+	return 1;
 }
 
 int ResizeBackBuffer(int p_width, int p_height)

@@ -109,8 +109,15 @@ public:
 	virtual Result GetFrontBuffer(Surface* p_surface) = 0;
 };
 
-// The one device: the backend that the environment's LR2_GFX names (gfx/Select.cpp).
+// The one device (gfx/Select.cpp): the backend that the environment's LR2_GFX names ("sdl", "d3d8"), else the player's choice.
 Device* GetDevice();
+// PLUS: after GetDevice()->Open() has failed: 1 if there is another backend, which GetDevice gives from now on.
+int OtherDevice();
+// PLUS: whether the picture waits for the screen: 1, 0, or -1: only in full screen, as the game's present parameters ask. The
+// SDL backend looks at every frame; Direct3D 8 when it is reset.
+int& VerticalSync();
+// PLUS: 1: the SDL backend lists sizes of the desktop's own shape in full screen, where it scales the picture.
+int& ScaledSizes();
 
 // The backends.
 Device* GetD3D8Device();

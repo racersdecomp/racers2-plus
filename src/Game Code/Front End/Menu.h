@@ -145,6 +145,8 @@ public:
 	void FinishMenu(int p_flag);
 	void CreateMenu(eMenuType p_screen, int p_selected);
 	void LayoutTourCards(); // PLUS
+	void PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_titleScale); // PLUS
+	void SavePlusGraphics();
 	void RemoveMenu(int p_flag);
 	cMenuItem* GetMenuItem(int p_screen);
 	int SelectMenuItem();
@@ -214,7 +216,8 @@ public:
 	int NumMenuOptions;               // 0x22c number of texts that hold something
 	cTextString* pStrings[14];    // 0x230
 	cOverlay* pTabOverlay;     // 0x268
-	cMenuItem* pMenuItems[18];       // 0x26c
+	enum { c_items = 21 };
+	cMenuItem* pMenuItems[c_items];  // 0x26c; PLUS: 18, and three more lists for the graphics page
 	int GetMenuPos(); // PS2, dead-stripped; STAND-IN body
 };
 

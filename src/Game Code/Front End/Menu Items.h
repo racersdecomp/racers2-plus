@@ -206,8 +206,9 @@ public:
 	virtual int Update(int& p_changed, const sEdgeControlData& p_input); // 0x41be30
 	virtual void SetClipWindow(const sPoint& p_min, const sPoint& p_max);     // 0x41bec0
 
-	int m_Labels[10];     // 0x48
-	int m_Numbers[10];    // 0x70
+	enum { c_max = 52 }; // PLUS: 10
+	int m_Labels[c_max];
+	int m_Numbers[c_max];
 	int m_Count;          // 0x98
 	int m_Selected;       // 0x9c
 	cTextString* m_pText; // 0xa0

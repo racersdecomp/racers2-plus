@@ -72,10 +72,31 @@ Connection design (agreed 2026-12-22):
 - No computer racers online, Rocket Racer included: the multiplayer tour finale is players only, on his track.
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
+  Built (2026-12-22): "The settings menu" below.
 - First-run setup: point at a disc image or installed folder.
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
 - Rumble; suspend and resume on the Deck.
 - Not for now: ghost sharing, photo mode, rejoin / spectate.
+
+## The settings menu: decided, review
+
+- GAME OPTIONS > GRAPHICS, by pad or keyboard: SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, RENDERER, MORE (the original
+  page: detail level, picture quality, texture compression, and UI OFFSET). Volumes stay under GAME OPTIONS > SOUND and
+  in the pause menu.
+- Every choice is kept in `plus.cfg` in the saves' folder at once, without saving a game. B keeps them too, as EXIT does.
+- SCREEN RESOLUTION: DESKTOP (full screen; the default), the driver's modes, and the usual heights in the desktop's own
+  shape, so a wide screen gets wide sizes. A kept size bigger than the desktop is ignored. `/width` and `/height` win.
+- FRAME LIMIT: the screen's own rate (vertical sync, the default), 30, 60, 90, 120, 144, or none. Drawing only: the game
+  is still computed 30 times a second.
+- DRAW DISTANCE: how far away objects still appear, near (150) to furthest (8142); the original's detail levels give
+  150 to 750. Far (750) is the default. Drawing only: races compute the same (near, far and furthest compared).
+- RENDERER: **SDL GPU is the default**, with Direct3D 8 to choose in the 32-bit Windows program (from the next start).
+  Every scenario was compared between them (GRAPHICS.md) and nothing speaks for Direct3D 8 as the default. If SDL cannot
+  open the graphics card, Direct3D 8 is used by itself. `LR2_GFX=d3d8|sdl` overrides the choice.
+- The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
+  slider moved.
+- `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
+- Not there: a switch between window and full screen (`/windowed`).
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 

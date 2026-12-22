@@ -338,7 +338,7 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true)
+		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true), m_vsync(-1)
 	{
 		SDL_zero(m_params);
 		// Test: the device counts as lost at this present, and making it again fails this many times ("300" or "300:2").
@@ -436,6 +436,9 @@ public:
 	}
 	virtual unsigned int GetAdapterModeCount(unsigned int)
 	{
+		if (ScaledSizes()) {
+			m_modes.clear(); // PLUS: the display may be another one by now (a Steam Deck's dock)
+		}
 		ListModes();
 		return (unsigned int) m_modes.size();
 	}
@@ -575,6 +578,13 @@ public:
 			m_drawFrame = true;
 			Finish();
 			return 0;
+		}
+		if (m_claimed && m_vsync != VerticalSync()) { // PLUS: the player has changed it
+			m_vsync = VerticalSync();
+			SDL_SetGPUSwapchainParameters(m_gpu, m_window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
+				!m_vsync && SDL_WindowSupportsGPUPresentMode(m_gpu, m_window, SDL_GPU_PRESENTMODE_IMMEDIATE)
+					? SDL_GPU_PRESENTMODE_IMMEDIATE
+					: SDL_GPU_PRESENTMODE_VSYNC);
 		}
 		SDL_GPUCommandBuffer* commands = Replay();
 		m_drawFrame = true;
@@ -1181,6 +1191,24 @@ private:
 			}
 		}
 #endif
+#ifndef __EMSCRIPTEN__
+		// PLUS: smaller pictures of the desktop's shape, which is wide on most screens. Full screen is a borderless window on
+		// Windows too with this backend.
+		static const unsigned int c_heights[] = {480, 540, 600, 720, 800, 900, 1080, 1200, 1440, 1600, 1800, 2160};
+		for (unsigned int i = 0; ScaledSizes() && i < sizeof(c_heights) / sizeof(c_heights[0]); i++) {
+			mode = m_modes[0];
+			unsigned int width = (c_heights[i] * mode.Width / mode.Height + 1) & ~1u;
+			bool there = c_heights[i] >= mode.Height || width < 640;
+			for (size_t k = 0; k < m_modes.size(); k++) {
+				there = there || (m_modes[k].Width == width && m_modes[k].Height == c_heights[i]);
+			}
+			if (!there) {
+				mode.Width = width;
+				mode.Height = c_heights[i];
+				m_modes.push_back(mode);
+			}
+		}
+#endif
 	}
 
 	SDL_GPUShader* Shader(SDL_GPUShaderStage p_stage, const unsigned char* p_spirv, size_t p_spirvSize,
@@ -1302,13 +1330,15 @@ private:
 
 		if (m_claimed) {
 			// Windowed Direct3D 8 shows a frame at once; full screen follows the game's vsync setting.
-			int vsync = !p_params->Windowed &&
-						p_params->FullScreen_PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE;
+			int vsync = VerticalSync() >= 0 ? VerticalSync() // PLUS
+											: !p_params->Windowed &&
+												  p_params->FullScreen_PresentationInterval != D3DPRESENT_INTERVAL_IMMEDIATE;
 			SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
 			if (!vsync && SDL_WindowSupportsGPUPresentMode(m_gpu, m_window, SDL_GPU_PRESENTMODE_IMMEDIATE)) {
 				mode = SDL_GPU_PRESENTMODE_IMMEDIATE;
 			}
 			SDL_SetGPUSwapchainParameters(m_gpu, m_window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, mode);
+			m_vsync = VerticalSync();
 		}
 		return 1;
 	}
@@ -2474,6 +2504,7 @@ private:
 	unsigned int m_loseAt;
 	int m_loseFailures;
 	bool m_drawFrame; // PresentWindow
+	int m_vsync; // PLUS: what the swapchain was told
 };
 } // namespace
 

@@ -545,6 +545,12 @@ void GetDesktopSize(int* p_width, int* p_height)
 	*p_height = mode ? (int) (mode->h * mode->pixel_density + 0.5f) : 0;
 }
 
+int GetDesktopRefresh()
+{
+	const SDL_DisplayMode* mode = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+	return mode && mode->refresh_rate > 1.0f ? (int) (mode->refresh_rate + 0.5f) : 60;
+}
+
 void SetWindowSize(int p_width, int p_height)
 {
 	SDL_SetWindowSize(s_window, p_width, p_height);
@@ -682,6 +688,30 @@ void Delay(unsigned int p_ms)
 		return;
 	}
 	SDL_Delay(p_ms);
+}
+
+static int s_frameLimit;
+
+void SetFrameLimit(int p_perSecond)
+{
+	s_frameLimit = p_perSecond;
+}
+
+void PaceFrame()
+{
+	static Uint64 s_next;
+	if (s_frameLimit <= 0 || Replay::Active()) {
+		return;
+	}
+	Uint64 period = SDL_NS_PER_SECOND / s_frameLimit;
+	Uint64 now = SDL_GetTicksNS();
+	if (now < s_next && s_next - now <= period) {
+		SDL_DelayPrecise(s_next - now);
+		s_next += period;
+	}
+	else { // late: the lost time is not made up by faster frames
+		s_next = now + period;
+	}
 }
 
 struct sTimer {

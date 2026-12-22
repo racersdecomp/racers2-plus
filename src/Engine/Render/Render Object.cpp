@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Render Object.h"
 #include "Game Code/Load World.h"
+#include "Game Code/Game Control/Plus Settings.h"
 
 // match-only GUARD-PAD (rules D35, D37): 3 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -211,6 +212,10 @@ void cRenderObject::ChangeDetailLevel(int p_level)
 	}
 	else {
 		DefaultFadeFront = p_level * 300 - 2250;
+	}
+
+	if (PlusSettings::DrawDistance()) {
+		DefaultFadeFront = PlusSettings::DrawDistance(); // PLUS: the player's choice
 	}
 
 	DefaultFadeBack = DefaultFadeFront + 50.0f;

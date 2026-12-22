@@ -124,7 +124,9 @@ Harness only (the game was right, the check was not)
   and 1280 x 1024 only, so it took one of those instead of the desktop's.
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL
   backend ran out of 2 GB and crashed at the start (seen under Wine with a software Vulkan driver).
-- Plus: a UI OFFSET setting (GRAPHICS menu, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.
+- Plus: the GRAPHICS page has wide sizes, a frame limit, the draw distance and the renderer, and the detail level applies from
+  the start (PLUS.md "The settings menu").
+- Plus: a UI OFFSET setting (GRAPHICS > MORE, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car

@@ -26,6 +26,7 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 void CloseWindow();
 void GetWindowSize(int* p_width, int* p_height); // of the picture, in pixels
 void GetDesktopSize(int* p_width, int* p_height); // PLUS: of the primary display, in pixels; 0 if not known
+int GetDesktopRefresh(); // PLUS: of the primary display, in pictures a second; 60 if not known
 void SetWindowSize(int p_width, int p_height);   // of the picture; returns once the window has it
 void* SdlWindow();                               // the SDL_Window, for the SDL GPU backend (gfx/DeviceSDL.cpp)
 int WindowVisible();                             // open and not minimised, whether it has the focus or not
@@ -58,6 +59,9 @@ unsigned int Milliseconds();                // since some moment before the firs
 unsigned long long Counter();               // the most precise clock
 unsigned long long CounterFrequency();      // its ticks per second
 void Delay(unsigned int p_ms);
+// PLUS: at most this many frames a second (0: no limit): PaceFrame, called once a frame, waits for the next one's time.
+void SetFrameLimit(int p_perSecond);
+void PaceFrame();
 
 // Calls p_callback every p_ms milliseconds on a thread of its own. Returns an id, 0 on failure.
 int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user);

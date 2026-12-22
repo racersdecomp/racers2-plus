@@ -10,10 +10,18 @@ enum eText {
 	eGamepad = eFirst, eActions, eRace, eMenus, ePause, eUp, eDown, eConfirm, eBack, ePrevBrick, eNextBrick, eTurnLeft, eTurnRight,
 	eSymbols, eSymbolsAuto /* in the order of Input::eSymbols */, eSymbolsXbox, eSymbolsPlayStation, eSymbolsSwitch, eSymbolsDeck,
 	eSymbolsKeyboard,
-	eEnd
+	eFrameLimit, eDrawDistance, eRenderer, eDetails, eUiOffset, eScreenRate, eFps30, eFps60, eFps90, eFps120, eFps144, eNoLimit,
+	eNear, eMedium, eFar, eFurthest, eSdl, eDirect3D8, eNextStart,
+	eEnd,
+	eOwn = 0x7100, eOwnCount = 52 // texts made while the game runs
 };
 extern const wchar_t* const c_texts[eEnd - eFirst];
-inline const wchar_t* Get(int p_id) { return p_id >= eFirst && p_id < eEnd ? c_texts[p_id - eFirst] : 0; }
+extern wchar_t g_own[eOwnCount][24];
+void SetOwn(int p_index, const char* p_text);
+inline const wchar_t* Get(int p_id)
+{
+	return p_id >= eFirst && p_id < eEnd ? c_texts[p_id - eFirst] : p_id >= eOwn && p_id < eOwn + eOwnCount ? g_own[p_id - eOwn] : 0;
+}
 } // namespace PlusText
 
 #endif // PLUS_TEXT_H

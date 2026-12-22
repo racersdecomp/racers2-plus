@@ -67,8 +67,7 @@ Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
 Without `/windowed` it runs full screen. GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION changes the display mode there and
-the window's size in a window (the original: full screen only); the choice is written to `LR2.cfg` when a game is saved
-(the original's rule). Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape" below. Look and
+the window's size in a window (the original: full screen only); the choice is kept at once (PLUS.md "The settings menu"). Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape" below. Look and
 listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
@@ -117,7 +116,7 @@ How a player picks the resolution:
 | Wanted | How |
 | --- | --- |
 | Full screen at the desktop's resolution | nothing: the default |
-| Full screen at another resolution | GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION, then save a game (the choice is written to `LR2.cfg` with a save, as in the original) |
+| Full screen or a window at another resolution | GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION; kept at once in `plus.cfg` (PLUS.md "The settings menu") |
 | A window | `/windowed`: three quarters of the desktop; resize or maximise it and the picture is redrawn at its size |
 | A window or full screen of a given size, this run only | `/width 2560 /height 1440` |
 | The original's picture, stretched to the screen's shape | `/stretch` |

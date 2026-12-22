@@ -1,6 +1,7 @@
 #include "Engine/Render/Screen Shape.h"
 #include "platform/Platform.h"
 #include "Engine/Core/Text Case.h" // PLUS
+#include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Control/Auto Save.h" // PLUS
@@ -233,6 +234,11 @@ void cSecondaryManager::InitialiseObject()
 	cObject::InitialiseObject();
 	FindKeyboardLayoutType();
 	FindAndStoreAvailableScreenReses();
+	PlusSettings::ApplyToGame(); // PLUS
+	if (!HasCommandLineSwitch("/stretch")) {
+		// PLUS: the original draws at detail level 8 until a save is loaded or a slider is moved, whatever its page shows
+		gpRenderer->SetOptions(gpGameData->m_DetailLevel, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
+	}
 
 	if (cApplication::GetApp()->IsNTSCBuild()) {
 		if (pNVRResource == 0) {
@@ -1629,6 +1635,7 @@ void cSecondaryManager::SetUpStuffAfterLoadingGameData()
 		gpGameData->SetPlayerName(gpGameData->m_PlayerName[i], i);
 	}
 
+	PlusSettings::ApplyToGame(); // PLUS
 	SetSoundSettings();
 	SetSoundQuality();
 	gpRenderer->SetOptions(gpGameData->m_DetailLevel, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
@@ -1711,6 +1718,13 @@ int cSecondaryManager::SetScreenResolution(const sScreenResStore& p_mode)
 		cSecondaryManager::RequestExitGame();
 	} else {
 		ResetCameraViewport();
+		if (!HasCommandLineSwitch("/stretch")) { // PLUS: the new size may have another shape
+			if (gTheGameManager.pCameras[0]) {
+				gTheGameManager.ResetCameraViewports();
+			}
+			ScreenShape::Refit();
+			ScreenShape::Resizes()++;
+		}
 		if (ok) {
 			mode.m_Width = p_mode.m_Width;
 			mode.m_Height = p_mode.m_Height;
@@ -2129,13 +2143,25 @@ void cSecondaryManager::FindAndStoreAvailableScreenReses()
 			continue;
 		}
 
+		// PLUS: every size that holds the menus, wide ones too; full screen gets its depth from the device, so only 32 bits
+		int plus = !HasCommandLineSwitch("/stretch");
+		if (plus) {
+			int desktopWidth;
+			int desktopHeight;
+			Platform::GetDesktopSize(&desktopWidth, &desktopHeight);
+			if (mode.m_Bpp != 0x20 || mode.m_Width < 640 || mode.m_Height < 480 ||
+				(gpDisplayChars->m_Fullscreen == 0 && desktopWidth && (mode.m_Width > desktopWidth || mode.m_Height > desktopHeight))) {
+				continue;
+			}
+		}
+
 		int slow = 0;
 		int level = gpRenderer->GetTextureMemory();
 		if (level != 0 && level <= 0x18) {
 			slow = 1;
 		}
 
-		if ((mode.m_Width <= 0x280 && mode.m_Height <= 0x1e0) || (mode.m_Width == 800 && mode.m_Height == 600) ||
+		if (plus || (mode.m_Width <= 0x280 && mode.m_Height <= 0x1e0) || (mode.m_Width == 800 && mode.m_Height == 600) ||
 			(mode.m_Width == 0x400 && mode.m_Height == 0x300) ||
 			(!slow && ((mode.m_Width == 0x500 && mode.m_Height == 0x400) || (mode.m_Width == 0x640 && mode.m_Height == 0x4b0)))) {
 			int after = 1;

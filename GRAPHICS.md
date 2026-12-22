@@ -1,7 +1,7 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
 Status: steps 1 to 8 of section 4 are done (2026-12-22): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
-(`gfx/DeviceD3D8.cpp`, the default), no Direct3D header outside that backend, the spike (SPIKE_WEBGPU.md), and the SDL GPU
+(`gfx/DeviceD3D8.cpp`; the default until 2026-12-22, when Plus made SDL it: PLUS.md "The settings menu"), no Direct3D header outside that backend, the spike (SPIKE_WEBGPU.md), and the SDL GPU
 backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`), compared with Direct3D 8 on every scenario (see "Steps 7 and 8"). Open:
 step 9, and what that section lists.
 Sections 1 and 2 describe the code before step 1; section 3 is the design as written before the spike.
@@ -367,7 +367,7 @@ Needed before the first SDL triangle of the game:
 
 ### Step 4: what there is (2026-12-21)
 
-- `LR2_GFX=sdl` picks the SDL backend (`gfx/Select.cpp`). `LR2_GFX_DEBUG=1`: the GPU API's debug mode.
+- `LR2_GFX=sdl` or `d3d8` picks the backend (`gfx/Select.cpp`); without it SDL, or Direct3D 8 with `/stretch`. `LR2_GFX_DEBUG=1`: the GPU API's debug mode.
   `LR2_GFX_LOG=FILE`: the driver, errors, and at exit the presents and the skipped draws. SDL's `SDL_GPU_DRIVER`
   picks `direct3d12` (the default here) or `vulkan`.
 - Draws are recorded and replayed at present (3.3) into an offscreen colour and depth-stencil target, blitted to the

@@ -436,6 +436,7 @@ public:
 	virtual void GetScreenResolution(unsigned int p_mode, int* p_width, int* p_height, int* p_bpp, int* p_refresh) = 0; // 0x170
 	virtual int SetScreenResolution(int p_width, int p_height, int p_bpp, int p_refresh) = 0; // 0x174
 	virtual int UseHighResolutionTextures() { return 0; } // 0x178
+	virtual int FollowVerticalSync() { return 0; } // PLUS: 1 if a change of sDisplayOptions::m_Vsync needs a reset
 	virtual void SetMirrored(int) {} // 0x17c
 	virtual void SetLoadingTexture(int) {} // 0x180
 	// FUNCTION: LEGORACERS2 0x403920 FOLDED

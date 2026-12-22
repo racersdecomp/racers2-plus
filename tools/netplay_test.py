@@ -37,7 +37,7 @@ def start(role, a, rt, game_args):
     (docs / "Games/LEGO Racers 2/Saved Games").mkdir(parents=True)
     syms = port.our_symbols()
     (d / "taps.txt").write_text("".join(f"{t} {syms[port.TAPS[t][1]]:08x}\n" for t in TAPS))
-    env = dict(os.environ, LR2HOOK_LOG=str(d / "tap.log"), LR2TAP_SYMS=str(d / "taps.txt"), LR2HOOK_DOCS=str(docs),
+    env = dict({"LR2_GFX": "d3d8"}, **os.environ, LR2HOOK_LOG=str(d / "tap.log"), LR2TAP_SYMS=str(d / "taps.txt"), LR2HOOK_DOCS=str(docs),
                LR2HOOK_SOUNDLOG="NUL", LR2_USER_DIR=str(docs))
     if not a.show:
         env.update(LR2HOOK_HEADLESS="1", LR2HOOK_D3DDATA=str(rt.D3D_CAPTURE), LR2HOOK_HIDDEN_DESKTOP="1")

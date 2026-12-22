@@ -669,7 +669,7 @@ int cMenuBox::GetNextMenuType(int& p_style, int& p_extra)
 {
 	cMenuManager* menu = (cMenuManager*) m_pBoxedThing;
 	int page = menu->NextMenuType;
-	if ((page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols) { // PLUS
+	if ((page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols || page == tMenuPlusGraphics) { // PLUS
 		// char local + if/else (as 0x410d70): the if/else folds to `and 1` after the char's movsx is fixed
 		char c = ~menu->ActivePlayers;
 		if (c & 1) {
@@ -880,7 +880,7 @@ void cMenuBoxManager::Update(float p_time)
 			int count = 3;
 			cMenuBox** box = &pMenuBoxes[3];
 			cMenuItem** item = menu->pMenuItems;
-			for (int i = 18; i; i--) {
+			for (int i = cMenuManager::c_items; i; i--) {
 				cMenuItem* it = *item;
 				if (it && it->Active && it->NeedsMenuBox) {
 					count++;
