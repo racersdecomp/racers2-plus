@@ -4,9 +4,11 @@ checkout; its git worktrees use the same copy.
 
   python -I tools/fetch_portable_toolchain.py            download what is missing, print the environment to use
   python -I tools/fetch_portable_toolchain.py --check    only report what is installed (exit 1 if anything is missing)
+  python -I tools/fetch_portable_toolchain.py --shaders  also the shader compilers. Only needed to change a shader: the
+                                                         compiled blobs are committed (tools/build_shaders.py)
 
 Pinned releases, each checked against its SHA-256 before it is unpacked; a mismatch installs nothing. Archives are only
-unpacked (Python's zipfile, each into its own new directory), never executed. Nothing is installed system-wide.
+unpacked (Python's zipfile and tarfile, each into its own new directory), never executed. Nothing is installed system-wide.
 """
 import argparse
 import concurrent.futures
@@ -14,6 +16,7 @@ import hashlib
 import shutil
 import subprocess
 import sys
+import tarfile
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -53,32 +56,69 @@ TOOLS = {
 }
 
 
+# The shader compilers (SPIKE_WEBGPU.md): HLSL to DXIL and SPIR-V (DXC), SPIR-V to WGSL (Tint) and to MSL (shadercross).
+# shadercross is a CI artifact of libsdl-org/SDL_shadercross (commit 8b02e477): GitHub hands those only to a signed-in
+# user, so it is fetched with `gh`, and it expires 2027-03-18.
+SHADER_TOOLS = {
+    "dxc": (GH + "microsoft/DirectXShaderCompiler/releases/download/v1.10.2611/dxc_2026_11_26.zip",
+            "c3a3a2ae487b80907671eb2b141749a875fe316f50de228d1bf20eb96374f113", None),
+    "tint": (GH + "google/dawn/releases/download/v20261218.113410/"
+             "Dawn-3ccc7b5f11c6c27abf73da9740ee0e2210f41c84-windows-latest-Release.tar.gz",
+             "9207c1c0796154f4167b458e0a94b90b68648f9e2cac5f2845f0098335e656ab", None),
+    "shadercross": ("gh:repos/libsdl-org/SDL_shadercross/actions/artifacts/17246896311/zip",
+                    "182a485af5ff5cf36b770783a672a4ecb91f7a405f02401282493130cb665933", None),
+}
+
+
+def spec(name):
+    return TOOLS[name] if name in TOOLS else SHADER_TOOLS[name]
+
+
 def installed(name):
     stamp = DEST / name / ".sha256"
-    return stamp.exists() and stamp.read_text().strip() == TOOLS[name][1]
+    return stamp.exists() and stamp.read_text().strip() == spec(name)[1]
+
+
+def download(url, path):
+    with open(path, "wb") as f:
+        if url.startswith("gh:"):
+            subprocess.run(["gh", "api", url[3:]], stdout=f, check=True)
+            return
+        req = urllib.request.Request(url, headers={"User-Agent": "fetch-toolchain"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            shutil.copyfileobj(r, f, 1 << 20)
+
+
+def unpack(path, out):
+    if tarfile.is_tarfile(path):
+        with tarfile.open(path) as t:
+            t.extractall(out, filter="data")  # refuses paths and links that leave `out`
+        return
+    with zipfile.ZipFile(path) as z:
+        for n in z.namelist():
+            if not (out / n).resolve().is_relative_to(out.resolve()):
+                raise RuntimeError(f"unsafe path in archive: {n}")
+        z.extractall(out)
 
 
 def install(name):
-    url, sha, _ = TOOLS[name]
+    url, sha, _ = spec(name)
     tmp = DEST / f".{name}.tmp"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    zpath = tmp / "download.zip"
-    h = hashlib.sha256()
-    req = urllib.request.Request(url, headers={"User-Agent": "fetch-toolchain"})
-    with urllib.request.urlopen(req, timeout=60) as r, open(zpath, "wb") as f:
-        while chunk := r.read(1 << 20):
-            h.update(chunk)
-            f.write(chunk)
-    if h.hexdigest() != sha:
+    archive = tmp / "download"
+    download(url, archive)
+    with open(archive, "rb") as f:
+        got = hashlib.file_digest(f, "sha256").hexdigest()
+    if got != sha:
         shutil.rmtree(tmp)
-        raise RuntimeError(f"{name}: SHA-256 is {h.hexdigest()}, expected {sha}")
+        raise RuntimeError(f"{name}: SHA-256 is {got}, expected {sha}")
     out = tmp / "x"
-    with zipfile.ZipFile(zpath) as z:
-        for n in z.namelist():
-            if not (out / n).resolve().is_relative_to(out.resolve()):
-                raise RuntimeError(f"{name}: unsafe path in archive: {n}")
-        z.extractall(out)
+    unpack(archive, out)
+    inner = list(out.glob("*.tar.gz"))
+    if len(inner) == 1 and len(list(out.iterdir())) == 1:  # a CI artifact: a zip around the release archive
+        out = tmp / "y"
+        unpack(inner[0], out)
     top = list(out.iterdir())
     root = top[0] if len(top) == 1 and top[0].is_dir() else out  # drop the archive's single top directory
     (root / ".sha256").write_text(sha + "\n")
@@ -91,10 +131,12 @@ def install(name):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--check", action="store_true")
+    p.add_argument("--shaders", action="store_true")
     a = p.parse_args()
-    missing = [n for n in TOOLS if not installed(n)]
+    wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else [])]
+    missing = [n for n in wanted if not installed(n)]
     if a.check:
-        for n in TOOLS:
+        for n in wanted:
             print(f"{n}: {'missing' if n in missing else 'ok'}")
         return 1 if missing else 0
     rc = 0
