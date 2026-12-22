@@ -111,9 +111,10 @@ enum {
 };
 const unsigned int c_never = 0xffffffffu;
 
-// Who starts where: the first race at random, then the last result the other way round. The leader decides; only the order travels.
-enum eGrid { eGridReverse, eGridRandom, eGridBySlot };
-const eGrid c_grid = eGridReverse;
+// Who starts where: the first race at random, then as the last one ended, the winner in front. The leader decides; only the
+// order travels.
+enum eGrid { eGridWinnerFirst, eGridRandom, eGridBySlot };
+const eGrid c_grid = eGridWinnerFirst;
 
 enum ePhase {
 	eUnread,
@@ -142,7 +143,7 @@ struct sStart {
 struct sDriver {
 	int slot;
 	int gone;            // out of the room: no controls are taken from it any more
-	int ended;           // the computer drives from tick `end` + 1: agreed, never changed
+	int ended;           // his car is out of the race from tick `end` + 1: agreed, never changed
 	unsigned int end;    // c_never: not known
 	unsigned int have;   // its controls are here up to this tick
 	unsigned int acked;  // it has ours up to this tick
@@ -674,6 +675,12 @@ void RecordResult()
 				s_order[s_numOrder++] = slot;
 			}
 			Log("result: racer %d (player %d) place %d%s, points %d", i + 1, slot + 1, place, s_drivers[i].ended ? " (left)" : "", series.points[slot]);
+		}
+	}
+	if (series.mode == Lobby::eModeTour) {
+		Lobby::CatchUp(series, s_order, s_numOrder);
+		for (int k = 0; k < s_numOrder; k++) {
+			Log("cards due: player %d %d", s_order[k] + 1, Lobby::Due(series, s_order[k]) + 1);
 		}
 	}
 	series.round++;
@@ -1253,13 +1260,15 @@ void SetInput(int p_racer, unsigned int p_tick, unsigned int p_controls)
 	record->CurrentData = data;
 }
 
-void ToComputer(int p_racer)
+// His player has gone: the car goes too. Who has finished already keeps his place, and his car stands where it is.
+void TakeOut(int p_racer)
 {
 	cLegoRacer* racer = Racer(p_racer);
-	if (racer->m_RacerControl == tRacerControlHuman) {
-		gTheGameManager.SetHumanInputRecorded(racer, 0);
-		racer->SetRacerControl(tRacerControlComputer);
+	if (racer->HasLeftRace() || racer->m_pRaceProgress->Lap > racer->m_pRaceProgress->NumLaps) {
+		return;
 	}
+	gTheGameManager.SetHumanInputRecorded(racer, 0);
+	racer->LeaveRace();
 }
 
 // p_tick is netplay's own count: the game's (m_Ticks) starts over during the race's first tick.
@@ -1268,13 +1277,13 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 	double start = Ms();
 	for (int i = 0; i < s_count; i++) {
 		sDriver& driver = s_drivers[i];
-		// The controls of this tick, or the last known ones; nothing once the computer drives.
+		// The controls of this tick, or the last known ones; nothing once he is out.
 		unsigned int controls = driver.ended && p_tick > driver.end ? 0
 			: driver.input[(p_tick <= driver.have ? p_tick : driver.have) % c_ring];
 		driver.used[p_tick % c_ring] = controls;
 		SetInput(i, p_tick, controls);
 		if (driver.ended && p_tick == driver.end + 1) {
-			ToComputer(i);
+			TakeOut(i);
 		}
 		if (s_cut && p_tick == s_first + s_cut && (!i || !s_start.finish)) {
 			Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
@@ -1331,7 +1340,7 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 
 // --- who drives, and until when
 //
-// When somebody has gone, all others must hand his car to the computer in the same tick, though each of them has got his last
+// When somebody has gone, all others must take his car out of the race in the same tick, though each of them has got his last
 // controls up to another one. So: who learns of it takes no more from him (`gone`) and says so, with how far he has them. When
 // everybody still here has said so, the leader names the last tick anybody has; who misses controls up to there gets them
 // from who has them, and agrees (`ended`) once he is complete. What one has agreed to stays, should the leader go too: the
@@ -1384,7 +1393,7 @@ void AgreeEnd(int p_racer, unsigned int p_end)
 	if (s_next > p_end + 1 && p_end + 1 < s_rollback) {
 		s_rollback = p_end + 1; // these ticks have run with him driving
 	}
-	Log("the computer drives racer %d from tick %u", p_racer + 1, p_end + 1);
+	Log("racer %d is out of the race from tick %u", p_racer + 1, p_end + 1);
 	Confirm();
 }
 
@@ -1454,9 +1463,10 @@ void Alone(const char* p_why)
 	}
 	s_phase = eFree;
 	s_over = s_next > 1 ? s_next - 1 : 1;
-	for (int k = 0; k < s_count; k++) {
+	cRaceManager* race = RaceManager();
+	for (int k = 0; k < s_count && race && race->m_State != tRaceManagerStateStart; k++) {
 		if (k != s_me) {
-			ToComputer(k);
+			TakeOut(k);
 		}
 	}
 }
@@ -1975,10 +1985,10 @@ void MakeGrid(sStart& p_start)
 			line[k] = t;
 		}
 	}
-	if (c_grid == eGridReverse && s_numOrder) {
-		// The last one first. Who was not in that race stands behind, in the order just drawn.
+	if (c_grid == eGridWinnerFirst && s_numOrder) {
+		// Who was not in that race stands behind, in the order just drawn.
 		int known[c_players], count = 0, k;
-		for (i = s_numOrder - 1; i >= 0; i--) {
+		for (i = 0; i < s_numOrder; i++) {
 			for (k = 0; k < p_start.count; k++) {
 				if (p_start.slot[k] == s_order[i]) {
 					known[count++] = k;
@@ -2030,7 +2040,7 @@ int Offer(unsigned int p_now)
 			continue;
 		}
 		count++;
-		int carded = lobby.series.mode != Lobby::eModeTour || !round || Lobby::Held(player.cards) == round;
+		int carded = lobby.series.mode != Lobby::eModeTour || !round || Lobby::Held(player.cards) >= Lobby::Due(lobby.series, i);
 		if (!player.known || !player.ready || player.round != round || !carded || player.away) {
 			return 0;
 		}

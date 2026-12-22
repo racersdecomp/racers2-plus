@@ -254,6 +254,9 @@ void cWeaponBloodhound::DeactivateWeapon()
 // FUNCTION: LEGORACERS2 0x482400
 int cWeaponBloodhound::UpdateObject(float p_time)
 {
+	if (m_pTarget && m_pTarget->HasLeftRace()) { // PLUS
+		m_pTarget = 0;
+	}
 	int base = cWeapon::UpdateObject(p_time);
 	if (m_State < tWeaponStateReleased) {
 		cObject* old = m_pTarget;

@@ -537,6 +537,49 @@ void cLegoRacer::SetRacerControl(int p_mode)
 	}
 }
 
+// PLUS: online: the player has left during the race, so the car goes too. The racer stays in all tables, last in the order;
+// everything that looks for racers asks HasLeftRace or finds nothing here.
+void cLegoRacer::LeaveRace()
+{
+	cWeaponsManager* weapons = GetWeaponsManager();
+	cLegoWeapon* held;
+	while ((held = weapons->DoesRacerHaveAWeapon(this)) != 0) { // what he has fired already goes on
+		held->DeactivateWeapon();
+	}
+	SetRacerControl(tRacerControlComputer);
+	m_RacerFlags |= 0x10000;
+	SetIgnoreControllerInputs(1); // his computer driver sleeps
+	m_Rage = m_RageBoost = m_RageRequested = 0.0f;
+	m_ShieldDuration = 0.0f;
+	m_HitTimer = 0.0f;
+	gTheGameManager.pRaceManager->m_pCheckPointSupervisor->WithdrawRacer(m_pRaceProgress);
+}
+
+// PLUS
+void cLegoRacer::TakeCamera(cLegoRacer* p_from)
+{
+	cCamera* camera = p_from->m_pCamera;
+	if (camera == 0 || p_from == this) {
+		return;
+	}
+	p_from->m_pCamera = 0;
+	m_pCamera = camera;
+	camera->pTarget = m_pCurrentMobile;
+	camera->JustTeleported = 2;
+	m_SnapCamera = 1;
+	cHUDManager* huds = gTheGameManager.pHUDManager;
+	for (int i = 0; huds && i < huds->NumHUDs; i++) {
+		cHUD* hud = huds->pHUDs[i];
+		if (hud && hud->pRacer == p_from) {
+			hud->pRacer = this;
+			hud->pCPObjectInfo = m_pRaceProgress;
+			hud->RageValue = m_Rage;
+			hud->ArrowMode = 0; // at the car (hud.cpp)
+			hud->ArrowTimer = 0;
+		}
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4496a0
 void cLegoRacer::FreezePlayer(int p_flag)
 {
@@ -953,6 +996,7 @@ sEdgeControlData* cLegoRacer::GetEdgeControlData(int p_flag)
 // FUNCTION: LEGORACERS2 0x44a550
 void cLegoRacer::SetIgnoreControllerInputs(int p_flag)
 {
+	p_flag |= HasLeftRace(); // PLUS
 	if (p_flag != 0) {
 		m_RacerFlags = m_RacerFlags | 1;
 	}
@@ -1067,6 +1111,9 @@ void cRacerGhostCar::GhostLapChecker(int p_save)
 // FUNCTION: LEGORACERS2 0x44a870
 int cLegoRacer::GetCinematicInterestRating()
 {
+	if (HasLeftRace()) { // PLUS
+		return -1;
+	}
 	cLegoWeapon* entity = GetWeaponsManager()->DoesRacerHaveAWeapon(this);
 	if (entity != 0 && entity->m_Kind == tWeaponStealth) {
 		return 0;

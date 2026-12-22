@@ -225,6 +225,9 @@ public:
 	float GetRageBoost() { return m_RageBoost; }
 	float GetTorqueScale() { return m_TorqueScale; }
 	int IgnoresController() { return m_RacerFlags & 1; }
+	int HasLeftRace() { return (m_RacerFlags & 0x10000) != 0; } // PLUS
+	virtual void LeaveRace();             // PLUS: online: the player has gone, and his car with him
+	void TakeCamera(cLegoRacer* p_from);  // PLUS: online: a spectator's view goes on to this racer
 	int IsOnMagnaTrack() { return m_RacerFlags & 4; }
 	cRacerGhostCar* GetGhostCar() { return m_pGhostCar; }
 	// Ticks one countdown timer: returns 1 when it ran out.

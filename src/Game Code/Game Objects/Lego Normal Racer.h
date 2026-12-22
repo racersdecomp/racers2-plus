@@ -46,6 +46,7 @@ public:
 	// VTable0x7c: the same code as cLegoMechRacer's slot.
 	virtual void SetIgnorePlayerInputs(int p_flag);
 	virtual void HitRacerWithWeapon(int p_kind, float p_scale, void* p_data);
+	virtual void LeaveRace(); // PLUS
 
 	void SetModeOnFoot();   // the mini-figure becomes the driven mobile
 	void SetModeDriving();

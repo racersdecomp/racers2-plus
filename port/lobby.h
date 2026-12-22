@@ -47,6 +47,7 @@ struct sSeries {
 	sRace races[c_maxRaces];
 	unsigned int seed;
 	int points[c_players];  // by slot
+	int extra[c_players];   // the tour: upgrade cards beyond the one a race, for having been far behind; by slot
 };
 
 enum { c_code = 6 }; // letters of a room code
@@ -86,6 +87,10 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
 int SeriesRunning(const sSeries& p_series);
 int ValidCards(const int* p_cards);
 int Held(const int* p_cards);
+int Due(const sSeries& p_series, int p_slot); // cards he should hold by now
+// The tour, after a race: the third with the fewest points (rounded down, at least one) picks one card more. p_order: the
+// slots of those still here, the winner first.
+void CatchUp(sSeries& p_series, const int* p_order, int p_count);
 // This player has a tour card to pick before the next race.
 int Picking();
 void Pick(int p_slot); // one of the three offered

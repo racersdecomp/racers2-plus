@@ -212,7 +212,9 @@ void MainRows(cMenuManager* p_menu)
 		// Three rows are the cards until one is taken.
 		int offered[Tour::CardsOffered];
 		Offered(offered);
-		Set(p_menu, eRowTrack, "PICK AN UPGRADE CARD");
+		int due = Due(series, s_state.me) - Held(Mine().cards);
+		snprintf(text, sizeof(text), due > 1 ? "PICK %d UPGRADE CARDS" : "PICK AN UPGRADE CARD", due);
+		Set(p_menu, eRowTrack, text);
 		for (int i = 0; i < Tour::CardsOffered; i++) {
 			snprintf(text, sizeof(text), "CARD: %s", Tour::CardName(offered[i]));
 			Set(p_menu, eRowRacer + i, text);
@@ -652,7 +654,7 @@ void Come(int p_slot)
 {
 	memset((void*) &s_state.players[p_slot], 0, sizeof(sPlayer));
 	s_state.players[p_slot].present = 1;
-	s_state.series.points[p_slot] = 0;
+	s_state.series.points[p_slot] = s_state.series.extra[p_slot] = 0;
 }
 
 void Go(int p_slot)
@@ -666,6 +668,7 @@ void Reset()
 	memset(Mine().cards, 0, sizeof(Mine().cards));
 	s_state.series.count = s_state.series.round = 0;
 	memset(s_state.series.points, 0, sizeof(s_state.series.points));
+	memset(s_state.series.extra, 0, sizeof(s_state.series.extra));
 }
 
 int FrontEnd()
@@ -703,7 +706,8 @@ int ValidSeries(const sSeries& p_series)
 		}
 	}
 	for (int k = 0; k < c_players; k++) {
-		if (p_series.points[k] < 0 || p_series.points[k] > 1000) {
+		if (p_series.points[k] < 0 || p_series.points[k] > 1000 || p_series.extra[k] < 0 || p_series.extra[k] >= c_maxRaces ||
+			p_series.extra[k] > p_series.round) {
 			return 0;
 		}
 	}
@@ -737,13 +741,36 @@ int ValidCards(const int* p_cards)
 			return 0;
 		}
 	}
-	return Held(p_cards) < c_maxRaces;
+	return Held(p_cards) <= 2 * (c_maxRaces - 1);
 }
 
 int Picking()
 {
 	const sSeries& series = s_state.series;
-	return series.mode == eModeTour && SeriesRunning(series) && Held(Mine().cards) < series.round;
+	return series.mode == eModeTour && SeriesRunning(series) && Held(Mine().cards) < Due(series, s_state.me);
+}
+
+int Due(const sSeries& p_series, int p_slot)
+{
+	return p_series.round + p_series.extra[p_slot];
+}
+
+void CatchUp(sSeries& p_series, const int* p_order, int p_count)
+{
+	if (p_count < 2) {
+		return;
+	}
+	unsigned int taken = 0;
+	for (int k = p_count / 3 > 1 ? p_count / 3 : 1; k > 0; k--) {
+		int last = -1;
+		for (int i = 0; i < p_count; i++) { // of two with the same points the one who was behind in this race
+			if (!(taken >> i & 1) && (last < 0 || p_series.points[p_order[i]] <= p_series.points[p_order[last]])) {
+				last = i;
+			}
+		}
+		taken |= 1u << last;
+		p_series.extra[p_order[last]]++;
+	}
 }
 
 void Pick(int p_slot)
@@ -764,6 +791,7 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
 	p_series.round = 0;
 	p_series.seed = p_seed;
 	memset(p_series.points, 0, sizeof(p_series.points));
+	memset(p_series.extra, 0, sizeof(p_series.extra));
 	unsigned int random = p_seed;
 	static const int Worlds[c_maxRaces] = {tWorldSandyBay, tWorldArctic, tWorldDino, tWorldMars, tWorldXalax};
 	for (int i = 0; i < p_series.count; i++) {

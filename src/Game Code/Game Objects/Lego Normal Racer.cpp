@@ -129,6 +129,9 @@ void cLegoNormalRacer::ShutDownObject()
 int cLegoNormalRacer::UpdateObject(float p_time)
 {
 	int lit = 0;
+	if (HasLeftRace()) { // PLUS
+		return 1;
+	}
 	cLegoRacer::UpdateObject(p_time);
 	UpdateWheelie(p_time);
 	switch (m_Mode) { // `sub eax,2; je`: a switch; the default body is laid out first
@@ -260,6 +263,9 @@ void cLegoNormalRacer::SetDefaultMode()
 // FUNCTION: LEGORACERS2 0x447930
 void cLegoNormalRacer::SetModeOnFoot()
 {
+	if (HasLeftRace()) { // PLUS
+		return;
+	}
 	m_pCar->DisableCar();
 	m_pMiniFig->ChangeMiniFigMode(2);
 	m_Mode = tRacerModeOnFoot;
@@ -272,6 +278,9 @@ void cLegoNormalRacer::SetModeOnFoot()
 // FUNCTION: LEGORACERS2 0x447990
 void cLegoNormalRacer::SetModeDriving()
 {
+	if (HasLeftRace()) { // PLUS
+		return;
+	}
 	m_pCar->RepairChassis(1.0f);
 	m_pCar->EnableCar();
 	m_pMiniFig->ChangeMiniFigMode(1);
@@ -285,9 +294,43 @@ void cLegoNormalRacer::SetModeDriving()
 // FUNCTION: LEGORACERS2 0x447a00
 void cLegoNormalRacer::SetModeStanding()
 {
+	if (HasLeftRace()) { // PLUS
+		return;
+	}
 	m_pMiniFig->ChangeMiniFigMode(6);
 	m_Mode = tRacerModeStanding;
 	ChangeCurrentMobile(m_pCurrentMobile, (cGeneralMobile*) m_pMiniFig->m_pBody);
+}
+
+// PLUS: out of sight and out of everybody's way: nothing of him is drawn, moves, makes a sound or can be hit, as with a
+// wrecked car and a brick that is used up. Bricks that lie on the road already stay their time.
+void cLegoNormalRacer::LeaveRace()
+{
+	if (HasLeftRace()) {
+		return;
+	}
+	cLegoRacer::LeaveRace();
+	m_pCar->DisableCar();
+	cCarBrickManager* bricks = m_pCar->m_pBrickManager;
+	for (int i = 0; bricks && i < bricks->m_numBricks; i++) {
+		cLegoCarBrick* brick = bricks->m_ppBricks[i];
+		if (!(brick->m_State & 4)) {
+			brick->m_State = 8;
+			brick->GetControl().SetPhysicsSleep(1);
+			brick->GetControl().SetRenderSleep(1);
+			brick->GetControl().SetUpdateSleep(1);
+		}
+	}
+	m_pMiniFig->ChangeMiniFigMode(tMiniFigModeNoAnimation);
+	m_pMiniFig->m_pBody->GetControl().SetPhysicsSleep(1);
+	m_pMiniFig->m_pBody->GetControl().SetUpdateSleep(1);
+	if (m_pHeadlight) {
+		m_pHeadlight->SwitchLight(0);
+	}
+	m_Mode = tRacerModeStanding; // no target, and the race does not wait for him
+	Vector below = *m_pCar->GetPosition();
+	below.y -= 500.0f;
+	SetPosition(below, 1);
 }
 
 // FUNCTION: LEGORACERS2 0x447a40
@@ -433,7 +476,7 @@ void cLegoNormalRacer::UpdateWheelie(float p_dt)
 // FUNCTION: LEGORACERS2 0x447e50
 void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 {
-	if (m_HitTimer <= 0.0f) {
+	if (m_HitTimer <= 0.0f && !HasLeftRace()) { // PLUS: gone
 		if (Tour::BlockHit(this)) {
 			return; // PLUS: the MARS SHIELD card
 		}

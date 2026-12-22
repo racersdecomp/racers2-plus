@@ -188,7 +188,8 @@ cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor& p_desc)
 	: cObject(tGeneral, &p_desc, 0), m_pLapTimer(0), m_Reset(1), m_Laps(1), m_Loop(0),
 	  m_Count(p_desc.m_Count),
 	  m_Start(p_desc.m_Start),
-	  m_RacerCount(0), m_HumanCount(0), m_Finished(0), m_LeaderIndex(0)
+	  m_RacerCount(0), m_HumanCount(0), m_Finished(0), m_LeaderIndex(0),
+	  m_Withdrawn(0)
 {
 	for (int i = 0; i < 50; i++) {
 		m_CheckPoints[i] = 0;
@@ -242,6 +243,31 @@ void cCheckPointSupervisor::ResetCheckPointSystem()
 
 	m_Finished = 0;
 	m_Reset = 1;
+	m_Withdrawn = 0; // PLUS
+}
+
+// PLUS
+void cCheckPointSupervisor::WithdrawRacer(cCheckPointObjectInfo* p_racer)
+{
+	int which = (int) (p_racer - m_Racers);
+	if (which < 0 || which >= m_RacerCount || (m_Withdrawn >> which & 1)) {
+		return;
+	}
+	int i, last = m_RacerCount;
+	for (i = 0; i < m_RacerCount; i++) {
+		if (!m_Racers[i].RacePosition) {
+			m_Racers[i].RacePosition = i + 1; // as UpdateObject takes it
+		}
+		last -= m_Withdrawn >> i & 1;
+	}
+	for (i = 0; i < m_RacerCount; i++) {
+		if (!(m_Withdrawn >> i & 1) && m_Racers[i].RacePosition > p_racer->RacePosition) {
+			m_Racers[i].RacePosition--;
+		}
+	}
+	p_racer->RacePosition = last;
+	p_racer->ResetStateFlags();
+	m_Withdrawn |= 1u << which;
 }
 
 // FUNCTION: LEGORACERS2 0x4bc1c0
@@ -262,7 +288,12 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 		cCheckPointObjectInfo* racer = m_Racers;
 		int i;
 
+		int racing = m_HumanCount; // PLUS: those who have left stay last, outside the order
 		for (i = 0; i < m_RacerCount; i++, racer++) {
+			if (m_Withdrawn >> i & 1) { // PLUS
+				racing--;
+				continue;
+			}
 			racer->ResetStateFlags(); // inline setter: keeps the store before the lap load
 
 			int lap = racer->GetLap();
@@ -338,10 +369,10 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 			}
 		}
 
-		if (m_HumanCount > 0) {
-			for (i = last; i <= m_HumanCount - 1; i++) {
-				if (i == m_HumanCount - 1) {
-					m_Racers[RacePositions[i]].RacePosition = m_HumanCount;
+		if (racing > 0) { // PLUS: here and below, m_HumanCount
+			for (i = last; i <= racing - 1; i++) {
+				if (i == racing - 1) {
+					m_Racers[RacePositions[i]].RacePosition = racing;
 					break;
 				}
 

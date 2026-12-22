@@ -1644,6 +1644,9 @@ void cCarAIObject::StandardProjectileUsage()
 		if (type != tRacerTypeArcticBoss && type != tRacerTypeMarsBoss) {
 			alive = player->m_RenderInAllCameras;
 		}
+		if (player->HasLeftRace()) { // PLUS
+			alive = 0;
+		}
 		if (blocked == tAIQuadrantAhead && car != m_pCar && alive != 0) {
 			others[count] = car;
 			count++;
