@@ -5,7 +5,7 @@
 //
 // --inject FILE.js runs in the page before its own scripts (to watch what it asks of the browser).
 // STEPs, in order:  wait:SECONDS   until:REGEX (a console line, 300 s at most)   shot:FILE.png   key:NAME[:SECONDS held]
-//   reload (waits for the saves to be written first)   eval:JAVASCRIPT (its value is printed)
+//   reload[:QUERY] (waits for the saves to be written first; the same query unless one is given)   eval:JAVASCRIPT (its value is printed)
 //   get:PAGE_PATH:FILE (a file of the page's file system, written here)
 // NAME: Enter Escape Space ArrowUp ArrowDown ArrowLeft ArrowRight or a letter. Ends the browser it started.
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -74,11 +74,12 @@ try {
       const r = await Promise.race([send('Page.captureScreenshot'), sleep(20000)]);
       if (r?.result?.data) writeFileSync(rest.join(':'), Buffer.from(r.result.data, 'base64'));
       else log('no screenshot: the page does not answer');
-    } else if (kind === 'reload') {
+    } else if (kind === 'reload') { // reload[:QUERY]
       // the same tab and profile again: what the page kept (IndexedDB) is still there
       await sleep(6000); // the page writes its saves every 5 s
       logs.length = 0;
-      await send('Page.reload');
+      const q = rest.length ? rest.join(':') : query;
+      await send('Page.navigate', { url: `http://127.0.0.1:${port}/${q ? '?' + q : ''}` });
     } else if (kind === 'get') { // get:/path/in/the/page's/file/system:LOCAL_FILE
       const [from, ...to] = rest;
       const r = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => { const b = Module.FS.readFile(${JSON.stringify(from)});
