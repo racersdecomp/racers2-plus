@@ -115,6 +115,11 @@ Harness only (the game was right, the check was not)
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
+- A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
+  that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held
+  up or left until the game was started again. Joysticks and wheels SDL does not know keep the original's guess.
+- A gamepad plugged in while the game uses the C heap (movies, sound changes) no longer crashes the game when it ends: a block
+  goes back to the heap it came from. (Ours only: the original has no late gamepads.)
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 
 ## Original-game quirks kept (candidates for Plus)

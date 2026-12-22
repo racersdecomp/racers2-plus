@@ -281,7 +281,7 @@ int cJoystick::Initialise(int p_pad)
 
 	Type = tJoystick;
 	m_Initialised = 1;
-	m_SeenInput = 0;
+	m_SeenInput = info.m_RangesKnown; // PORT: the first input would double the range of an axis that is already past half
 	m_ForceEnabled = 0;
 	m_Pad = p_pad;
 	m_Buttons = info.m_Buttons;

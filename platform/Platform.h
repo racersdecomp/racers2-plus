@@ -93,6 +93,7 @@ struct sGamepadInfo {
 	int m_Buttons;
 	int m_Axes;
 	int m_ForceAxes; // 0: no rumble and no force feedback
+	int m_RangesKnown; // a recognised pad: its axes rest at 0 and end at -255 and 255
 };
 void GetGamepadInfo(int p_pad, sGamepadInfo* p_info);
 

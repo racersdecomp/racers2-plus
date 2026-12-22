@@ -233,6 +233,7 @@ static void AddPad(SDL_JoystickID p_id)
 	const char* name = SDL_GetJoystickName(pad->m_pJoystick);
 	SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
 	info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+	info->m_RangesKnown = pad->m_pGamepad != NULL;
 	info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
 
 	if (SDL_IsJoystickHaptic(pad->m_pJoystick)) {
