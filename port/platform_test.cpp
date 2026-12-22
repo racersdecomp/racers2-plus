@@ -261,16 +261,17 @@ static void TestFiles()
 	Platform::FileClose(file);
 	SDL_snprintf(path, sizeof(path), "%s/Game Data/New.sav", root);
 	CHECK(SDL_GetPathInfo(path, NULL));
-	SDL_RemovePath(path);
+	CHECK(SDL_RemovePath(path));
 	SDL_snprintf(path, sizeof(path), "%s/none/such.dat", root);
 	CHECK(!Platform::FileOpen(path, Platform::eOpen_Read) && !Platform::PathExists(path));
 	SDL_SetHint("LR2_FILE_WALK", "0");
 
+	// Windows refuses to remove an open file: these also fail if a FileClose above left its stream open.
 	SDL_snprintf(path, sizeof(path), "%s/Game Data/Menu.Dat", root);
-	SDL_RemovePath(path);
+	CHECK(SDL_RemovePath(path));
 	SDL_snprintf(path, sizeof(path), "%s/Game Data", root);
-	SDL_RemovePath(path);
-	SDL_RemovePath(root);
+	CHECK(SDL_RemovePath(path));
+	CHECK(SDL_RemovePath(root));
 }
 
 // --- Sound: the mixer, rendered without a device, against what DirectSound did (port/sound_probe.cpp).
@@ -307,6 +308,14 @@ static int Gains(IDirectSoundBuffer* p_buffer, float p_left, float p_right)
 		printf("  gains %.4f %.4f, expected %.4f %.4f\n", out[0] * 2, out[1] * 2, p_left, p_right);
 	}
 	return ok;
+}
+
+// A streamed source that counts what is asked of it.
+static int Silence(void* p_user, float* p_out, int p_frames)
+{
+	memset(p_out, 0, p_frames * 2 * sizeof(float));
+	SDL_AddAtomicInt((SDL_AtomicInt*) p_user, p_frames);
+	return p_frames;
 }
 
 static void TestSound()
@@ -480,8 +489,21 @@ static void TestSound()
 	primary->Release();
 	ds->Release();
 
-	// A real device, if the machine has one.
+	// A device pulls what the mixer makes: SDL's dummy driver, which keeps time and is silent.
 	Platform::SoundUseDevice(1);
+	SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+	CHECK(Platform::SoundCreate(&ds) == DS_OK);
+	SDL_AtomicInt pulled = {0};
+	CHECK(Platform::StreamStart(48000, Silence, &pulled));
+	for (int i = 0; i < 200 && SDL_GetAtomicInt(&pulled) < 4800; i++) {
+		SDL_Delay(10);
+	}
+	CHECK(SDL_GetAtomicInt(&pulled) >= 4800);
+	Platform::StreamStop(&pulled);
+	ds->Release();
+	SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+
+	// The real device, if the machine has one.
 	HRESULT result = Platform::SoundCreate(&ds);
 	CHECK(result == DS_OK || result == DSERR_NODRIVER);
 	if (result == DS_OK) {
