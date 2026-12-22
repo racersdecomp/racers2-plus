@@ -1,3 +1,5 @@
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "Engine/Windows/Window Setup.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Front End/Menu.h"
@@ -1232,6 +1234,13 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[1]->SetText(0x32d, 0, 0);
 		pStrings[2]->SetText(0x33f, 0, 0);
 		pStrings[3]->SetText(0x80, 0, 0);
+		// PLUS: a fifth row, so the rows close up; not under /stretch, which gives the original's screens
+		int plusRow = !HasCommandLineSwitch("/stretch");
+		if (plusRow) {
+			pStrings[4]->SetText((unsigned char*) "UI OFFSET", 0, 0);
+			MenuPos.m_Y = 0.36f;
+			rowGap = 0.11f;
+		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		sPoint at = MenuPos;
@@ -1242,18 +1251,18 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			slider->Begin(0, &at, (float) (gpGameData->m_DetailLevel - 1) * 0.11111111f, 0.11111111f, 0, 0x398,
 				0x399, 0.3f);
 		}
-		at.m_Y = at.m_Y + 0.12f;
+		at.m_Y = at.m_Y + rowGap;
 		slider = (cSlider*) GetMenuItem(3);
 		if (slider != 0) {
 			slider->Begin(1, &at, (float) (gpGameData->m_ImageQuality - 1) * 0.11111111f, 0.11111111f, 0, 0x20d,
 				0x20f, 0.3f);
 		}
-		at.m_Y = at.m_Y + 0.12f;
+		at.m_Y = at.m_Y + rowGap;
 		slider = (cSlider*) GetMenuItem(3);
 		if (slider != 0) {
 			slider->Begin(2, &at, (float) (gpGameData->m_GraphicsCompression - 1) * 0.25f, 0.25f, 0, 0x20d, 0x20f, 0.3f);
 		}
-		at.m_Y = at.m_Y + 0.12f;
+		at.m_Y = at.m_Y + rowGap;
 		slider = (cSlider*) GetMenuItem(3);
 		if (slider != 0) {
 			// UNSURE-NAME (NAME-FIT)
@@ -1296,6 +1305,13 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			} else {
 				pStrings[3]->SetText(-1, 0, 0);
 			}
+		}
+		// PLUS: under the resolution's row, or in its place when there is none
+		cNumberSelect* offset = plusRow ? (cNumberSelect*) GetMenuItem(8) : 0;
+		if (offset != 0) {
+			float row = gTheGameManager.pSecondaryManager->m_NumAvailableScreenReses > 1 ? 4.0f : 3.0f;
+			sPoint place(at.m_X + 0.15f, MenuPos.m_Y + titleOffset + titleGap + rowGap * row);
+			offset->Begin(4, place, PlusSettings::UiOffset(), 0, PlusSettings::c_maxUiOffset, 0);
 		}
 		break;
 	}
@@ -3496,6 +3512,9 @@ void cMenuManager::SaveMenuData()
 		int a = FloatToInt(GetSliderValue(0) * 9.0f) + 1;
 		int b = FloatToInt(GetSliderValue(1) * 9.0f) + 1;
 		int c = FloatToInt(GetSliderValue(2) * 4.0f) + 1;
+		if (!HasCommandLineSwitch("/stretch")) {
+			PlusSettings::SetUiOffset(GetNumberValue(4)); // PLUS
+		}
 		int changed = 0;
 		if (a != gpGameData->m_DetailLevel || b != gpGameData->m_ImageQuality || c != gpGameData->m_GraphicsCompression) {
 			gpGameData->m_DetailLevel = a;

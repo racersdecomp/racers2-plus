@@ -98,6 +98,13 @@ inline int& Side()
 	return s_side;
 }
 
+// The same upwards and downwards, for the UI offset: -1 top, 0 none, 1 bottom.
+inline int& Rise()
+{
+	static int s_rise;
+	return s_rise;
+}
+
 // A camera that is a window onto a model: p_rect, in pixels of a 4:3 layout over the whole screen, is placed, and placed
 // again when the window gets another size, until the camera is given another rectangle or goes. (Camera.cpp.)
 void Window(cCamera* p_camera, const cRect& p_rect);

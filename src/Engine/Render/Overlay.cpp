@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
 #include "Engine/Core/Localisation Strings.h"
@@ -327,7 +328,7 @@ void cOverlayManager::SetNumLayersOnTop(int p_count)
 	m_NumLayersOnTop = p_count;
 }
 
-int HudSide(const void* p_element, float p_x); // PLUS: hud.cpp
+int HudSide(const void* p_element, float p_x, float p_y, int& p_rise); // PLUS: hud.cpp
 
 // FUNCTION: LEGORACERS2 0x4b3540
 void cOverlayManager::RenderOverlay(int p_front)
@@ -389,8 +390,9 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			state.Blends[0].TextureIndex = sprite->Desc.Texture.Page;
-			if (ScreenShape::Get()) {
-				ScreenShape::Side() = HudSide(sprite, (sprite->Desc.Positions[0].m_X + sprite->Desc.Positions[1].m_X) * 0.5f);
+			if (ScreenShape::Get() || PlusSettings::UiOffset()) {
+				ScreenShape::Side() = HudSide(sprite, (sprite->Desc.Positions[0].m_X + sprite->Desc.Positions[1].m_X) * 0.5f,
+					(sprite->Desc.Positions[0].m_Y + sprite->Desc.Positions[1].m_Y) * 0.5f, ScreenShape::Rise());
 			}
 
 			if (sprite->Desc.OverlayFlags != tOverlayFlagTiled) {
@@ -452,8 +454,8 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			if ((text->Flags & 2) && text->Text[0]) {
-				if (ScreenShape::Get()) {
-					ScreenShape::Side() = HudSide(text, text->Desc.Position.m_X);
+				if (ScreenShape::Get() || PlusSettings::UiOffset()) {
+					ScreenShape::Side() = HudSide(text, text->Desc.Position.m_X, text->Desc.Position.m_Y, ScreenShape::Rise());
 				}
 				text->Render(state);
 			}
@@ -461,6 +463,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 	}
 
 	ScreenShape::Side() = 0;
+	ScreenShape::Rise() = 0;
 	if (!p_front && viewport == tOverlayCameraFull) {
 		AutoSave::Draw(); // PLUS
 	}

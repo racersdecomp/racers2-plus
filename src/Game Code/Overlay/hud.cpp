@@ -488,9 +488,10 @@ void cHUD::EndHUD()
 
 // PLUS: widescreen. Which edge of the screen a 2D element moves out to: the one it is near on the 4:3 screen, for
 // the race HUD's elements (0 for all others). What is placed from the 3D picture (the target, the steal icons) stays, and
-// the dots go with their map.
-int HudSide(const void* p_element, float p_x)
+// the dots go with their map. p_rise: the same for the top and bottom edges (the UI offset).
+int HudSide(const void* p_element, float p_x, float p_y, int& p_rise)
 {
+	p_rise = 0;
 	cHUDManager* manager = gTheGameManager.pHUDManager;
 	if (!manager) {
 		return 0;
@@ -511,7 +512,7 @@ int HudSide(const void* p_element, float p_x)
 			for (int k = 0; k < 0x11; k++) {
 				string |= hud->pStrings[k] == p_element;
 			}
-			if (!string || p_element == hud->pStrings[15]) { // 15: the target's place
+			if (!string) {
 				continue;
 			}
 		}
@@ -530,8 +531,10 @@ int HudSide(const void* p_element, float p_x)
 			}
 			if (map) {
 				p_x = (map->Desc.Positions[0].m_X + map->Desc.Positions[1].m_X) * 0.5f;
+				p_y = (map->Desc.Positions[0].m_Y + map->Desc.Positions[1].m_Y) * 0.5f;
 			}
 		}
+		p_rise = p_y < 0.4f ? -1 : p_y > 0.6f ? 1 : 0;
 		return p_x < 0.4f ? -1 : p_x > 0.6f ? 1 : 0;
 	}
 	return 0;
