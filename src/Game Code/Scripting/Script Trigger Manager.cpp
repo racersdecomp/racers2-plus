@@ -96,7 +96,7 @@ void cTriggerManager::InitialiseObject()
 		m_pNode->Colour.Alpha = 0xff;
 		cTextureRect tex;
 		m_pNode->Angle = 0;
-		m_pNode->FUN_inline_SetSize(1.0f, 1.0f);
+		m_pNode->SetSize(1.0f, 1.0f);
 		tex.Uv[0].Set(0.0f, 1.0f);
 		tex.Uv[1].Set(1.0f, 0.0f);
 		m_pNode->Transparency = tNotTransparent;

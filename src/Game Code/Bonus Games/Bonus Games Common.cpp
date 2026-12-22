@@ -293,7 +293,7 @@ void cBonusGameManager::QuitBonus(int p_a)
 	}
 
 	gpRaceData->RaceType = tRaceTypeFoyer;
-	FUN_inline_SecondaryManager()->SetRaceData();
+	GetSecondaryManager()->SetRaceData();
 	int pending = gpRaceData->WorldID;
 	gTheGameManager.GameState = tGSDestroyWorld;
 	gTheGameManager.Waiting = 0;
@@ -445,10 +445,10 @@ void cBonusGameManager::DropAllPickups()
 				Vector velocity;
 				float vy = c_scatterSpeed;
 				velocity.y = vy;
-				float r = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next();
+				float r = cRandom::GetRandomWrapper()->m_Float1.Next12();
 				float rx = r - 1.0f;
 				velocity.x = (rx - 0.5f) * c_scatterSpeed * 2.0f;
-				velocity.z = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() - 0.5f) * c_scatterSpeed * 2.0f;
+				velocity.z = (cRandom::GetRandomWrapper()->m_Float1.Next01() - 0.5f) * c_scatterSpeed * 2.0f;
 				pickup->cMobilePhysics::P = velocity;
 				pickup->GetVel() = velocity;
 				m_numCarriedItems--;
@@ -523,12 +523,12 @@ int cBonusGameManager::StateEndPause(float p_time)
 	}
 	else {
 		if (m_bSuccess == 0 || m_bBonusAwarded == 0) {
-			FUN_inline_SecondaryManager()->StartMenu(tMenuPostRace);
+			GetSecondaryManager()->StartMenu(tMenuPostRace);
 			m_State = tBonusStatePostRaceMenu;
 		}
 		else {
 			m_State = tBonusStateBonusAwardMenu;
-			FUN_inline_SecondaryManager()->StartMenu(tMenuBonusAward);
+			GetSecondaryManager()->StartMenu(tMenuBonusAward);
 			m_pRacer->SetIgnoreControllerInputs(1);
 			m_pRacer->StopPlayerMoving(1);
 		}
@@ -544,12 +544,12 @@ int cBonusGameManager::StateOutro(float p_time)
 		m_pRacer->SetIgnoreControllerInputs(1);
 		m_pRacer->StopPlayerMoving(1);
 		if (m_bSuccess == 0 || m_bBonusAwarded == 0) {
-			FUN_inline_SecondaryManager()->StartMenu(tMenuPostRace);
+			GetSecondaryManager()->StartMenu(tMenuPostRace);
 			m_State = tBonusStatePostRaceMenu;
 			return 1;
 		}
 		m_State = tBonusStateBonusAwardMenu;
-		FUN_inline_SecondaryManager()->StartMenu(tMenuBonusAward);
+		GetSecondaryManager()->StartMenu(tMenuBonusAward);
 		return 1;
 	}
 	return 0;
@@ -561,7 +561,7 @@ int cBonusGameManager::StatePostAwardMenu(float p_time)
 	p_time = p_time + m_Timer;
 	m_Timer = p_time;
 	if (p_time > c_postAwardDelay) {
-		FUN_inline_SecondaryManager()->StartMenu(tMenuPostRace);
+		GetSecondaryManager()->StartMenu(tMenuPostRace);
 		m_State = tBonusStatePostRaceMenu;
 	}
 	return 1;
@@ -613,7 +613,7 @@ void cBonusGameManager::InitScoreHUDItems()
 {
 	cHUDManager* hud = gTheGameManager.pHUDManager;
 	m_pScoreString->SetPosition(*hud->HUDPositions.GetHUDPosition(0x45), -1);
-	cFont* font = FUN_inline_FontHolder()->m_pFonts[FontHandleHUDNormal];
+	cFont* font = GetFontManager()->m_pFonts[FontHandleHUDNormal];
 	m_pScoreString->SetFont(*font);
 	m_pScoreString->SetLayer(4);
 	float* scale = (float*) hud->HUDPositions.GetHUDPosition(0x46);
@@ -623,7 +623,7 @@ void cBonusGameManager::InitScoreHUDItems()
 	m_pScoreOverlay->SetTexturePage(m_PickupIconOn);
 }
 
-// The sprite loops of VTable0x80: the position / size scratch is four floats.
+// The sprite loops of InitCarriedHUDItems: the position / size scratch is four floats.
 struct sBonusSpriteStep {
 	sPoint m_pos;
 	sPoint m_size;

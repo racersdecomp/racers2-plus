@@ -4,17 +4,6 @@
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Weapons/Quad Primitive.h"
 
-// Stand-in view of the owner's car (cLegoCar) for its flags byte.
-class cOilOwnerPart {
-public:
-#ifdef _WIN64 // PORT: cLegoCar::m_CarFlags moves with the pointers before it
-	char m_pad0x00[612];
-#else
-	char m_pad0x00[0x214];     // 0x00
-#endif
-	unsigned char m_CarFlags;  // 0x214 cLegoCar::m_carFlags; bit 8 is tested before a splat. UNSURE-NAME
-};
-
 // cWeaponOilslick::m_subState: falling until DropASplat has laid the quad, then on the ground (timed, then
 // faded out). UNSURE-NAME
 enum eOilSlickState {

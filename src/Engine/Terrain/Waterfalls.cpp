@@ -28,7 +28,7 @@ cWaterFall::cWaterFall(sInitWaterFall* p_desc) : cObject(tGeneral, p_desc, 0)
 	m_pTarget2 = 0;
 	m_ScrollU = 0.0f;
 	m_ScrollV = 0.0f;
-	m_Color.FUN_inline_SetRGBA(m_Desc.m_Color);
+	m_Color.SetRGBA(m_Desc.m_Color);
 	m_Color.Alpha = 0xff;
 	m_Centre = Vector(0.0f, 0.0f, 0.0f);
 	m_Radius = 0.0f;
@@ -323,7 +323,7 @@ static inline void WfWrap(float& p_total, float& p_step)
 // FUNCTION: LEGORACERS2 0x4cef80
 void cWaterFall::UpdateModel()
 {
-	sModelGroup* group = m_pTarget->pRenderObject->pModel->FUN_inline_FindGroup(1);
+	sModelGroup* group = m_pTarget->pRenderObject->pModel->FindGroup(1);
 	cRenderGroup* meshes = group ? group->pRenderGroups : 0;
 	cVertexBuffer* vertices = meshes->pVertexBuffer;
 	float deltaU;
@@ -479,14 +479,14 @@ void cWaterFall::CreateWaterSplashes()
 				node->SetColour(m_Color);
 				cRandom* rnd = cRandom::GetRandomWrapper();
 				cRandqfloat* gen = &rnd->m_Float1;
-				float value = (gen->FUN_inline_Next01()) * 65536.0f;
+				float value = (gen->Next01()) * 65536.0f;
 				node->m_userInts[0] = FloatToInt(value);
 				rate = (1000.0f / cAtomPhysics::PhysicsDeltaMS) * 0.0025f;
 				rnd = cRandom::GetRandomWrapper();
-				float spin = ((((rnd->m_Float1.FUN_inline_Next01()) * rate) + rate) * 65536.0f) * (256.0f / (g_pi + g_pi));
+				float spin = ((((rnd->m_Float1.Next01()) * rate) + rate) * 65536.0f) * (256.0f / (g_pi + g_pi));
 				node->m_userInts[1] = FloatToInt(spin);
 				rnd = cRandom::GetRandomWrapper();
-				float r2 = rnd->m_Float1.FUN_inline_Next();
+				float r2 = rnd->m_Float1.Next12();
 				float size = (r2 - 1.0f) + (r2 - 1.0f) + 3.5f;
 				node->UserFloats[2] = size;
 			}
@@ -508,12 +508,12 @@ void cWaterFall::UpdateWaterSplashes()
 			int age = node->m_userInts[0];
 			color = m_Color;
 			if (age < 0x8000) {
-				color.FUN_inline_Scale((age * 0x1fe) >> 16);
+				color.Scale((age * 0x1fe) >> 16);
 			}
 			else if (age < 0x18000) {
 			}
 			else if (age < 0x28000) {
-				color.FUN_inline_Scale(((0x28000 - age) * 0xff) >> 16);
+				color.Scale(((0x28000 - age) * 0xff) >> 16);
 			}
 			else {
 				gParticleManager.FreeParticle(node);
@@ -577,7 +577,7 @@ void cWaterFall::CreateWaterDrops()
 					vel.y = r * 0.25f + 0.2f;
 					rnd = cRandom::GetRandomWrapper();
 					cRandqfloat* rf = &rnd->m_Float1;
-					r = rf->FUN_inline_Next01();
+					r = rf->Next01();
 					float jz = r * 0.05f;
 					vel.z = (jz - 0.025f) + m_Points[segment].m_Dir.z * 0.15f;
 					vel *= scale;
@@ -710,7 +710,7 @@ cObjectFactory* pRegisterWaterFall = &gRegisterWaterFall;
 cSteamPoint::cSteamPoint(sInitSteamPoint* p_desc) : cObject(tGeneral, p_desc, 0)
 {
 	m_Desc = *p_desc;
-	m_Color.FUN_inline_SetRGBA(m_Desc.m_Color);
+	m_Color.SetRGBA(m_Desc.m_Color);
 	m_Color.Alpha = 0xff;
 
 	m_Color2 = m_Color;
@@ -837,11 +837,11 @@ int cSteamPoint::UpdateObject(float p_time)
 					node->SetColour(0);
 					float rate = (1000.0f / cAtomPhysics::PhysicsDeltaMS) * 0.001f;
 					cRandqfloat* rng2 = &cRandom::GetRandomWrapper()->m_Float1;
-					node->UserFloats[1] = (((rng2->FUN_inline_Next01()) * rate) * 0.25f) + rate;
+					node->UserFloats[1] = (((rng2->Next01()) * rate) * 0.25f) + rate;
 					node->UserFloats[0] = 0.0f;
 					cRandom* random3 = cRandom::GetRandomWrapper();
 					float half = m_Rate * 0.5f;
-					float r2 = random3->m_Float1.FUN_inline_Next01();
+					float r2 = random3->m_Float1.Next01();
 					node->UserFloats[2] = m_Rate * 0.75f + r2 * half;
 					node->UserFloats[1] = ((((distance / m_Desc.m_EmitRadius) * 0.5f) + 0.5f) * node->UserFloats[1]);
 					current = slot;
@@ -857,14 +857,14 @@ int cSteamPoint::UpdateObject(float p_time)
 				cBGRA color;
 				if (index < m_FadeInEnd) {
 					color = m_Color;
-					color.FUN_inline_Scale((m_FadeInScale * index) >> 16);
+					color.Scale((m_FadeInScale * index) >> 16);
 				}
 				else if (index < m_FadeOutStart) {
 					color = m_Color2;
 				}
 				else if (index < m_FadeOutEnd) {
 					color = m_Color;
-					color.FUN_inline_Scale(((m_FadeOutEnd - index) * m_FadeOutScale) >> 16);
+					color.Scale(((m_FadeOutEnd - index) * m_FadeOutScale) >> 16);
 				}
 
 				if (!(*(unsigned int*) &size & 0x80000000) && index < m_FadeOutEnd) {

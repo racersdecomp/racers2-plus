@@ -109,7 +109,7 @@ static inline float GateDot(const Vector& p_a, const Vector& p_b) // HELPER-FIT
 int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p_time, float& p_distSq)
 {
 	cGeneralMobile* racer = p_racer->pObject;
-	float distSq = FUN_inline_GetPos(*racer->cObject::pPhysicsObject)->DistanceSquared(m_Gate.m_Centre);
+	float distSq = GetPos(*racer->cObject::pPhysicsObject)->DistanceSquared(m_Gate.m_Centre);
 	p_distSq = distSq;
 
 	if (distSq > GetRadius() * GetRadius()) {
@@ -117,7 +117,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 	}
 
 	Vector p = p_racer->GetLastPos();
-	const Vector& pos = *FUN_inline_GetPos(*racer->cObject::pPhysicsObject); // UNSURE-REF: reference local reproduces original order; author intent unverified
+	const Vector& pos = *GetPos(*racer->cObject::pPhysicsObject); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	Vector cur = pos;
 	Vector da_v = GateSub(GetGateCentre(), p);
 	const Vector& gn = GetGateNormal(); // UNSURE-REF: reference local reproduces original order; author intent unverified
@@ -251,7 +251,7 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 		int i;
 
 		for (i = 0; i < m_RacerCount; i++, racer++) {
-			racer->FUN_inline_ResetFlags(); // inline setter: keeps the store before the lap load
+			racer->ResetStateFlags(); // inline setter: keeps the store before the lap load
 
 			int lap = racer->GetLap();
 			if (lap > racer->GetNumLaps()) {
@@ -393,7 +393,7 @@ void cCheckPointSupervisor::RegisterCheckPoint(cCheckPoint* p_checkPoint)
 cCheckPointObjectInfo* cCheckPointSupervisor::RegisterObject(cGeneralMobile* p_racer, int p_human)
 {
 	int found = 1;
-	cCheckPointObjectInfo* racer = FUN_inline_Find(p_racer);
+	cCheckPointObjectInfo* racer = FindRacer(p_racer);
 	if (!racer) {
 		racer = &m_Racers[m_RacerCount];
 		found = 0;
@@ -401,7 +401,7 @@ cCheckPointObjectInfo* cCheckPointSupervisor::RegisterObject(cGeneralMobile* p_r
 
 	racer->pObject = p_racer;
 	if (p_racer) {
-		racer->FUN_inline_UpdatePos();
+		racer->UpdatePos();
 	}
 
 	racer->CurrentCPIndex = 0;
@@ -436,11 +436,11 @@ cCheckPointObjectInfo* cCheckPointSupervisor::RegisterObject(cGeneralMobile* p_r
 // FUNCTION: LEGORACERS2 0x4bc690
 void cCheckPointSupervisor::ChangeRegisteredObject(cGeneralMobile* p_old, cGeneralMobile* p_new)
 {
-	cCheckPointObjectInfo* racer = FUN_inline_Find(p_old);
+	cCheckPointObjectInfo* racer = FindRacer(p_old);
 	if (racer) {
 		racer->pObject = p_new;
 		if (p_new) {
-			racer->FUN_inline_UpdatePos();
+			racer->UpdatePos();
 		}
 	}
 }
@@ -471,7 +471,7 @@ void cCheckPointSupervisor::ResetTimers()
 	for (int i = 0; i < m_RacerCount; i++) {
 		cLapTimer* timer = m_Racers[i].pTimer;
 		if (timer) {
-			timer->FUN_inline_Reset();
+			timer->Reset();
 			if (!timer->Paused) {
 				timer->Paused = 1;
 			}
@@ -577,7 +577,7 @@ cCheckPointObjectInfo::cCheckPointObjectInfo(cGeneralMobile* p_racer, int p_chec
 	  LapLinePos(0), StateFlags(0), RacePosition(0), pTimer(0)
 {
 	if (p_racer && pObject) {
-		FUN_inline_UpdatePos();
+		UpdatePos();
 	}
 }
 
@@ -607,7 +607,7 @@ Vector* cCheckPointObjectInfo::GetCPDir()
 void cCheckPointObjectInfo::ResetInfo()
 {
 	if (pObject) {
-		FUN_inline_UpdatePos();
+		UpdatePos();
 	}
 
 	Vector zero;
@@ -622,7 +622,7 @@ void cCheckPointObjectInfo::ResetInfo()
 	RacePosition = 0;
 
 	if (pTimer) {
-		pTimer->FUN_inline_Reset();
+		pTimer->Reset();
 	}
 }
 

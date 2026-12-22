@@ -59,14 +59,16 @@ class cLegoWeapon;
 // A screen position as plain floats (sPoint's default constructor is a call).
 // FloatToInt (fistp with the current rounding mode): maths.h.
 
-// A float passed through a by-value float parameter of an inlined function.
-inline float FUN_inline_Float(float p_f)
+// A float passed through a by-value float parameter of an inlined function (exists only for the build to match).
+// UNSURE-NAME: invented helper name.
+inline float PassFloat(float p_f)
 {
 	return p_f;
 }
 
 // Shows or hides an object: its RenderSleep bit.
-inline void FUN_inline_SetHidden(cObject* p_object, int p_visible)
+// UNSURE-NAME: invented helper name.
+inline void SetObjectVisible(cObject* p_object, int p_visible)
 {
 	p_object->GetControl().SetRenderSleep(p_visible == 0);
 }
@@ -92,7 +94,8 @@ public:
 	int OnTop; // 0x190
 };
 
-inline void FUN_inline_SetArrowCamera(cGreenHudArrowThing* p_arrow, int p_visible, cCamera* p_camera)
+// UNSURE-NAME: invented helper name.
+inline void SetArrowCamera(cGreenHudArrowThing* p_arrow, int p_visible, cCamera* p_camera)
 {
 	p_arrow->m_pRenderCam = p_camera;
 	p_arrow->m_RenderInAllCameras = p_visible;
@@ -218,7 +221,8 @@ public:
 	void SetHUDArrowEnabled(cLegoRacer* p_car, int p_flag); // 0x4330c0
 	void NotifyBonusHasBeenAwarded();               // 0x433130
 
-	void FUN_inline_Rotate(float p_x, float p_y, float p_z, sPoint* p_out)
+	// UNSURE-NAME: invented helper name.
+	void RotateToMap(float p_x, float p_y, float p_z, sPoint* p_out)
 	{
 		sPoint p;
 		p.m_X = p_x;

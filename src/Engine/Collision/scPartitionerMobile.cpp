@@ -108,7 +108,7 @@ int scTestList::AddNewTest(int p_a, int p_b)
 	}
 
 	scTest pair(p_a, p_b);
-	return FUN_inline_Insert(pair.GetTest());
+	return Insert(pair.GetTest());
 }
 
 // FUNCTION: LEGORACERS2 0x507a00

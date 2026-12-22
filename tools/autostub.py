@@ -295,11 +295,12 @@ class Generator:
 # ----------------------------------------------------------------------------------------- build
 
 def run_build(bdir):
-	# objects first through tools/pbuild.py (object cache; compiles with worktree-relative paths like the main build);
-	# if that fails, cmake --build below rebuilds the object itself and produces the usual error log
-	subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pbuild.py'), '-j', '1',
-		'-l', os.path.join(bdir, 'pbuild.log'), '--stats', os.path.join(bdir, 'objcache.stat')], cwd=bdir, capture_output=True)
-	for attempt in range(6):   # as cmp.sh build_cmd: nmake rebuilding a read-only cache link fails with C1083
+	# objects first through tools/pbuild.py (object cache; compiles with worktree-relative paths like the main build).
+	# If that fails its output is the error log: nmake must not compile the rest (tools/pbuild.py)
+	p = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pbuild.py'), '-j', '1',
+		'-l', os.path.join(bdir, 'pbuild.log'), '--stats', os.path.join(bdir, 'objcache.stat')], cwd=bdir, capture_output=True, text=True, errors='replace')
+	out = p.stdout + p.stderr
+	for attempt in range(6 if p.returncode == 0 else 0):   # as cmp.sh build_cmd: nmake rebuilding a read-only cache link fails with C1083
 		p = subprocess.run(['cmake', '--build', bdir], capture_output=True, text=True, errors='replace')
 		out = p.stdout + p.stderr
 		if p.returncode == 0 or attempt == 5 or not pbuild.unlink_c1083_text(out, bdir):

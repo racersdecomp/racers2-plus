@@ -52,7 +52,7 @@ const float g_k0x52f7a0 = 1.1f;
 
 inline cCheckPointObjectInfo* GetRaceState(int p_index)
 {
-	return gpRaceData->FUN_inline_Racer(p_index)->m_pRaceProgress;
+	return gpRaceData->GetRacer(p_index)->m_pRaceProgress;
 }
 
 // The best race time of car p_index.
@@ -151,11 +151,11 @@ int cRaceManager::UpdateObject(float p_time)
 
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 			gTheGameManager.SetHumanInputRecorded(gpRaceData->m_pRacer[i], m_IsReplay == 0);
-			gpRaceData->FUN_inline_Racer(i)->SetIgnoreControllerInputs(0);
+			gpRaceData->GetRacer(i)->SetIgnoreControllerInputs(0);
 		}
 
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			if (gpRaceData->FUN_inline_Racer(i)->GetRacerControl() == tRacerControlHuman) {
+			if (gpRaceData->GetRacer(i)->GetRacerControl() == tRacerControlHuman) {
 				gTheGameManager.pHUDManager->GetHUDForRacer(gpRaceData->m_pRacer[i]);
 			}
 		}
@@ -201,13 +201,13 @@ int cRaceManager::UpdateObject(float p_time)
 
 		count = 0;
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			cLegoRacer* racer = gpRaceData->FUN_inline_Racer(i);
+			cLegoRacer* racer = gpRaceData->GetRacer(i);
 			if (racer->GetRacerControl() == tRacerControlHuman || racer->GetRacerControl() == tRacerControlNetwork) {
 				cCheckPointObjectInfo* state = racer->m_pRaceProgress;
 				if (state->GetLap() > state->GetNumLaps()) {
-					if ((FUN_inline_Session()->m_ServerState >= 7 && FUN_inline_Session()->m_ServerState < 10) ||
-						(FUN_inline_Session()->m_ClientState >= 9 && FUN_inline_Session()->m_ClientState < 12)) {
-						FUN_inline_Session()->NetworkRacerFinished(racer->GetPlayerId());
+					if ((GetNetworkControl()->m_ServerState >= 7 && GetNetworkControl()->m_ServerState < 10) ||
+						(GetNetworkControl()->m_ClientState >= 9 && GetNetworkControl()->m_ClientState < 12)) {
+						GetNetworkControl()->NetworkRacerFinished(racer->GetPlayerId());
 					}
 					else {
 						gTheGameManager.SetHumanInputRecorded(racer, 0);
@@ -262,8 +262,8 @@ int cRaceManager::UpdateObject(float p_time)
 
 		if (gpRaceData->GameType == tGameTypeNetwork) {
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-				gpRaceData->FUN_inline_Racer(i)->SetRacerControl(tRacerControlComputer);
-				if (FUN_inline_Session()->m_Mode == eNetControlModeServer) {
+				gpRaceData->GetRacer(i)->SetRacerControl(tRacerControlComputer);
+				if (GetNetworkControl()->m_Mode == eNetControlModeServer) {
 					m_State = tRaceManagerStateNetWaitEnd;
 				}
 			}
@@ -302,7 +302,7 @@ int cRaceManager::UpdateObject(float p_time)
 	}
 	case tRaceManagerStateNetWaitEnd:
 		AdjustDynamicCatchup();
-		if (FUN_inline_Session()->CanEndRace() != 0) {
+		if (GetNetworkControl()->CanEndRace() != 0) {
 			m_Time = 0;
 			m_State = tRaceManagerStateFinishing;
 			return 1;
@@ -312,7 +312,7 @@ int cRaceManager::UpdateObject(float p_time)
 	case tRaceManagerStateFinishing:
 		AdjustDynamicCatchup();
 		if (m_Time >= RS_ResultTime) {
-			if (gpRaceData->GameType == tGameTypeNetwork && FUN_inline_Session()->m_Mode == eNetControlModeClient) {
+			if (gpRaceData->GameType == tGameTypeNetwork && GetNetworkControl()->m_Mode == eNetControlModeClient) {
 				m_State = tRaceManagerStatePostRaceMenu;
 				m_IsReplay = 0;
 				m_Time = 0;
@@ -358,7 +358,7 @@ int cRaceManager::UpdateObject(float p_time)
 		if (m_pEndOfRaceEvents->IsRunning() == 0) {
 			gTheGameManager.pHUDManager->ClearAllHUDs();
 			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-				cLegoRacer* racer = gpRaceData->FUN_inline_Racer(i);
+				cLegoRacer* racer = gpRaceData->GetRacer(i);
 				racer->FreezePlayer(1);
 				racer->SetIgnoreControllerInputs(1);
 			}
@@ -897,7 +897,7 @@ void cRaceManager::AdjustDynamicCatchup()
 
 		float mid = (low + high) * 0.5f;
 		for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			cLegoRacer* racer = gpRaceData->FUN_inline_Racer(i);
+			cLegoRacer* racer = gpRaceData->GetRacer(i);
 			cCheckPointObjectInfo* state = racer->m_pRaceProgress;
 			float diff = mid - ((float) state->GetLap() + state->LapLinePos);
 			if (diff < -0.25f) {
@@ -938,9 +938,9 @@ void cRaceManager::EndRace(int p_flag)
 	}
 
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
-		cLegoRacer* racer = gpRaceData->FUN_inline_Racer(i);
+		cLegoRacer* racer = gpRaceData->GetRacer(i);
 		racer->SetDefaultMode();
-		gpRaceData->FUN_inline_Racer(i)->FreezePlayer(1);
+		gpRaceData->GetRacer(i)->FreezePlayer(1);
 	}
 
 	m_State = tRaceManagerStateEnded;
@@ -1075,7 +1075,7 @@ void cRaceManager::StopRacersAndWeapons()
 {
 	gTheGameManager.pWeaponsManager->DeActivateAllWeapons();
 	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
-		cLegoRacer* racer = gpRaceData->FUN_inline_Racer(i);
+		cLegoRacer* racer = gpRaceData->GetRacer(i);
 		racer->RepairRacer();
 		racer->FreezePlayer(1);
 		racer->SetPosition(Vector(0, 0, 0), 1);

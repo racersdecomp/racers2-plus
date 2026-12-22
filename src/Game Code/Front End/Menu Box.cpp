@@ -646,7 +646,7 @@ void cMenuBox::SetUpMenuBoxOverlays(int p_style, const sPoint& p_pos, const sPoi
 		}
 		(*mainp)->SetPosition(pos);
 		(*mainp)->SetSize(size);
-		entry = mgr->FUN_inline_Entry(base + i);
+		entry = mgr->GetTextureRect(base + i);
 		(*mainp)->SetTextureRect(*entry);
 		(*mainp)->SetVisibility(1);
 		if (m_CurrMenuTrans != 0) {

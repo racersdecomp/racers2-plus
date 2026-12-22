@@ -197,7 +197,7 @@ void cScriptActor::Update(float p_dt)
 				if (st > m_NextTime) {
 					m_Toggle = m_Toggle == 0;
 					cRandqfloat* rf = &cRandom::GetRandomWrapper()->m_Float1;
-					float r = rf->FUN_inline_Next01();
+					float r = rf->Next01();
 					int v = r < 0.65f ? tExpressionHappy2 : tExpressionSurprised1;
 
 					m_pNextExpression->PickExpression(m_Toggle * v);
@@ -211,7 +211,7 @@ void cScriptActor::Update(float p_dt)
 			} else if (m_State == tExpressionTalkSad && st > m_NextTime) {
 				m_Toggle = m_Toggle == 0;
 				cRandqfloat* rf = &cRandom::GetRandomWrapper()->m_Float1;
-				int v = rf->FUN_inline_Next01() < 0.65f ? 1 : 4;
+				int v = rf->Next01() < 0.65f ? 1 : 4;
 
 				if (m_Toggle) {
 					v = tExpressionSad1;

@@ -94,7 +94,8 @@ inline void fmemcpy(void* p_dst, const void* p_src, int p_size)
 	memcpy(p_dst, p_src, p_size); // PORT: was rep movs
 }
 
-inline void cPrimitiveBuffer::FUN_inline_AddIndices(const unsigned short* p_src, int p_count)
+// UNSURE-NAME: invented helper name.
+inline void cPrimitiveBuffer::AddIndices(const unsigned short* p_src, int p_count)
 {
 	fmemcpy(m_pCurrentIndices, p_src, p_count * 2);
 	m_pCurrentIndices += p_count;
@@ -449,7 +450,8 @@ public:
 	int GetDetailLevel() const { return DetailLevel; }
 	int GetQualityLevel() const { return QualityLevel; }
 
-	float FUN_inline_Size(float p_dist, float p_radius) { return GetProjectedSize(p_radius, p_dist); }
+	// UNSURE-NAME: invented helper name.
+	float ProjectedSize(float p_dist, float p_radius) { return GetProjectedSize(p_radius, p_dist); }
 
 	int GetZOrder(const Vector* p_pos); // PS2 GetZOrder(const Vector*)
 	void RenderLink(cRenderLink& p_entry); // draw one render group entry
@@ -553,29 +555,32 @@ struct cRenderGroup {
 	cRenderGroup& CopyWithOffset(const cRenderGroup& p_other, const Vector& p_offset);
 	cRenderGroup& operator=(const cRenderGroup& p_other);
 
-	cTextureBlend* FUN_inline_FindLayer(int p_id) { return TextureBlends.FUN_inline_FindBlend(p_id); }
+	// UNSURE-NAME: invented helper name.
+	cTextureBlend* FindLayer(int p_id) { return TextureBlends.FindBlend(p_id); }
 
 	// Field accessors (the original reloads the mesh pointer for every field and narrows the int arguments at
 	// the store).
-	void FUN_inline_SetVertices(cVertexBuffer* p_vertices) { pVertexBuffer = p_vertices; }
-	void FUN_inline_SetIndices(cPrimitiveBuffer* p_indices) { pPrimitiveBuffer = p_indices; }
-	cVertexBuffer* FUN_inline_GetVertices() { return pVertexBuffer; }
-	cPrimitiveBuffer* FUN_inline_GetIndices() { return pPrimitiveBuffer; }
-	void FUN_inline_SetNumPrims(int p_count) { NumFaces = (short) p_count; }
-	void FUN_inline_SetNumVertices(int p_count) { NumVertices = (short) p_count; }
-	void FUN_inline_SetMaterial(int p_material) { Material = (short) p_material; }
-	int FUN_inline_GetMaterial() { return Material; }
-	unsigned short FUN_inline_GetNumPrims() const { return NumFaces; }    // AI System.cpp, Splines.cpp, D3D Rendering.cpp (the draw widens it: unsigned short)
+	// UNSURE-NAME: invented helper names (these one-liners).
+	void SetVertices(cVertexBuffer* p_vertices) { pVertexBuffer = p_vertices; }
+	void SetIndices(cPrimitiveBuffer* p_indices) { pPrimitiveBuffer = p_indices; }
+	cVertexBuffer* GetVertices() { return pVertexBuffer; }
+	cPrimitiveBuffer* GetIndices() { return pPrimitiveBuffer; }
+	void SetNumPrims(int p_count) { NumFaces = (short) p_count; }
+	void SetNumVertices(int p_count) { NumVertices = (short) p_count; }
+	void SetMaterial(int p_material) { Material = (short) p_material; }
+	int GetMaterial() { return Material; }
+	unsigned short GetNumPrims() const { return NumFaces; }    // AI System.cpp, Splines.cpp, D3D Rendering.cpp (the draw widens it: unsigned short)
 	// Opens the group's index buffer for p_count indices.
 	// UNSURE-NAME: no PS2 symbol.
-	int OpenIndices(int p_count, int p_flag) { return FUN_inline_GetIndices()->Open(0, p_count, p_flag); }
+	int OpenIndices(int p_count, int p_flag) { return GetIndices()->Open(0, p_count, p_flag); }
 	// The PS2 Effects NoClipping bit of the flag word. UNSURE-NAME.
 	void SetNoClipping(int p_value) { Effects.m_Effects.NoClipping = p_value; }
-	cTextureBlends* FUN_inline_GetLayers() { return &TextureBlends; }         // Weapons Manager.cpp
-	void FUN_inline_SetFlag(int p_flag) { Effects.m_Word |= p_flag; }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	cTextureBlends* GetTextureBlends() { return &TextureBlends; }         // Weapons Manager.cpp
+	void SetEffectFlag(int p_flag) { Effects.m_Word |= p_flag; }
 	// The flag word as the PS2 Effects bits, by value (the renderer's draw re-reads the whole word at each test).
 	sRenderEffects GetEffects() const { return Effects.m_Effects; }
-	unsigned short FUN_inline_GetNumVertices() const { return NumVertices; }
+	unsigned short GetNumVertices() const { return NumVertices; }
 	// Number of indices that draw m_numFaces primitives of the given type (PS2 cRenderGroup::GetNumIndices,
 	// Rendering.cpp; no default: platform-specific primitives are not counted).
 	int GetNumIndices(ePrimitiveType p_type)

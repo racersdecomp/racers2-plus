@@ -45,7 +45,8 @@ struct cWheelTrack {
 };
 
 // Assigning through an int parameter loads the whole dword before the word store.
-inline void FUN_inline_SetStageTex(cTextureBlend* p_stage, int p_tex)
+// UNSURE-NAME: invented helper name.
+inline void SetStageTexture(cTextureBlend* p_stage, int p_tex)
 {
 	p_stage->TextureIndex = (short) p_tex;
 }

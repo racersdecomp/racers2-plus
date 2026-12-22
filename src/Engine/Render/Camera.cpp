@@ -452,5 +452,5 @@ int cCamera::PointAtThereFromHere(const Vector& p_a, const Vector& p_b, const Ve
 	return 1;
 }
 
-// 0x4bb190, 0x4bb1a0: this-adjustor thunks (body slot 0x2c -> VTable0x20, slot 0x48 -> deleting
+// 0x4bb190, 0x4bb1a0: this-adjustor thunks (body slot 0x2c -> UpdatePhysics, slot 0x48 -> deleting
 // destructor), compiler-generated.

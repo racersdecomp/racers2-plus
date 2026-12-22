@@ -38,8 +38,9 @@ public:
 
 	void CalculateRotationQuat();
 
-	sInitSpinner* FUN_inline_Desc() { return (sInitSpinner*) pDesc; }
-	cAtomPhysics* FUN_inline_Body() { return pParent->pPhysicsObject; }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	sInitSpinner* GetDesc() { return (sInitSpinner*) pDesc; }
+	cAtomPhysics* GetBody() { return pParent->pPhysicsObject; }
 
 	Vector m_Axis;      // 0x58
 	float m_Speed;     // 0x64

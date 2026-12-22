@@ -694,13 +694,13 @@ void cDisplay::ProcessAndRenderGeometryNoSetup(cRenderGroup& p_group)
 	cPrimitiveBuffer* indices = p_group.pPrimitiveBuffer;
 	SetGeometry(source, indices);
 	D3DPRIMITIVETYPE type = (D3DPRIMITIVETYPE) g_d3dPrimitiveTypes[indices->m_PrimitiveType];
-	g_clearResult = gfx::GetDevice()->DrawIndexedPrimitive(type, 0, p_group.FUN_inline_GetNumVertices(), 0, p_group.FUN_inline_GetNumPrims());
+	g_clearResult = gfx::GetDevice()->DrawIndexedPrimitive(type, 0, p_group.GetNumVertices(), 0, p_group.GetNumPrims());
 }
 
 // FUNCTION: LEGORACERS2 0x4dd9f0
 int cDisplay::ProcessPoint(const float* p_in, float* p_out)
 {
-	m_Transforms.FUN_inline_UpdateProducts();
+	m_Transforms.UpdateMatrixProducts();
 	if (TransformProjectAndScale(p_in, p_out) > 0.0f && p_out[0] >= 0.0f && p_out[1] >= 0.0f && gpDisplayChars->m_Width > p_out[0] && gpDisplayChars->m_Height > p_out[1]) {
 		return 1;
 	}
@@ -1081,15 +1081,15 @@ void cDisplay::CreateBumpMapDirections(cRenderGroup& p_group)
 	if (indices->m_PrimitiveType != tTriangleListPrimitive || p_group.pBumpData != 0) {
 		return;
 	}
-	p_group.pBumpData = cMemorySystem::GetMemorySys()->GetMemory(p_group.FUN_inline_GetNumVertices() * 0x18, "Bump map vectors");
-	float* faces = (float*) cMemorySystem::GetMemorySys()->GetMemoryHigh(p_group.FUN_inline_GetNumPrims() * 0x18, "FaceDirections");
+	p_group.pBumpData = cMemorySystem::GetMemorySys()->GetMemory(p_group.GetNumVertices() * 0x18, "Bump map vectors");
+	float* faces = (float*) cMemorySystem::GetMemorySys()->GetMemoryHigh(p_group.GetNumPrims() * 0x18, "FaceDirections");
 	unsigned short* index = indices->m_pVertexIndices;
 	Vector t;
 	Vector b;
 	Vector* tangent = (Vector*) faces;
 	Vector* binormal = (Vector*) faces + p_group.NumFaces;
 	unsigned int n;
-	if (source->Open(0, p_group.FUN_inline_GetNumVertices(), 0, 0) == 1) {
+	if (source->Open(0, p_group.GetNumVertices(), 0, 0) == 1) {
 		for (n = 0; n < p_group.NumFaces; n++) {
 			Vector* p0 = source->GetVector(*index);
 			cTextureUV* uv0 = source->GetTextureCoord(*index++, 0);
@@ -1226,7 +1226,7 @@ void cDisplay::UpdateBumpMapVertices(cRenderGroup* p_call)
 			baseSet = 0xf;
 		}
 		int set;
-		stage = tex->FUN_inline_FindBlend(3);
+		stage = tex->FindBlend(3);
 		if (stage != 0) {
 			set = stage->CoordIndex & 0xf;
 		}
@@ -1260,7 +1260,7 @@ void cDisplay::UpdateBumpMapVertices(cRenderGroup* p_call)
 		dir.Normalise();
 		g_textureScrollAngle += 0.002f;
 		dir *= world;
-		if (source->Open(0, p_call->FUN_inline_GetNumVertices(), 0, 0) == 1) {
+		if (source->Open(0, p_call->GetNumVertices(), 0, 0) == 1) {
 			source->SetVertex(0);
 			for (unsigned int v = 0; v < p_call->NumVertices; v++) {
 				float s = dir.Dot(*vectors++);
@@ -1517,7 +1517,7 @@ void cDisplay::SetupParticleRendering(int p_a, eTransparencyType p_b, float, flo
 // FUNCTION: LEGORACERS2 0x4df6e0
 void cDisplay::RenderParticleSetup(cParticle& p_particle)
 {
-	SetupParticleRendering(p_particle.Texture.Page, p_particle.Transparency, p_particle.FUN_inline_GetXSize(), p_particle.FUN_inline_GetMaxSize());
+	SetupParticleRendering(p_particle.Texture.Page, p_particle.Transparency, p_particle.GetXSize(), p_particle.GetMaxSize());
 	RenderParticle(p_particle);
 }
 
@@ -1661,14 +1661,14 @@ void cDisplay::RenderParticle(cParticle& p_particle)
 	screen.y = sy * rw;
 	screen.z *= rw;
 	float scale = rw * m_Transforms.m_ScreenScale;
-	float sw = p_particle.FUN_inline_GetXSize();
+	float sw = p_particle.GetXSize();
 	float halfW = sw * scale;
 	float sh = p_particle.YSize;
 	float halfH = sh * scale;
 	if (FLOAT_BITS(halfW) < FLOAT_BITS(minSize)) {
 		return;
 	}
-	float size = p_particle.FUN_inline_GetMaxSize();
+	float size = p_particle.GetMaxSize();
 	float maxW = size * m_View.m_HalfSize.m_X;
 	float t;
 	if (FLOAT_BITS(halfW) > FLOAT_BITS(maxW)) {
@@ -2041,7 +2041,7 @@ void cDisplay::SetRenderPipeline(eRenderPipeline p_mode)
 		SetRenderState(D3DRS_SPECULARENABLE, 0);
 		SetRenderState(D3DRS_LIGHTING, 0);
 		SetVertexStream((intptr_t) m_pParticleVertexBuffer, 0x20, 0x1c4);
-		m_Transforms.FUN_inline_UpdateProducts();
+		m_Transforms.UpdateMatrixProducts();
 		gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pParticleIndexBuffer->GetHardwareBuffer(), 0);
 		gfx::GetDevice()->LockVertexBuffer(m_pParticleVertexBuffer, 0, 0x10000, &m_pParticleVertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
 		break;
@@ -2143,14 +2143,14 @@ void cDisplay::RenderPolygon(cPolygon& p_poly)
 			return;
 		}
 		SetTransparency(prim2->m_Blend);
-		FUN_inline_TexSet()->Blends[0].TextureIndex = prim2->m_Texture0;
-		FUN_inline_TexSet()->Blends[1].TextureIndex = prim2->m_Texture1;
-		FUN_inline_TexSet()->Blends[1].Effect = prim2->m_Effect1;
+		GetPrimitiveBlends()->Blends[0].TextureIndex = prim2->m_Texture0;
+		GetPrimitiveBlends()->Blends[1].TextureIndex = prim2->m_Texture1;
+		GetPrimitiveBlends()->Blends[1].Effect = prim2->m_Effect1;
 		pass = 1;
-		if (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), 0) == 1) {
+		if (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), 0) == 1) {
 			do {
 				gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, prim2->m_Vertices, sizeof(sPrimVertex2));
-			} while (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), pass++) == 1);
+			} while (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), pass++) == 1);
 		}
 		break;
 	case tPrimQuad:
@@ -2173,14 +2173,14 @@ void cDisplay::RenderPolygon(cPolygon& p_poly)
 			return;
 		}
 		SetTransparency(prim2->m_Blend);
-		FUN_inline_TexSet()->Blends[0].TextureIndex = prim2->m_Texture0;
-		FUN_inline_TexSet()->Blends[1].TextureIndex = prim2->m_Texture1;
-		FUN_inline_TexSet()->Blends[1].Effect = prim2->m_Effect1;
+		GetPrimitiveBlends()->Blends[0].TextureIndex = prim2->m_Texture0;
+		GetPrimitiveBlends()->Blends[1].TextureIndex = prim2->m_Texture1;
+		GetPrimitiveBlends()->Blends[1].Effect = prim2->m_Effect1;
 		pass = 1;
-		if (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), 0) == 1) {
+		if (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), 0) == 1) {
 			do {
 				gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, prim2->m_Vertices, sizeof(sPrimVertex2));
-			} while (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), pass++) == 1);
+			} while (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), pass++) == 1);
 		}
 		break;
 	case tPrimScreenTriangle: {
@@ -2228,14 +2228,14 @@ void cDisplay::RenderPolygon(cPolygon& p_poly)
 			return;
 		}
 		SetTransparency(prim2->m_Blend);
-		FUN_inline_TexSet()->Blends[0].TextureIndex = prim2->m_Texture0;
-		FUN_inline_TexSet()->Blends[1].TextureIndex = prim2->m_Texture1;
-		FUN_inline_TexSet()->Blends[1].Effect = prim2->m_Effect1;
+		GetPrimitiveBlends()->Blends[0].TextureIndex = prim2->m_Texture0;
+		GetPrimitiveBlends()->Blends[1].TextureIndex = prim2->m_Texture1;
+		GetPrimitiveBlends()->Blends[1].Effect = prim2->m_Effect1;
 		pass = 1;
-		if (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), 0) == 1) {
+		if (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), 0) == 1) {
 			do {
 				gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 1, verts, sizeof(sScreenVertex2));
-			} while (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), pass++) == 1);
+			} while (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), pass++) == 1);
 		}
 		break;
 	}
@@ -2284,11 +2284,11 @@ void cDisplay::RenderPolygon(cPolygon& p_poly)
 			return;
 		}
 		SetTransparency(prim2->m_Blend);
-		FUN_inline_TexSet()->Blends[0].TextureIndex = prim2->m_Texture0;
-		FUN_inline_TexSet()->Blends[1].TextureIndex = prim2->m_Texture1;
-		FUN_inline_TexSet()->Blends[1].Effect = prim2->m_Effect1;
+		GetPrimitiveBlends()->Blends[0].TextureIndex = prim2->m_Texture0;
+		GetPrimitiveBlends()->Blends[1].TextureIndex = prim2->m_Texture1;
+		GetPrimitiveBlends()->Blends[1].Effect = prim2->m_Effect1;
 		pass = 0;
-		while (m_MaterialList.ApplyMaterialPass(FUN_inline_TexSet(), pass++) == 1) {
+		while (m_MaterialList.ApplyMaterialPass(GetPrimitiveBlends(), pass++) == 1) {
 			gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, verts, sizeof(sScreenVertex2));
 		}
 		break;

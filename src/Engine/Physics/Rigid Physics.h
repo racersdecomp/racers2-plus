@@ -149,16 +149,18 @@ public:
 
 	// The body itself. Called on an object that derives from cMobilePhysics, it adjusts `this` without the null
 	// check a pointer conversion gets.
-	cMobilePhysics* FUN_inline_MobileBody() { return this; }
-	Vector& FUN_inline_GetForce() { return F; } // the force accumulator (no PS2 name; was mislabelled GetVel)
+	// UNSURE-NAME: invented helper names (these one-liners).
+	cMobilePhysics* GetMobilePhysics() { return this; }
+	Vector& GetForce() { return F; } // the force accumulator (no PS2 name; was mislabelled GetVel)
 	// cMobilePhysics::GetVel (PS2 inline, out-of-line copy kept only in Minifigs.cpp: `return this + 0xc0`) [car3: 0x444a00]
 	Vector& GetVel() { return Vel; }
 	// Mass (PS2 member Mass 0x120). UNSURE-NAME: no PS2 symbol (inline). Read through it by
 	// cCollisionPhysics::MoveEmbeddedMobiles: the original loads both masses on the x87 stack (fld / fstp) for the
 	// by-value float arguments, the form of an inline float return; derived classes read m_mass directly. [0x4fc580]
 	float GetMass() const { return Mass; }
-	Vector* FUN_inline_GetPos() { return cMobilePhysics::GetPosition(); }
-	Quaternion* FUN_inline_GetRot() { return cMobilePhysics::GetQuaternion(); }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	Vector* GetPos() { return cMobilePhysics::GetPosition(); }
+	Quaternion* GetRot() { return cMobilePhysics::GetQuaternion(); }
 
 	Vector OldPosition;                    // 0x5c position stored by VTable0x40
 	Quaternion OldOrientation;                    // 0x68 rotation stored by VTable0x40

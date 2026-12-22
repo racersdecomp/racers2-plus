@@ -119,5 +119,5 @@ float scSphere::FindCollisionDepth(const Vector& p_origin, const Vector& p_dir) 
 // FUNCTION: LEGORACERS2 0x509a40
 void scSphere::Transform(scPhysics* p_placement)
 {
-	p_placement->FUN_inline_Transform(m_Centre);
+	p_placement->Transform(m_Centre);
 }

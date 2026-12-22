@@ -284,7 +284,7 @@ void cWeaponSlizer::DeactivateWeapon()
 	Vector* ownerPos = m_pOwnerRacer->GetPosition();
 	Vector* pos = GetPosition();
 	if (pos->DistanceSquared(*ownerPos) < 1000000.0f) {
-		Vector* at = &FUN_inline_MobileBody()->Pos;
+		Vector* at = &GetMobilePhysics()->Pos;
 		gTheGameManager.pEffectsManager->m_pExplosionManager->InitiateFireball(*at, 1.0f);
 		cBGRA colour;
 		colour.Blue = 0x40;
@@ -502,7 +502,7 @@ void cWeaponSlizer::InitTrailParticles()
 		if (node) {
 			node->ColourStore = cBGRA(SLIZER_PARTICLE_COLOUR);
 			node->Transparency = tAdditiveColour;
-			node->FUN_inline_SetSize(g_slizerParticleSize, g_slizerParticleSize);
+			node->SetSize(g_slizerParticleSize, g_slizerParticleSize);
 			node->Texture = tex;
 			node->m_userInts[3] = 0;
 			node->UserFloats[1] = 1.0f;

@@ -253,7 +253,7 @@ int cEventList::ProcessStateActive(float p_time)
 int cEventList::ProcessStateYesNo(float p_time)
 {
 	UpdateActors(p_time);
-	cSecondaryManager* state = FUN_inline_SecondaryManager();
+	cSecondaryManager* state = GetSecondaryManager();
 	if (state->IsYesNoSubMenuActive() == 0) {
 		if (state->GetLastYesNoSubMenuResult() != 0) {
 			m_State = tEventListStateActive;
@@ -274,7 +274,7 @@ int cEventList::ProcessStateYesNo(float p_time)
 int cEventList::ProcessStateSparkyMenu(float p_time)
 {
 	UpdateActors(p_time);
-	cSecondaryManager* manager = FUN_inline_SecondaryManager();
+	cSecondaryManager* manager = GetSecondaryManager();
 	if (manager->SecState != tSSMenu && manager->SecState != tSSLoad && manager->SecState != tSSSave) {
 		m_State = tEventListStateActive;
 	}
@@ -310,7 +310,7 @@ void cEventList::ExecutePendingEvents()
 		}
 
 		if (m_CanCancel) {
-			unsigned int buttons = FUN_inline_SecondaryManager()->pControls->ReadButtons() & 0x202;
+			unsigned int buttons = GetSecondaryManager()->pControls->ReadButtons() & 0x202;
 			if (!buttons && !m_SkipArmed) {
 				m_SkipArmed = 1;
 			}
@@ -559,7 +559,7 @@ void cEventList::StartSound(int p_slot) const
 void cEventList::ProcessFastForward(float& p_time)
 {
 	float f;
-	int bit = (unsigned char) (FUN_inline_SecondaryManager()->pControls->ReadButtons() & 1); // UNSURE-FORM: a (bool) cast gives the same code
+	int bit = (unsigned char) (GetSecondaryManager()->pControls->ReadButtons() & 1); // UNSURE-FORM: a (bool) cast gives the same code
 	switch (m_FastForwardState) {
 	case tFastForwardOff:
 		if (bit != 0) {
@@ -630,9 +630,9 @@ void cEventList::EnterYesNoState()
 {
 	sPoint pos;
 	pos.Set(0.5f, 0.65f);
-	FUN_inline_SecondaryManager()->StartYesNoSubMenu(pos, 0, -1, -1, -1, -1);
+	GetSecondaryManager()->StartYesNoSubMenu(pos, 0, -1, -1, -1, -1);
 	m_State = tEventListStateYesNo;
-	m_LinkerData.FUN_inline_Clear();
+	m_LinkerData.Clear();
 	cTriggerManager::Instance()->SetFFEffectEnabled(0);
 	m_FastForwardState = tFastForwardOff;
 	SetSpeed(1.0f);
@@ -642,7 +642,7 @@ void cEventList::EnterYesNoState()
 // FUNCTION: LEGORACERS2 0x4800f0
 void cEventList::EnterSparkyMenuState()
 {
-	FUN_inline_SecondaryManager()->StartMenu(tMenuSparkyFoyer);
+	GetSecondaryManager()->StartMenu(tMenuSparkyFoyer);
 	m_State = tEventListStateSparkyMenu;
 	cTriggerManager::Instance()->SetFFEffectEnabled(0);
 	m_FastForwardState = tFastForwardOff;

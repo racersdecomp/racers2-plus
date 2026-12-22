@@ -39,7 +39,8 @@ public:
 
 // The camera position (the camera pointer goes through a local: the global is reloaded at every
 // call and the vtable load follows the `this` adjustment, as in the original).
-inline Vector* FUN_inline_CameraPos()
+// UNSURE-NAME: invented helper name.
+inline Vector* GetCurrentCameraPos()
 {
 	cCamera* camera = gpCurrentCamera;
 	return (*camera).GetPosition(); // cCamera derives cMobilePhysics (+0x58)

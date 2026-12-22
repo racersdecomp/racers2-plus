@@ -345,7 +345,7 @@ struct sRaceData {
 	int LeagueTrackIDs[10];      // 0x1aa0
 	int LeagueNumLaps[10];       // 0x1ac8
 
-	class cLegoRacer* FUN_inline_Racer(int p_index) { return m_pRacer[p_index]; }
+	class cLegoRacer* GetRacer(int p_index) { return m_pRacer[p_index]; }
 };
 
 // The initialised pointer at 0x53e3c0 = &gTheGameManager.m_raceData (defined in Game Control.cpp).

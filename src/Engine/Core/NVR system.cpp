@@ -45,13 +45,13 @@ void cPS2NVRInterface::SeekNVRFile(int, int, int)
 {
 }
 
-// Identical to VTable0x1c; the linker folded them into 0x4c1d20.
+// Identical to SeekNVRFile; the linker folded them into 0x4c1d20.
 // FUNCTION: LEGORACERS2 0x4c1d20 FOLDED
 void cPS2NVRInterface::ReadNVRFile(int, int, int)
 {
 }
 
-// Identical to VTable0x1c; the linker folded them into 0x4c1d20.
+// Identical to SeekNVRFile; the linker folded them into 0x4c1d20.
 // FUNCTION: LEGORACERS2 0x4c1d20 FOLDED
 void cPS2NVRInterface::WriteNVRFile(int, int, int)
 {

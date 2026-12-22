@@ -82,7 +82,8 @@ public:
 	void GetHeadPosAndOrient(Vector& p_pos, Quaternion& p_rot);
 	void CalculateHeadPoint(float p_time);
 	// Set the head's look-at target and start the blend (inline in the original, so the PS2 map has no name for it).
-	void FUN_inline_SetHeadTarget(const Vector& p_target)
+	// UNSURE-NAME: invented helper name.
+	void SetHeadTarget(const Vector& p_target)
 	{
 		m_HeadTarget = p_target;
 		m_HeadBlendTime = 1.0f;

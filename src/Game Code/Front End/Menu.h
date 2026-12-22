@@ -33,7 +33,8 @@ typedef cNameEntry sPageFlag;
 // manager is cSecondaryControls; the mouse (cSecondaryManager + 0x7c) cMouseControl.
 
 // The record used to start out zeroed (the w/g36 placeholder had a constructor storing 0 from the last field down).
-inline void FUN_inline_ClearInput(sEdgeControlData* p_rect)
+// UNSURE-NAME: invented helper name.
+inline void ClearEdgeControlData(sEdgeControlData* p_rect)
 {
 	p_rect->EdgeAxesBits = 0;
 	p_rect->AxesBits = 0;

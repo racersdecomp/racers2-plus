@@ -88,7 +88,7 @@ float cSpecialCharManager::GetSpecialCharIconWidth(wchar_t* p_text, int& p_lengt
 	for (int i = 0; i < NumSpecialCharIcons; i++) {
 		sSpecialCharIcon* glyph = pSpecialCharIcons[i];
 		if (CompareCodeWithString(glyph->Code, p_text, &p_length)) {
-			return FUN_inline_GlyphWidth(glyph, p_font);
+			return GetGlyphWidth(glyph, p_font);
 		}
 	}
 
@@ -98,7 +98,7 @@ float cSpecialCharManager::GetSpecialCharIconWidth(wchar_t* p_text, int& p_lengt
 // FUNCTION: LEGORACERS2 0x4c5090
 float cSpecialCharManager::GetSpecialCharIconWidth(int p_glyph, cFont* p_font)
 {
-	return FUN_inline_GlyphWidth(pSpecialCharIcons[p_glyph], p_font);
+	return GetGlyphWidth(pSpecialCharIcons[p_glyph], p_font);
 }
 
 // FUNCTION: LEGORACERS2 0x4c50b0

@@ -200,7 +200,7 @@ void cHUD::InitialiseObject()
 	sOverlayProps desc;
 	desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(0);
 	desc.Positions[1] += *m_manager->GetHUDPosition(1);
-	desc.Texture = *table->FUN_inline_Entry(1);
+	desc.Texture = *table->GetTextureRect(1);
 	desc.Transparency = tAdditiveAlphaOptimised;
 	desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 	desc.Angle = 0;
@@ -211,7 +211,7 @@ void cHUD::InitialiseObject()
 
 	desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(2);
 	desc.Positions[1] += *m_manager->GetHUDPosition(3);
-	desc.Texture = *table->FUN_inline_Entry(3);
+	desc.Texture = *table->GetTextureRect(3);
 	desc.Transparency = tAdditiveAlphaOptimised;
 	desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 	desc.Angle = 0;
@@ -222,7 +222,7 @@ void cHUD::InitialiseObject()
 
 	desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(4);
 	desc.Positions[1] += *m_manager->GetHUDPosition(5);
-	desc.Texture = *table->FUN_inline_Entry(5);
+	desc.Texture = *table->GetTextureRect(5);
 	desc.Transparency = tAdditiveAlphaOptimised;
 	desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 	desc.Angle = 0;
@@ -238,7 +238,7 @@ void cHUD::InitialiseObject()
 	sPoint& max = desc.Positions[1]; // UNSURE-REF: reference local reproduces original order; author intent unverified
 	max.m_X += size.m_X;
 	max.m_Y += size.m_Y;
-	desc.Texture = *table->FUN_inline_Entry(21);
+	desc.Texture = *table->GetTextureRect(21);
 	desc.Transparency = tAdditiveAlphaOptimised;
 	desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 	desc.Angle = 0;
@@ -261,7 +261,7 @@ void cHUD::InitialiseObject()
 	desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(0x12);
 	desc.Positions[1].m_X += size3.m_X;
 	desc.Positions[1].m_Y += size3.m_Y;
-	desc.Texture = *table->FUN_inline_Entry(30);
+	desc.Texture = *table->GetTextureRect(30);
 	for (i = 0; i < 3; i++) {
 		pOverlays[10 + i] = gOverlayManager.GetOverlay(desc);
 		pOverlays[10 + i]->SetVisibility(0);
@@ -273,7 +273,7 @@ void cHUD::InitialiseObject()
 	if (gpRaceData->AdventureMode) {
 		desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(8);
 		desc.Positions[1] += *m_manager->GetHUDPosition(9);
-		desc.Texture = *table->FUN_inline_Entry(6);
+		desc.Texture = *table->GetTextureRect(6);
 		desc.Transparency = tAdditiveAlphaOptimised;
 		desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 		desc.Angle = 0;
@@ -287,14 +287,14 @@ void cHUD::InitialiseObject()
 		int position = gpRaceData->RaceType != tRaceTypeBattle ? 0x14 : 0x3b;
 		desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(position);
 		desc.Positions[1] += *m_manager->GetHUDPosition(0x15);
-		desc.Texture = *table->FUN_inline_Entry(31);
+		desc.Texture = *table->GetTextureRect(31);
 		pOverlays[13] = gOverlayManager.GetOverlay(desc);
 		pOverlays[13]->SetVisibility(0);
 		pOverlays[13]->SetLayer(1);
 
 		desc.Positions[1] = desc.Positions[0] = *m_manager->GetHUDPosition(0xc);
 		desc.Positions[1] += *m_manager->GetHUDPosition(0xd);
-		desc.Texture = *table->FUN_inline_Entry(7);
+		desc.Texture = *table->GetTextureRect(7);
 		desc.Transparency = tAdditiveAlphaOptimised;
 		desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 		desc.Angle = 0;
@@ -308,7 +308,7 @@ void cHUD::InitialiseObject()
 
 		desc.Positions[1] = desc.Positions[0] = sPoint(0.0f, 0.0f);
 		desc.Positions[1] += *m_manager->GetHUDPosition(0x11);
-		desc.Texture = *table->FUN_inline_Entry(27);
+		desc.Texture = *table->GetTextureRect(27);
 		desc.Transparency = tAdditiveAlphaOptimised;
 		desc.OverlayFlags = tOverlayFlagCentred;
 		pOverlays[16] = gOverlayManager.GetOverlay(desc);
@@ -324,7 +324,7 @@ void cHUD::InitialiseObject()
 			desc.Positions[1] += *m_manager->GetHUDPosition(0x42);
 		}
 		desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
-		desc.Texture = *table->FUN_inline_Entry(28);
+		desc.Texture = *table->GetTextureRect(28);
 		desc.Transparency = tAdditiveAlphaOptimised;
 		desc.Angle = 0;
 		desc.OverlayFlags = tOverlayFlagCentred;
@@ -334,7 +334,7 @@ void cHUD::InitialiseObject()
 
 		desc.Positions[1] = desc.Positions[0] = sPoint(0.0f, 0.0f);
 		desc.Positions[1] += *m_manager->GetHUDPosition(0x10);
-		desc.Texture = *table->FUN_inline_Entry(29);
+		desc.Texture = *table->GetTextureRect(29);
 		desc.Transparency = tAdditiveAlphaOptimised;
 		desc.Colour = cBGRA(0xff, 0xff, 0xff, 0);
 		desc.Angle = 0;
@@ -451,13 +451,13 @@ void cHUD::StartHUD(cLegoRacer* p_car)
 			return;
 		}
 		cGeneralMobile* racer = p_car->GetCurrentMobile();
-		pCPObjectInfo = table->FUN_inline_Find(racer);
+		pCPObjectInfo = table->FindRacer(racer);
 	}
 	pRacer = p_car;
 	pCamera = p_car->m_pCamera;
 	SetOverlayCameraType(pCamera->ViewOverlaysType);
 	if (pCPArrow) {
-		FUN_inline_SetArrowCamera(pCPArrow, 0, pCamera);
+		SetArrowCamera(pCPArrow, 0, pCamera);
 	}
 	CurrentSpeed = 0.0f;
 	SchmittTimer = 1.0f;
@@ -664,10 +664,10 @@ void cHUD::SetUpHUD()
 					return;
 				}
 				pOverlays[14]->SetVisibility(1);
-				pOverlays[14]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(7));
+				pOverlays[14]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7));
 				pOverlays[14]->SetAlpha(0xff);
 				pOverlays[15]->SetVisibility(1);
-				pOverlays[15]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(7));
+				pOverlays[15]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7));
 				pOverlays[15]->SetAlpha(0);
 				return;
 			}
@@ -681,10 +681,10 @@ void cHUD::SetUpHUD()
 					pOverlays[18 + i]->SetAlpha(0);
 				}
 				pOverlays[14]->SetVisibility(1);
-				pOverlays[14]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(7));
+				pOverlays[14]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7));
 				pOverlays[14]->SetAlpha(0xff);
 				pOverlays[15]->SetVisibility(1);
-				pOverlays[15]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(7));
+				pOverlays[15]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7));
 				pOverlays[15]->SetAlpha(0);
 				pStrings[11]->SetFont(*font);
 				pStrings[11]->SetLayer(4);
@@ -783,7 +783,7 @@ void cHUD::SetUpCarUpgrades()
 			if (count.HasCarUpgrade((eCarUpgradeType) key) == 0) {
 				rect++;
 			}
-			pOverlays[sprite]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(rect));
+			pOverlays[sprite]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(rect));
 			pOverlays[sprite]->SetVisibility(1);
 		}
 	}
@@ -850,7 +850,7 @@ int cHUD::UpdateObject(float p_time)
 			Timer = 0;
 			HudState = HUDStateStartRace;
 			if (arrow) {
-				FUN_inline_SetHidden(arrow, 1);
+				SetObjectVisible(arrow, 1);
 			}
 		}
 		for (i = 0; i < 0x11; i++) {
@@ -1018,10 +1018,10 @@ void cHUD::UpdateNetworkRaceResultsText()
 		for (int n = 0; n < count; n++) {
 			cLegoRacer* car = gpRaceData->m_pRacer[n];
 			cGeneralMobile* mob = (cGeneralMobile*) car->GetCurrentMobile();
-			sHudRacer* racer = table->FUN_inline_Find(mob);
+			sHudRacer* racer = table->FindRacer(mob);
 			if (racer->GetRacePosition() == i + 1) {
 				finisher = racer;
-				name = (unsigned short*) gTheGameManager.pNetControl->FUN_inline_GetPlayerName( /* PORT: wchar_t */ gTheGameManager.pNetControl->FUN_inline_FindPlayer(car->m_NetworkID))->Chars;
+				name = (unsigned short*) gTheGameManager.pNetControl->GetPlayerNameUnchecked( /* PORT: wchar_t */ gTheGameManager.pNetControl->FindPlayerIndex(car->m_NetworkID))->Chars;
 			}
 		}
 		pStrings[3 + i]->SetFont(*font);
@@ -1121,10 +1121,10 @@ void cHUD::UpdateRaceTimes()
 void cHUD::UpdateBonusTimer()
 {
 	cTimerText time(0.0f, 0x3a);
-	time.ConvertTimeToText(FUN_inline_Float(gTheGameManager.pBonusGameManager->m_GameTimer));
+	time.ConvertTimeToText(PassFloat(gTheGameManager.pBonusGameManager->m_GameTimer));
 	pStrings[5]->SetText((unsigned char*) time.m_Text, 4, 0);
 	cHUDManager* mgr = m_manager;
-	pStrings[5]->SetScale(FUN_inline_Float(mgr->HUDPositions.GetHUDPosition(0x3e)->m_X));
+	pStrings[5]->SetScale(PassFloat(mgr->HUDPositions.GetHUDPosition(0x3e)->m_X));
 }
 
 // FUNCTION: LEGORACERS2 0x430bf0
@@ -1210,7 +1210,7 @@ void cHUD::UpdateRacePosition()
 		else {
 			index = pCPObjectInfo->GetRacePosition();
 		}
-		cTextureRect* rect = gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(30 + index);
+		cTextureRect* rect = gTheGameManager.pOverlayTextureManager->GetTextureRect(30 + index);
 		pOverlays[13]->SetTextureRect(*rect);
 		pOverlays[13]->SetVisibility(1);
 		int id = GetSTNDTHTextID(index);
@@ -1246,7 +1246,7 @@ void cHUD::UpdateSpeedo()
 	cOverlayTextureManager* table = gTheGameManager.pOverlayTextureManager;
 	for (int digit = 2; digit >= 0; digit--) {
 		cOverlay** sprite = &pOverlays[10 + digit];
-		(*sprite)->SetTextureRect(*table->FUN_inline_Entry(30 + value % 10));
+		(*sprite)->SetTextureRect(*table->GetTextureRect(30 + value % 10));
 		(*sprite)->SetVisibility(1);
 		if (digit <= 0) {
 			break;
@@ -1559,18 +1559,18 @@ void cHUD::UpdateRageGauge(float p_time)
 		for (int i = 0; i < 5; i++) {
 			if (fill >= 0.2f) {
 				pOverlays[3 + i]->SetSize(size);
-				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(22 + i));
+				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(22 + i));
 			}
 			else if (fill <= 0.0f) {
 				pOverlays[3 + i]->SetSize(size);
-				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(21));
+				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(21));
 			}
 			else {
 				float frac = fill * 5.0f;
 				sPoint part = size;
 				part.m_X = frac * size.m_X;
 				pOverlays[3 + i]->SetSize(part);
-				cTextureRect rect = *gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(22 + i);
+				cTextureRect rect = *gTheGameManager.pOverlayTextureManager->GetTextureRect(22 + i);
 				rect.Uv[1].U = (rect.Uv[1].U - rect.Uv[0].U) * frac;
 				rect.Uv[1].U += rect.Uv[0].U;
 				pOverlays[3 + i]->SetTextureRect(rect);
@@ -1581,7 +1581,7 @@ void cHUD::UpdateRageGauge(float p_time)
 				sPoint restSize = size;
 				restSize.m_X = size.m_X - part.m_X;
 				pOverlays[8]->SetSize(restSize);
-				rect = *gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(21);
+				rect = *gTheGameManager.pOverlayTextureManager->GetTextureRect(21);
 				rect.Uv[0].U = (rect.Uv[1].U - rect.Uv[0].U) * frac + rect.Uv[0].U;
 				pOverlays[8]->SetTextureRect(rect);
 				pOverlays[8]->SetVisibility(1);
@@ -1699,7 +1699,7 @@ void cHUD::UpdateWeaponIcon(float p_time)
 					if (LastWeaponID != 0) {
 						limit = 6;
 					}
-					unsigned int next = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next();
+					unsigned int next = cRandom::GetRandomWrapper()->m_Int1.Next();
 					int value = (int) ((next >> 8) * limit) >> 0x18;
 					value = value + 1;
 					if (!(value < LastWeaponID) && LastWeaponID != 0) {
@@ -1824,11 +1824,11 @@ void cHUD::UpdateWeaponIcon(float p_time)
 	}
 
 	if (rectA != -1) {
-		cTextureRect* entry = gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(rectA);
+		cTextureRect* entry = gTheGameManager.pOverlayTextureManager->GetTextureRect(rectA);
 		pOverlays[14]->SetTextureRect(*entry);
 	}
 	if (rectB != -1) {
-		cTextureRect* entry = gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(rectB);
+		cTextureRect* entry = gTheGameManager.pOverlayTextureManager->GetTextureRect(rectB);
 		pOverlays[15]->SetTextureRect(*entry);
 	}
 	pOverlays[14]->SetAlpha((int) (alphaA * 255.0f));
@@ -1884,7 +1884,7 @@ void cHUD::UpdateStealWeaponIcons()
 					sPoint size = *mgr->HUDPositions.GetHUDPosition(0xd);
 					size *= scale;
 					sprite->SetSize(size);
-					sprite->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(7 + player->m_Kind));
+					sprite->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7 + player->m_Kind));
 					sprite->SetAlpha(0x7f);
 					show = 1;
 				}
@@ -1972,7 +1972,7 @@ void cHUD::ClearHUD()
 		}
 	}
 	if (pCPArrow) {
-		FUN_inline_SetHidden(pCPArrow, 0);
+		SetObjectVisible(pCPArrow, 0);
 	}
 }
 
@@ -2082,7 +2082,7 @@ void cHUDManager::SetHUDArrowEnabled(cLegoRacer* p_car, int p_flag)
 		if (pHUDs[i]->pRacer == p_car) {
 			cGreenHudArrowThing* arrow = pHUDs[i]->pCPArrow;
 			if (arrow) {
-				FUN_inline_SetHidden(arrow, p_flag);
+				SetObjectVisible(arrow, p_flag);
 			}
 			return;
 		}
@@ -2160,7 +2160,7 @@ void cGreenHudArrowThing::SetZTesting(int p_a)
 		int numMeshes = group->NumRenderGroups;
 		for (int j = 0; j < numMeshes; j++) {
 			meshes[j].Effects.m_Effects.NoZTesting = (p_a == 0);
-			meshes[j].FUN_inline_SetMaterial(MaterialIndex);
+			meshes[j].SetMaterial(MaterialIndex);
 		}
 	}
 }

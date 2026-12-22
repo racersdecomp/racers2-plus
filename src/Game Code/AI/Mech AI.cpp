@@ -291,17 +291,17 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 	fwd.z = matrix->Get(8);
 	fwd.y = 0.0f;
 	target.y = 0.0f;
-	if (FUN_inline_LenXZ(target) < 0.001f) {
+	if (LengthSqXZ(target) < 0.001f) {
 		target = Vector(0.0f, 0.0f, 1.0f);
 	}
 
-	if (FUN_inline_LenXZ(fwd) < 0.001f) {
+	if (LengthSqXZ(fwd) < 0.001f) {
 		fwd = Vector(0.0f, 0.0f, 1.0f);
 	}
 
 	fwd.Normalise();
 	target.Normalise();
-	float dot = FUN_inline_Dot(target, fwd);
+	float dot = Dot(target, fwd);
 	if (dot > 1.0f) {
 		dot = 1.0f;
 	}
@@ -315,12 +315,12 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 	fwd.y = matrix->Get(3);
 	fwd.z = matrix->Get(6);
 	fwd.y = 0.0f;
-	if (FUN_inline_LenXZ(fwd) < 0.001f) {
+	if (LengthSqXZ(fwd) < 0.001f) {
 		fwd = Vector(1.0f, 0.0f, 0.0f);
 	}
 
 	fwd.Normalise();
-	float side = FUN_inline_Dot(target, fwd);
+	float side = Dot(target, fwd);
 	if (side < 0.0f) {
 		steer = -steer;
 	}
@@ -336,9 +336,9 @@ void cMechAIObject::DecideWhereToGo(float p_time)
 		}
 
 		Vector perp;
-		FUN_inline_Perp(perp, qdir);
+		CrossUp(perp, qdir);
 		perp.Normalise();
-		float lat = FUN_inline_Dot(perp, fwd);
+		float lat = Dot(perp, fwd);
 		float dist;
 		float w0 = quad->m_Width0;
 		float w1 = quad->m_Width1;
@@ -595,17 +595,17 @@ int cMechAIObject::DoCheckpointInteraction()
 	int result = 0;
 	Matrix* matrix = m_pCar->GetRotationMat();
 	Vector fwd;
-	fwd.x = FUN_inline_MGet(matrix, 0, 2);
-	fwd.y = FUN_inline_MGet(matrix, 1, 2);
-	fwd.z = FUN_inline_MGet(matrix, 2, 2);
+	fwd.x = GetMatrixElement(matrix, 0, 2);
+	fwd.y = GetMatrixElement(matrix, 1, 2);
+	fwd.z = GetMatrixElement(matrix, 2, 2);
 	Vector diff = *m_pTarget->GetPosition();
 	diff -= *m_pCar->GetPosition();
 	if (FindQuadrant(fwd, diff, Vector(0.0f, 1.0f, 0.0f)) == tAIQuadrantAhead) {
 		Matrix* targetMatrix = m_pTarget->GetRotationMat();
 		Vector tf;
-		tf.x = FUN_inline_MGet(targetMatrix, 0, 2);
-		tf.y = FUN_inline_MGet(targetMatrix, 1, 2);
-		tf.z = FUN_inline_MGet(targetMatrix, 2, 2);
+		tf.x = GetMatrixElement(targetMatrix, 0, 2);
+		tf.y = GetMatrixElement(targetMatrix, 1, 2);
+		tf.z = GetMatrixElement(targetMatrix, 2, 2);
 		if (m_Forward != 0) {
 			tf.x = -tf.x;
 			tf.y = -tf.y;
@@ -688,9 +688,9 @@ void cMechAIObject::PinkMe()
 		}
 	}
 
-	m_pCar->FUN_inline_MobileBody()->SetPosition(pos);
-	m_pCar->FUN_inline_MobileBody()->SetOrientation(rot);
-	m_pCar->FUN_inline_MobileBody()->ZeroKineticEnergy();
+	m_pCar->GetMobilePhysics()->SetPosition(pos);
+	m_pCar->GetMobilePhysics()->SetOrientation(rot);
+	m_pCar->GetMobilePhysics()->ZeroKineticEnergy();
 	m_State = tAIStateDriving;
 	m_Locked = 0;
 	m_Input.SetBit0(0);
@@ -716,7 +716,7 @@ void cMechAIObject::CheckpointTest(float p_time)
 		return;
 	}
 
-	cCheckPointObjectInfo* progress = race->FUN_inline_Find(m_pCar);
+	cCheckPointObjectInfo* progress = race->FindRacer(m_pCar);
 	if (progress == 0) {
 		return;
 	}

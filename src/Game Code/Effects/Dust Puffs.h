@@ -20,7 +20,7 @@ public:
 	void Shutdown();        // shut down
 
 	// End of the live range of slots (at most 512 after m_head).
-	unsigned int FUN_inline_End()
+	unsigned int GetLiveEnd()
 	{
 		unsigned int tail = m_Top;
 		unsigned int head = m_Bottom;

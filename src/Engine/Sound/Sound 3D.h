@@ -19,7 +19,7 @@ public:
 	virtual IDirectSoundBuffer* CreateBuffer(void* p_wav, int p_unused); // vtable+0x0c
 	virtual void DestroyBuffer(IDirectSoundBuffer** p_buf);              // vtable+0x10 (0x4efd30)
 	virtual void ReleaseSound(cSoundInstance* p_sound);                 // vtable+0x18
-	virtual void VTable0x1c();                                          // vtable+0x1c update the listener
+	virtual void UpdateListener();                                          // vtable+0x1c
 	virtual int SetFrequency(IDirectSoundBuffer* p_buf, int p_freq);    // vtable+0x30
 	virtual void Update(cSoundInstance* p_sound);                       // vtable+0x38 per-voice 3D update
 
@@ -31,7 +31,7 @@ public:
 	IUnknown* m_pBuffer3D;                   // 0x1c UNSURE-NAME
 	IUnknown* m_pSoundBuffer;                   // 0x20 UNSURE-NAME
 	virtual IDirectSoundBuffer* DuplicateBuffer(IDirectSoundBuffer* p_buf);
-	virtual int VTable0x20(void* p_wav, int p_unused);
+	virtual int GetSampleRate(void* p_wav, int p_unused);
 	virtual int Play(IDirectSoundBuffer* p_buf, int p_loop);
 	virtual int StopBuffer(IDirectSoundBuffer* p_buf);
 	virtual int IsPlaying(IDirectSoundBuffer* p_buf);

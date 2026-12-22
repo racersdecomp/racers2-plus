@@ -9,7 +9,10 @@ usage (from the build directory):
   pbuild.py --count                     print the number of out-of-date objects and exit (callers size their slot)
   pbuild.py --cache-info | --cache-clear | --cache-evict      maintenance
 Exit 0 when every object is up to date / built; otherwise prints the compile errors and exits 1.
-Incremental: nmake still decides per object whether it is out of date (depend.make, headers).
+Incremental: nmake still decides per object whether it is out of date (depend.make, headers). An object this script did
+not write (pbuild-objs.json) is out of date too: nmake compiles with absolute paths and another TEMP, which reorders
+thunks (TEMP_LEN below), and an object of a killed cl may be incomplete. Callers must not run `cmake --build` after a
+failed pbuild.py: nmake would compile the remaining objects itself.
 
 Object cache (ccache style; design and proof): the cl command from build.make is rewritten so that
 every path inside the worktree is RELATIVE to the build directory (`..\\src\\x.cpp`, `-I..\\src`), which makes the
@@ -37,9 +40,10 @@ import time
 # cl's front end orders the vtables (and the adjustor thunks) of a unit by heap addresses, and those move with the length
 # of three strings: the TEMP path, the source path and the /D options (op319, MEASURED:). The order
 # decides which engine-library member is pulled first and which copy of a folded thunk survives, so TEMP must have the same
-# length in every worktree. 115 is a fit (all of 55..174 agree on 12-21): it gives Mouse Device before Keyboard Device (0x4ec420, original order) and the
-# thunk layout the tree had before the 2026-12-21 rename. Changing it, or a unit's path length, can move both.
-TEMP_LEN = 115
+# length in every worktree. The value is a fit: 135 gives Mouse Device before Keyboard Device (0x4ec420, original
+# order) and the original thunk layout. Identifier lengths move the heap too, so a rename can need a re-fit (115 stopped
+# matching when the inline helpers were named). Changing it, or a unit's path length, can move both.
+TEMP_LEN = 135
 VERSION = 'pb2-t%d' % TEMP_LEN
 CACHE_GB = float(os.environ.get('LR2_OBJCACHE_GB', '20'))
 # Restore by NTFS hard link instead of copy. A linked object
@@ -573,7 +577,26 @@ def main():
         seen = {}
     good = set()
 
+    # obj -> mtime (ns) of every object this script wrote with the present settings; anything else is compiled again
+    objs_file = os.path.join(bdir, 'pbuild-objs.json')
+    recipe = sha(VERSION, 'nmake' if use_nmake else '', os.environ.get('INCLUDE', ''), clenv)
+    try:
+        rec = json.load(open(objs_file))
+        made = rec['objs'] if rec['recipe'] == recipe else {}
+    except Exception:
+        made = {}
+
+    def mtime(o):
+        try:
+            return os.stat(o).st_mtime_ns
+        except OSError:
+            return None
+
     def save_links():
+        try:
+            atomic_write(objs_file, json.dumps({'recipe': recipe, 'objs': made}).encode())
+        except OSError:
+            pass
         out = {}
         for o in good:
             try:
@@ -604,7 +627,7 @@ def main():
                 stale |= {s.replace('/', '\\') for s in re.findall(r'Building (?:CXX|C) object (\S+\.obj)', dry.stdout)}
             else:
                 stale |= {i.obj for i in items}
-        for i in items:   # linked objects nmake calls up to date (any obj with more than one link, LR2_OBJLINK or not)
+        for i in items:   # objects nmake calls up to date; a link = any obj with more than one link, LR2_OBJLINK or not
             if i.obj not in stale:
                 try:
                     st = os.stat(i.obj)
@@ -615,6 +638,8 @@ def main():
                         else:
                             stale.add(i.obj)
                             cache.stat['stale_link'] += 1
+                    elif made.get(i.obj) != st.st_mtime_ns:
+                        stale.add(i.obj)
                 except OSError:
                     pass
         work += [i for i in items if i.obj in stale]
@@ -668,12 +693,15 @@ def main():
         emit(out, p.returncode != 0)
         if p.returncode:
             failed.append(w.obj)
+        else:
+            made[w.obj] = mtime(w.obj)
 
     def hit(w, kind, ct):
         with lock:
             cache.stat[kind] += 1
             cache.stat['saved'] += ct
             good.add(w.obj)
+            made[w.obj] = mtime(w.obj)
         emit('cache hit (%s) %s\n' % (kind, w.obj))
 
     def build(w):
@@ -685,6 +713,7 @@ def main():
                 shutil.copyfile(os.path.normpath(os.path.join(bdir, w.prebuilt)), tmp)
                 unlink_obj(w.obj)
                 os.replace(tmp, w.obj)
+                made[w.obj] = mtime(w.obj)
                 emit('prebuilt %s -> %s\n' % (w.prebuilt, w.obj))
             except OSError as e:
                 emit('prebuilt object %s: %s\n' % (w.prebuilt, e), True)
@@ -746,7 +775,12 @@ def main():
             except OSError:
                 pass
             return
+        try:   # dated from before the compile: a header edited while cl ran is newer than the object
+            os.utime(w.obj, (t0, t0))
+        except OSError:
+            pass
         with lock:
+            made[w.obj] = mtime(w.obj)
             cache.stat['miss'] += 1
             cache.stat['compile_secs'] += secs
         if k2:

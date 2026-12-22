@@ -346,7 +346,7 @@ void cFileCat::RegisterFileForReading(const char* p_name, cFile* p_file)
 
 		int i;
 		for (i = 0; i < m_numUniqueNames; i++) {
-			if (name.FUN_inline_EqualsNoCase(m_pUniqueNames[i])) {
+			if (name.EqualsNoCase(m_pUniqueNames[i])) {
 				break;
 			}
 		}

@@ -284,7 +284,7 @@ void cWeaponCorkScrew::UseWeapon()
 	// The kart's velocity, scaled, becomes ours.
 	Vector* kartVel = &m_pOwnerRacer->GetCurrentMobile()->GetVel();
 	*kartVel *= Mass;
-	FUN_inline_MobileBody()->P = *kartVel;
+	GetMobilePhysics()->P = *kartVel;
 
 	cCollisionSystem::EnableCollisions(GetCollisionObject());
 	cCollisionSystem::EnableCollisions(m_pSensor->GetCollisionObject());
@@ -403,7 +403,7 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 		P.y = p_time * m_Thrust.y + P.y;
 		P.z = p_time * m_Thrust.z + P.z;
 		Vector* vel = &Vel;
-		FUN_inline_CorkScale(vel, &P, InvMass);
+		CorkScrewScale(vel, &P, InvMass);
 		m_CorkState = tCorkScrewStateFly;
 		m_WantedVel = Vel;
 		m_Hit = 0;
@@ -440,9 +440,9 @@ int cWeaponCorkScrew::UpdateObject(float p_time)
 
 		Vector up;
 		up.Cross(side, *dir);
-		FUN_inline_CorkColumn(mat, 0, side.x, side.y, side.z);
-		FUN_inline_CorkColumn(mat, 1, dir->x, dir->y, dir->z);
-		FUN_inline_CorkColumn(mat, 2, up.x, up.y, up.z);
+		CorkScrewSetColumn(mat, 0, side.x, side.y, side.z);
+		CorkScrewSetColumn(mat, 1, dir->x, dir->y, dir->z);
+		CorkScrewSetColumn(mat, 2, up.x, up.y, up.z);
 
 		Quaternion rot;
 		rot = mat;

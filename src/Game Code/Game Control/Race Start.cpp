@@ -65,7 +65,7 @@ int cStartLights::Update()
 		else if (intensity > 0xff) {
 			intensity = 0xff;
 		}
-		red.FUN_inline_Scale(intensity);
+		red.Scale(intensity);
 
 		float level = m_Brightness;
 		intensity = (unsigned int) FloatToInt(level * 255.0f);
@@ -75,7 +75,7 @@ int cStartLights::Update()
 		else if (intensity > 0xff) {
 			intensity = 0xff;
 		}
-		green.FUN_inline_Scale(intensity);
+		green.Scale(intensity);
 
 		switch (m_pOwner->m_State) {
 		case tStartLightsStateLight1:
@@ -129,7 +129,7 @@ void cStartLights::RenderDirectly(void* p_unused)
 
 	if (*node) {
 		gpRenderer->SetRenderPipeline(tParticleRendering);
-		gpRenderer->SetupParticleRendering((*node)->Texture.Page, (*node)->Transparency, (*node)->FUN_inline_GetXSize(), (*node)->FUN_inline_GetMaxSize());
+		gpRenderer->SetupParticleRendering((*node)->Texture.Page, (*node)->Transparency, (*node)->GetXSize(), (*node)->GetMaxSize());
 
 		for (int i = 0; i < m_Count; i++, node++) {
 			if (*node) {
@@ -198,7 +198,7 @@ void cStartLights::SetupLights()
 		if (*node) {
 			(*node)->Colour = cBGRA(0, 0, 0, 0);
 			(*node)->Position = pos;
-			(*node)->FUN_inline_SetSize(1.2f, 1.2f);
+			(*node)->SetSize(1.2f, 1.2f);
 			(*node)->Texture = cTextureRect(tex, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
 			(*node)->Transparency = tSaturativeColour;
 			(*node)->ZBias = -0.001f;

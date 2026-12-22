@@ -183,15 +183,15 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 	heading.z = m->Get(8);
 	heading.y = 0.0f;
 	target.y = 0.0f;
-	if (cAIObject::FUN_inline_LenXZ(target) < 0.001f) {
+	if (cAIObject::LengthSqXZ(target) < 0.001f) {
 		target = Vector(0.0f, 0.0f, 1.0f);
 	}
-	if (cAIObject::FUN_inline_LenXZ(heading) < 0.001f) {
+	if (cAIObject::LengthSqXZ(heading) < 0.001f) {
 		heading = Vector(0.0f, 0.0f, 1.0f);
 	}
 	heading.Normalise();
 	target.Normalise();
-	float steer = cAIObject::FUN_inline_Dot(target, heading);
+	float steer = cAIObject::Dot(target, heading);
 	if (steer > 1.0f) {
 		steer = 1.0f;
 	}
@@ -207,11 +207,11 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 	heading.y = m->Get(3);
 	heading.z = m->Get(6);
 	heading.y = 0.0f;
-	if (cAIObject::FUN_inline_LenXZ(heading) < 0.001f) {
+	if (cAIObject::LengthSqXZ(heading) < 0.001f) {
 		heading = Vector(1.0f, 0.0f, 0.0f);
 	}
 	heading.Normalise();
-	if (cAIObject::FUN_inline_Dot(target, heading) < 0.0f) {
+	if (cAIObject::Dot(target, heading) < 0.0f) {
 		steer = -steer;
 	}
 
@@ -220,9 +220,9 @@ void cBonusAIObject::DecideWhereToGo(float p_time)
 		heading -= *m_pCar->GetPosition();
 		heading.y = 0.0f;
 		Vector side;
-		cAIObject::FUN_inline_Perp(side, node->m_Dir);
+		cAIObject::CrossUp(side, node->m_Dir);
 		side.Normalise();
-		float lateral = cAIObject::FUN_inline_Dot(side, heading);
+		float lateral = cAIObject::Dot(side, heading);
 		if (lateral >= 0.0f) {
 			float t = lateral / node->m_Width0;
 			steer = (t - k_lateralSteerDamping * t) + steer;
@@ -367,15 +367,15 @@ void cBonusAIObject::PinkMe()
 	rot = m_SavedRot;
 	cLegoCar* car = (cLegoCar*) m_pCar;
 	if ((char) car->GetControl().GetAIData() != tAIDataRacerCar) {
-		m_pCar->FUN_inline_MobileBody()->SetPosition(pos);
-		m_pCar->FUN_inline_MobileBody()->SetOrientation(rot);
-		m_pCar->FUN_inline_MobileBody()->ZeroKineticEnergy();
+		m_pCar->GetMobilePhysics()->SetPosition(pos);
+		m_pCar->GetMobilePhysics()->SetOrientation(rot);
+		m_pCar->GetMobilePhysics()->ZeroKineticEnergy();
 	}
 	else {
 		car->m_pRacer->SetPosition(pos, 0);
 		car->m_pRacer->SetOrientation(rot, 0);
-		car->FUN_inline_MobileBody()->SetPosition(pos);
-		car->FUN_inline_MobileBody()->SetOrientation(rot);
+		car->GetMobilePhysics()->SetPosition(pos);
+		car->GetMobilePhysics()->SetOrientation(rot);
 		car->RequestKillMotion(cAtomPhysics::PhysicsDeltaTime * 4.0f);
 	}
 

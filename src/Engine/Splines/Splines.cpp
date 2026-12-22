@@ -747,22 +747,22 @@ void cSpline::MakeModel(cModel* p_model)
 	p_model->GetGroups()->NumRenderGroups = 2;
 	p_model->GetGroups()->pRenderGroups = new cRenderGroup[2];
 
-	p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_SetMaterial(MaterialIndex);
-	p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_GetLayers()->FUN_inline_AddLayer(0, BitMapNum, 0, 3);
+	p_model->GetGroups()->GetRenderGroups()[0].SetMaterial(MaterialIndex);
+	p_model->GetGroups()->GetRenderGroups()[0].GetTextureBlends()->Reset(1);
+	p_model->GetGroups()->GetRenderGroups()[0].GetTextureBlends()->AddLayer(0, BitMapNum, 0, 3);
 
 	int segments = m_Closed != 0 ? m_Count : m_Count - 1;
 
 	// A shift here and `* 8` below: the original computes the product twice from `segments` (kept in memory).
 	int quads = segments << 3;
-	p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_SetNumPrims(quads * 4);
-	p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_SetNumVertices(quads * 8);
+	p_model->GetGroups()->GetRenderGroups()[0].SetNumPrims(quads * 4);
+	p_model->GetGroups()->GetRenderGroups()[0].SetNumVertices(quads * 8);
 	if (m_Closed == 0) {
 		p_model->GetGroups()->GetRenderGroups()[0].NumVertices += 8;
 	}
 
 	cRenderGroup* mesh = p_model->GetGroups()->GetRenderGroups();
-	mesh->FUN_inline_SetVertices(gpRenderer->CreateVertexBuffer(0xb, mesh->FUN_inline_GetNumVertices(), 1, 1));
+	mesh->SetVertices(gpRenderer->CreateVertexBuffer(0xb, mesh->GetNumVertices(), 1, 1));
 	unsigned short k; // one counter for the three index / vertex loops
 	int cursor = 0;
 	if (m_Closed == 0) {
@@ -780,7 +780,7 @@ void cSpline::MakeModel(cModel* p_model)
 
 	mesh = p_model->GetGroups()->GetRenderGroups();
 	int numIndices = mesh->GetNumIndices(tTriangleListPrimitive);
-	mesh->FUN_inline_SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
+	mesh->SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
 	if (p_model->GetGroups()->GetRenderGroups()[0].OpenIndices(p_model->GetGroups()->GetRenderGroups()[0].GetNumIndices(tTriangleListPrimitive), 1) == 1) {
 		int total = segments * 8;
 		if (m_Closed != 0) {
@@ -802,7 +802,7 @@ void cSpline::MakeModel(cModel* p_model)
 			idx[9] = k * 8 + 9;
 			idx[10] = k * 8 + 7;
 			idx[11] = k * 8 + 13;
-			p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_GetIndices()->FUN_inline_AddIndices(idx, sizeof(idx) / 2);
+			p_model->GetGroups()->GetRenderGroups()[0].GetIndices()->AddIndices(idx, sizeof(idx) / 2);
 		}
 
 		if (m_Closed != 0) {
@@ -819,7 +819,7 @@ void cSpline::MakeModel(cModel* p_model)
 			idx[9] = 1;
 			idx[10] = e * 8 + 7;
 			idx[11] = 5;
-			p_model->GetGroups()->GetRenderGroups()[0].FUN_inline_GetIndices()->FUN_inline_AddIndices(idx, sizeof(idx) / 2);
+			p_model->GetGroups()->GetRenderGroups()[0].GetIndices()->AddIndices(idx, sizeof(idx) / 2);
 		}
 
 		p_model->GetGroups()->GetRenderGroups()[0].pPrimitiveBuffer->Close(1, 1);
@@ -827,36 +827,36 @@ void cSpline::MakeModel(cModel* p_model)
 
 	// Mesh 1: a line from every control point to the point plus its up vector.
 	mesh = &p_model->GetGroups()->GetRenderGroups()[1];
-	mesh->FUN_inline_SetMaterial(MaterialIndex);
-	mesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	mesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, -1, 0, 3);
-	mesh->FUN_inline_SetNumPrims(m_Count);
-	mesh->FUN_inline_SetNumVertices(m_Count * 2);
-	cVertexBuffer* vertices = gpRenderer->CreateVertexBuffer(0xb, mesh->FUN_inline_GetNumVertices(), 1, 0);
+	mesh->SetMaterial(MaterialIndex);
+	mesh->GetTextureBlends()->Reset(1);
+	mesh->GetTextureBlends()->AddLayer(0, -1, 0, 3);
+	mesh->SetNumPrims(m_Count);
+	mesh->SetNumVertices(m_Count * 2);
+	cVertexBuffer* vertices = gpRenderer->CreateVertexBuffer(0xb, mesh->GetNumVertices(), 1, 0);
 	mesh->pVertexBuffer = vertices;
 	if (vertices->Open(0, 0, 1, 0) == 1) {
-		(mesh->FUN_inline_GetVertices())->SetVertex(0);
+		(mesh->GetVertices())->SetVertex(0);
 		for (k = 0; k < m_Count; k++) {
-			(mesh->FUN_inline_GetVertices())->SetVector(m_pPoints[k].m_Pos);
+			(mesh->GetVertices())->SetVector(m_pPoints[k].m_Pos);
 			Vector normal(0.0f, 0.0f, 1.0f);
-			(mesh->FUN_inline_GetVertices())->SetNormal(normal);
+			(mesh->GetVertices())->SetNormal(normal);
 			cTextureUV uv;
 			uv.U = 0.0f;
 			uv.V = 0.0f;
-			(mesh->FUN_inline_GetVertices())->SetTextureCoord(0, uv);
-			(mesh->FUN_inline_GetVertices())->SetNextVertex();
+			(mesh->GetVertices())->SetTextureCoord(0, uv);
+			(mesh->GetVertices())->SetNextVertex();
 			Vector end(m_pPoints[k].m_Up.x + m_pPoints[k].m_Pos.x, m_pPoints[k].m_Up.y + m_pPoints[k].m_Pos.y, m_pPoints[k].m_Up.z + m_pPoints[k].m_Pos.z);
-			(mesh->FUN_inline_GetVertices())->SetVector(end);
+			(mesh->GetVertices())->SetVector(end);
 			Vector normal2(0.0f, 0.0f, 1.0f);
-			(mesh->FUN_inline_GetVertices())->SetNormal(normal2);
+			(mesh->GetVertices())->SetNormal(normal2);
 			cTextureUV uv2;
 			uv2.U = 0.0f;
 			uv2.V = 0.0f;
-			(mesh->FUN_inline_GetVertices())->SetTextureCoord(0, uv2);
-			(mesh->FUN_inline_GetVertices())->SetNextVertex();
+			(mesh->GetVertices())->SetTextureCoord(0, uv2);
+			(mesh->GetVertices())->SetNextVertex();
 		}
 
-		(mesh->FUN_inline_GetVertices())->Close(1);
+		(mesh->GetVertices())->Close(1);
 	}
 
 	cPrimitiveBuffer* lines = gpRenderer->CreatePrimitiveBuffer(tLineListPrimitive, mesh->GetNumIndices(tLineListPrimitive));
@@ -866,11 +866,11 @@ void cSpline::MakeModel(cModel* p_model)
 			unsigned short pair[2];
 			pair[0] = k * 2;
 			pair[1] = k * 2 + 1;
-			mesh->FUN_inline_GetIndices()->FUN_inline_AddIndices(pair, sizeof(pair) / 2);
+			mesh->GetIndices()->AddIndices(pair, sizeof(pair) / 2);
 		}
 
 		mesh->pPrimitiveBuffer->Close(1, 1);
 	}
 
-	p_model->FUN_inline_SetRadius(cModel::MAX_RADIUS);
+	p_model->SetRadius(cModel::MAX_RADIUS);
 }

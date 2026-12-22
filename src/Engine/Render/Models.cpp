@@ -116,7 +116,7 @@ void cModel::Render(cRenderObject& p_inst)
 				DrawMesh(gpRenderer, &p_inst, mesh, zOrder);
 			}
 			else {
-				cTextureBlend* layer = mesh->FUN_inline_GetLayers()->FUN_inline_FindBlend(0);
+				cTextureBlend* layer = mesh->GetTextureBlends()->FindBlend(0);
 				int texture;
 				if (!layer || (texture = layer->TextureIndex) == -1) {
 					texture = 0;
@@ -212,28 +212,28 @@ void cModel::RenderDirectly(cRenderObject& p_obj) const
 					// UNSURE-FORM: each statement re-tests the member that `material` copies. The inner tests are
 					// redundant under the outer one and leave no instructions, but the match needs them.
 					if (p_obj.MaterialIndex != -1) {
-						oldMaterial = mesh->FUN_inline_GetMaterial();
+						oldMaterial = mesh->GetMaterial();
 					}
 					if (p_obj.MaterialIndex != -1) {
-						mesh->FUN_inline_SetMaterial(material);
+						mesh->SetMaterial(material);
 					}
 				}
 
 				if (p_obj.HasLayer()) {
-					saved = *mesh->FUN_inline_GetLayers();
-					mesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-					mesh->FUN_inline_GetLayers()->FUN_inline_Add(p_obj.TextureBlend);
+					saved = *mesh->GetTextureBlends();
+					mesh->GetTextureBlends()->Reset(1);
+					mesh->GetTextureBlends()->AddBlend(p_obj.TextureBlend);
 					gpRenderer->CreateRenderSetup(*mesh);
 				}
 
 				gpRenderer->ProcessAndRenderGeometry(*mesh);
 
 				if (p_obj.HasLayer()) {
-					*mesh->FUN_inline_GetLayers() = saved;
+					*mesh->GetTextureBlends() = saved;
 				}
 
 				if (material != -1) {
-					mesh->FUN_inline_SetMaterial(oldMaterial);
+					mesh->SetMaterial(oldMaterial);
 				}
 			}
 		}
@@ -321,7 +321,7 @@ int cModelTracker::DeleteModel(cModel* p_model)
 		m_Entries[i] = m_Entries[i + 1];
 	}
 
-	m_Entries[i].FUN_inline_Clear();
+	m_Entries[i].Clear();
 
 	delete p_model;
 	return 1;
@@ -634,7 +634,8 @@ static inline void FillVertices(cVertexBuffer* const& p_buffer, cSourceVertexBuf
 	p_buffer->AddVertices(*p_header, 0);
 }
 
-inline void cModel::FUN_inline_AllocGroups(int p_count)
+// UNSURE-NAME: invented helper name.
+inline void cModel::AllocGroups(int p_count)
 {
 	pDetailLevels = new sModelGroup[p_count];
 	for (int i = 0; i < p_count; i++) {
@@ -650,7 +651,7 @@ inline void cModel::FUN_inline_AllocGroups(int p_count)
 inline void cModel::ReadGeometry(cFile* file, int& geoTag, int& streamed, int p_unique, int& totalVertices, int& totalMeshes)
 {
 	file->Read(&NumDetailLevels, 4, 1);
-	FUN_inline_AllocGroups(NumDetailLevels);
+	AllocGroups(NumDetailLevels);
 
 	int group;
 	for (group = 0; group < NumDetailLevels; group++) {
@@ -953,7 +954,7 @@ void cModel::ReadModel(const char* p_name, cFile& p_file, int p_unique, int p_fl
 		ReadGeometry(file, geoTag, streamed, p_unique, totalVertices, totalMeshes);
 	}
 
-	pSortedDetail = FUN_inline_FindGroup(tGeometrySortedDetail);
+	pSortedDetail = FindGroup(tGeometrySortedDetail);
 
 	// match-only DEAD-DEBUG-PAD: the compiled-out load report of the model.
 	// THE BLOCK IS SIZE-FITTED: its statements (and their count) are chosen to reach the F.size window below, not recovered
@@ -1039,7 +1040,7 @@ cModel& cModel::operator=(const cModel& p_other)
 	Resources.Reset();
 
 	int i;
-	FUN_inline_AllocGroups(NumDetailLevels);
+	AllocGroups(NumDetailLevels);
 
 	// The group / mesh pointers are read through the header accessors; these
 	// inline sites leave the sModelGroup and cRenderGroup ctors refused as in the original).
@@ -1129,7 +1130,7 @@ cRenderGroup& cRenderGroup::CopyWithOffset(const cRenderGroup& p_other, const Ve
 		pPrimitiveBuffer = gpRenderer->CreatePrimitiveBuffer(fmt, count);
 		if (pPrimitiveBuffer->Open(0, GetNumStoredIndices(p_other.pPrimitiveBuffer), 1) == 1) {
 			const unsigned short* indices = p_other.pPrimitiveBuffer->m_pVertexIndices;
-			pPrimitiveBuffer->FUN_inline_AddIndices(indices, GetNumStoredIndices(p_other.pPrimitiveBuffer));
+			pPrimitiveBuffer->AddIndices(indices, GetNumStoredIndices(p_other.pPrimitiveBuffer));
 			pPrimitiveBuffer->Close(1, 1);
 		}
 	}
@@ -1159,9 +1160,9 @@ void cModel::ReplaceTexture(int p_old, int p_new)
 		int count = GetGroups()[i].NumRenderGroups;
 		cRenderGroup* mesh = GetGroups()[i].GetRenderGroups();
 		for (int j = 0; j < count; j++) {
-			for (int k = mesh->FUN_inline_GetLayers()->NumEffects - 1; k >= 0; k--) {
-				if (p_old == -1 || mesh->FUN_inline_GetLayers()->Blends[k].TextureIndex == p_old) {
-					mesh->FUN_inline_GetLayers()->Blends[k].TextureIndex = p_new;
+			for (int k = mesh->GetTextureBlends()->NumEffects - 1; k >= 0; k--) {
+				if (p_old == -1 || mesh->GetTextureBlends()->Blends[k].TextureIndex == p_old) {
+					mesh->GetTextureBlends()->Blends[k].TextureIndex = p_new;
 				}
 			}
 			mesh++;

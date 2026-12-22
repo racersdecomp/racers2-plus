@@ -28,7 +28,7 @@ struct cCullingPlanes {
 	}
 
 	// PS2 header inline (multidef in several PS2 TUs). Inlined where called directly; called out of line
-	// through cCamera::FUN_inline_SphereVisible (nested share). The out-of-line copy
+	// through cCamera::IsSphereVisible (nested share). The out-of-line copy
 	// follows its first caller, cObject::IsVisible.
 	// FUNCTION: LEGORACERS2 0x4aa730
 	int IsSphereInside(const Vector* p_pos, float p_radius)

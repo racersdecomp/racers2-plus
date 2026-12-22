@@ -228,8 +228,8 @@ int cLegoWheel::UpdatePhysics()
 
 	// The velocity of the wheel's point against the ground: w x p plus the body's velocity (taken as a copy).
 	Vector pointVel;
-	pointVel.Cross(body->FUN_inline_MobileBody()->w, p);
-	Vector vel = body->FUN_inline_MobileBody()->GetVel();
+	pointVel.Cross(body->GetMobilePhysics()->w, p);
+	Vector vel = body->GetMobilePhysics()->GetVel();
 	pointVel += vel;
 	Vector groundVel;
 	ground->GetWorldVel(groundVel);
@@ -321,7 +321,7 @@ void cLegoWheel::StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot
 	Quaternion rot = p_rot;
 	cRenderObject* model = pParent->pRenderObject;
 	cLegoCar* car = (cLegoCar*) GetpCar();
-	Quaternion carRot = ((cLegoCar*) GetpCar())->m_pRacer->FUN_inline_GetTilt();
+	Quaternion carRot = ((cLegoCar*) GetpCar())->m_pRacer->GetTilt();
 	rot *= carRot;
 	pos = OffsetPos;
 	pos += m_LayoutOffsetAdd;
@@ -563,7 +563,7 @@ void cLegoTyreMarks::AddIceCracks(const Vector& p_pos, const Vector& p_dir)
 	colour.Alpha += delta.Alpha;
 
 	// [1, 2) minus 1 in a second statement: the split spelling keeps the step multiply-first.
-	float bits01 = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_NextL() - 1.0f;
+	float bits01 = cRandom::GetRandomWrapper()->m_Float1.Next12ViaLocals() - 1.0f;
 	float flicker = bits01 - 0.5f;
 	float life = m_IceCracksLife - flicker * m_IceCracksLife * 0.4f;
 	cEffectSkidmarks* trails = (cEffectSkidmarks*) gTheGameManager.pEffectsManager->m_pIceCracks;

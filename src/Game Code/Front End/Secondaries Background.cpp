@@ -100,7 +100,7 @@ void cSecondaryBackGroundManager::Update(float p_dt)
 				int alpha = FloatToInt(p_dt);
 				int base = m_OldBackGroundIndex * 4 + 0xe9;
 				for (int i = 0; i < 4; i++) {
-					m_pOverlays[i + 4]->SetTextureRect(*table->FUN_inline_Entry(base + i));
+					m_pOverlays[i + 4]->SetTextureRect(*table->GetTextureRect(base + i));
 					m_pOverlays[i + 4]->SetAlpha(alpha);
 					m_pOverlays[i + 4]->SetVisibility(1);
 				}
@@ -124,7 +124,7 @@ void cSecondaryBackGroundManager::Update(float p_dt)
 				int alpha = FloatToInt(p_dt);
 				int base = m_CurrBackGroundIndex * 4 + 0xe9;
 				for (int i = 0; i < 4; i++) {
-					m_pOverlays[i + 0]->SetTextureRect(*table->FUN_inline_Entry(base + i));
+					m_pOverlays[i + 0]->SetTextureRect(*table->GetTextureRect(base + i));
 					m_pOverlays[i + 0]->SetAlpha(alpha);
 					m_pOverlays[i + 0]->SetVisibility(1);
 				}

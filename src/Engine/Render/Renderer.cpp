@@ -246,7 +246,7 @@ void cRenderer::RenderLink(cRenderLink& p_entry)
 				return;
 			}
 
-			int matIndex = mesh->FUN_inline_GetMaterial();
+			int matIndex = mesh->GetMaterial();
 			cMaterial* material = GetMaterial(matIndex);
 			eTransparencyType oldBlend = material->m_TransparencyType;
 			float oldOpacity = material->m_Transparency;
@@ -267,7 +267,7 @@ void cRenderer::RenderLink(cRenderLink& p_entry)
 		{
 			cTextureBlends savedLayers;
 			if (inst->IsFading()) {
-				material = GetMaterial(mesh->FUN_inline_GetMaterial());
+				material = GetMaterial(mesh->GetMaterial());
 				oldBlend = material->m_TransparencyType;
 				oldOpacity = material->m_Transparency;
 				material->m_TransparencyType = tAdditiveAlpha;
@@ -291,24 +291,24 @@ void cRenderer::RenderLink(cRenderLink& p_entry)
 
 			int newMaterial = inst->MaterialIndex;
 			if (newMaterial != -1) {
-				savedMaterial = mesh->FUN_inline_GetMaterial();
-				mesh->FUN_inline_SetMaterial(newMaterial);
+				savedMaterial = mesh->GetMaterial();
+				mesh->SetMaterial(newMaterial);
 			}
 
 			if (inst->HasLayer()) {
-				savedLayers = *mesh->FUN_inline_GetLayers();
-				mesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-				mesh->FUN_inline_GetLayers()->FUN_inline_Add(inst->TextureBlend);
+				savedLayers = *mesh->GetTextureBlends();
+				mesh->GetTextureBlends()->Reset(1);
+				mesh->GetTextureBlends()->AddBlend(inst->TextureBlend);
 				CreateRenderSetup(*mesh);
 			}
 
 			ProcessAndRenderGeometry(*mesh);
 			if (inst->HasLayer()) {
-				*mesh->FUN_inline_GetLayers() = savedLayers;
+				*mesh->GetTextureBlends() = savedLayers;
 			}
 
 			if (newMaterial != -1) {
-				mesh->FUN_inline_SetMaterial(savedMaterial);
+				mesh->SetMaterial(savedMaterial);
 			}
 		}
 
@@ -681,12 +681,12 @@ void cRenderer::InitialiseProjectedShadows()
 		ShadowTextureIndex = LoadTexture("game data\\common\\effects\\shadow\\shadow.tga", tMapTypeBase, -1, 1, 1);
 
 		pShadowRenderGroup = new cRenderGroup;
-		pShadowRenderGroup->FUN_inline_SetVertices(CreateVertexBuffer(0xd, 0x400, 1, 1));
-		pShadowRenderGroup->FUN_inline_SetIndices(CreatePrimitiveBuffer(tTriangleListPrimitive, 0x1686));
-		pShadowRenderGroup->FUN_inline_SetFlag(0x40); // mesh flag 0x40 (not the hidden bit)
-		pShadowRenderGroup->FUN_inline_SetMaterial(ShadowMaterialIndex);
-		pShadowRenderGroup->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-		pShadowRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, ShadowTextureIndex, 0, 0);
+		pShadowRenderGroup->SetVertices(CreateVertexBuffer(0xd, 0x400, 1, 1));
+		pShadowRenderGroup->SetIndices(CreatePrimitiveBuffer(tTriangleListPrimitive, 0x1686));
+		pShadowRenderGroup->SetEffectFlag(0x40); // mesh flag 0x40 (not the hidden bit)
+		pShadowRenderGroup->SetMaterial(ShadowMaterialIndex);
+		pShadowRenderGroup->GetTextureBlends()->Reset(1);
+		pShadowRenderGroup->GetTextureBlends()->AddLayer(0, ShadowTextureIndex, 0, 0);
 
 		FinaliseRenderGroup(*pShadowRenderGroup);
 	}
@@ -721,16 +721,16 @@ void cRenderer::MakeSphere(cRenderGroup*& p_out, int p_material, int p_texture, 
 	int vertexCount = (rings + 1) * rowVertices;
 
 	p_out = new cRenderGroup;
-	(p_out)->FUN_inline_SetMaterial(p_material);
-	(p_out)->FUN_inline_SetNumPrims(indexCount - 3);
-	(p_out)->FUN_inline_SetNumVertices(vertexCount);
-	(p_out)->FUN_inline_SetVertices(gpRenderer->CreateVertexBuffer(0xb, vertexCount, 1, 0));
-	(p_out)->FUN_inline_SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleStripPrimitive, indexCount));
-	(p_out)->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	(p_out)->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, p_texture, 0, 3);
+	(p_out)->SetMaterial(p_material);
+	(p_out)->SetNumPrims(indexCount - 3);
+	(p_out)->SetNumVertices(vertexCount);
+	(p_out)->SetVertices(gpRenderer->CreateVertexBuffer(0xb, vertexCount, 1, 0));
+	(p_out)->SetIndices(gpRenderer->CreatePrimitiveBuffer(tTriangleStripPrimitive, indexCount));
+	(p_out)->GetTextureBlends()->Reset(1);
+	(p_out)->GetTextureBlends()->AddLayer(0, p_texture, 0, 3);
 
 	int i;
-	cVertexBuffer* vertices = (p_out)->FUN_inline_GetVertices();
+	cVertexBuffer* vertices = (p_out)->GetVertices();
 	if (vertices->Open(0, vertexCount, 1, 0) == 1) {
 		float fsegments = (float) segments;
 		float azimuthStep = (g_pi + g_pi) / fsegments;
@@ -757,7 +757,7 @@ void cRenderer::MakeSphere(cRenderGroup*& p_out, int p_material, int p_texture, 
 			}
 		}
 
-		cPrimitiveBuffer* indices = (p_out)->FUN_inline_GetIndices();
+		cPrimitiveBuffer* indices = (p_out)->GetIndices();
 		if (indices->Open(0, indexCount, 1) == 1) {
 			unsigned short* tempIndices = (unsigned short*) cMemorySystem::GetMemorySys()->GetMemoryHigh(indexCount * 2, "Temp indices");
 			unsigned short* out = tempIndices;
@@ -784,7 +784,7 @@ void cRenderer::MakeSphere(cRenderGroup*& p_out, int p_material, int p_texture, 
 				lower = segments + 1 + upper;
 			}
 
-			indices->FUN_inline_AddIndices(tempIndices, indexCount);
+			indices->AddIndices(tempIndices, indexCount);
 			cMemorySystem::GetMemorySys()->FreeMemory(tempIndices);
 			vertices->Close(1);
 			indices->Close(1, 1);

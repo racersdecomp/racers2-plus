@@ -62,7 +62,8 @@ public:
 	cBGRA(const cRGBA& p_colour);
 
 	// From a cRGBA (sea / waterfall / steam point description colour).
-	void FUN_inline_SetRGBA(const cRGBA& p_rgba)
+	// UNSURE-NAME: invented helper name.
+	void SetRGBA(const cRGBA& p_rgba)
 	{
 		Red = p_rgba.Red;
 		Green = p_rgba.Green;
@@ -88,7 +89,8 @@ public:
 	}
 
 	// Scales all four channels by p_scale / 256 (a fixed-point or precomputed byte scale).
-	void FUN_inline_Scale(unsigned int p_scale)
+	// UNSURE-NAME: invented helper name.
+	void Scale(unsigned int p_scale)
 	{
 		Red = (Red * p_scale) >> 8;
 		Green = (Green * p_scale) >> 8;

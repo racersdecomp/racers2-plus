@@ -54,7 +54,8 @@ struct sFileName {
 		return 1;
 	}
 
-	int FUN_inline_EqualsNoCase(const sFileName& p_other) const
+	// UNSURE-NAME: invented helper name.
+	int EqualsNoCase(const sFileName& p_other) const
 	{
 		for (int i = 0;;) {
 			char a = Name[i];

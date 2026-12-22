@@ -72,7 +72,7 @@ inline char ToCellCoord(float p_v, float p_inv)
 // FUNCTION: LEGORACERS2 0x4011b0
 void cBrickManager::InitialiseObject()
 {
-	m_pUniqueBricks = FUN_inline_SecondaryManager()->pUniqueBlocksManager;
+	m_pUniqueBricks = GetSecondaryManager()->pUniqueBlocksManager;
 	for (int i = 0; i < 5; i++) {
 		if (m_Worlds & (1 << i)) {
 			m_pUniqueBricks->SetWorldMask(i, UniqueBrickNamesGeneric, *(&(&UniqueBrickNamesWorldSpecific.m_Sandy)[i]), sFileName(""));
@@ -231,7 +231,7 @@ void cBrickManager::Update(float p_time, sEdgeControlData& p_input)
 		}
 	}
 
-	cSoundVoice* sound = FUN_inline_SecondaryManager()->pSounds[result];
+	cSoundVoice* sound = GetSecondaryManager()->pSounds[result];
 	if (sound) {
 		sound->StartSound();
 	}

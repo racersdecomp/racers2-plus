@@ -42,7 +42,7 @@ void cLightningThread::Initialise(sInitLightning& p_desc, int p_material, int p_
 
 	random = cRandom::GetRandomWrapper();
 	cRandqfloat& generator = random->m_Float1; // UNSURE-REF: reference local reproduces original order; author intent unverified
-	float random01 = generator.FUN_inline_Next01();
+	float random01 = generator.Next01();
 	m_WavePointStep = ((random01 + random01 + 1.0f) * g_pi) / (float) m_pDesc->m_numPoints;
 
 	cRenderer* renderer;
@@ -52,20 +52,20 @@ void cLightningThread::Initialise(sInitLightning& p_desc, int p_material, int p_
 	m_numVertices = m_pDesc->m_numPoints << 2;
 	m_numPrims = m_pDesc->m_numPoints * 4 - 4;
 	int indexCount = m_numPrims * 3;
-	mesh->FUN_inline_SetMaterial(p_material);
-	m_pMesh->FUN_inline_SetNumPrims(m_numPrims);
-	m_pMesh->FUN_inline_SetNumVertices(m_numVertices);
+	mesh->SetMaterial(p_material);
+	m_pMesh->SetNumPrims(m_numPrims);
+	m_pMesh->SetNumVertices(m_numVertices);
 
 	renderer = gpRenderer;
-	m_pMesh->FUN_inline_SetVertices(renderer->CreateVertexBuffer(9, m_numVertices, 1, 1));
+	m_pMesh->SetVertices(renderer->CreateVertexBuffer(9, m_numVertices, 1, 1));
 	renderer = gpRenderer;
-	m_pMesh->FUN_inline_SetIndices(renderer->CreatePrimitiveBuffer(tTriangleListPrimitive, indexCount));
-	m_pMesh->FUN_inline_SetFlag(0x20);
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, p_texture, 0, 3);
+	m_pMesh->SetIndices(renderer->CreatePrimitiveBuffer(tTriangleListPrimitive, indexCount));
+	m_pMesh->SetEffectFlag(0x20);
+	m_pMesh->GetTextureBlends()->Reset(1);
+	m_pMesh->GetTextureBlends()->AddLayer(0, p_texture, 0, 3);
 
 	i = 0;
-	cPrimitiveBuffer* indexBuffer = m_pMesh->FUN_inline_GetIndices();
+	cPrimitiveBuffer* indexBuffer = m_pMesh->GetIndices();
 	if (indexBuffer->Open(0, 0, 1) == 1) {
 		unsigned short* indices = (unsigned short*) cMemorySystem::GetMemorySys()->GetMemoryHigh(indexCount * 2, "Temp indices");
 		unsigned short* index = indices;
@@ -85,13 +85,13 @@ void cLightningThread::Initialise(sInitLightning& p_desc, int p_material, int p_
 			*index++ = (short) (base + 7);
 		}
 
-		indexBuffer->FUN_inline_AddIndices(indices, indexCount);
+		indexBuffer->AddIndices(indices, indexCount);
 		cMemorySystem::GetMemorySys()->FreeMemory(indices);
 		indexBuffer->Close(1, 1);
 	}
 
 	i = 0;
-	cVertexBuffer* vertices = m_pMesh->FUN_inline_GetVertices();
+	cVertexBuffer* vertices = m_pMesh->GetVertices();
 	if (vertices->Open(0, 0, 1, 0) == 1) {
 		vertices->SetVertex(0);
 		for (i = 0; i < (m_numVertices >> 2); i++) {
@@ -220,12 +220,12 @@ int cLightningThread::Update()
 			{
 				r = cRandom::GetRandomWrapper();
 				w = m_pDesc->m_Scatter;
-				m_Points[i].x = ((r->m_Float1.FUN_inline_Next01()) * w + pos.x) - half;
+				m_Points[i].x = ((r->m_Float1.Next01()) * w + pos.x) - half;
 			}
 			{
 				r = cRandom::GetRandomWrapper();
 				w = m_pDesc->m_Scatter;
-				m_Points[i].y = ((r->m_Float1.FUN_inline_Next01()) * w + pos.y) - half;
+				m_Points[i].y = ((r->m_Float1.Next01()) * w + pos.y) - half;
 			}
 			{
 				r = cRandom::GetRandomWrapper();
@@ -398,7 +398,7 @@ void cLightning::InitialiseObject()
 				m_Flares[i]->GetPosition() = m_Desc.m_End;
 			}
 			m_Flares[i]->Texture = cTextureRect(m_FlareTexture, cTextureUV(0.0f, 1.0f), cTextureUV(1.0f, 0.0f));
-			m_Flares[i]->FUN_inline_SetSize(m_Desc.m_FlareSize, m_Desc.m_FlareSize);
+			m_Flares[i]->SetSize(m_Desc.m_FlareSize, m_Desc.m_FlareSize);
 			m_Flares[i]->Transparency = tSaturativeColour;
 			m_Flares[i]->ZBias = -0.01f;
 		}
@@ -414,7 +414,7 @@ void cLightning::InitialiseObject()
 // FUNCTION: LEGORACERS2 0x4fda30
 int cLightning::UpdateObject(float p_time)
 {
-	float scale = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() * m_Desc.m_FlareSize) + m_Desc.m_FlareSize;
+	float scale = (cRandom::GetRandomWrapper()->m_Float1.Next01() * m_Desc.m_FlareSize) + m_Desc.m_FlareSize;
 	int i;
 	for (i = 0; i < m_Desc.m_numBolts; i++) {
 		m_Threads[i].Update();
@@ -422,11 +422,11 @@ int cLightning::UpdateObject(float p_time)
 
 	for (i = 0; i < 2; i++) {
 		if (m_Flares[i]) {
-			m_Flares[i]->FUN_inline_SetSize(scale, scale);
+			m_Flares[i]->SetSize(scale, scale);
 		}
 	}
 
-	if (m_Desc.m_FlipChance != 1.0f && cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() < m_Desc.m_FlipChance) {
+	if (m_Desc.m_FlipChance != 1.0f && cRandom::GetRandomWrapper()->m_Float1.Next01() < m_Desc.m_FlipChance) {
 		m_Visible ^= 1;
 	}
 

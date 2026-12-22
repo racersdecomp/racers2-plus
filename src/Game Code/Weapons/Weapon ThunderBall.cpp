@@ -100,20 +100,20 @@ void cWeaponThunderBall::InitialiseObject()
 		material.m_TransparencyType = tAdditiveColour;
 		m_Material = gpRenderer->LoadMaterial(material, 0);
 
-		m_pMesh->FUN_inline_SetMaterial(m_Material);
-		m_pMesh->FUN_inline_SetNumPrims(m_NumTriangles);
-		m_pMesh->FUN_inline_SetNumVertices(m_NumVectors);
-		m_pMesh->FUN_inline_SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xb, m_NumVectors, 1, 1));
-		m_pMesh->FUN_inline_SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, m_NumIndices));
+		m_pMesh->SetMaterial(m_Material);
+		m_pMesh->SetNumPrims(m_NumTriangles);
+		m_pMesh->SetNumVertices(m_NumVectors);
+		m_pMesh->SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xb, m_NumVectors, 1, 1));
+		m_pMesh->SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, m_NumIndices));
 
-		m_pMesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-		m_pMesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_Tex1, 0, 3);
-		m_pMesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(9, m_Tex2, 1, 0);
-		m_pMesh->FUN_inline_SetFlag(0x20);
+		m_pMesh->GetTextureBlends()->Reset(1);
+		m_pMesh->GetTextureBlends()->AddLayer(0, m_Tex1, 0, 3);
+		m_pMesh->GetTextureBlends()->AddLayer(9, m_Tex2, 1, 0);
+		m_pMesh->SetEffectFlag(0x20);
 
 		GenerateVertices(cObject::Radius, tThunderBallMeshBuild);
 
-		cPrimitiveBuffer* ib = m_pMesh->FUN_inline_GetIndices();
+		cPrimitiveBuffer* ib = m_pMesh->GetIndices();
 		if (ib->Open(0, m_NumIndices, 1) == 1) {
 			unsigned short* idx = (unsigned short*) cMemorySystem::GetMemorySys()->GetMemoryHigh(0xc00, "Temp indices");
 			int n = 0;
@@ -129,7 +129,7 @@ void cWeaponThunderBall::InitialiseObject()
 					idx[n++] = (short) (nextX + base + (m_XComplexity + 1));
 				}
 			}
-			ib->FUN_inline_AddIndices(idx, 0x600);
+			ib->AddIndices(idx, 0x600);
 			cMemorySystem::GetMemorySys()->FreeMemory(idx);
 			ib->Close(1, 1);
 		}
@@ -483,7 +483,7 @@ void cWeaponThunderBall::GenerateVertices(float p_radius, int p_mode)
 				phase &= 0xf;
 				col++;
 			} while (col <= m_XComplexity);
-			phase += cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 7;
+			phase += cRandom::GetRandomWrapper()->m_Int1.Next() & 7;
 			i++;
 		} while (i <= m_YComplexity);
 		m_WavePhase++;

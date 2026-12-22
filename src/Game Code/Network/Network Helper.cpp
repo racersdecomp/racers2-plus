@@ -160,8 +160,8 @@ void cChatHandler::AddMyLine()
 		msg.m_Type = 1;
 
 		cNetworkControl* state = gTheGameManager.pNetControl;
-		int found = state->FUN_inline_FindPlayer(m_PlayerId);
-		wchar_t* name = state->FUN_inline_GetPlayerName(found)->Chars;
+		int found = state->FindPlayerIndex(m_PlayerId);
+		wchar_t* name = state->GetPlayerNameUnchecked(found)->Chars;
 		int i;
 
 		ScrollEmUp();

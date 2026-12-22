@@ -49,7 +49,7 @@ cGeneralMobileReplayChecker gTheReplayChecker;
 cGeneralMobile::cGeneralMobile(eObjType p_type, sInitGeneralMobile* p_desc)
 	: cObject(p_type, p_desc, (cAtomPhysics*) (cMobilePhysics*) this), cMobilePhysics(this, &p_desc->m_Body)
 {
-	CreateRenderObject(p_desc->m_Model, FUN_inline_GetPos(), FUN_inline_GetRot(), p_desc->m_MobileFlags.m_Bit0);
+	CreateRenderObject(p_desc->m_Model, GetPos(), GetRot(), p_desc->m_MobileFlags.m_Bit0);
 }
 
 // FUNCTION: LEGORACERS2 0x4bcea0
@@ -88,7 +88,7 @@ int cGeneralMobile::PreparePhysics()
 // FUNCTION: LEGORACERS2 0x4bcf30
 void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer* p_a)
 {
-	p_a->GetOcclusionLink(pRenderObject->Pos, FUN_inline_GetRadius(), Occlusion);
+	p_a->GetOcclusionLink(pRenderObject->Pos, GetObjectRadius(), Occlusion);
 }
 
 // FUNCTION: LEGORACERS2 0x4bcf60
@@ -97,7 +97,7 @@ void cGeneralMobileFadable::Render()
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
 		if (IsVisible() == 1) {
 			if (m_FadeValue > 0.0f) {
-				FUN_inline_SetFade(pRenderObject, m_FadeValue);
+				SetModelFade(pRenderObject, m_FadeValue);
 			}
 
 			if (m_FadeValue < 1.0f) {
@@ -106,7 +106,7 @@ void cGeneralMobileFadable::Render()
 		}
 		else {
 			if (m_FadeValue > 0.0f) {
-				FUN_inline_SetFade(pRenderObject, m_FadeValue);
+				SetModelFade(pRenderObject, m_FadeValue);
 			}
 
 			if (m_FadeValue < 1.0f) {

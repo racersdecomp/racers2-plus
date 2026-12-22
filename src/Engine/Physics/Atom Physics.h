@@ -134,14 +134,16 @@ public:
 	cCollisionObject* GetCollisionObject() { return pCollObject; }
 	// Forward to the virtuals (terrain code only). The extra inline call decides which later calls VC6 expands
 	// (0x4c84c0, 0x4d2cb0); no PS2 symbol, so the names are ours.
-	Vector* FUN_inline_GetPosition() { return GetPosition(); }
-	Quaternion* FUN_inline_GetQuaternion() { return GetQuaternion(); }
-	Matrix* FUN_inline_GetRotationMat() { return GetRotationMat(); }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	Vector* ForwardGetPosition() { return GetPosition(); }
+	Quaternion* ForwardGetQuaternion() { return GetQuaternion(); }
+	Matrix* ForwardGetRotationMat() { return GetRotationMat(); }
 	// Sets bit 0 (PS2 cAtomPhysics::PathedMobile). The `!= 0` normalisation keeps a load / and / store through a
 	// register even for a constant argument (a plain `m_bit0 = 0` becomes `and [m],~1`; mcn1: 0x4d7300, 0x4d65a0).
 	// Inline everywhere on PS2 (no symbol), so the name is ours.
 	void SetPathedMobile(int p_on) { PathedMobile = p_on != 0; }
-	void FUN_inline_SyncMobile() // UNSURE-NAME: the IsMobile -> bit 0 sequence written out at 4 sites
+	// UNSURE-NAME: invented helper name.
+	void SyncPathedMobile() // UNSURE-NAME: the IsMobile -> bit 0 sequence written out at 4 sites
 	{
 		unsigned int on = 1;
 		if (!IsMobile(0)) {

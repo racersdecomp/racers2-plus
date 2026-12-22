@@ -170,7 +170,7 @@ int cGoldenBrick::UpdateObject(float p_time)
 			cParticle* node = *slot;
 			if (node) {
 				float phi = RAND_SCALED(TWO_PI);
-				float theta = FUN_inline_NonCriticalScaled(TWO_PI);
+				float theta = NonCriticalScaled(TWO_PI);
 				float sinTheta = F32(sinf(theta)); // PORT: rounded, as in the original
 
 				Vector offset;
@@ -229,7 +229,7 @@ int cGoldenBrick::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x43bcb0
 float cRandqfloat::rand()
 {
-	return FUN_inline_Next01();
+	return Next01();
 }
 
 // FUNCTION: LEGORACERS2 0x43bce0
@@ -238,7 +238,7 @@ void cGoldenBrick::Render()
 	if (m_State && pRenderObject) {
 		if (IsVisible()) {
 			if (m_Fade > 0.0f) {
-				FUN_inline_SetFade(pRenderObject, m_Fade);
+				SetModelFade(pRenderObject, m_Fade);
 			}
 
 			pRenderObject->Render();
@@ -290,7 +290,7 @@ void cGoldenBrick::RenderDirectly(void* p_a)
 	int i = 0;
 	for (; i < m_Count; i++, p++) {
 		if (*p) {
-			gpRenderer->SetupParticleRendering((*p)->Texture.Page, (*p)->Transparency, (*p)->FUN_inline_GetXSize(), (*p)->FUN_inline_GetMaxSize());
+			gpRenderer->SetupParticleRendering((*p)->Texture.Page, (*p)->Transparency, (*p)->GetXSize(), (*p)->GetMaxSize());
 			break;
 		}
 	}
@@ -322,7 +322,7 @@ void cGoldenBrick::RenderShard(const Vector& p_pos, const Quaternion& p_rot, cMo
 
 	if (IsVisible() == 1) {
 		float dist = pRenderObject->Dist;
-		pRenderObject->ProjectedRadius = gpRenderer->FUN_inline_Size(dist, p_model->Radius);
+		pRenderObject->ProjectedRadius = gpRenderer->ProjectedSize(dist, p_model->Radius);
 		pRenderObject->Lights.LightMask = -1;
 		p_model->RenderDirectly(*pRenderObject);
 	}

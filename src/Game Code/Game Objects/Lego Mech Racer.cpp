@@ -7,6 +7,7 @@
 #include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Engine/Core/maths.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Race Control.h" // match-only: nothing here uses it; its declarations settle the file-context tie (G10) of SetupFootsteps 0x446790
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Engine/Animation/Anim Master.h"

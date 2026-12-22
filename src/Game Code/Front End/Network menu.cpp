@@ -212,7 +212,7 @@ void cLobbyDetailsDisplay::End()
 int cLobbyDetailsDisplay::Update(int& p_changed, const sEdgeControlData& p_input)
 {
 	p_changed = -1;
-	cNetworkControl* session = FUN_inline_Session();
+	cNetworkControl* session = GetNetworkControl();
 	int i = 0;
 	switch (m_State) {
 	case eLobbyDetailsRace: {
@@ -229,7 +229,7 @@ int cLobbyDetailsDisplay::Update(int& p_changed, const sEdgeControlData& p_input
 		int type = session->m_WorldID;
 		int rank = session->m_TrackID;
 		if (type >= 0 && type < 5 && rank >= 1 && rank <= 5) {
-			m_pSprite->SetTextureRect(*gTheGameManager.pOverlayTextureManager->FUN_inline_Entry(262 + type));
+			m_pSprite->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(262 + type));
 			m_pSprite->SetVisibility(1);
 			int base;
 			switch (type) {
@@ -279,8 +279,8 @@ int cLobbyDetailsDisplay::Update(int& p_changed, const sEdgeControlData& p_input
 		int n;
 		wchar_t* chat = (wchar_t*) session->m_Chat.GetEditLine(n)->m_Text; // PORT: explicit cast to wchar_t
 		m_Texts[i++]->SetText(chat, 8, 0);
-		n = (n != 0 && (FUN_inline_Session()->m_ServerState == eNetServerStateLobby || FUN_inline_Session()->m_ClientState == eNetClientStateLobby) &&
-			FUN_inline_Session()->m_IsChatEntryOpen != 0);
+		n = (n != 0 && (GetNetworkControl()->m_ServerState == eNetServerStateLobby || GetNetworkControl()->m_ClientState == eNetClientStateLobby) &&
+			GetNetworkControl()->m_IsChatEntryOpen != 0);
 		if (n) {
 			cTextString* line = m_Texts[1];
 			sPoint cur = line->Desc.Position;

@@ -9,7 +9,8 @@
 // Spline object referenced by name (Splines.h).
 typedef cSpline cSplineObject;
 
-inline void FUN_inline_SyncBody(cAtomPhysics* p_body)
+// UNSURE-NAME: invented helper name.
+inline void SyncPathedMobile(cAtomPhysics* p_body)
 {
 	unsigned int on = 1;
 	if (!p_body->IsMobile(0)) {

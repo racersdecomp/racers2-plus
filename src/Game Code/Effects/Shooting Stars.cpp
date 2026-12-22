@@ -54,19 +54,19 @@ void cShootingStars::InitialiseObject()
 	m_pMesh = new cRenderGroup;
 	int numIndices = m_Params.m_Count * 6;
 	int numVertices = m_Params.m_Count * 4;
-	m_pMesh->FUN_inline_SetMaterial(m_Material);
-	m_pMesh->FUN_inline_SetNumPrims(0);
-	m_pMesh->FUN_inline_SetNumVertices(0);
-	m_pMesh->FUN_inline_SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xd, numVertices, 1, 1));
-	m_pMesh->FUN_inline_SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
+	m_pMesh->SetMaterial(m_Material);
+	m_pMesh->SetNumPrims(0);
+	m_pMesh->SetNumVertices(0);
+	m_pMesh->SetVertices(cRenderer::Instance()->CreateVertexBuffer(0xd, numVertices, 1, 1));
+	m_pMesh->SetIndices(cRenderer::Instance()->CreatePrimitiveBuffer(tTriangleListPrimitive, numIndices));
 
 	// One layer: id 0, no texture.
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_Reset(1);
-	m_pMesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, -1, 0, 0);
-	m_pMesh->FUN_inline_SetFlag(0x20);
-	m_pMesh->FUN_inline_SetFlag(0x40);
+	m_pMesh->GetTextureBlends()->Reset(1);
+	m_pMesh->GetTextureBlends()->AddLayer(0, -1, 0, 0);
+	m_pMesh->SetEffectFlag(0x20);
+	m_pMesh->SetEffectFlag(0x40);
 
-	cPrimitiveBuffer* ib = m_pMesh->FUN_inline_GetIndices();
+	cPrimitiveBuffer* ib = m_pMesh->GetIndices();
 	if (ib->Open(0, numIndices, 1) == 1) {
 		unsigned short* indices = (unsigned short*) cMemorySystem::GetMemorySys()->GetMemoryHigh(numIndices * 2, "Temp indices");
 		int base = 0;
@@ -80,7 +80,7 @@ void cShootingStars::InitialiseObject()
 			*p++ = base + 2;
 			base += 4;
 		}
-		ib->FUN_inline_AddIndices(indices, numIndices);
+		ib->AddIndices(indices, numIndices);
 		cMemorySystem::GetMemorySys()->FreeMemory(indices);
 		ib->Close(1, 1);
 	}
@@ -206,12 +206,12 @@ int cShootingStars::UpdateObject(float p_time)
 	}
 	vb->SetDirectAccess(0);
 
-	if (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() > m_Threshold && freeStar) {
+	if (cRandom::GetRandomWrapper()->m_Float1.Next01() > m_Threshold && freeStar) {
 		float base = ((1.0f / (float) (int) cAtomPhysics::PhysicsFPS) * 1536.0f) * 4.0f;
 		freeStar->m_Time = 0.0f;
-		freeStar->m_Speed = cRandom::GetRandomWrapper()->FUN_inline_Range(base * 0.75f, base);
+		freeStar->m_Speed = cRandom::GetRandomWrapper()->Range(base * 0.75f, base);
 		float angle = RAND_SCALED(g_pi + g_pi);
-		float dist = cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Range(3072.0f, 4608.0f);
+		float dist = cRandom::GetRandomWrapper()->m_Float1.Range(3072.0f, 4608.0f);
 		freeStar->m_Pos.y = 1536.0f;
 		freeStar->m_Pos.x = sinf(angle) * dist;
 		freeStar->m_Pos.z = cosf(angle) * dist;

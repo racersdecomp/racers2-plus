@@ -45,7 +45,7 @@ void cSpinner::InitialiseObject()
 	cObject::InitialiseObject();
 
 	if (pParent) {
-		cAtomPhysics* body = FUN_inline_Body();
+		cAtomPhysics* body = GetBody();
 		int on = 1;
 		if (!body->IsMobile(0)) {
 			on = 0;
@@ -53,12 +53,12 @@ void cSpinner::InitialiseObject()
 		body->PathedMobile = on;
 	}
 
-	m_Speed = FUN_inline_Desc()->m_Speed;
-	m_Axis = FUN_inline_Desc()->m_Axis;
+	m_Speed = GetDesc()->m_Speed;
+	m_Axis = GetDesc()->m_Axis;
 	CalculateRotationQuat();
 
-	if (FUN_inline_Desc()->m_Range < 1e-6f || FUN_inline_Desc()->m_MoveSpeed < 1e-6f ||
-		FUN_inline_Desc()->m_Direction.DotXYZ(FUN_inline_Desc()->m_Direction) < 1e-7f) { // PORT: grouped as the original
+	if (GetDesc()->m_Range < 1e-6f || GetDesc()->m_MoveSpeed < 1e-6f ||
+		GetDesc()->m_Direction.DotXYZ(GetDesc()->m_Direction) < 1e-7f) { // PORT: grouped as the original
 		m_Direction = 0;
 	}
 	else {
@@ -66,19 +66,19 @@ void cSpinner::InitialiseObject()
 	}
 
 	if (m_Direction) {
-		m_Offset = FUN_inline_Desc()->m_Start;
-		if (m_Offset > FUN_inline_Desc()->m_Range) {
-			m_Offset = FUN_inline_Desc()->m_Range;
+		m_Offset = GetDesc()->m_Start;
+		if (m_Offset > GetDesc()->m_Range) {
+			m_Offset = GetDesc()->m_Range;
 		}
 
 		if (pParent) {
 			Vector p;
-			cAtomPhysics* body = FUN_inline_Body();
+			cAtomPhysics* body = GetBody();
 			if (body) {
 				Vector* pos = body->GetPosition();
 				m_BasePos = *pos;
 				p = *pos;
-				Vector& dir = FUN_inline_Desc()->m_Direction; // UNSURE-REF: reference local reproduces original order; author intent unverified
+				Vector& dir = GetDesc()->m_Direction; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				p.AddScaled(dir, m_Offset);
 				body->SetPosition(p);
 			}
@@ -96,7 +96,7 @@ void cSpinner::ShutDownObject()
 int cSpinner::UpdateObject(float p_dt)
 {
 	if (pParent) {
-		cAtomPhysics* body = FUN_inline_Body();
+		cAtomPhysics* body = GetBody();
 		if (body) {
 			{
 				Quaternion rot = *body->GetQuaternion();
@@ -105,7 +105,7 @@ int cSpinner::UpdateObject(float p_dt)
 				body->SetOrientation(rot);
 			}
 
-			sInitSpinner* desc = FUN_inline_Desc();
+			sInitSpinner* desc = GetDesc();
 			int direction = m_Direction;
 			if (direction) {
 				float step = direction * desc->m_MoveSpeed * p_dt;
@@ -123,7 +123,7 @@ int cSpinner::UpdateObject(float p_dt)
 				body->SetPosition(p);
 			}
 
-			if (FUN_inline_Body()->IsMobile(0)) {
+			if (GetBody()->IsMobile(0)) {
 				Vector& spin = ((cMobilePhysics*) body)->w; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				Vector& move = ((cMobilePhysics*) body)->Vel; // UNSURE-REF: reference local reproduces original order; author intent unverified
 				spin = desc->m_Axis;

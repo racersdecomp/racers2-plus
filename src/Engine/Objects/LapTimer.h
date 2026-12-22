@@ -57,7 +57,8 @@ public:
 
 	int NewLap(); // end of lap: record it, returns nonzero for a new best
 
-	void FUN_inline_Reset() // the checkpoint supervisor's restart
+	// UNSURE-NAME: invented helper name.
+	void Reset() // the checkpoint supervisor's restart
 	{
 		RaceTime.Clear();
 		CurrentLapTime.Clear();

@@ -79,17 +79,6 @@ public:
 	cReverbGateway* m_Gateways[8]; // 0x6c
 };
 
-// The position source embedded at +0x58 of the objects in the object list (its vtable slot 5 returns the position).
-class sPosSource {
-public:
-	virtual void IsMobile() = 0;
-	virtual void GetPhysicsGroup() = 0;
-	virtual void CanBePutToSleep() = 0;
-	virtual void GetSurfacePropsAtPos() = 0;
-	virtual void CollisionEffectCallBack() = 0;
-	virtual const Vector* GetPosition() = 0;
-};
-
 struct sInitCObject;
 // Keeps track of the reverb areas and which one each listener is in (the object at 0x5544bc).
 // SIZE 0xbc

@@ -70,7 +70,7 @@ void cTerrain2::InitialiseObject()
 
 		m_MaterialId = cRenderer::Instance()->LoadMaterial(m_Material, 1);
 		m_pRenderGroup = new cRenderGroup;
-		m_pRenderGroup->FUN_inline_SetMaterial(m_MaterialId);
+		m_pRenderGroup->SetMaterial(m_MaterialId);
 
 		int load = 1;
 		if (cApplication::GetApp()->IsEditor()) {
@@ -120,7 +120,7 @@ void cTerrain2::InitialiseObject()
 			m_LayerIds[i] = cRenderer::Instance()->LoadTexture(path.Name, tMapTypeBase, -1, 1, 1);
 		}
 
-		m_pRenderGroup->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_LayerIds[0], 0, 0);
+		m_pRenderGroup->GetTextureBlends()->AddLayer(0, m_LayerIds[0], 0, 0);
 
 		cAtomPhysics* body;
 		if (load != 0) {
@@ -238,17 +238,17 @@ void cTerrain2::InitialiseObject()
 
 		m_invTileSizeX = 1.0f / ((float) (m_TileW - 1) * m_Scale.x);
 		m_invTileSizeZ = 1.0f / ((float) (m_TileH - 1) * m_Scale.z);
-		m_Matrix.Transpose(*pPhysicsObject->FUN_inline_GetRotationMat());
+		m_Matrix.Transpose(*pPhysicsObject->ForwardGetRotationMat());
 		m_Offset.y = 0.0f;
 		m_Offset.x = (float) (m_TileW - 1) * m_TilesX * m_Scale.x * 0.5f;
 		m_Offset.z = (float) (m_TileH - 1) * m_TilesY * m_Scale.z * 0.5f;
 
-		m_Rotated = !(*pPhysicsObject->FUN_inline_GetQuaternion() == Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
+		m_Rotated = !(*pPhysicsObject->ForwardGetQuaternion() == Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f));
 		if (m_Rotated == 1) {
 			m_Origin = m_Offset;
 			cRenderer::Instance()->AddTerrainToShadowList(this);
 		} else {
-			m_Origin = *pPhysicsObject->FUN_inline_GetPosition();
+			m_Origin = *pPhysicsObject->ForwardGetPosition();
 			m_Origin -= m_Offset;
 			cRenderer::Instance()->AddTerrainToShadowList(this);
 		}
@@ -790,7 +790,7 @@ void cTerrain2::CreateMip4Accels(cFile* p_file)
 	}
 
 	ib->Open(0, 0, 1);
-	ib->FUN_inline_AddIndices(indices, indexCount);
+	ib->AddIndices(indices, indexCount);
 	ib->Close(1, 1);
 	cMemorySystem::GetMemorySys()->FreeMemory(indices);
 
@@ -826,12 +826,12 @@ void cTerrain2::CreateMip4Accels(cFile* p_file)
 		int material = m_MipMaterialId;
 		slot->m_Mesh.Material = material;
 		cRenderGroup* mesh = &slot->m_Mesh;
-		mesh->pVertexBuffer = cRenderer::Instance()->CreateVertexBuffer(0xb, mesh->FUN_inline_GetNumVertices(), 1, 0);
+		mesh->pVertexBuffer = cRenderer::Instance()->CreateVertexBuffer(0xb, mesh->GetNumVertices(), 1, 0);
 		mesh->pPrimitiveBuffer = ib;
-		mesh->FUN_inline_GetLayers()->Effects = 0;
-		mesh->FUN_inline_GetLayers()->NumEffects = 0;
-		mesh->FUN_inline_GetLayers()->NumCoords = 1;
-		mesh->FUN_inline_GetLayers()->FUN_inline_AddLayer(0, m_MipTextureId, 0, 0);
+		mesh->GetTextureBlends()->Effects = 0;
+		mesh->GetTextureBlends()->NumEffects = 0;
+		mesh->GetTextureBlends()->NumCoords = 1;
+		mesh->GetTextureBlends()->AddLayer(0, m_MipTextureId, 0, 0);
 
 		cVertexBuffer* vb = mesh->pVertexBuffer;
 		vb->Open(0, 0, 1, 0);

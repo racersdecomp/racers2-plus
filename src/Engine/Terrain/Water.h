@@ -87,7 +87,8 @@ public:
 		m_AverageHeight += t;
 	}
 	// The same step for an interior cell, through a pointer (neighbours one row up / down).
-	void FUN_inline_Step(sWaterSheetSample*& p_cell)
+	// UNSURE-NAME: invented helper name.
+	void StepInteriorCell(sWaterSheetSample*& p_cell)
 	{
 		float t = p_cell[m_Desc.m_GridW].m_Height + p_cell[-m_Desc.m_GridW].m_Height + p_cell[-1].m_Height +
 				  p_cell[1].m_Height;

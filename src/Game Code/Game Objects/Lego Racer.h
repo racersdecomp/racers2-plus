@@ -36,7 +36,6 @@ struct sAIMessage {
 	void* m_pPickup; // 0x04 the pickup that was hit, or 0; UNSURE-NAME
 };
 
-class cBonusGameManager;
 // 0x56ec44 / 0x56ec48 / 0x56ec4c: the strongest sound being played, its volume and the object
 
 
@@ -199,16 +198,18 @@ public:
 	void TriggerShield(float p_unused);
 	int CanHaveShield();
 	// Inline getters: other units read the fade value and the shield fade through these.
-	float FUN_inline_GetFadeValue() { return m_FadeValue; }
-	Quaternion& FUN_inline_GetTilt() { return m_Tilt; } // wheelie tilt
-	float FUN_inline_GetShieldFade() { return m_ShieldFade; }
-	float FUN_inline_GetRageBoost() { return m_RageBoost; }
-	float FUN_inline_GetTorqueScale() { return m_TorqueScale; }
-	int FUN_inline_IgnoresController() { return m_RacerFlags & 1; }
-	int FUN_inline_IsOnMagnaTrack() { return m_RacerFlags & 4; }
-	cRacerGhostCar* FUN_inline_GetGhostCar() { return m_pGhostCar; }
+	// UNSURE-NAME: invented helper names (these one-liners).
+	float GetFadeValue() { return m_FadeValue; }
+	Quaternion& GetTilt() { return m_Tilt; } // wheelie tilt
+	float GetShieldFade() { return m_ShieldFade; }
+	float GetRageBoost() { return m_RageBoost; }
+	float GetTorqueScale() { return m_TorqueScale; }
+	int IgnoresController() { return m_RacerFlags & 1; }
+	int IsOnMagnaTrack() { return m_RacerFlags & 4; }
+	cRacerGhostCar* GetGhostCar() { return m_pGhostCar; }
 	// Ticks one countdown timer: returns 1 when it ran out.
-	int FUN_inline_CountDown(float& p_timer, float p_dt)
+	// UNSURE-NAME: invented helper name.
+	int CountDown(float& p_timer, float p_dt)
 	{
 		if (p_timer > 0.0f) {
 			p_timer = p_timer - p_dt;
@@ -343,6 +344,7 @@ public:
 
 // The preallocated descriptions and the objects of the players.
 // 0x5544dc is CinematicDirector.h's int array.
-inline cObject** FUN_inline_AIPlayers() { return (cObject**) gTheGameManager.pCameras; }
+// UNSURE-NAME: invented helper name.
+inline cObject** GetCameraObjects() { return (cObject**) gTheGameManager.pCameras; }
 
 #endif // AISUPERVISOR_H

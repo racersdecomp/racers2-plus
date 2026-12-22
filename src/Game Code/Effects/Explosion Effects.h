@@ -155,18 +155,7 @@ public:
 	Vector* m_pFollow;                     // 0xac4 position the centre tracks, or 0. UNSURE-NAME
 };
 
-// Position interface of a game object that cExplosionSmokingDebris effects hang off.
 class cSoundVoice;
-
-class cFxHostPart {
-public:
-	virtual void IsMobile() {}
-	virtual void GetPhysicsGroup() {}
-	virtual void CanBePutToSleep() {}
-	virtual void GetSurfacePropsAtPos() {}
-	virtual void CollisionEffectCallBack() {}
-	virtual Vector* GetPosition() { return 0; }
-};
 
 // The explosion boulder / rock hosted effects hang off (vtables 0x532e48 and 0x532df8, size 0x188):
 // a cGeneralMobile with two more fields. Its constructor 0x473ab0 is inline.
@@ -197,7 +186,8 @@ public:
 		}
 	}
 
-	Vector* FUN_inline_GetPos() { return GetPosition(); } // slot 5 of the cMobilePhysics base (+0x58)
+	// UNSURE-NAME: invented helper name.
+	Vector* GetPos() { return GetPosition(); } // slot 5 of the cMobilePhysics base (+0x58)
 
 	int m_HasCollided;     // 0x180 set by CollisionCallBack; stops the debris effect spawning. UNSURE-NAME
 	float m_Fade;          // 0x184 model fade, 0..1. UNSURE-NAME

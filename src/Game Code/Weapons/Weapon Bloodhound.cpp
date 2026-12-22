@@ -336,7 +336,7 @@ int cWeaponBloodhound::UpdateObject(float p_time)
 		DeactivateWeapon();
 	}
 	cRandom* rnd = cRandom::GetRandomWrapper();
-	float rand = rnd->m_Float1.FUN_inline_Next();
+	float rand = rnd->m_Float1.Next12();
 	m_NewTextures = 1;
 	m_EngineFlicker = (((rand - 1.0f) * 0.3f) + 0.7f) * m_EngineLevel;
 	return 1;
@@ -483,7 +483,7 @@ void cWeaponBloodhound::Render()
 				prev->m_V[1].m_Pos = top;
 				if (m_NewTextures != 0) {
 					cRandom* rnd = cRandom::GetRandomWrapper();
-					float rand = rnd->m_Float1.FUN_inline_Next();
+					float rand = rnd->m_Float1.Next12();
 					float scaledR = (rand - 1.0f) * 3.0f;
 					int pick = FloatToInt(scaledR);
 					if (pick > 2) {

@@ -47,7 +47,7 @@ typedef cLegoNormalRacer cAIObject0x4472c0;
 // The active-cheat mask (cLegoCheatDetector::m_active, via the Secondary Manager). UNSURE-NAME: an inline
 // helper here, not a direct read: written out, the original calls it, so the original read it
 // through one inline at each site. Other units read m_active directly.
-inline unsigned int FUN_inline_ActiveCheats()
+inline unsigned int GetActiveCheats()
 {
 	return gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated;
 }
@@ -97,7 +97,7 @@ cLegoRacer* cLegoRacer::CreateARacer(int p_player)
 	sprintf(name, "Player %d", p_player);
 	cObject* player = 0;
 	if (slot->Camera != -1) {
-		player = FUN_inline_AIPlayers()[slot->Camera];
+		player = GetCameraObjects()[slot->Camera];
 	}
 	sInitLegoRacer* desc = gTheGameManager.pRacerInitData[slot->RacerID];
 	String24 objName(name);
@@ -402,8 +402,8 @@ int cLegoRacer::UpdateObject(float p_time)
 			m_RacerFlags = m_RacerFlags & 0xfffffffd;
 		}
 	}
-	FUN_inline_CountDown(m_WeaponFiredTimer, p_time);
-	FUN_inline_CountDown(m_PitTimer, p_time);
+	CountDown(m_WeaponFiredTimer, p_time);
+	CountDown(m_PitTimer, p_time);
 	if (m_GripLoss > 0.0f) {
 		m_GripLoss -= p_time * 0.4f;
 		if (m_GripLoss < 0.0f) {
@@ -559,7 +559,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	}
 	float raise;		// also the sideways offset below: one variable in the original
 	// The car (m_currentMobile) is re-read at every use in the original.
-	if ((FUN_inline_ActiveCheats() & (1 << tLegoCheatTopDown)) != 0) {
+	if ((GetActiveCheats() & (1 << tLegoCheatTopDown)) != 0) {
 		Vector position = *((cGeneralMobile*) m_pCurrentMobile)->GetPosition();
 		cReverbAreaManager* reverb = gTheGameManager.pReverbAreaManager;
 		intptr_t blocked = (intptr_t) reverb->GetReverbArea(position); // PORT
@@ -732,7 +732,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 		pos.AddScaled(forward, -10.0f);
 		p_camera->PointAtThereFromHere(want, pos, lift);
 	}
-	unsigned int cheats = FUN_inline_ActiveCheats();
+	unsigned int cheats = GetActiveCheats();
 	if ((cheats & (1 << tLegoCheatWideAngleCam)) != 0 && (cheats & (1 << tLegoCheatTopDown)) == 0) {
 		Vector* v = &((cGeneralMobile*) m_pCurrentMobile)->GetVel();
 		float speed = (SquareRoot(v->DotXYZ(*v)) * g_mpsToMph) * 0.0076923077f; // PORT: grouped as the original
@@ -805,7 +805,7 @@ void cLegoRacer::ProcessMessage(String24& p_name, void* p_data)
 			sAIMessage message;
 			message.m_pRacer = this;
 			message.m_pPickup = (void*) p_data;
-			FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerWantsWeapon, &message);
+			GetWeaponsManager()->ProcessMessage(LRMSG_PlayerWantsWeapon, &message);
 		}
 	}
 	if (*name == LRMSG_HitRacer) {
@@ -814,7 +814,7 @@ void cLegoRacer::ProcessMessage(String24& p_name, void* p_data)
 			gTheGameManager.pBonusGameManager->DropAllPickups();
 			return;
 		}
-		cLegoWeapon* entity = FUN_inline_AIEvents()->DoesRacerHaveAWeapon(this);
+		cLegoWeapon* entity = GetWeaponsManager()->DoesRacerHaveAWeapon(this);
 		if (entity == 0) {
 			return;
 		}
@@ -1001,7 +1001,7 @@ void cRacerGhostCar::GhostLapChecker(int p_save)
 // FUNCTION: LEGORACERS2 0x44a870
 int cLegoRacer::GetCinematicInterestRating()
 {
-	cLegoWeapon* entity = FUN_inline_AIEvents()->DoesRacerHaveAWeapon(this);
+	cLegoWeapon* entity = GetWeaponsManager()->DoesRacerHaveAWeapon(this);
 	if (entity != 0 && entity->m_Kind == tWeaponStealth) {
 		return 0;
 	}
@@ -1252,7 +1252,7 @@ int cLegoRacer::CanHaveShield()
 // FUNCTION: LEGORACERS2 0x44b0a0
 int cLegoRacer::IsStealthy()
 {
-	cWeaponsManager* weapons = FUN_inline_AIEvents();
+	cWeaponsManager* weapons = GetWeaponsManager();
 	cLegoWeapon* entity = weapons->DoesRacerHaveAWeapon(this);
 	if (entity == 0) {
 		return 0;

@@ -246,7 +246,7 @@ void cSound3D::ReleaseSound(cSoundInstance* p_sound)
 
 // The cSoundDevice members shared by the drivers are spread over this unit, Sound Stereo.cpp and Sound Mono.cpp.
 // FUNCTION: LEGORACERS2 0x4efdd0 FOLDED
-int cSound3D::VTable0x20(void* p_wav, int p_unused)
+int cSound3D::GetSampleRate(void* p_wav, int p_unused)
 {
 	WAVEFORMATEX* format = 0;
 	char* data = 0;
@@ -496,7 +496,7 @@ void cSound3D::Create3DBuffer(cSoundInstance* p_voice)
 static cPS2SoundInterface* s_soundManager = 0;
 
 // FUNCTION: LEGORACERS2 0x4f03b0
-void cSound3D::VTable0x1c()
+void cSound3D::UpdateListener()
 {
 	if (!s_soundManager) {
 		s_soundManager = cSoundInterface::GetSoundSystem(1);

@@ -334,7 +334,7 @@ int cFoyerManager::UpdateObject(float p_time)
 	case tFoyerStateStartRace: {
 		EndFoyer();
 		gpRaceData->RaceType = tRaceTypeAdventureRace;
-		FUN_inline_SecondaryManager()->SetRaceData();
+		GetSecondaryManager()->SetRaceData();
 		int next = gpRaceData->WorldID;
 		gTheGameManager.GameState = tGSDestroyWorld;
 		gTheGameManager.Waiting = 0;
@@ -349,7 +349,7 @@ int cFoyerManager::UpdateObject(float p_time)
 	case tFoyerStateStartBonus: {
 		EndFoyer();
 		gpRaceData->RaceType = tRaceTypeBonusGame;
-		FUN_inline_SecondaryManager()->SetRaceData();
+		GetSecondaryManager()->SetRaceData();
 		int next = gpRaceData->WorldID;
 		gTheGameManager.GameState = tGSDestroyWorld;
 		gTheGameManager.Waiting = 0;
@@ -357,7 +357,7 @@ int cFoyerManager::UpdateObject(float p_time)
 		return 1;
 	}
 	case tFoyerStatePrompt: {
-		unsigned int buttons = FUN_inline_SecondaryManager()->pControls->ReadButtons() & 0x202;
+		unsigned int buttons = GetSecondaryManager()->pControls->ReadButtons() & 0x202;
 		m_Countdown = m_Countdown - p_time;
 		if (m_Countdown < 0.0f || buttons != 0) {
 			gTheGameManager.pNPCTextManager->RemoveNPCText();

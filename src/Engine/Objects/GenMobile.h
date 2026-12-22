@@ -11,7 +11,8 @@
 
 // cAtomPhysics slot 0x14 returns the position; taking a reference (not a pointer) keeps the
 // derived-to-base conversion free of a null check.
-inline Vector* FUN_inline_GetPos(cAtomPhysics& p_body)
+// UNSURE-NAME: invented helper name.
+inline Vector* GetPos(cAtomPhysics& p_body)
 {
 	return p_body.GetPosition();
 }
@@ -20,7 +21,8 @@ inline Vector* FUN_inline_GetPos(cAtomPhysics& p_body)
 
 // Fade setter for the model instance (cRenderObject is in Render Object.h); the float parameter is
 // what makes the original copy the value with fld / fstp.
-inline void FUN_inline_SetFade(cRenderObject* p_model, float p_fade)
+// UNSURE-NAME: invented helper name.
+inline void SetModelFade(cRenderObject* p_model, float p_fade)
 {
 	p_model->Fade = p_fade;
 }
@@ -89,7 +91,8 @@ public:
 	int PreparePhysics();
 	void RelinkToOcclusion(cOcclusionDeterminer* p_a); // VTable0x4c
 
-	float FUN_inline_GetRadius() { return cObject::Radius; }
+	// UNSURE-NAME: invented helper name.
+	float GetObjectRadius() { return cObject::Radius; }
 
 };
 

@@ -218,7 +218,7 @@
 0x4ef970 ??_EcSound3D@@UAEPAXI@Z FOLDED   # 2 members
 0x4ef9b0 ??_EcSoundDevice@@UAEPAXI@Z FOLDED   # 2 members
 0x4efd30 ?DestroyBuffer@cSound3D@@UAEXPAPAUIDirectSoundBuffer@@@Z FOLDED   # 2 members
-0x4efdd0 ?VTable0x20@cSound3D@@UAEHPAXH@Z FOLDED   # 3 members
+0x4efdd0 ?GetSampleRate@cSound3D@@UAEHPAXH@Z FOLDED   # 3 members
 0x4efe40 ?StopBuffer@cSound3D@@UAEHPAUIDirectSoundBuffer@@@Z FOLDED   # 2 members
 0x4f0510 ??_EcSoundStereo@@UAEPAXI@Z FOLDED   # 2 members
 0x4f0690 ?Shutdown@cSoundMono@@UAEXXZ FOLDED   # 2 members

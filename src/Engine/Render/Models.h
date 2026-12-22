@@ -232,7 +232,8 @@ public:
 	void ReplaceTexture(int p_old, int p_new);
 	void SetShadowable(int p_a, const char* p_b, int p_c);
 	void RenderShadowVolume(cRenderObject& p_instance) const;
-	sModelGroup* FUN_inline_FindGroup(int p_type)
+	// UNSURE-NAME: invented helper name.
+	sModelGroup* FindGroup(int p_type)
 	{
 		for (int i = 0; i < NumDetailLevels; i++) {
 			if (pDetailLevels[i].Type == p_type) {
@@ -248,7 +249,8 @@ public:
 	void ReadShadowInfo(cFile& p_file, unsigned int p_tag, int p_size); // "SHA0" chunk, shadow unit
 	// Bounding radius setter. Not in the PS2 symbols (always inlined); one site copies the constant through
 	// the FPU (rule X58), so the original stored it through a float parameter.
-	void FUN_inline_SetRadius(float p_radius) { Radius = p_radius; }
+	// UNSURE-NAME: invented helper name.
+	void SetRadius(float p_radius) { Radius = p_radius; }
 	float GetRadius() const { return Radius; } // UNSURE-NAME: no PS2 symbol (MW inlines it)
 	// Allocates p_count groups, the first one of type 1. UNSURE-NAME: no PS2 symbol (MW inlines it).
 	void SetNumGroups(int p_count)
@@ -259,7 +261,8 @@ public:
 	}
 	// Allocates p_count groups numbered 1..p_count; m_numGroups is not stored. Shared by ReadModel and operator=, so
 	// it is defined inline in Models.cpp. UNSURE-NAME: no PS2 symbol (always inlined; PS2-SILENT).
-	void FUN_inline_AllocGroups(int p_count);
+	// UNSURE-NAME: invented helper name.
+	void AllocGroups(int p_count);
 	sModelGroup* GetGroups() const { return pDetailLevels; } // UNSURE-NAME: no PS2 symbol; const because operator= reads p_other through it
 
 	unsigned int ModelID;                // 0x00 "MDL2"
@@ -304,7 +307,8 @@ struct sModelCacheEntry {
 	int IsModelSame(const char* p_name);
 	void StoreNewRecord(cModel* p_model, const char* p_name);
 
-	void FUN_inline_Clear()
+	// UNSURE-NAME: invented helper name.
+	void Clear()
 	{
 		m_pModel = 0;
 		m_RefCount = 0;

@@ -10,7 +10,7 @@
 
 // Unit 0x4cc800 - 0x4cd7a0. 0x4cc800 (jmp thunk) / 0x4cc810: the maths.h 2 pi initialiser (not
 // annotated); 0x4cd720 (jmp thunk) / 0x4cd730 construct gRegisterWheel. 0x4cd780 / 0x4cd790 are
-// the cMobilePhysics-slot thunks (sub ecx, 0x58; jmp) of VTable0x20 / VTable0x24.
+// the cMobilePhysics-slot thunks (sub ecx, 0x58; jmp) of UpdatePhysics / PreparePhysics.
 
 
 // FUNCTION: LEGORACERS2 0x4cc820

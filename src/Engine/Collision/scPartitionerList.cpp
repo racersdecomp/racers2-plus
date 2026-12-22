@@ -260,7 +260,7 @@ void scListPtr::Update(scNodePtr* p_node)
 	scNodePtr* next = p_node->m_pNext;
 	if (next && m_Compare(next->m_Data, p_node->m_Data)) {
 		do {
-			p_node->FUN_inline_SwapWithNext(next);
+			p_node->SwapWithNext(next);
 
 			scNodePtr* after = p_node->m_pNext;
 			if (!after) {
@@ -275,7 +275,7 @@ void scListPtr::Update(scNodePtr* p_node)
 		scNodePtr* prev = p_node->m_pPrev;
 		if (prev && m_Compare(p_node->m_Data, prev->m_Data)) {
 			do {
-				p_node->FUN_inline_SwapWithPrev(prev);
+				p_node->SwapWithPrev(prev);
 
 				scNodePtr* before = p_node->m_pPrev;
 				if (!before) {

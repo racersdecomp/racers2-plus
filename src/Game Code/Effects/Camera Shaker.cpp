@@ -67,10 +67,10 @@ void cEffectCameraShaker::Update(float p_time)
 		item->Shaker.x = ((r * scale + r * scale) - scale) + item->Shaker.x;
 
 		cRandqfloat& f1 = cRandom::GetRandomWrapper()->m_Float1; // named: orders the seed multiply as the original // UNSURE-REF: reference local reproduces original order; author intent unverified
-		float r2 = f1.FUN_inline_Next01() * scale;
+		float r2 = f1.Next01() * scale;
 		item->Shaker.y = ((r2 + r2) - scale) + item->Shaker.y;
 
-		float r3 = (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01()) * scale;
+		float r3 = (cRandom::GetRandomWrapper()->m_Float1.Next01()) * scale;
 		item->Shaker.z = ((r3 + r3) - scale) + item->Shaker.z;
 
 		item->Shaker *= 0.8f;

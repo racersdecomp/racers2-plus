@@ -95,7 +95,7 @@ void cWeaponIcespikes::InitialiseObject()
 
 		sIceShard* shard = m_Shards;
 		for (int i = 16; i != 0; i--) {
-			sIceVertex* v = shard->FUN_inline_Vertices();
+			sIceVertex* v = shard->GetIceVertices();
 			shard->m_Head.m_Blend = 2;
 			v[0].m_Uv = uv0;
 			v[1].m_Uv = uv1;
@@ -215,8 +215,8 @@ int cWeaponIcespikes::UpdateObject(float p_time)
 				m_HeightOffset = cWeaponIcespikes::m_MaxHeight;
 			}
 
-			m_BasePosition.x = cRandom::GetRandomWrapper()->FUN_inline_RandSigned(0.1f, 0.05f) + m_BasePosition.x;
-			m_BasePosition.z = cRandom::GetRandomWrapper()->FUN_inline_RandSigned(0.1f, 0.05f) + m_BasePosition.z;
+			m_BasePosition.x = cRandom::GetRandomWrapper()->GetCriticalRandSigned(0.1f, 0.05f) + m_BasePosition.x;
+			m_BasePosition.z = cRandom::GetRandomWrapper()->GetCriticalRandSigned(0.1f, 0.05f) + m_BasePosition.z;
 			break;
 		}
 		case tIceSpikeStateHolding: {
@@ -271,7 +271,7 @@ int cWeaponIcespikes::UpdateObject(float p_time)
 			sIceShard* shard = m_Shards;
 			Vector* vel = &Vel;
 			for (int i = 16; i != 0; i--) {
-				sIceVertex* vertices = shard->FUN_inline_Vertices();
+				sIceVertex* vertices = shard->GetIceVertices();
 				*vel = shard->m_Velocity;
 				*vel *= p_time;
 
@@ -391,19 +391,19 @@ void cWeaponIcespikes::ShatterSpike()
 				break;
 			}
 
-			local.x = FUN_inline_SignedRandFloatCall(cWeaponIcespikes::m_ShardSizeRandom) + local.x;
-			local.y = FUN_inline_SignedRandFloatCall(cWeaponIcespikes::m_ShardSizeRandom) + local.y;
-			local.z = FUN_inline_SignedRandFloatCall(cWeaponIcespikes::m_ShardSizeRandom) + local.z;
+			local.x = CriticalSignedCall(cWeaponIcespikes::m_ShardSizeRandom) + local.x;
+			local.y = CriticalSignedCall(cWeaponIcespikes::m_ShardSizeRandom) + local.y;
+			local.z = CriticalSignedCall(cWeaponIcespikes::m_ShardSizeRandom) + local.z;
 			local.x += m_SpikePosition.x;
 			local.y += m_SpikePosition.y;
 			local.z += m_SpikePosition.z;
-			shard->FUN_inline_Vertices()[j].m_Pos = local;
+			shard->GetIceVertices()[j].m_Pos = local;
 		}
 
-		shard->m_Velocity.x = FUN_inline_SignedRandFloat(cWeaponIcespikes::m_ShardVelMax);
-		shard->m_Velocity.y = FUN_inline_SignedRandFloat(cWeaponIcespikes::m_ShardVelMax + cWeaponIcespikes::m_ShardVelMax);
-		shard->m_Velocity.z = FUN_inline_SignedRandFloat(cWeaponIcespikes::m_ShardVelMax);
-		float spin = FUN_inline_SignedRandFloat(cWeaponIcespikes::m_ShardMaxRot);
+		shard->m_Velocity.x = CriticalSigned(cWeaponIcespikes::m_ShardVelMax);
+		shard->m_Velocity.y = CriticalSigned(cWeaponIcespikes::m_ShardVelMax + cWeaponIcespikes::m_ShardVelMax);
+		shard->m_Velocity.z = CriticalSigned(cWeaponIcespikes::m_ShardVelMax);
+		float spin = CriticalSigned(cWeaponIcespikes::m_ShardMaxRot);
 		shard->m_SpinSin = sinf(spin);
 		shard->m_SpinCos = cosf(spin);
 

@@ -79,8 +79,8 @@ int cGeyserObject::Update()
 	static int TextureIndex;
 
 	cParticle** part = pParticles;
-	float gust = cRandom::GetRandomWrapper()->FUN_inline_Scaled(0.3f) + 0.7f;
-	int rnd = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 0x7f;
+	float gust = cRandom::GetRandomWrapper()->Scaled(0.3f) + 0.7f;
+	int rnd = cRandom::GetRandomWrapper()->m_Int1.Next() & 0x7f;
 	Vector up(0.0f, m_BuildCount * m_Size, 0.0f);
 	int spawned = 0;
 
@@ -168,7 +168,7 @@ int cGeyserObject::Update()
 				p->GetVelocity() += newWind;
 
 				if (p->GetVelocity().y > 0.5f) {
-					if ((cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 0x7f) > 0x78) {
+					if ((cRandom::GetRandomWrapper()->m_Int1.Next() & 0x7f) > 0x78) {
 						float size = (cRandom::GetRandomWrapper()->m_Float1.GetScaledRand(0.5f)) + 0.5f;
 						gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(p->GetPosition(), cBGRA(0x40, 0x40, 0x40, 0), size + 1.0f, size);
 					}
@@ -194,7 +194,7 @@ int cGeyserObject::Update()
 			p->GetPosition() = pos;
 
 			cBGRA c = p->GetColourStore();
-			int blue = cRandom::GetRandomWrapper()->m_Int1.FUN_inline_Next() & 0x7f;
+			int blue = cRandom::GetRandomWrapper()->m_Int1.Next() & 0x7f;
 			c.Blue = blue + 0x80;
 			p->SetColour(c);
 

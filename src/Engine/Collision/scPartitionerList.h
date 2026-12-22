@@ -15,7 +15,8 @@ struct scNodePtr {
 	void Delete();                                        // 0x507380
 
 	// Swap places with the neighbour; the second fix-up writes the wrong node (original bug).
-	void FUN_inline_SwapWithNext(scNodePtr* p_next)
+	// UNSURE-NAME: invented helper name.
+	void SwapWithNext(scNodePtr* p_next)
 	{
 		p_next->m_pPrev = m_pPrev;
 		m_pNext = p_next->m_pNext;
@@ -27,7 +28,8 @@ struct scNodePtr {
 		}
 	}
 
-	void FUN_inline_SwapWithPrev(scNodePtr* p_prev)
+	// UNSURE-NAME: invented helper name.
+	void SwapWithPrev(scNodePtr* p_prev)
 	{
 		m_pPrev = p_prev->m_pPrev;
 		p_prev->m_pNext = m_pNext;

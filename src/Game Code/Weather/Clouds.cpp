@@ -64,13 +64,13 @@ void cClouds::InitialiseObject()
 		float sine = (float) sin((r * spread + angle0));
 		float cosine = (float) cos((r * spread + angle0));
 		for (int i = 0; i < m_Desc.m_Counts[layer]; i++, cloud++) {
-			float dist = FUN_inline_NonCriticalScaled(m_Desc.m_LayerSpeeds[layer] * 0.25f, cRandom::GetRandomWrapper()) - 0.125f + m_Desc.m_LayerSpeeds[layer];
+			float dist = NonCriticalScaled(m_Desc.m_LayerSpeeds[layer] * 0.25f, cRandom::GetRandomWrapper()) - 0.125f + m_Desc.m_LayerSpeeds[layer];
 			Vector vel(FPROD(dist, sine), 0.0f, FPROD(dist, cosine));
 			cloud->m_HalfWidth = RAND_RANGE(minW, w);
 			cloud->m_HalfHeight = RAND_RANGE(minH, h);
 			// PORT: draws in VC6's right-to-left argument order, z first
-			float posZ = FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
-			float posX = FUN_inline_NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
+			float posZ = NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
+			float posX = NonCriticalRange(-m_Desc.m_Extent, m_Desc.m_Extent);
 			cloud->m_Pos = Vector(posX, m_Desc.m_Heights[layer], posZ);
 			cloud->m_Vel = vel;
 			cloud->m_Alpha = m_Desc.m_Alphas[layer];
@@ -154,12 +154,12 @@ void cClouds::Render()
 	sCloud* cloud = m_pClouds;
 	for (; i < m_Total; i++, cloud++) {
 		Vector d;
-		d.x = cloud->m_Pos.x - FUN_inline_CameraPos()->x;
-		d.z = cloud->m_Pos.z - FUN_inline_CameraPos()->z;
+		d.x = cloud->m_Pos.x - GetCurrentCameraPos()->x;
+		d.z = cloud->m_Pos.z - GetCurrentCameraPos()->z;
 		float distSq = d.z * d.z + d.x * d.x;
 		if (distSq < rangeSq) {
 			float alpha = (1.0f - (1.0f / rangeSq) * distSq) * 350.0f;
-			float height = max(cloud->m_Pos.y - FUN_inline_CameraPos()->y, 0.0f);
+			float height = max(cloud->m_Pos.y - GetCurrentCameraPos()->y, 0.0f);
 			if (height < 100.0f) {
 				float cap = (height * (1.0f / 50.0f)) * 175.0f; // PORT: times the reciprocal, as VC6 compiled the division
 				if (alpha > cap) {
@@ -189,8 +189,8 @@ void cClouds::Render()
 				cloud->m_Mesh.m_Verts[2].m_Pos.z = cloud->m_Pos.z + cloud->m_HalfHeight;
 				cloud->m_Mesh.m_Verts[3].m_Pos.z = cloud->m_Pos.z + cloud->m_HalfHeight;
 				for (int v = 0; v < 4; v++) {
-					float vx = FDIFF(cloud->m_Mesh.m_Verts[v].m_Pos.x, FUN_inline_CameraPos()->x);
-					float vz = FDIFF(cloud->m_Mesh.m_Verts[v].m_Pos.z, FUN_inline_CameraPos()->z);
+					float vx = FDIFF(cloud->m_Mesh.m_Verts[v].m_Pos.x, GetCurrentCameraPos()->x);
+					float vz = FDIFF(cloud->m_Mesh.m_Verts[v].m_Pos.z, GetCurrentCameraPos()->z);
 					cloud->m_Mesh.m_Verts[v].m_Pos.y = vz * vz * k + vx * vx * k + cloud->m_Pos.y;
 				}
 

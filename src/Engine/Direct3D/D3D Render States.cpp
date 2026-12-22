@@ -409,7 +409,7 @@ int sRenderPass::Apply(cTextureBlends* p_tex)
 		int* cache = &g_display.m_StageTextures[stage];
 		do {
 			if (*slot != -1) {
-				cTextureBlend* entry = p_tex->FUN_inline_FindBlend(*slot);
+				cTextureBlend* entry = p_tex->FindBlend(*slot);
 				unsigned int texcoord = (((int) entry->CoordIndex & 0xfffffff0U) << 12) | ((int) entry->CoordIndex & 0xf);
 				int texture = g_display.m_TextureRedirection[entry->TextureIndex];
 				if (*cache != texture) {

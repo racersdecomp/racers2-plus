@@ -55,14 +55,16 @@ public:
 	scPhysics(const Vector& p_pos, const Matrix& p_rot);
 	int PositionHasChanged(const Vector& p_pos, const Matrix& p_rot) const;
 
-	void FUN_inline_Set(const Vector& p_pos, const Matrix& p_rot)
+	// UNSURE-NAME: invented helper name.
+	void Set(const Vector& p_pos, const Matrix& p_rot)
 	{
 		m_Pos = p_pos;
 		m_Rot = p_rot;
 	}
 
 	// this = inverse(p_other)
-	void FUN_inline_Invert(const scPhysics& p_other)
+	// UNSURE-NAME: invented helper name.
+	void Invert(const scPhysics& p_other)
 	{
 		m_Rot.Transpose(p_other.m_Rot);
 		m_Pos = p_other.m_Pos;
@@ -70,14 +72,16 @@ public:
 		m_Pos *= -1.0f;
 	}
 
-	void FUN_inline_Transform(Vector& p_v) const
+	// UNSURE-NAME: invented helper name.
+	void Transform(Vector& p_v) const
 	{
 		p_v *= m_Rot;
 		p_v += m_Pos;
 	}
 
 	// this = parent * local
-	void FUN_inline_Combine(const scPhysics& p_parent, const scPhysics& p_local)
+	// UNSURE-NAME: invented helper name.
+	void Combine(const scPhysics& p_parent, const scPhysics& p_local)
 	{
 		m_Pos = p_local.m_Pos;
 		m_Pos *= p_parent.m_Rot;
@@ -278,7 +282,8 @@ public:
 	// Bounding-sphere radius of the shell.
 	float GetRadius() const { return m_pModel->m_Bounds.m_Radius; }
 
-	void FUN_inline_UpdatePriority()
+	// UNSURE-NAME: invented helper name.
+	void UpdatePriority()
 	{
 		m_Priority = 0;
 		if (m_pModel) {

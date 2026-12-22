@@ -54,7 +54,7 @@ void cSplineLinker::InitialiseObject()
 		if (IsNameSet(&m_TargetName)) {
 			cObject* target = cObject::GetcObject(m_TargetName, 1, 0);
 			m_pTarget = (cGeneralMobile*) target;
-			FUN_inline_SyncBody(target->pPhysicsObject);
+			SyncPathedMobile(target->pPhysicsObject);
 			cSplineObject* spline = m_pSpline;
 			if (spline) {
 				float len = spline->m_Length;
@@ -124,9 +124,10 @@ inline void AimVelocity(cGeneralMobile* p_body, Vector& p_velocity, const Vector
 }
 
 // Sync a mobile's body through the derived pointer, without a base conversion.
-inline void FUN_inline_SyncBody(cGeneralMobile* p_body)
+// UNSURE-NAME: invented helper name.
+inline void SyncPathedMobile(cGeneralMobile* p_body)
 {
-	p_body->FUN_inline_SyncMobile();
+	p_body->SyncPathedMobile();
 }
 
 // Linear momentum from the velocity; the angular momentum is given.
@@ -217,7 +218,7 @@ void cSplineLinker::StartMotion(cSplineObject* p_spline, cGeneralMobile* p_targe
 	m_DistOffsetReal = p_speed;
 	m_pSpline = p_spline;
 	m_pTarget = p_target;
-	FUN_inline_SyncBody(p_target);
+	SyncPathedMobile(p_target);
 	float len = m_pSpline->m_Length;
 	m_Length = len;
 	m_Distance = 0;

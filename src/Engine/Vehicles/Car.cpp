@@ -74,10 +74,10 @@ void cCar::InitialiseObject()
 {
 	cGeneralMobile::InitialiseObject();
 	sInitCar* desc = (sInitCar*) pDesc;
-	m_maxSteerAngle = desc->FUN_inline_Floats()->m_maxSteerAngle;
-	m_SteerRate = desc->FUN_inline_Floats()->m_SteerRate;
-	m_maxEngineTorque = desc->FUN_inline_Floats()->m_maxEngineTorque;
-	m_EngineTorqueRate = desc->FUN_inline_Floats()->m_EngineTorqueRate;
+	m_maxSteerAngle = desc->GetDriveValues()->m_maxSteerAngle;
+	m_SteerRate = desc->GetDriveValues()->m_SteerRate;
+	m_maxEngineTorque = desc->GetDriveValues()->m_maxEngineTorque;
+	m_EngineTorqueRate = desc->GetDriveValues()->m_EngineTorqueRate;
 	m_maxBrakeTorque = desc->m_maxBrakeTorque;
 	m_EngineTorque = 0;
 	m_SteerAngle = 0;

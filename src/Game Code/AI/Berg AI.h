@@ -107,17 +107,20 @@ public:
 	float ApproxCollisionPredict(Vector& p_target, float p_radius); // lateral distance / width
 	int FindQuadrant(const Vector& p_pos, const Vector& p_dir, const Vector& p_axis); // region 0 - 4 of p_dir about p_pos +- 45 degrees
 
-	// Vector helpers shared by the AI classes. FUN_inline_Dot adds z first, unlike Vector::Dot.
-	static float FUN_inline_Dot(const Vector& p_a, const Vector& p_b)
+	// Vector helpers shared by the AI classes. Dot adds z first, unlike Vector::Dot.
+	// UNSURE-NAME: invented helper name.
+	static float Dot(const Vector& p_a, const Vector& p_b)
 	{
 		return ((p_a.z * p_b.z) + (p_a.x * p_b.x)) + (p_a.y * p_b.y);
 	}
-	static float FUN_inline_LenXZ(const Vector& p_v)
+	// UNSURE-NAME: invented helper name.
+	static float LengthSqXZ(const Vector& p_v)
 	{
 		return p_v.z * p_v.z + p_v.x * p_v.x;
 	}
 	// Cross product with the up axis (0, 1, 0).
-	static void FUN_inline_Perp(Vector& p_out, Vector p_dir)
+	// UNSURE-NAME: invented helper name.
+	static void CrossUp(Vector& p_out, Vector p_dir)
 	{
 		Vector up;
 		up.x = 0.0f;
@@ -128,7 +131,8 @@ public:
 		p_out.x = up.y * p_dir.z - up.z * p_dir.y;
 	}
 	// An element of a rotation matrix, returned as a float.
-	static float FUN_inline_MGet(Matrix* p_m, int p_r, int p_c)
+	// UNSURE-NAME: invented helper name.
+	static float GetMatrixElement(Matrix* p_m, int p_r, int p_c)
 	{
 		return p_m->m[p_r][p_c];
 	}

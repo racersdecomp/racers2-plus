@@ -247,7 +247,7 @@ void cPS2SoundInterface::UpdateSoundSystem(int p_time)
 		UpdateVoices();
 		StopInaudibleVoices();
 		PlayAudibleVoices();
-		g_soundDriver->VTable0x1c();
+		g_soundDriver->UpdateListener();
 
 		if (m_CommentaryRunning) {
 			PlayNextCommentary();
@@ -936,7 +936,7 @@ cSoundSample* cPS2SoundInterface::GetSample(const char* p_file)
 		}
 
 		sample->m_pBuffer = g_soundDriver->CreateBuffer(sample->m_pData, sample->m_DataSize);
-		sample->m_Frequency = g_soundDriver->VTable0x20(sample->m_pData, sample->m_DataSize);
+		sample->m_Frequency = g_soundDriver->GetSampleRate(sample->m_pData, sample->m_DataSize);
 		sample->FreeFileData();
 		sample->m_RefCount = 0;
 		sample->m_InUse = 1;

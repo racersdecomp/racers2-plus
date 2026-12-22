@@ -61,7 +61,8 @@ public:
 // A wheel (cLegoWheel, Lego Wheel.h): a cWheel of 0x2c8 bytes, constructor 0x44b2f0.
 
 class cBonusGameManager;
-inline cBonusGameManager* FUN_inline_CarGame() { return gTheGameManager.pBonusGameManager; }
+// UNSURE-NAME: invented helper name.
+inline cBonusGameManager* GetBonusGameManager() { return gTheGameManager.pBonusGameManager; }
 struct cRaceManager;
 
 // Name strings in the table at 0x576f50: Lego Object Messages.h.

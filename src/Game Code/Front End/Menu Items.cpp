@@ -33,7 +33,7 @@ cMenuItem::cMenuItem(int p_id)
 	Brackets[1] = 0;
 }
 
-// 0x419720 cMenuItem::VTable0x04 is in-class (Menu Items.h).
+// 0x419720 cMenuItem::Initialise is in-class (Menu Items.h).
 
 // FUNCTION: LEGORACERS2 0x419730
 cMenuItem::~cMenuItem()
@@ -93,7 +93,7 @@ void cMenuItem::SetUpArrowOverlays(const sPoint& p_pos, float p_width, int p_lay
 		}
 		sprite->SetPosition(pos);
 		sprite->SetSize(size);
-		sprite->SetTextureRect(*table->FUN_inline_Entry(0xa8 + i));
+		sprite->SetTextureRect(*table->GetTextureRect(0xa8 + i));
 		sprite->SetLayer(p_layer);
 		sprite->SetVisibility(1);
 		i++;
@@ -313,7 +313,7 @@ void cDial::Begin(int p_id, const sPoint& p_pos, float p_value, int p_flags, flo
 		pos += DialOverlayPositions[i];
 		m_Sprites[i]->SetPosition(pos);
 		m_Sprites[i]->SetSize(DialOverlaySizes[i]);
-		m_Sprites[i]->SetTextureRect(*table->FUN_inline_Entry(0xa4 + i));
+		m_Sprites[i]->SetTextureRect(*table->GetTextureRect(0xa4 + i));
 		m_Sprites[i]->SetVisibility(1);
 		i++;
 	} while (i < 4);
@@ -525,7 +525,7 @@ void cSlider::Begin(int p_id, const sPoint* p_pos, float p_value, float p_step, 
 	for (i = 0; i < 4; i++) {
 		m_Sprites[i] = gOverlayManager.GetOverlay(desc);
 		// the original copies from table + 0xd60 = entry 0xab.
-		m_Sprites[i]->SetTextureRect(*table->FUN_inline_Entry(0xab + i));
+		m_Sprites[i]->SetTextureRect(*table->GetTextureRect(0xab + i));
 		m_Sprites[i]->SetLayer((i == 3) + 9);
 		m_Sprites[i]->SetVisibility(1);
 	}
@@ -1542,5 +1542,5 @@ void cStringSelect::FindMenuItemBounds()
 	SetText(m_Selected);
 }
 
-// The items' Initialise (VTable0x04): out of line in the PS2 Menu Items.cpp (global there). Identical
-// bodies, folded with cLeagueTracks::VTable0x04 into 0x416b80.
+// The items' Initialise: out of line in the PS2 Menu Items.cpp (global there). Identical
+// bodies, folded with cLeagueTracks::Initialise into 0x416b80.

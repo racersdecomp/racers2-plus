@@ -17,7 +17,7 @@ cObjectFactory* pRegisterAwardDisplay = &RegisterAwardDisplay;
 // cAwardDisplay::`scalar deleting destructor' (0x4391c0) is an ICF fold group: paired through the fold pin in
 // third_party/strmbase/library_folds.txt (tools/foldsyms.py), whichever copy the linker keeps.
 
-// 0x4391b0 cAwardDisplay::VTable0x50 is in-class (header).
+// 0x4391b0 cAwardDisplay::GetObjectSize is in-class (header).
 
 // FUNCTION: LEGORACERS2 0x4391e0
 void cAwardDisplay::InitialiseObject()

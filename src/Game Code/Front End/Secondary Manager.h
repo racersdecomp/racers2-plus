@@ -10,6 +10,7 @@ class cSecondaryManager;
 // pointer).
 #include "Game Code/Overlay/HUD Widget.h" // includes Secondaries.h (cSecondaryManager)
 
-inline cSecondaryManager* FUN_inline_SecondaryManager() { return gTheGameManager.pSecondaryManager; }
+// UNSURE-NAME: invented helper name.
+inline cSecondaryManager* GetSecondaryManager() { return gTheGameManager.pSecondaryManager; }
 
 #endif // SECONDARY_MANAGER_H

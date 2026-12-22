@@ -33,7 +33,19 @@ rm -f "$bdir/objcache.stat" "$bdir/pbuild.log" "$bdir/pbuild.out"
 left=$(python "$root/tools/pbuild.py" --restore-only -j 8 -l "$bdir/pbuild.log" --stats "$bdir/objcache.stat" 2>>"$bdir/pbuild.log" | sed -n 's/^remaining //p')
 [ -n "$left" ] || left=99
 [ -z "$LR2_PJOBS" ] && [ "$left" -le 2 ] && pj=1
-build_cmd() { mkdir -p "$bdir/tmp"; export TEMP="$(cygpath -w "$bdir/tmp")" TMP="$(cygpath -w "$bdir/tmp")"; python "$root/tools/pbuild.py" -j "$pj" -l "$bdir/pbuild.log" --stats "$bdir/objcache.stat" > "$bdir/pbuild.out" 2>&1; cmake --build . > build.log 2>&1 && return 0; local i; for i in 1 2 3 4 5; do python "$root/tools/pbuild.py" --unlink-c1083 build.log >> "$bdir/pbuild.out" 2>&1 || return 1; cmake --build . > build.log 2>&1 && return 0; done; return 1; }   # C1083 retry: nmake rebuilding a read-only cache link
+build_cmd() { mkdir -p "$bdir/tmp"; export TEMP="$(cygpath -w "$bdir/tmp")" TMP="$(cygpath -w "$bdir/tmp")"
+  local i
+  for i in 1 2 3 4 5 6; do
+    # never cmake --build after a failed pbuild: nmake would compile the rest its own way (other thunk order, wrong compiler)
+    python "$root/tools/pbuild.py" -j "$pj" -l "$bdir/pbuild.log" --stats "$bdir/objcache.stat" > "$bdir/pbuild.out" 2>&1 || { cp "$bdir/pbuild.out" build.log; return 1; }
+    if cmake --build . > build.log 2>&1; then
+      grep -qE "Building (C|CXX) object" build.log || return 0   # else nmake compiled something: pbuild does it again
+    else   # C1083: nmake rebuilding a read-only cache link
+      python "$root/tools/pbuild.py" --unlink-c1083 build.log >> "$bdir/pbuild.out" 2>&1 || return 1
+    fi
+  done
+  echo "error: nmake keeps compiling objects that tools/pbuild.py had finished" >> build.log; return 1
+}
 export -f build_cmd; export pj bdir root
 if [ -n "$LR2_NOSLOT" ] || [ ! -f "$root/tools/slots.py" ]; then build_cmd; else python "$root/tools/slots.py" run build "$units" --weight "$pj" --cpu "$((pj > 1 ? pj : 2))" --class "${LR2_CPU_CLASS:-build}" -- bash -c build_cmd; fi
 rc=$?; [ -s "$bdir/pbuild.out" ] && grep -E "^(objcache:|pbuild:)" "$bdir/pbuild.out"

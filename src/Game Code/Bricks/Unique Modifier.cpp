@@ -244,7 +244,7 @@ void cLegoUniqueBlocks::RotateUniqueModel(sUniqueBlockData* p_brick, int p_rot)
 	for (i = 0; i < meshCount; i++) {
 		cRenderGroup* mesh = &model->pDetailLevels->pRenderGroups[i];
 		if (UniquePinTypeTextureExists(mesh)) {
-			int set = mesh->FUN_inline_FindLayer(0)->CoordIndex & 0xf;
+			int set = mesh->FindLayer(0)->CoordIndex & 0xf;
 			cVertexBuffer* vb = mesh->pVertexBuffer;
 			vb->Open(0, vb->GetNumVertices(), 0, 0);
 			vb->SetVertex(0);
@@ -529,7 +529,7 @@ int cLegoUniqueBlocks::FindStringInString(char* p_needle, char* p_haystack)
 // FUNCTION: LEGORACERS2 0x405a00
 int cLegoUniqueBlocks::UniquePinTypeTextureExists(cRenderGroup* p_mesh)
 {
-	cTextureBlend* layer = p_mesh->FUN_inline_FindLayer(0);
+	cTextureBlend* layer = p_mesh->FindLayer(0);
 	int id = layer ? layer->TextureIndex : -1;
 	char* name = gpRenderer->GetTexture(id)->m_Name;
 	if ((cLegoUniqueBlocks::FindStringInString("PIN", name) && !cLegoUniqueBlocks::FindStringInString("PINK", name)) || cLegoUniqueBlocks::FindStringInString("HOLE", name) || cLegoUniqueBlocks::FindStringInString("UND", name)) {
@@ -671,7 +671,7 @@ int cLegoUniqueBlocks::FindSeatPosition(int p_brick, int p_rot, Vector& p_out, i
 // FUNCTION: LEGORACERS2 0x405ed0
 int cLegoUniqueBlocks::UniqueSeatPosTextureExists(cRenderGroup* p_mesh)
 {
-	cTextureBlend* layer = p_mesh->FUN_inline_FindLayer(0);
+	cTextureBlend* layer = p_mesh->FindLayer(0);
 	int id = layer ? layer->TextureIndex : -1;
 	char* name = gpRenderer->GetTexture(id)->m_Name;
 	if (cLegoUniqueBlocks::FindStringInString("SEAT_POS", name)) {

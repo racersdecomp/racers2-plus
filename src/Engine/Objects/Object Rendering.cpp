@@ -53,7 +53,7 @@ int cObject::IsVisible()
 		return 0;
 	}
 
-	if (!gpCurrentCamera->FUN_inline_SphereVisible(&pRenderObject->Pos, GetRadius())) {
+	if (!gpCurrentCamera->IsSphereVisible(&pRenderObject->Pos, GetRadius())) {
 		return 0;
 	}
 
@@ -68,7 +68,7 @@ int cObject::IsVisible()
 
 	cBoundingBox* bounds = pRenderObject->pBounds;
 	if (bounds) {
-		if (!gpCurrentCamera->FUN_inline_SphereVisible(&bounds->Centre, bounds->Radius)) {
+		if (!gpCurrentCamera->IsSphereVisible(&bounds->Centre, bounds->Radius)) {
 			return 0;
 		}
 
@@ -311,8 +311,8 @@ void cObjectList::RenderAllObjects(float p_dt)
 				sOverlayProps quad;
 				cTextureBlends state;
 
-				state.FUN_inline_Reset(1);
-				state.FUN_inline_AddLayer(0, -1, 0, 0);
+				state.Reset(1);
+				state.AddLayer(0, -1, 0, 0);
 				quad.Texture = cTextureRect(-1, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
 				quad.Transparency = tNotTransparent;
 				quad.Colour = 0xffffffff;

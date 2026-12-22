@@ -58,7 +58,7 @@ int cBoulderSpitter::UpdateObject(float p_time)
 				v = 0;
 			}
 			else {
-				v = r->m_Int0.FUN_inline_Next();
+				v = r->m_Int0.Next();
 			}
 
 			if ((v & 3) == 0) {
@@ -76,9 +76,9 @@ int cBoulderSpitter::UpdateObject(float p_time)
 				m_Interval = (params->m_Rate * 0.5f + f) * 1000.0f;
 			}
 
-			float angle = FUN_inline_ScaledRandFloat(g_pi + g_pi);
+			float angle = CriticalScaled(g_pi + g_pi);
 
-			float radius = FUN_inline_ScaledRandFloat(params->m_Radius);
+			float radius = CriticalScaled(params->m_Radius);
 
 			Vector pos = params->m_Center;
 			pos.x = sinf(angle) * radius + pos.x;

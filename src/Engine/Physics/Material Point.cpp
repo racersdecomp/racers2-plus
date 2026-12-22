@@ -103,7 +103,7 @@ void cMaterialPoint::CacheAccelVec()
 void cMaterialPoint::GetWorldAcceleration(Vector& p_out)
 {
 	cMobilePhysics* body = m_pBody;
-	if (m_Static || FUN_inline_IsFrozen(body)) {
+	if (m_Static || IsPhysicsFrozen(body)) {
 		p_out = Vector(0, 0, 0);
 		return;
 	}
@@ -128,7 +128,7 @@ void cMaterialPoint::GetWorldAcceleration(Vector& p_out)
 void cMaterialPoint::GetEffectiveInvMassMatrix(Matrix& p_out)
 {
 	if (m_Static) {
-		FUN_inline_SetDiagonal(&p_out, 0.0f);
+		SetDiagonal(&p_out, 0.0f);
 		return;
 	}
 

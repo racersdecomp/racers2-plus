@@ -24,14 +24,16 @@ struct cCheckPointObjectInfo {
 	cCheckPointObjectInfo(cGeneralMobile* p_racer = 0, int p_checkPoint = 0);
 	~cCheckPointObjectInfo(); // 0x479030, the shared empty function
 
-	void FUN_inline_UpdatePos() { ObjWorldPos = *pObject->GetPosition(); }
+	// UNSURE-NAME: invented helper name.
+	void UpdatePos() { ObjWorldPos = *pObject->GetPosition(); }
 	const Vector& GetLastPos() const { return ObjWorldPos; }
 
 	Vector* GetCPDir();
 	// Progress fields read by other units.
 	int GetLap() const { return Lap; }
 	float GetTotal() { return (float) GetLap() + LapLinePos; } // laps + lap fraction. UNSURE-NAME
-	void FUN_inline_ResetFlags() { StateFlags = 0; }
+	// UNSURE-NAME: invented helper name.
+	void ResetStateFlags() { StateFlags = 0; }
 	int GetNumLaps() const { return NumLaps; }
 	int GetRacePosition() const { return RacePosition; }
 	unsigned int GetStateFlags() const { return StateFlags; }
@@ -134,7 +136,8 @@ public:
 	void ShutDownObject();
 	int UpdateObject(float p_time); // VTable0x18
 
-	cCheckPointObjectInfo* FUN_inline_Find(cGeneralMobile* p_racer)
+	// UNSURE-NAME: invented helper name.
+	cCheckPointObjectInfo* FindRacer(cGeneralMobile* p_racer)
 	{
 		for (int i = 0; i < m_RacerCount; i++) {
 			if (m_Racers[i].pObject == p_racer) {

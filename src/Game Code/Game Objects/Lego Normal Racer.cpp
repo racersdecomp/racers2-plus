@@ -203,7 +203,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 					UpdateRage(0.2f);
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
-					FUN_inline_AIEvents()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
+					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
 				if (GetControlData(0)->m_Buttons[1] & 0x10) {

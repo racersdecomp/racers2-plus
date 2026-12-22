@@ -330,7 +330,7 @@ void cLegoCar::InitialiseObject()
 	Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 	SetPosition(origin);
 	SetOrientation(rot);
-	FUN_inline_MobileBody()->PhysicsGroup = m_pRacer->m_PhysicsGroup; // through the body accessor, so that m_racer is reloaded
+	GetMobilePhysics()->PhysicsGroup = m_pRacer->m_PhysicsGroup; // through the body accessor, so that m_racer is reloaded
 	m_pWheelData = gpRaceData->RacerData[m_pRacer->m_RacerID].pWheelData;
 	m_EngineTime = 0.3f;
 	m_RenderOffset = m_pWheelData->m_C;
@@ -517,7 +517,8 @@ const float cLegoCar::m_CMaxPitHumVol = 0.7f;
 
 
 // Runs a timer down to zero.
-inline void FUN_inline_CountDownTimer(float& p_timer, float p_time)
+// UNSURE-NAME: invented helper name.
+inline void CountDownTimer(float& p_timer, float p_time)
 {
 	if (p_timer > 0.0f) {
 		p_timer = p_timer - p_time;
@@ -549,7 +550,7 @@ int cLegoCar::UpdateObject(float p_time)
 	}
 	cLegoRacer* params = m_pRacer;
 	if (params) {
-		m_FadeValue = params->FUN_inline_GetFadeValue();
+		m_FadeValue = params->GetFadeValue();
 		int follow = params->m_RenderInAllCameras;
 		cCamera* camera = params->m_pRenderCamera;
 		if (follow != 0) {
@@ -565,14 +566,14 @@ int cLegoCar::UpdateObject(float p_time)
 			pRenderObject->SetOverrideType(1);
 			params = m_pRacer;
 			if (params->m_ShieldDuration > 0.0f) {
-				gTheGameManager.SetShieldAnimator(pRenderObject, params->FUN_inline_GetShieldFade());
+				gTheGameManager.SetShieldAnimator(pRenderObject, params->GetShieldFade());
 			}
 		}
 		cLegoWheel** wheel = m_Wheels;
 		int n = 4;
 		do {
 			cLegoWheel* w = *wheel;
-			w->m_FadeValue = m_pRacer->FUN_inline_GetFadeValue();
+			w->m_FadeValue = m_pRacer->GetFadeValue();
 			cLegoRacer* p = m_pRacer;
 			int wfollow = p->m_RenderInAllCameras;
 			cCamera* wcamera = p->m_pRenderCamera;
@@ -589,14 +590,14 @@ int cLegoCar::UpdateObject(float p_time)
 				w->pRenderObject->SetOverrideType(1);
 				params = m_pRacer;
 				if (params->m_ShieldDuration > 0.0f) {
-					gTheGameManager.SetShieldAnimator(w->pRenderObject, params->FUN_inline_GetShieldFade());
+					gTheGameManager.SetShieldAnimator(w->pRenderObject, params->GetShieldFade());
 				}
 			}
 			wheel++;
 			n--;
 		} while (n != 0);
 	}
-	cRacerGhostCar* sub = m_pRacer->FUN_inline_GetGhostCar();
+	cRacerGhostCar* sub = m_pRacer->GetGhostCar();
 	if (sub != 0) {
 		if (sub->m_GhostMode == 1) {
 			ProcessSounds();
@@ -633,7 +634,7 @@ int cLegoCar::UpdateObject(float p_time)
 	float oldSteer = m_SteerAngle;
 	// PORT: grouped as the original: GetAxis would multiply the stick by 1/127 first
 	m_SteerAngle = (s * 0.3f + 0.5f) * m_maxSteerAngle * (float) input.m_D[0] * 0.007874016f;
-	if (m_pRacer->FUN_inline_IgnoresController() == 1) {
+	if (m_pRacer->IgnoresController() == 1) {
 		m_SteerAngle = 0.0f;
 	}
 	float oldSpeed = m_EngineTorque;
@@ -648,7 +649,7 @@ int cLegoCar::UpdateObject(float p_time)
 		// UNSURE-PAREN: FLOAT-PAREN-BARRIER grouping (likely a macro in the original).
 		float f3 = (float) input.GetLowButton(2) * 0.1f + ((float) input.GetLowButton(0) * -0.1f);
 		float w = m_EngineTorqueRate;
-		float f1 = m_pRacer->FUN_inline_GetRageBoost();
+		float f1 = m_pRacer->GetRageBoost();
 		float f12 = m_TorqueBonus + 1.0f;
 		if (f1 != 0.0f) {
 			f12 = (f1 + f1) + f12;
@@ -696,7 +697,7 @@ int cLegoCar::UpdateObject(float p_time)
 	if (m_BrakeTorqueMagnitude != 0.0f) {
 		m_EngineTorque = 0.0f;
 	}
-	float scale = m_pRacer->FUN_inline_GetTorqueScale();
+	float scale = m_pRacer->GetTorqueScale();
 	float newSpeed = (float) MulX87(scale, F32(m_EngineTorque));
 	m_EngineTorque = newSpeed;
 	m_BrakeTorqueMagnitude = scale * m_BrakeTorqueMagnitude;
@@ -710,7 +711,7 @@ int cLegoCar::UpdateObject(float p_time)
 		changed = 1;
 	}
 	SendThatCarToTheFudgeFactory();
-	FUN_inline_CountDownTimer(m_PitFixCooldown, p_time);
+	CountDownTimer(m_PitFixCooldown, p_time);
 	if (m_PitTimer > 0.0f) {
 		m_PitTimer = m_PitTimer - p_time;
 		if (m_PitTimer <= 0.0f) {
@@ -720,13 +721,13 @@ int cLegoCar::UpdateObject(float p_time)
 		float v = (cLegoCar::m_CMaxPitHumVol / cLegoCar::m_CMaxPitTimer) * m_PitTimer;
 		m_Voices[5]->SetVol(v, v);
 	}
-	FUN_inline_CountDownTimer(m_HitCooldown, p_time);
+	CountDownTimer(m_HitCooldown, p_time);
 	SndCalcBestWheelSpeed();
 	SndCalcBestWheelSlip();
 	FXSmoke();
 	SetFeedback(speed);
 	params = m_pRacer;
-	if (params->FUN_inline_IsOnMagnaTrack() && m_WheelsOnGround != 0 && params->m_Surface.m_Type != 100) {
+	if (params->IsOnMagnaTrack() && m_WheelsOnGround != 0 && params->m_Surface.m_Type != 100) {
 		params->m_MagnaTrack.Reset();
 		m_pRacer->m_RacerFlags &= 0xfffffffb;
 	}
@@ -737,7 +738,7 @@ int cLegoCar::UpdateObject(float p_time)
 int cLegoCar::PreparePhysics()
 {
 	cLegoRacer* params = m_pRacer;
-	params->m_Surface.FUN_inline_ResetGrip();
+	params->m_Surface.ResetGrip();
 	params = m_pRacer;
 	Vector* velocity = &P;
 	Vector* angular = &L;
@@ -793,7 +794,7 @@ int cLegoCar::PreparePhysics()
 		force->x = drag * velocity->x;
 		force->y = drag * velocity->y;
 		force->z = drag * velocity->z;
-		float gravity = FUN_inline_CarGame()->BonusGameGravity();
+		float gravity = GetBonusGameManager()->BonusGameGravity();
 		force->y = gravity * Mass + force->y;
 		return 0;
 	}
@@ -855,7 +856,7 @@ void cLegoCar::StoreSubFrameState(const Vector& p_pos, const Quaternion& p_rot)
 	Vector offset = params->m_PositionOffset;
 	pos += offset;
 	Quaternion rot = p_rot;
-	rot *= params->FUN_inline_GetTilt();
+	rot *= params->GetTilt();
 	cObject::StoreSubFrameState(pos, rot);
 }
 
@@ -1373,7 +1374,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 	other->GetSurfaceProps(); // Rigid Physics.cpp
 	if ((gTheGameManager.GetGameState() == tGSBonus || speed >= cLegoCar::m_MinCollisionVelThreshold) && gTheGameManager.GetGameState() != tGSFoyer && m_HitCooldown == 0.0f) {
 		Vector normal = p_info->m_Normal;
-		Vector vel = FUN_inline_MobileBody()->GetVel();
+		Vector vel = GetMobilePhysics()->GetVel();
 		float len = vel.GetLength();
 		if (len >= 0.001f) {
 			normal.Normalise();
@@ -1397,7 +1398,7 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 					other->pOwner->ProcessMessage(LRMSG_HitRacer, 0);
 				}
 				else {
-					FUN_inline_CarGame()->StaticCollision(speed);
+					GetBonusGameManager()->StaticCollision(speed);
 				}
 				return;
 			}
@@ -1756,7 +1757,7 @@ void cLegoCar::SetFeedback(float p_feedback)
 				if (boost > 1.0f) {
 					boost = 1.0f;
 				}
-				if (cRandom::GetRandomWrapper()->m_Float1.FUN_inline_Next01() > 0.5f) {
+				if (cRandom::GetRandomWrapper()->m_Float1.Next01() > 0.5f) {
 					boost = boost * -1.0f;
 				}
 				params->m_ForceFeedback.m_pDevice->ApplyJolt(boost);

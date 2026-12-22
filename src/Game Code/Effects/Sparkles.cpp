@@ -84,7 +84,7 @@ void cEffectSparkles::RenderDirectly(void*)
 	cParticle** slot = m_pParticles;
 	gpRenderer->SetRenderPipeline(tParticleRendering);
 	cParticle* node = *slot;
-	gpRenderer->SetupParticleRendering(node->Texture.Page, node->Transparency, node->FUN_inline_GetXSize(), node->FUN_inline_GetMaxSize());
+	gpRenderer->SetupParticleRendering(node->Texture.Page, node->Transparency, node->GetXSize(), node->GetMaxSize());
 	for (int i = m_Active; i > 0; i--, slot++) {
 		gpRenderer->RenderParticle(**slot);
 	}
