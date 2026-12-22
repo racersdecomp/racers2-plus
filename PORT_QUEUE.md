@@ -60,7 +60,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     list was judged by the callee names, not read line by line.
 
 16. Done for x87 (son427): draw calls per frame in menu, builder, options are equal and in the gate.
-18. `boot` (the movies, no input) has not been run since the harness stopped counting movie frames (son443).
+18. Done (son466, item 46): `check boot` passes (state only).
 27. Done (son443): the movies no longer count frames or advance the fake clock (PORTING.md "Pictures and sound").
 19. Done for menu, race, car builder (son427, `port.py shots`); other screens not looked at.
 20. Music (the stream), movies and multiplayer: nobody has listened, watched or connected yet. Sound effect calls are compared
@@ -110,11 +110,13 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 
 ## State comparison (son462)
 
-43. Sum order: `port_fpgroup.py` did not see that `Vector::GetLength()` adds x, y, z where the original adds x, z, y (water
-    fall radius, checkpoint arrow). The out-of-line `Dot` at 0x431ef0 (adds z, y, x) has about 40 call sites whose ports
-    were not checked one by one; the object comparison shows those that reach an object.
-44. Constants folded in float steps that a static initialiser computed at 53 bits: one found (`RS_PowerOptimumTime`) by a
-    one-line grep of file-scope floats; vectors and other types built at start-up were not searched.
+43. Done (son466): all 49 calls of the out-of-line `Dot` 0x431ef0 (adds z, y, x) looked up in our source. Two were wrong
+    (rain: distance before the drops are set up again; top-down race camera: speed), both changed by an earlier grouping
+    fix, now `GetLength()` again. Sites where the original inlines the sum are `port_fpgroup.py`'s; `GetLength` is item 30.
+44. Done (son466): the original's 959 start-up initialisers computed at 53 bits and in float steps: of those storing to a
+    fixed address, two computations differ (`RS_PowerOptimumTime`, the car builder frame), both already handled. Not
+    covered: arithmetic inside constructors more than a few calls deep from an initialiser.
 45. A thruster's steam culling radius is stack junk in both exes (FIXES.md). If thrusters vanish at a screen edge where the
     original's do not, this is why.
-46. `check boot`: the original fails to record (stops at frame 24), with or without the object comparison.
+46. Done (son466): harness. `boot` traces no state while a movie plays, so `check` took the silence for a hang after 30 s;
+    it now waits 180 s. `check boot` passes (state; draws and sound of `boot` not run).

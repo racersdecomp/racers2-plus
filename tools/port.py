@@ -104,7 +104,8 @@ OBJECT_LIST = [(0x5499b0, "__ZN11cObjectList17ppMainpObjectListE"), (0x578bf8, "
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
 GATE_PICTURES = ("menu", "builder", "options", "highsound", "resolution")
-STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
+STALL = 30  # seconds without a new frame = a hang
+MOVIE_STALL = 180  # `boot` plays every movie (under two minutes) on the wall clock, and no state is traced meanwhile
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 
 
@@ -361,7 +362,8 @@ class Run:
             env["LR2HOOK_ACT_SLOT"] = "0x60"
             env["LR2HOOK_WEAPON_AT"] = (translate("0x554474>0x58;0x554474>0x64>0x140;0x5544a4", syms)
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
-        cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + getattr(self.a, "extra_time", 0)), "--result", str(self.dir / "result.txt"),
+        extra = max(getattr(self.a, "extra_time", 0), MOVIE_STALL if self.scenario == "boot" else 0)
+        cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10 + extra), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
                "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours and "/windowed" in self.args else [])]
         self.t0 = time.time()
@@ -389,7 +391,7 @@ class Run:
                     yield l.decode().split()
             if done:
                 return
-            if time.time() - seen > STALL:
+            if time.time() - seen > (max(STALL, MOVIE_STALL) if self.scenario == "boot" else STALL):
                 self.hung = True
                 return
             time.sleep(0.1)
@@ -1126,7 +1128,7 @@ def cmd_frames(a):
     a.real_display = True
     rt = harness(a)
     # No state is traced while a movie plays, and `boot` plays all of them (under two minutes) to the end.
-    STALL, a.extra_time = 180, 180
+    STALL, a.extra_time = MOVIE_STALL, MOVIE_STALL
     at = a.at.split(",")
     numbered = [int(x) for x in at if not x.startswith("m")]
     a.frames = max(numbered) + 2 if numbered else None

@@ -590,7 +590,7 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 			}
 			Vector target = position;
 			Vector* vel = &((cGeneralMobile*) m_pCurrentMobile)->GetVel();
-			p_distance = ((sqrtf(vel->DotXYZ(*vel)) * g_mpsToMph) * 0.4f) + 24.0f; // PORT: grouped as the original
+			p_distance = ((vel->GetLength() * g_mpsToMph) * 0.4f) + 24.0f;
 			if (gpRaceData->WorldID == tWorldDino && p_distance > 32.0f) {
 				p_distance = 32.0f;
 			}
