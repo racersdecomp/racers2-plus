@@ -55,7 +55,7 @@ copy. **No image of the real disc was at hand**: how its files lie is a guess fr
   a chosen size it is the desktop's (1280x800 on a Deck), as on Windows (PORTING.md "Screen size and shape").
 - Keyboard and gamepads are both live (INPUT.md).
 - A start that fails (no display, no Vulkan) ends with exit code 1 and its reason in `lr2.log`; Windows ends with 0.
-- No `/options` dialog, no disc check, no DirectPlay (network play is off everywhere), no Direct3D 8 backend.
+- No `/options` dialog, no disc check, no DirectPlay (the original's network menu is off everywhere), no Direct3D 8 backend.
 - `wchar_t` is 16 bits (`-fshort-wchar`): the game's text is UTF-16. Do not pass such text to the C library.
 - `long` is 64 bits: use `LONG` / `DWORD` / `gfx::Long` where Windows' 32 bits are meant.
 - The Windows names left in `src/` come from the web build's `port/web/include/windows.h`; what they do on Linux is in
@@ -63,14 +63,9 @@ copy. **No image of the real disc was at hand**: how its files lie is a guess fr
 
 ## Plus
 
-Everything of Plus is in this build except netplay: `/host` and `/join` do nothing (`port/CMakeLists.txt` leaves out
-`netplay.cpp`, `netplay_socket.cpp` and `lobby.cpp`, so `gpNetplay` stays null). It would need:
-
-- `netplay_socket.cpp` on the system's sockets instead of Winsock.
-- `netplay_ranges.txt` for this program: `tools/port.py` makes it from lld's map of a Windows exe at a fixed address with
-  32-bit addresses; here they are 64 bits and the program is loaded anywhere.
-- What `netplay.cpp` asks of Windows: the program's path, the clock, the process heap.
-- For a race against a Windows player: the version check compares hashes of the exe, and both sides must compute the same.
+Everything of Plus is in this build, netplay included: `./LEGORacers2 /windowed /host` and `/join address`, against Linux or
+Windows ([NETWORKING.md](NETWORKING.md) "Plus: rollback netplay"). `netplay_ranges.txt` must lie beside the program; `tools/linux.py`
+makes it from the link map and packs it. The firewall must let UDP 47624 in on the host.
 
 Plus's own code must open files with `Platform::FileOpen`, not `fopen`: the game's paths have backslashes.
 

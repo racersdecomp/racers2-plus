@@ -127,7 +127,7 @@ def start(role, a, rt, game_args):
 def compare_states(runs):
     """Every tick's hashes of the two sides. -> ticks compared, the first line that differs or None"""
     files = [[l.split() for l in (r.d / "states.txt").read_text().splitlines()] if (r.d / "states.txt").exists() else [] for r in runs]
-    ours, theirs = ({tuple(l[:2]): l[2:] for l in f if len(l) == 6} for f in files)
+    ours, theirs = ({tuple(l[:2]): l[2:] for l in f if len(l) == 6 and len(l[5]) == 8} for f in files)
     both = [k for k in ours if k in theirs]
     for k in both:
         if ours[k] != theirs[k]:

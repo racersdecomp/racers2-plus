@@ -212,24 +212,53 @@ intended. It costs the missing half plus a transport and has no original behavio
 
 ## Plus: rollback netplay
 
-`port/netplay.cpp`. Two players, peer to peer, no server. Both machines run the same split-screen race; only the 4-byte
+`port/netplay.cpp`. Two players, peer to peer, no server, **on Windows and Linux and between them**. Both machines run the
+same two-player race, each showing its own player on the whole screen; only the 4-byte
 controls of each tick travel, over UDP. A tick whose remote controls are missing runs with the last ones that arrived; a
 wrong guess puts the memory back and runs the ticks again, at most 8 behind (beyond that the side that is ahead waits).
 Every datagram repeats all controls not yet acknowledged, so a lost one costs nothing more than lateness. Each confirmed
 tick's hash (random generators, racers, physical objects) is compared; a difference ends the link with a message.
+
+The datagrams go through `Net::cTransport` (`port/netplay_transport.h`), which asks only for what a WebRTC data channel also
+gives; UDP (`port/netplay_socket.cpp`) is the one implementation so far.
 
 ```powershell
 LEGORacers2.exe /windowed /host                      # player 1; UDP 47624, /host <port> for another
 LEGORacers2.exe /windowed /join 192.168.1.20         # player 2; /join host:port
 python tools/netplay_test.py --lag 80 --jitter 20 --loss 3     # two instances on this computer, loopback only
 python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiner's settings and window differ
-python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host
+python tools/netplay_test.py --sides linux,x86 --map 2 3 --ticks 9000 --speed 6 --lag 12 --loss 3   # crossplay
+python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host; --side linux
 python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots
 ```
 
 Both games show the lobby. Command line defaults for the host's choices: `/netmode n` (0 race, 1 league, 2 tour),
 `/netmap world track`, `/netlaps n`, and `/netdelay n` (ticks of input delay, default 2). Either side: `/netcar n`,
 `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`. `/netauto` readies and continues without a key.
+`/netstates file` writes the hashes of every tick that is final; `netplay_test.py` compares the two files tick by tick.
+On Linux the program is `LEGORacers2`; the game reads its command line in lower case, so paths in switches must be, too.
+
+### Windows and Linux in one race
+
+What stood in the way was not the simulation. The version check hashed the exe, and the snapshots assumed 32-bit addresses.
+- **Version**: the protocol number and a hash of the sources (`NETPLAY_BUILD`, made by `tools/netplay_build.py` in each build), so
+  every build of the same sources fits. The x87 build differs on purpose: it computes otherwise.
+- **`netplay_ranges.txt`** comes from the linker's map in both builds and counts from where the program is loaded. A mark in
+  it shows that it belongs to this very program. It must lie beside the program; the Linux package has it.
+- **Messages** are the same bytes in 32 and 64 bits, checked when compiling.
+
+Every tick of every run below was equal between the Windows x86 build (under Wine) and native Linux: random generators, racers, and
+each physical object's position, rotation and velocity. Nothing checks that both players have the same **game data** (editions differ).
+
+### One view for each player
+
+The race is still the game's two-player race. Each machine has one camera and one HUD, for its own racer (`LocalRacer()` in
+`src/Engine/Core/Net Play.h`); "the player is racer 0" was replaced where only the view, sound, rumble or messages are meant.
+
+**The danger is the cosmetic random stream.** It also places loose bricks, which cars hit, so it must stay shared. What only one
+view needs (its snow, for example) must not draw from it: such code runs inside `cLocalView`, which swaps in a stream of the
+view's own. With `cLocalView` switched off, Arctic fell out of step at tick 460, in that stream; Sandy Bay and Mars did not. New code
+that depends on the camera and draws random numbers in a tick needs it too: run `netplay_test.py` on all five worlds.
 
 ### The lobby
 
@@ -250,15 +279,131 @@ number, positions and bounds finite, driver part indices against the part lists,
 track, laps and points. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
 authentication: whoever knows the address and port of a waiting host can become player 2.
 
+### The WebRTC transport (plan; nothing of it is in the game yet)
+
+The connection design is agreed in [PLUS.md](PLUS.md) "Multiplayer target": data channels between the players on every
+platform, a room code, one Cloudflare Durable Object per room, no TURN at launch. This is how to get there. Tried on
+2026-12-22 = built and run in a small test program outside this repository; the rest is read or reasoned.
+
+**Libraries**
+
+| Where | Choice | Why |
+| --- | --- | --- |
+| Windows, Linux, later macOS | **libdatachannel** v0.25.0 (commit `af4d275e6`; MPL-2.0), with its libjuice (ICE; MPL-2.0), usrsctp (BSD), plog (MIT), and `NO_MEDIA` | data channels and a WebSocket client without Google's WebRTC tree; C++17; builds with our compilers |
+| its encryption | **Mbed TLS** 3.6.8 (the 3.6 long-term line; Apache-2.0 or GPL-2.0-or-later) | plain CMake and C, linked statically. OpenSSL is larger and harder to cross-build. libdatachannel asks for version 3, so not 4.x |
+| Web | the browser's own `RTCPeerConnection`, through **datachannel-wasm** v0.4.0 (commit `3d88eb88f`; MIT) | the same C++ classes (`rtc::PeerConnection`, `rtc::DataChannel`, `rtc::WebSocket`), so one source file serves all |
+
+Not chosen: Google's libwebrtc (size, its own build system); libjuice alone (no DTLS or SCTP, so no browser);
+Emscripten's own sockets (they go through a proxy server); WebTransport (needs a server).
+
+Tried: `rtctest`, one channel `{ordered: false, maxRetransmits: 0}`, 300 messages of 1200 bytes at 30 a second and back,
+descriptions exchanged through files, no STUN, one computer.
+
+| Pair | Open after | Came back | There and back, mean (worst) |
+| --- | --- | --- | --- |
+| Linux, Linux | 13 ms | 300 of 300 | 1.6 ms (2.3) |
+| Linux, Windows x86 under Wine | 25 ms | 300 of 300 | 2.4 ms (4.3) |
+| Windows x86 under Wine, Linux | 17 ms | 300 of 300 | 2.3 ms (5.0) |
+| Linux, Chrome | 5 ms | 300 of 300 | 1.1 ms (1.2) |
+| Windows x86 under Wine, Chrome | 9 ms | 300 of 300 | 1.5 ms (4.0) |
+
+Stripped, the whole test program is 2.3 MB on Linux (Steam Runtime libraries only) and 3.0 MB on Windows (no DLLs). A small
+program with datachannel-wasm compiles and links with our Emscripten; it was not run (the browser side above was
+JavaScript). Firefox, Safari, Windows x64 and real Windows were not tried.
+
+What the build needed, to repeat in `tools/`:
+- `MBEDTLS_SSL_DTLS_SRTP` defined for Mbed TLS and libdatachannel, although media is off.
+- Windows: `min` and `max` macros for the C files. libdatachannel defines `NOMINMAX` for all, usrsctp wants the macros.
+- Linux: line 141 of `src/impl/utils.cpp` as `return std::seed_seq(seed.begin(), seed.end());`. With braces, clang and the
+  Steam Runtime's libstdc++ 10 take another constructor and it does not compile. One for upstream.
+- Web: `-include functional` for datachannel-wasm.
+- Fetch by commit (submodules too) and by SHA-256 (Mbed TLS), as `tools/fetch_portable_toolchain.py` does. The licences go in
+  the packages; MPL-2.0 asks that changed files of the library are offered as source.
+
+**`port/netplay_rtc.cpp`**, a second `Net::cTransport` beside UDP. UDP stays for tests and for play by address.
+- One `PeerConnection` for each other player, one channel in each, made by the player with the lower slot.
+- `Host` and `Join` take a room code. `Accept` and `Refuse` stay with netplay (version, full, race running).
+- Natively the library calls back on its own threads: a callback only puts the message in a locked queue, `Receive` takes it
+  out in the main thread. Nothing of the game is touched from a callback. The library's memory is the C runtime's and its
+  units are not in `netplay_ranges.txt`, so a rollback does not touch it.
+- **Messages of at most 1100 bytes.** The library counts on packets of 1280 bytes; after IPv6, UDP, DTLS and SCTP headers about
+  1170 are left (calculated). A larger message travels in two packets and is lost when either is. `c_maxSize` is 1200 today.
+- **Do not queue.** SCTP slows down after losses even on such a channel, and then `send` keeps messages back. When
+  `bufferedAmount` is not 0, skip this datagram: the next one repeats all that is unacknowledged. Measure with real loss.
+- The simulated link in `cTransport` works on it unchanged, and so do `netplay_test.py` and `netplay_fuzz.py` once they can
+  start a room. The test needs a room server on this computer (Cloudflare's `workerd` through `wrangler dev`, no account).
+
+**The room** (a Worker and one Durable Object per code; to be written, and deployed by the owner)
+- Code: 6 characters of 31 (no 0, O, 1, I, L), about 890 million codes, drawn by the server; the object's name. A guess at a
+  code that has no room gets "no such room"; attempts per address are limited.
+- One WebSocket per player, with the hibernation API so that a waiting room costs no running time. Messages are JSON, at
+  most 4 kB: `hello` (version), `members` (slots, leader), `signal` (to a slot: description or candidate), `leader`, `kick`, `result`
+  (this pair connected, or not). The server fills in who sent a message. The room keeps nothing else and deletes itself when
+  empty, or after some hours.
+- No names or cars in the room: those go between the players. What it does see are the players' network addresses.
+- The answer to `hello` carries the list of STUN and TURN servers, so a relay can be added later without a new game. At launch
+  only `stun.cloudflare.com:3478`, which Cloudflare's documentation calls free and unlimited.
+- Cost: the free plan allows 100,000 requests a day, and 20 incoming WebSocket messages count as one. Eight players are 28
+  pairs, about 10 messages each: some 25 requests to fill a room (calculated), so thousands of rooms a day.
+- The WebSocket is `wss`. With Mbed TLS libdatachannel has no root certificates of its own: ship a certificate file and give it as
+  `caCertificatePemFile`. The browser has its own.
+
+**When two cannot connect** (table below)
+- Each pair has 15 s. Both then report `result`, which is how failed connections get counted: numbers only, no addresses.
+- A player connected to both passes their datagrams on: a byte for "to" and "from" in front, best round trip chosen.
+  This belongs in the transport, so netplay sees an open peer either way.
+- Nobody connected to both: the player who came last is told "cannot connect to player N" and leaves the room.
+- A TURN server would solve the rest (Cloudflare's: $0.05 per GB after 1,000 GB free, per its documentation). It needs an
+  account and short-lived passwords from the Worker. Not now.
+- The players of a room learn each other's network address, as in any peer to peer game. Say so on the page.
+
+**Security.** The channel is encrypted, and each side's key is checked against the fingerprint in its description. So
+only somebody in the room can send, which closes the gaps named under "Not protected" below, as far as the room is trusted. What
+arrives is still checked as today.
+
+**Web build.** Beyond the transport it needs `netplay.cpp` itself: the ranges of globals from the WebAssembly link map, about
+180 MB for nine snapshots, and proof that WebAssembly computes the same as x86 over long runs, with the state comparison used
+for Linux. A hidden tab is slowed down by the browser and then counts as gone. None of this was tried.
+
+### Eight players and the lobby (plan)
+
+What the race, weapons and views hold is in "What more than two players would take" below; eight is the limit of the tracks' start
+places. The order, each step tested before the next:
+
+1. **Weapon table.** `m_Pairs[16]` in the weapons manager has no bounds check and overflows with many armed cars: 42 or more.
+   `/racers` limited to 8.
+2. **N players in the race**, still over UDP, several copies on one computer. `s_peer`, `s_racerId` and the remote's controls, tick,
+   acknowledgement and hashes become arrays by slot. A tick is confirmed when all players' controls are in, and its hash is
+   compared with everybody's; a player who differs from the majority is dropped.
+   - Everybody sends to everybody (each player's own controls only). That is about 7 small datagrams 30 times a second,
+     some 30 to 40 kB/s up (calculated).
+   - Datagram: own controls since that receiver's last acknowledgement. When passing on for others, 8 players' controls
+     are 32 bytes a tick, so about 32 ticks fit; the window of 64 must shrink to that.
+   - **Leaving**: the leader names the tick from which the computer drives the car: the last tick for which any player has that
+     player's controls, plus one. Those who have the missing controls send them on.
+   - **The leader leaving** in a race: the lowest slot left takes over. The game state has no leader, only the messages do.
+   - A rollback costs about the same but happens more often. Measure with 8 before choosing input delay or partial snapshots.
+3. **Lobby state per player**: one datagram each (about 920 bytes), a list of eight, points for eight. Leader, not host: only
+   the leader's series counts, any player can be made leader, a kicked player's key is refused for the life of the room.
+   The start carries seed, series, grid order and a hash of every car; all must confirm it before anybody loads.
+4. **Lobby page** for eight: a row each with name, car, driver, ready and connection; the 3D car only for the chosen row.
+5. **Names** from a fixed word list, sent as numbers. Nothing typed is shown to others, so nothing needs moderation. (Today's
+   lobby shows the names of the players' profiles.)
+6. **Rooms**: the transport above; "host a room" and "enter a code" in the menu, for keyboard and gamepad.
+7. **Tour**: players only in the finale, on Rocket Racer's track (agreed); `Players = 2` in `Tour Control.h` goes.
+
+For the owner to decide: a time limit after the first finishers (today one idle player holds up everybody); grid order (the host
+is always first now); car colours on the map.
+
 ### What more than two players would take
 
 Two is built into the race and the protocol; nothing here has been tried with more.
 
 - **The race.** It is set up as split screen, which the game has for two. More needs the set-up to give each further
-  player a human-controlled racer without a view of its own, and each game to show only its own player's view (that
-  would help with two as well).
+  player a human-controlled racer; the view of one's own is done.
 - **Connections.** One peer today. Simplest is a star through the host: it takes several joiners, gives each a slot and
   passes every player's controls on. A joiner's controls then reach another joiner over two links.
+  (The plan above sends directly instead, as agreed for WebRTC.)
 - **Lockstep.** Controls, the confirmed tick, acknowledgements and hashes per player; a tick is confirmed when all are in.
   A rollback costs about the same, but happens more often, and the worst link sets it for everybody.
 - **The lobby.** `c_players`, one state and one ready per player, a start with every car's hash and cards, rows for more
@@ -278,9 +423,27 @@ Two is built into the race and the protocol; nothing here has been tried with mo
 | 150 ms, 40 ms jitter, 5% loss | 900 | 111 to 113 (8), the host waited at times | hashes equal |
 | joiner killed | 300 | | host says "lost the connection" after 5 s and races on against the computer |
 
-A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. The nine buffers are about 180 MB.
+A snapshot is 18 MB; saving one takes about 3.1 to 3.6 ms and restoring about 3 ms. The nine buffers are about 180 MB. Both
+differ by track: on Linux and with one view 13 to 20 MB and 2 to 3.5 ms were seen.
+
+With one view each, `x86` = the Windows build under Wine, every final tick compared:
+
+| Builds (host, joiner) | Race | Link | Ticks equal | Rollbacks (deepest) |
+| --- | --- | --- | --- | --- |
+| both ways round | one track in each of the five worlds, about 9000 ticks each | 12 ms, 4 ms jitter, 3% loss, 6 times speed | all 44,992 | 699 to 2011 a run (8) |
+| both ways round | the same five, about 3000 ticks each | 15 ms, 5 ms jitter, 3% loss, 4 times speed | all | |
+| x86, linux and linux, x86 | Sandy Bay, both laps to the finish | simulated | all 3714 and 3500, same finish tick | |
+| one Linux, one x86 | league of four races; tour of five (each race cut short) | simulated | all 6004; all 7505 | |
+| x86, linux | the joiner's settings and window differ | simulated | all 2999 | |
+| x86, linux | Sandy Bay at normal speed | 60 ms, 15 ms jitter, 2% loss | all 900 | 110 (2) |
+
+Both cars drive by a script (Sandy Bay's waypoints, also in the other worlds, where they collide and get stuck more).
+
+Not checked: real Windows, two computers, a real graphics card, people playing, the x64 build (it compiles), the web build.
 
 ### Internet play without a server of our own
+
+(Written before WebRTC was agreed. Items 1 to 3 are what its ICE does; the table of failing pairs holds for it too.)
 
 `/host` and `/join` send plain IPv4 UDP. As they stand they work on one network, and over the internet when the host has a
 public address or forwards the port (Windows will ask to let the game through its firewall). Nothing else is written.

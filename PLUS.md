@@ -35,9 +35,13 @@ What reading the code found is in `PLUS_RESEARCH.md`.
 - The tour is also a multiplayer mode: the lobby lets the host pick it alongside the other modes.
 - In the lobby, readying up includes picking a prebuilt car from any world and building your own racer.
 
-## Multiplayer target (owner, 2026-12-22): after portable is solid, not started
+## Multiplayer target (owner, 2026-12-22)
+
+Step 1 is done: netplay on Linux, Windows and Linux in one race, a full screen for each player. The plan for the rest is in
+[NETWORKING.md](NETWORKING.md): "The WebRTC transport", "Eight players and the lobby".
+
 - Crossplay: multiplayer works between all platforms plus runs on.
-- Up to 8 players in a lobby (today: 2, loopback, Windows x86 only).
+- Up to 8 players in a lobby (today: 2, by address, Windows x86 and Linux in any pairing).
 - No text chat (no user moderation); maybe an emote wheel.
 - Web build is included (WebRTC; browsers have no raw sockets).
 - Lobby: the leader chooses the game mode; each player picks a minifig / profile and a car; the leader can
@@ -192,8 +196,7 @@ Connection design (agreed 2026-12-22):
 - Started from the command line (`/host`, `/join address`); both games then show the lobby (below). How and what was measured:
   [NETWORKING.md](NETWORKING.md).
 - Two players. The two of them race alone: a split-screen race has no computer drivers. No battle, adventure or `/playas`.
-- **Both screens show the split screen**, the own player in their half of it (host top racer 1, joiner racer 2). One
-  full-screen view each needs the camera and HUD split apart from the simulation: not done.
+- Each screen shows its own player only, with that player's HUD, place, map and results (host racer 1, joiner racer 2).
 - Both players use player one's keys and devices.
 - Input delay 2 ticks (67 ms), rollback window 8 ticks. The host's delay and graphics detail level apply.
 - Cheats and catch-up are off. Force feedback only for the own car.
@@ -201,7 +204,8 @@ Connection design (agreed 2026-12-22):
   goes on alone (its pause menu has quit).
 - The other player leaving or lost (5 s without a datagram): a message, and the computer drives that car. A desync ends the
   link the same way; there is no resynchronisation.
-- Both need the same build (the exe and `netplay_ranges.txt` are hashed). Windows x86 build only.
+- Both need builds of the same sources (a hash of them is compared); Windows x86 and Linux mix. That both have the same game
+  data is not checked. Windows x64 compiles, not run.
 - A rollback restores the heap and the game units' globals except the Direct3D ones; re-run ticks start no sounds, music,
   commentary or force feedback, and afterwards the playing voices are matched to what the corrected ticks made.
 - While netplay is on, the game's heap hands out zeroed memory.

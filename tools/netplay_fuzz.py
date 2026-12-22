@@ -151,6 +151,8 @@ def main():
     p.add_argument("--seconds", type=int, default=25)
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--port", type=int, default=nt.PORT)
+    p.add_argument("--side", default="x86", choices=["x86", "linux"], help="which build of ours")
+    p.add_argument("--name", default="", help="of the log's folder, for several tests side by side")
     a = p.parse_args()
     nt.PORT = a.port
     rng = random.Random(a.seed)
@@ -158,12 +160,13 @@ def main():
     os.environ["LR2_SHARED"] = nt.port.config()["shared"]
     import rt
     game = argparse.Namespace(ticks=1 << 20, lag=0, jitter=0, loss=0, delay=2, map=[0, 1], laps=0, vanish=0, show=False,
-                              unlike=0, speed=1, seed=0, mode=0, races=0, keys=None, timeout=0, port=a.port)
+                              unlike=0, speed=1, seed=0, mode=0, races=0, keys=None, timeout=0, port=a.port, cut=0, steer="sandybay.txt",
+                              sides=[a.side] * 2, name=a.name.lower())
     role = "join" if a.test == "host" else "host"
     peer = Peer(nt.PORT if role == "join" else 0)
     game.timeout = 60 + a.seconds
-    run, d, docs = nt.start(role, game, rt, [])
-    log, bad = d / "netplay.log", []
+    run = nt.start(role, game, rt, [])
+    log, bad = run.d / "netplay.log", []
     try:
         m = wait_log(log, r"version ([0-9a-f]{8})", 20)
         if not m:
@@ -236,18 +239,13 @@ def main():
                 print(f"the host is at tick {tick}")
                 if tick < a.seconds * 30 * 0.6:
                     bad.append("the race stood still")
-        if run.poll() is not None:
-            bad.append("the game ended by itself")
-        crash = re.search(r"^outcome (\S+).*", (d / "result.txt").read_text(), re.M) if (d / "result.txt").exists() else None
-        if crash:
-            bad.append(crash[0])
+        if run.proc.poll() is not None:
+            bad.append(f"the game ended by itself: {run.outcome()}")
     finally:
-        (d / "stop").write_text("")
-        run.terminate()  # our own launcher, by its handle; the game is in its job
-        run.wait()
+        run.stop()
     print("\n".join(l for l in log.read_text(errors="replace").splitlines()[-12:]))
     time.sleep(0.5)
-    shutil.rmtree(docs, ignore_errors=True)
+    shutil.rmtree(run.docs, ignore_errors=True)
     print("\n".join(["FAIL"] + bad) if bad else "PASS")
     return 1 if bad else 0
 

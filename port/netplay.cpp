@@ -268,6 +268,7 @@ void Message(const char* p_text, unsigned int p_ms)
 	s_text = gOverlayManager.GetTextString(desc, -1);
 	if (s_text) {
 		s_text->SetText((unsigned char*) s_textBuffer, 0, 0);
+		s_text->SetPosition(desc.Position, 1); // centred: it needs the text's width
 		s_text->SetVisibility(1);
 		s_textUntil = p_ms ? (unsigned int) Ms() + p_ms : 0;
 	}
@@ -1982,7 +1983,7 @@ public:
 				NetSystem::Vanish();
 			}
 			const ::Lobby::sSeries& series = ::Lobby::State().series;
-			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 240 : 90) &&
+			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + (s_isHost ? 150 : 90) &&
 							 (s_racesWanted ? s_racesDone >= s_racesWanted : series.round >= series.count)))) {
 				Leave();
 			}

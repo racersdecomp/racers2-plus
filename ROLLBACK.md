@@ -2,7 +2,7 @@
 
 Groundwork for rollback netplay ([PLUS.md](PLUS.md), [NETWORKING.md](NETWORKING.md) option c). Started as a sizing
 experiment (son461, 2026-12-21); since son476 (2026-12-22) the simulation of a race is run again bit for bit with `/netsim`,
-apart from drawn data listed below. No netplay exists yet. Sizes of work are relative (S, M, L), not time estimates.
+apart from drawn data listed below. Netplay is built on it since (NETWORKING.md). Sizes of work are relative (S, M, L), not time estimates.
 
 ## Answer
 
