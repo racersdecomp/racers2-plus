@@ -259,11 +259,13 @@ sPlayerName::sPlayerName()
 {
 	FillDwords((unsigned int*) this, 0x2d002d);
 	Chars[8] = 0;
+	Chars[9] = 0; // PORT: was left uninitialised and written into saves
 }
 
 // FUNCTION: LEGORACERS2 0x40af10
 sPlayerName::sPlayerName(const char* p_name)
 {
+	memset(Chars, 0, sizeof(Chars)); // PORT: what follows the terminator is written into saves
 	wchar_t* dst = Chars;
 	do {
 		*dst = *p_name;
@@ -275,6 +277,7 @@ sPlayerName::sPlayerName(const char* p_name)
 sPlayerName::sPlayerName(const wchar_t* p_name)
 {
 	int i = 0;
+	memset(Chars, 0, sizeof(Chars)); // PORT: what follows the terminator is written into saves
 	do {
 		Chars[i] = p_name[i];
 	} while (p_name[i++] != 0);

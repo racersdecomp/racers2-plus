@@ -116,6 +116,9 @@ Harness only (the game was right, the check was not)
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
+- A save holds no leftover memory. The original writes what follows a player name's end, the car records' unused bricks and,
+  in a save made outside an adventure, about 7.6 KB of the story block straight from uninitialised memory (in one of ours, part
+  of a folder path). Those bytes are zero, also when an older save is loaded and saved again.
 
 ## Original-game quirks kept (candidates for Plus)
 

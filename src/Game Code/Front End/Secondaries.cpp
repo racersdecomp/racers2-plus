@@ -891,11 +891,56 @@ void cSecondaryManager::UpdateLoadSave(float p_time)
 
 // The save image is read through sGameData / sSaveData casts directly (PS2 CopyDataToSaveToBuffer /
 // CopyLoadedDataFromBuffer assign those types; casting per use also sets SetRaceData's symbol band without a pad).
+// PORT: the next two clear what no one reads from the save image: memory left over from whatever used it before,
+// also as carried over from a loaded save.
+static void ClearNameTail(sPlayerName& p_name)
+{
+	int i = 0;
+	while (i < 10 && p_name.Chars[i] != 0) {
+		i++;
+	}
+
+	if (i < 10) {
+		memset(&p_name.Chars[i], 0, (10 - i) * sizeof(p_name.Chars[0]));
+	}
+}
+
+static void ClearUnusedBricks(sBrickCreationWrapper& p_car)
+{
+	if (p_car.ActiveBricks <= 0 || p_car.ActiveBricks > 0x24) {
+		memset((void*) &p_car, 0, sizeof(p_car));
+	}
+	else {
+		memset((void*) &p_car.BrickData[p_car.ActiveBricks], 0, (0x24 - p_car.ActiveBricks) * sizeof(p_car.BrickData[0]));
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x428540
 void cSecondaryManager::CopyDataToSaveToBuffer()
 {
 	*((sGameData*) LoadSaveDataBuffer) = *gpGameData;
 	*((sSaveData*) ((sGameData*) LoadSaveDataBuffer + 1)) = gTheGameManager.pStoryManager->m_Backup;
+
+	// PORT: before the checksums (ClearNameTail above).
+	sGameData* settings = (sGameData*) LoadSaveDataBuffer;
+	sSaveData* story = (sSaveData*) (settings + 1);
+	int i;
+	for (i = 0; i < 2; i++) {
+		ClearNameTail(settings->m_PlayerName[i]);
+		ClearNameTail(story->m_Names[i]);
+	}
+	for (i = 0; i < 25; i++) {
+		ClearNameTail(settings->m_BestTimes.BestLapTimes[i].PlayerName);
+		ClearNameTail(settings->m_BestTimes.BestRaceTimes[i].PlayerName);
+		ClearNameTail(settings->m_BestTimes.BestBonusTimes[i].PlayerName);
+	}
+	for (i = 0; i < 40; i++) {
+		ClearUnusedBricks(settings->m_GarageCars[i]);
+	}
+	for (i = 0; i < 10; i++) {
+		ClearUnusedBricks(story->m_Records[i]);
+	}
+
 	((sGameData*) LoadSaveDataBuffer)->m_CheckSum = CalculateCheckSum(LoadSaveDataBuffer, 0x7fb8);
 	((sSaveData*) ((sGameData*) LoadSaveDataBuffer + 1))->m_CheckSum =
 		CalculateCheckSum((sGameData*) LoadSaveDataBuffer + 1, 0x1e30);
