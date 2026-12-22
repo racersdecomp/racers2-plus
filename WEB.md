@@ -6,11 +6,31 @@ results, and the start of the adventure; a game saves and loads across a reload.
     python -I tools/fetch_portable_toolchain.py --web    Emscripten and Node, pinned by hash
     python tools/web.py build                            SDL3 once, then build-web/
     python tools/web.py serve                            http://127.0.0.1:8420/ (this machine only)
-    node tools/web_browser.mjs STEPS...                  drive an installed Chrome or Edge (the file's first lines)
+    node tools/web_browser.mjs STEPS...                  drive Chrome or Edge (the file's first lines)
     python tools/web_replay.py fullrace_end --shot 2000  the same scripted run natively and in the browser, compared
 
 `web.py` runs Emscripten with the system's Python. The first build also fetches emdawnwebgpu, which Emscripten pins
 by SHA-512 itself.
+
+## On Linux
+
+No root; needs python3, cmake and ninja (the system's). The same four commands, with `python3`. `--web` also fetches a
+pinned Chrome for Testing, which `web_browser.mjs` and `web_replay.py` use headless (`LR2_BROWSER`: another one). It
+draws on the processor (SwiftShader, its own software Vulkan), so no graphics card is needed and none is tried.
+
+```
+python3 -I tools/fetch_portable_toolchain.py --linux --web
+python3 tools/port.py setup --game "/a/COPY/of/the/game/LEGO Racers 2.exe"   # names the game's folder
+python3 tools/web.py build
+python3 tools/linux.py build                      # the native side of the comparison: no Wine needed
+python3 tools/web_replay.py fullrace_end --shot 2000,5000
+```
+
+`web_replay.py` compares with the native Linux build ([LINUX.md](LINUX.md)), drawing with the same SwiftShader driver, so
+pictures are equal pixel for pixel. `--native x86` compares with the Windows build under Wine instead ([PORTING.md](PORTING.md)
+"Linux"): state and sound are the same, but two software rasterisers differ in several hundred edge pixels of a race
+picture, more than the tool allows. By default only the dumped frames are drawn (a full race: under half a minute);
+`--present` draws every frame, at about 15 a second.
 
 ## The game's files
 
@@ -45,6 +65,10 @@ Seen in screenshots: Chrome (JSPI and Asyncify) and Edge (JSPI), headless.
 
 All 38 scenarios that apply to a browser (the save fixture's too), 2 pictures each: state, random streams and sound
 equal in every frame; pictures within the tool's limit, except `graphics`' own screen (below).
+
+On Linux (2026-12-22, headless Chrome 159 with SwiftShader, the native Linux build drawing with the same driver): all 38
+scenarios that apply to a browser, 139,290 frames: state, random streams and sound equal in every frame, 179 pictures equal
+pixel for pixel.
 
 ## Frame rate
 

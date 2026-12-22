@@ -26,7 +26,16 @@ import port
 TOOLS = tc.DEST
 BUILD = ROOT / "build-web"
 EMSDK = TOOLS / "emscripten"
-CMAKE, NINJA = TOOLS / "cmake/bin/cmake.exe", TOOLS / "ninja/ninja.exe"
+if sys.platform == "win32":
+    CMAKE, NINJA = TOOLS / "cmake/bin/cmake.exe", TOOLS / "ninja/ninja.exe"
+    NODE = TOOLS / "node/node.exe"
+    EMCMAKE = [EMSDK / "emscripten/emcmake.exe"]
+    NEEDS = ["cmake", "ninja"]
+else:  # cmake and ninja are the system's
+    CMAKE, NINJA = shutil.which("cmake") or "cmake", shutil.which("ninja") or "ninja"
+    NODE = TOOLS / "node/bin/node"
+    EMCMAKE = [sys.executable, EMSDK / "emscripten/emcmake.py"]
+    NEEDS = []
 JOBS = os.environ.get("LR2_JOBS") or "4"  # each compile takes memory
 
 
@@ -36,7 +45,7 @@ def environment():
     cfg = BUILD / "emscripten.cfg"
     cfg.write_text("".join(f"{k} = {v!r}\n" for k, v in (
         ("LLVM_ROOT", (EMSDK / "bin").as_posix()), ("BINARYEN_ROOT", EMSDK.as_posix()),
-        ("NODE_JS", (TOOLS / "node/node.exe").as_posix()))))
+        ("NODE_JS", NODE.as_posix()))))
     return dict(os.environ, EM_CONFIG=str(cfg), EMSDK_PYTHON=sys.executable)
 
 
@@ -47,8 +56,8 @@ def run(args, env):
 
 
 def configure(src, out, env, *defs):
-    run([EMSDK / "emscripten/emcmake.exe", CMAKE, "-S", src, "-B", out, "-G", "Ninja",
-         f"-DCMAKE_MAKE_PROGRAM={NINJA.as_posix()}", *defs], env)
+    run([*EMCMAKE, CMAKE, "-S", src, "-B", out, "-G", "Ninja",
+         f"-DCMAKE_MAKE_PROGRAM={Path(NINJA).as_posix()}", *defs], env)
 
 
 # Faults of the pinned SDL's WebGPU backend, fixed in a copy of its source (WEB.md): (old, new)
@@ -93,7 +102,7 @@ def sdl(env):
 
 
 def build(args):
-    missing = [n for n in [tc.SDL, "cmake", "ninja", *tc.WEB_TOOLS] if not tc.installed(n)]
+    missing = [n for n in [tc.SDL, *NEEDS, *tc.WEB_TOOLS] if not tc.installed(n)]
     if missing:
         port.die(f"toolchain incomplete ({', '.join(missing)}): python -I tools/fetch_portable_toolchain.py --web")
     env = environment()
