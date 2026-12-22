@@ -352,7 +352,7 @@ int cCarAIObject::UpdateObject(float p_time)
 		facing.z = fz;
 		Vector& velocity = m_Velocity; // UNSURE-REF: reference local reproduces original order; author intent unverified
 		velocity = m_pCar->GetVel();
-		if (velocity.GetLengthSquared() < 0.0001f) {
+		if (velocity.DotXYZ(velocity) < 0.0001f) { // PORT: grouped as the original
 			m_Speed = 0.0f;
 		}
 		else {

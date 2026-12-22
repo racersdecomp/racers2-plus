@@ -747,8 +747,6 @@ int cWeaponSensor::GetSensorInfo(cCollisionInfo* p_out)
 // Dot product as a macro: the PS2 link map has no Vector dot inline in any translation unit (only GetLength /
 // GetLengthSquared), so dot products were written out or done through a macro. The extra outer parentheses change the
 // x87 scheduling here (DOUBLE-PAREN).
-#define VDOT(a, b) (((a).x * (b).x) + ((a).y * (b).y) + ((a).z * (b).z))
-
 // FUNCTION: LEGORACERS2 0x48d8d0
 void cWeaponSensor::SetSensorPosition(const Vector& p_pos, const Vector& p_dir, const Vector& p_vel)
 {
@@ -756,7 +754,7 @@ void cWeaponSensor::SetSensorPosition(const Vector& p_pos, const Vector& p_dir, 
 	Vector side;
 	side.Cross(p_vel, up); // vel x up: the pooled 0.0 the original subtracts
 	side.Normalise();
-	float facing = VDOT(p_dir, side); // PS2 operand order
+	float facing = p_dir.Dot(side); // PORT: grouped as the original
 	m_SweepDir = p_dir;
 	Vector drift;
 	drift.SetScaled(side, facing);

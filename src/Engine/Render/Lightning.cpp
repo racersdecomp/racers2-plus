@@ -283,7 +283,7 @@ int cLightningThread::Update()
 	m_Center *= 0.5f;
 	desc = m_pDesc;
 	// Keep FMAX: the length is evaluated twice.
-	float radius = FMAX(m_Center.GetLength(), desc->m_Scatter * 0.5f + desc->m_ControlExtent + desc->m_WaveAmplitude);
+	float radius = FMAX(sqrtf(m_Center.DotXYZ(m_Center)), /* PORT: grouped as the original */ desc->m_Scatter * 0.5f + desc->m_ControlExtent + desc->m_WaveAmplitude);
 
 	m_Radius = desc->m_FlareSize + desc->m_FlareSize + radius;
 	m_Center += desc->m_Start;

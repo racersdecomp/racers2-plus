@@ -320,7 +320,7 @@ int cFireWork::Update()
 		gTheGameManager.pEffectsManager->m_pDustPuffs->MakeDustParticle(v, cBGRA(0x80, 0x80, 0x80, 0x80), 0.1f, size);
 
 		trailStep -= *rp;
-		float length = trailStep.GetLength();
+		float length = sqrtf(trailStep.DotXYZ(trailStep)); // PORT: grouped as the original
 		trailStep.Normalise();
 		float travelled = 0.0f;
 		if (0.0f < length) {

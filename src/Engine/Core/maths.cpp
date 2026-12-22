@@ -362,7 +362,7 @@ Quaternion& Quaternion::operator=(const Matrix& p_m)
 void Quaternion::LinearInterpolatation(const Quaternion& p_a, const Quaternion& p_b, float p_t)
 {
 	Quaternion b = p_b;
-	if (((b.V.x * p_a.V.x) + (b.V.y * p_a.V.y) + (b.V.z * p_a.V.z)) + (b.R * p_a.R) < 0.0f) {
+	if (b.V.Dot(p_a.V) + (b.R * p_a.R) < 0.0f) { // PORT: grouped as the original
 		b.V.x *= -1.0f;
 		b.V.y *= -1.0f;
 		b.V.z *= -1.0f;

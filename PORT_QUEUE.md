@@ -44,8 +44,12 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 ## Known differences in single functions (`port_fpgroup.py` lists them)
 
 11. Done (son434, item 34): trig rounding.
-13. Dot-product orders to check by hand in the disassembly (the labels are unreliable for vectors on the stack): DoObjectToCPCheck 0x4bbb70, cCarAIObject::UpdateObject 0x4560f0, cEffectCameraShaker::Update 0x46fb50, cFireWork::Update 0x474e70, CalcScreenPosOfObject 0x432c30, SetSensorPosition 0x48d8d0.
-14. 37 functions have another number of dot products in the two exes (inlining), so the tool cannot compare them: check those that run in a race.
+13. Done (son449): read in the disassembly. Car AI, firework and sensor were wrong; `DoObjectToCPCheck`, the camera shaker and
+    `CalcScreenPosOfObject` were right (the tool's labels for stack vectors).
+14. Partly done (son449): of the functions whose dot-product counts differ, the 11 where each exe has an order the other
+    lacks were looked at; triangle overlap, quaternion blend and lightning were wrong. Read: those three, scOBox::Intersect
+    (both), checkpoint, fudge factory, racer camera, shadow texture. Not read: skin blending, `RayTriangleIntersect`
+    (covered by the draw / state checks), and functions whose two sets of orders agree but whose counts do not.
 15. `cMenuBox::SetUpMenuBoxOverlays`: positions 0.199999958 in the original, 0.199999988 in ours (menu, frame 674); cosmetic.
 
 ## Coverage

@@ -29,6 +29,8 @@ Float grouping and rounding
 
 - Sums added in another order than VC6's: `Vector::Dot`, spline length, box overlap tests, contact force, tornado distance,
   follow camera distance, bump map binormal length, spark and minifig spark strength, water cell heights, steering input.
+- Found by reading the disassembly, no scenario showed them: firework trail length, computer car's standstill test, slizer
+  sensor, lightning radius, triangle overlap test, quaternion blend's sign test.
 - Trig results rounded early or late: bloodhound missile turn limit, boss walker steering, rotation matrices, quaternions
   from angles (golden brick, spinner), material animators, scrolling and circular menus, cinematic zooms, blast ring, builder
   orbit, bonus map arrow, rotated overlays, projection and view matrices, map icons, fireworks, returning brick, Slizer.

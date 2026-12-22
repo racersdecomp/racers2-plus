@@ -682,7 +682,7 @@ int scTriangle::FastMinAxisOverlap(const scOBox& p_box, Vector& p_axis, float& p
 	for (i = 0; i < 4; i++, axis++) {
 		float sum = axis->m_Max + axis->m_Radius;
 		float diff = axis->m_Radius - axis->m_Min;
-		if (axis->m_Axis.Dot(m_Normal) > 0.0f) {
+		if (axis->m_Axis.DotXZY(m_Normal) > 0.0f) { // PORT: grouped as the original
 			if (sum < p_depth - 0.01f) {
 				p_index = i;
 				p_depth = sum;
