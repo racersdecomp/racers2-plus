@@ -176,7 +176,7 @@ void Start()
 	s_stop = stop ? (unsigned int) atoi(stop) : 0;
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
 	Platform::SoundUseDevice(0); // Frame() mixes: play positions follow the fake clock
-#ifdef _WIN32
+#if defined(_WIN32) && !defined(LR2_ASAN) // the address sanitizer's shadow memory needs the first look at a fault
 	AddVectoredExceptionHandler(1, Crash);
 #endif
 }

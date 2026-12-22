@@ -96,6 +96,17 @@ else()
     "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 endif()
 
+# The address sanitizer (tools/port_asan.py, with X64): the game's code, the platform layer and the graphics backend, with
+# the game's heap replaced by malloc, so that a block's end is a block's end.
+option(LR2_ASAN "address sanitizer" OFF)
+if(LR2_ASAN)
+  target_compile_definitions(lr2 PRIVATE LR2_ASAN)
+  # and what x86, ARM and WebAssembly answer differently: a float too large for its integer, a shift by the width or more
+  set(SANITIZE -fsanitize=address,bounds,float-cast-overflow,shift-exponent,integer-divide-by-zero)
+  target_compile_options(lr2 PRIVATE ${SANITIZE} -fsanitize-recover=all -fno-omit-frame-pointer)
+  target_link_options(lr2 PRIVATE ${SANITIZE})
+endif()
+
 # The rollback experiment (ROLLBACK.md, tools/rollback.py): off, nothing of it is compiled.
 option(LR2_ROLLBACK "snapshot / restore / re-run test of the simulation" OFF)
 if(LR2_ROLLBACK)

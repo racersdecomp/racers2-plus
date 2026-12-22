@@ -27,6 +27,13 @@ sMemBlock* gpCurr;
 // GLOBAL: LEGORACERS2 0x578c9c
 int cMemorySystem::MemorySystemOK = 0;
 
+// PORT: for the address sanitizer (tools/port_asan.py) every block is the C runtime's, whatever the sound code asks for.
+#ifdef LR2_ASAN
+#define USE_CRT 1
+#else
+#define USE_CRT m_UseCrt
+#endif
+
 // FUNCTION: LEGORACERS2 0x4a3ed0
 cMemorySystem* cMemorySystem::GetMemorySys()
 {
@@ -121,7 +128,7 @@ void cMemorySystem::SetEngineShutDown()
 // FUNCTION: LEGORACERS2 0x4a4050
 void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 {
-	if (m_UseCrt) {
+	if (USE_CRT) {
 		return malloc(p_size);
 	}
 
@@ -152,7 +159,7 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 // FUNCTION: LEGORACERS2 0x4a40d0
 void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 {
-	if (m_UseCrt) {
+	if (USE_CRT) {
 		return malloc(p_size);
 	}
 
@@ -178,7 +185,7 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 // FUNCTION: LEGORACERS2 0x4a4150
 void cMemorySystem::FreeMemory(void* p_ptr)
 {
-	if (m_UseCrt) {
+	if (USE_CRT) {
 		free(p_ptr);
 		return;
 	}
@@ -188,6 +195,7 @@ void cMemorySystem::FreeMemory(void* p_ptr)
 	ExitFunction();
 }
 
+#ifndef LR2_ASAN // PORT: the sanitizer has its own
 // FUNCTION: LEGORACERS2 0x4a4190
 void* operator new(size_t p_size)
 {
@@ -207,6 +215,7 @@ void operator delete(void* p_ptr)
 {
 	cMemorySystem::GetMemorySys()->FreeMemory(p_ptr);
 }
+#endif
 
 // FUNCTION: LEGORACERS2 0x4a41d0
 void* cMemorySystem::InternalMalloc(unsigned int p_size, unsigned int p_front)
@@ -321,7 +330,7 @@ void cMemorySystem::ShrinkBlock(void* p_ptr, unsigned int p_size)
 
 	fill++; fill++; fill++; fill++;
 
-	if (m_UseCrt) {
+	if (USE_CRT) {
 		return;
 	}
 
