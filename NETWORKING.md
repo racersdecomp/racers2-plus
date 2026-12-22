@@ -408,7 +408,7 @@ another.) Battle is not offered: its end and its scoring are a different game ma
 
 | Players | Link | Speed | Rollbacks in 1200 ticks | One rollback, mean (worst) | Snapshot: size, save, restore | Up, with UDP and IP headers |
 | --- | --- | --- | --- | --- | --- | --- |
-| 8 | 40 ms, 8 ms jitter, 2% loss | normal | 1 to 26 | 2.0 to 4.2 ms (6.9) | 20 to 22 MB, 1.8 to 3.4 ms, 1.7 to 3.5 ms | 38 to 41 kB/s (now about half, as below) |
+| 8 | 40 ms, 8 ms jitter, 2% loss | normal | 16 to 34 | 2.4 to 4.5 ms (5.6) | 20 to 22 MB, 1.9 to 3.2 ms, 1.9 to 3.8 ms | 22 kB/s in 210 datagrams a second |
 | 8 | 100 ms, 20 ms jitter, 2% loss | normal | 1040 to 1099 | 3.3 to 5.5 ms (15.4) | the same | 25 kB/s in 210 datagrams a second |
 
 Input delay 2 in both, no waiting in either. A tick takes 0.2 to 0.4 ms. Two players at 4 times speed: save 1.3 ms, restore 1.2 ms. A tick has 33 ms, so
