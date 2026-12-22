@@ -420,7 +420,7 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true); // Direct3D 8 draws
 #endif
 	if (Replay::Active()) {
-		SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+		SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, !getenv("LR2_REPLAY_SHOWN"));
 	}
 	s_window = SDL_CreateWindowWithProperties(props);
 	SDL_DestroyProperties(props);

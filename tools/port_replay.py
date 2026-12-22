@@ -9,6 +9,8 @@ the game state of every frame; this compares the two, bit for bit. The harness (
                      compare the two runs' pictures: the draws
       --twice        run the 32-bit build against itself (is the replay deterministic?)
 
+On Linux the exes run under Wine (WINEPREFIX and DISPLAY as PORTING.md "Linux"); the x64 one needs a 64-bit Wine.
+
 Build first: tools/port.py build, and tools/port.py --x64 build. Exit 0 equal, 1 different or crashed, 2 could not run.
 Every scenario of tools/rt.py: save fixtures are copied into the run's user directory, autosteer and scripted actions
 are done by the replay itself (platform/Replay.h). `all` = every scenario."""
@@ -51,20 +53,26 @@ def column(i, row):
     return f"r{r}.{RACER[k]}"
 
 
-def run(arch, scenario, keys, frames, tag, extra, shot=None):
+def run(arch, scenario, keys, frames, tag, extra, shot=None, user=None):
+    """user: an existing folder for saves and LR2.cfg, kept afterwards (default: a new one, removed)."""
     exe = BUILDS[arch] / "LEGORacers2.exe"
     if not exe.exists():
         port.die(f"no {exe}: build it first")
     out = BUILDS[arch] / "replay" / f"{scenario}{tag}.txt"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
-    user = Path(tempfile.mkdtemp(prefix="lr2r"))  # saves and LR2.cfg; short: the game's path buffers hold 128 bytes
-    env = dict(os.environ, LR2_REPLAY=str(out), LR2_REPLAY_KEYS=keys, LR2_REPLAY_FRAMES=str(frames),
-               LR2_USER_DIR=str(user), LR2_GFX="sdl", SDL_AUDIO_DRIVER="dummy")
+    keep = user
+    user = user or Path(tempfile.mkdtemp(prefix="lr2r"))  # saves and LR2.cfg; short: the game's path buffers hold 128 bytes
+    env = dict(os.environ, LR2_REPLAY=port.win(out), LR2_REPLAY_KEYS=keys, LR2_REPLAY_FRAMES=str(frames),
+               LR2_USER_DIR=port.win(user), LR2_GFX="sdl", SDL_AUDIO_DRIVER="dummy")
+    if port.LINUX:  # Wine's Vulkan ran out of descriptor sets and asserted at about frame 170 with a hidden window
+        env["LR2_REPLAY_SHOWN"] = "1"
     for ours, theirs in (("LR2_REPLAY_STEER", "LR2HOOK_AUTOSTEER"), ("LR2_REPLAY_ACTIONS", "LR2HOOK_ACTIONS")):
         env.pop(ours, None)
         if theirs in extra:
-            env[ours] = extra[theirs]
+            env[ours] = port.win(extra[theirs])
+    if "LR2_REPLAY_MOVIES" in extra:
+        env["LR2_REPLAY_MOVIES"] = extra["LR2_REPLAY_MOVIES"]
     if "LR2_SAVES" in extra:
         fixture = Path(port.config()["shared"]) / "build-hook" / "rtsaves" / extra["LR2_SAVES"]
         if not (fixture / "GameSave").is_file():
@@ -75,14 +83,15 @@ def run(arch, scenario, keys, frames, tag, extra, shot=None):
         shots = shot_dir(arch, scenario, tag)
         shutil.rmtree(shots, ignore_errors=True)
         shots.mkdir(parents=True)
-        env.update(LR2_FRAMEDUMP=shot, LR2_FRAMEDUMP_DIR=str(shots))
+        env.update(LR2_FRAMEDUMP=shot, LR2_FRAMEDUMP_DIR=port.win(shots))
     t0 = time.time()
     try:  # never uncapped: a 64-bit runaway allocation takes the machine (tools/memcap.py)
-        p = memcap.run([str(exe), "/windowed", *port.OUR_ARGS], timeout=60 + frames // 20,
+        p = memcap.run(port.windows_command([str(exe), "/windowed", *port.OUR_ARGS]), timeout=60 + frames // 20,
                        cwd=Path(port.config()["game"]).parent, env=env)
         code = "timeout" if p.timed_out else p.returncode
     finally:
-        shutil.rmtree(user, ignore_errors=True)
+        if not keep:
+            shutil.rmtree(user, ignore_errors=True)
     lines = out.read_text().splitlines() if out.exists() else []
     rows = [l.split() for l in lines if l[:1].isdigit()]
     ok = code == 0 and lines and lines[-1].startswith("end ")
@@ -92,8 +101,8 @@ def run(arch, scenario, keys, frames, tag, extra, shot=None):
             modes.append(r[1])
     print(f"  {arch}: {len(rows)} frames, game modes {' '.join(modes)}, {time.time() - t0:.1f} s, peak {p.peak_mb} MB"
           + ("" if ok else f": DID NOT FINISH (exit {code if isinstance(code, str) else hex(code & 0xffffffff)})"))
-    if env.get("LR2_REPLAY_ACTIONS") and rows and "P" in rows[-1][:-5]:  # (a crash cuts the last row short)  # a teleport or weapon that never happened tests nothing
-        want = sum(l.startswith(("teleport", "weapon")) for l in Path(env["LR2_REPLAY_ACTIONS"]).read_text().splitlines())
+    if extra.get("LR2HOOK_ACTIONS") and rows and "P" in rows[-1][:-5]:  # (a crash cuts the last row short)  # a teleport or weapon that never happened tests nothing
+        want = sum(l.startswith(("teleport", "weapon")) for l in Path(extra["LR2HOOK_ACTIONS"]).read_text().splitlines())
         print(f"    scripted actions done: {int(rows[-1][rows[-1].index('P') + 5], 16)} of {want}")
     for l in lines:
         if l.startswith("fail "):
@@ -123,7 +132,7 @@ def compare_shots(dirs):
 
 
 def symbolize(exe, addrs):
-    p = subprocess.run([str(port.BIN / "llvm-symbolizer.exe"), f"--obj={exe}", "--demangle", "--output-style=LLVM",
+    p = subprocess.run([port.native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={exe}", "--demangle", "--output-style=LLVM",
                         "--basenames", "--inlines", *[f"0x{a}" for a in addrs]], capture_output=True, text=True)
     for a, block in zip(addrs, p.stdout.strip().split("\n\n")):
         l = block.splitlines()
