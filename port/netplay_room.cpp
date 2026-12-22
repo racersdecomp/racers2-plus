@@ -15,6 +15,7 @@ enum {
 	c_magic = 0x4c52,
 	c_every = 200,         // ms between two states
 	c_silence = 30000,     // the lobby: a builder's loading stops the main loop
+	c_loading = 60000,     // the same for who comes to watch: he loads the race
 	c_linkTime = 15000,    // two members have this long to reach each other
 	c_banned = 64
 };
@@ -28,6 +29,7 @@ sMember s_members[c_players];
 int s_me = -1, s_leader = -1;
 unsigned int s_room;   // everybody's datagrams carry it: who does not know it is not in the room
 unsigned int s_serial; // of the roster: a new leader's goes on from the old one's
+int s_newLeader;       // ... or not quite, if somebody came or went just then: his first one counts whatever it says
 unsigned int s_key[2]; // this program's, for the leader: a player who was put out stays out
 unsigned int s_keys[c_players][2];
 unsigned int s_bannedKeys[c_banned][2];
@@ -114,7 +116,15 @@ void Add(int p_slot, unsigned int p_id, int p_peer)
 	Log("player %d is in the room", p_slot + 1);
 }
 
-// Without a word to him. A new leader is the lowest slot that is left: all find the same one.
+void Follow(int p_slot)
+{
+	s_leader = p_slot;
+	s_newLeader = 1;
+	s_lastRoster = Now();
+	Log("player %d leads now", p_slot + 1);
+}
+
+// Without a word to him. A new leader is the lowest slot that is left, of those who drive if a race runs: all find the same one.
 void Remove(int p_slot)
 {
 	sMember& member = s_members[p_slot];
@@ -128,11 +138,14 @@ void Remove(int p_slot)
 	Lobby::Go(p_slot);
 	Log("player %d is gone", p_slot + 1);
 	if (p_slot == s_leader) {
-		for (s_leader = 0; s_leader < c_players - 1 && !s_members[s_leader].present; s_leader++) {
+		int next = -1;
+		for (int i = c_players - 1; i >= 0; i--) {
+			if (s_members[i].present && (next < 0 || s_events.mayLead(i) || !s_events.mayLead(next))) {
+				next = i;
+			}
 		}
 		s_serial++;
-		s_lastRoster = Now();
-		Log("player %d leads now", s_leader + 1);
+		Follow(next < 0 ? 0 : next);
 	}
 	s_events.left(p_slot);
 }
@@ -222,6 +235,7 @@ void OnWelcome(int p_peer, int p_from, unsigned int p_room, cIn& p_in)
 	s_room = p_room;
 	s_leader = p_from;
 	s_serial = 0;
+	s_newLeader = 0;
 	Lobby::Move(slot);
 	Clear(s_members[slot]);
 	s_members[slot].present = 1;
@@ -242,7 +256,7 @@ void OnRefuse(int p_peer, int p_from, unsigned int p_room, cIn& p_in)
 		return;
 	}
 	static const char* const c_texts[eReasonCount] = {"THE TWO GAMES ARE NOT THE SAME BUILD", "YOUR GAME FILES ARE NOT THE SAME AS THEIRS",
-		"THE ROOM IS FULL", "A RACE IS RUNNING: PLEASE WAIT", "THE LEADER HAS REMOVED YOU", 0, "LOST THE CONNECTION"};
+		"THE ROOM IS FULL", "A RACE IS STARTING: PLEASE WAIT", "THE LEADER HAS REMOVED YOU", 0, "LOST THE CONNECTION"};
 	if (s_me >= 0) {
 		int slot = Slot(p_peer);
 		if (slot < 0 || slot != p_from || p_room != s_room || (why != eOut && why != eKicked)) {
@@ -285,9 +299,10 @@ void OnRoster(int p_from, cIn& p_in)
 	unsigned char contacts[c_players][Net::c_contactSize];
 	p_in.Bytes(ids, sizeof(ids));
 	p_in.Bytes(contacts, sizeof(contacts));
-	if (!p_in.Done() || p_from != s_leader || !s_events.inLobby() || (int) (serial - s_serial) < 0) {
+	if (!p_in.Done() || p_from != s_leader || (!s_newLeader && (int) (serial - s_serial) < 0)) {
 		return;
 	}
+	s_newLeader = 0;
 	s_serial = serial;
 	s_lastRoster = Now();
 	if (!(present >> s_me & 1) || (s_members[s_me].id && s_members[s_me].id != ids[s_me])) {
@@ -413,6 +428,21 @@ void OnState(int p_from, cIn& p_in)
 	}
 }
 
+void OnHere(int p_from, cIn& p_in)
+{
+	unsigned int race = p_in.Long();
+	int leader = p_in.Byte(), state = p_in.Byte(), emotes = p_in.Byte(), emote = p_in.Byte();
+	if (!p_in.Done() || leader >= c_players) {
+		return;
+	}
+	ReadEmote(p_from, emotes, emote);
+	// Who does not drive follows whom the drivers have found.
+	if ((state & eCanJoin) && leader == p_from && p_from != s_leader && !s_events.mayLead(s_me)) {
+		Follow(p_from);
+	}
+	s_events.here(p_from, race, state);
+}
+
 void OnLoadout(int p_from, cIn& p_in)
 {
 	static Lobby::sLoadout loadout; // its types have constructors
@@ -508,6 +538,7 @@ static void Alone()
 	Lobby::Move(0);
 	Lobby::Reset();
 	s_serial = 1;
+	s_newLeader = 0;
 	s_lastRoster = 0;
 	s_me = s_leader = -1;
 	s_room = 0;
@@ -729,12 +760,108 @@ void Receive()
 		case eInput:
 			s_events.input(from, in);
 			break;
+		case eHere:
+			OnHere(from, in);
+			break;
+		case eWatch:
+			s_events.watch(from, in);
+			break;
+		case eBrief:
+			s_events.brief(from, in);
+			break;
+		case eHistory:
+			s_events.history(from, in);
+			break;
 		case eBye:
 			if (in.Done()) {
 				Lobby::State().players[from].left = 1;
 				Remove(from);
 			}
 			break;
+		}
+	}
+}
+
+// The leader's list of who is here, and the knocking of two who do not hear each other yet. -> 1: they do
+static int Introduce(int p_to)
+{
+	const sMember& member = s_members[p_to];
+	int i;
+	if (s_leader == s_me) {
+		unsigned int present = 0;
+		cOut roster;
+		for (i = 0; i < c_players; i++) {
+			present |= (unsigned int) s_members[i].present << i;
+		}
+		roster.Long(s_serial);
+		roster.Byte(present);
+		for (i = 0; i < c_players; i++) {
+			roster.Long(s_members[i].id);
+		}
+		for (i = 0; i < c_players; i++) {
+			unsigned char contact[Net::c_contactSize] = {0};
+			if (s_members[i].present && i != s_me) {
+				s_link->Contact(s_members[i].peer, contact);
+			}
+			roster.Bytes(contact, sizeof(contact));
+		}
+		Send(p_to, eRoster, roster);
+	}
+	if (!member.linked && s_members[s_me].id) {
+		cOut knock;
+		knock.Long(s_members[s_me].id);
+		Send(p_to, eKnock, knock);
+	}
+	return member.linked;
+}
+
+void RaceFrame(unsigned int p_now, unsigned int p_racers)
+{
+	static unsigned int s_introduced;
+	if (!s_link || s_me < 0) {
+		return;
+	}
+	if (s_link->ByCode()) {
+		s_link->Lead(s_leader == s_me ? -1 : s_members[s_leader].peer);
+	}
+	int i, others = 0;
+	for (i = 0; i < c_players; i++) {
+		const sMember& member = s_members[i];
+		if (!member.present || i == s_me || (p_racers >> i & 1)) {
+			continue;
+		}
+		int silent = (int) (p_now - member.heard);
+		if (s_leader == s_me ? silent > c_loading : i == s_leader && silent > 10000) {
+			if (s_leader == s_me) {
+				Drop(i, eOut);
+			}
+			else {
+				Remove(i);
+			}
+			continue;
+		}
+		others = 1;
+	}
+	if (p_now - s_lastSent < c_every) {
+		return;
+	}
+	s_lastSent = p_now;
+	// The racers need the list too: who comes in calls them, and they him.
+	int introduce = others || p_now - s_introduced > 1000;
+	if (introduce) {
+		s_introduced = p_now;
+	}
+	for (i = 0; i < c_players; i++) {
+		if (!s_members[i].present || i == s_me || s_members[i].peer < 0) {
+			continue;
+		}
+		if ((!introduce || Introduce(i)) && !(p_racers >> i & 1)) {
+			cOut here;
+			here.Long(s_events.starting());
+			here.Byte(s_leader);
+			here.Byte(s_events.state());
+			WriteEmote(here);
+			Send(i, eHere, here);
 		}
 	}
 }
@@ -751,39 +878,17 @@ void SendStates(unsigned int p_now, int p_force)
 	}
 	s_lastSent = p_now;
 	const Lobby::sPlayer& me = lobby.players[s_me];
-	unsigned int links = 0, present = 0;
+	unsigned int links = 0;
 	int i;
 	for (i = 0; i < c_players; i++) {
 		links |= (unsigned int) (s_members[i].present && s_members[i].linked) << i;
-		present |= (unsigned int) s_members[i].present << i;
 	}
 	for (int to = 0; to < c_players; to++) {
 		sMember& member = s_members[to];
 		if (!member.present || to == s_me || member.peer < 0) {
 			continue;
 		}
-		if (s_leader == s_me) {
-			cOut roster;
-			roster.Long(s_serial);
-			roster.Byte(present);
-			for (i = 0; i < c_players; i++) {
-				roster.Long(s_members[i].id);
-			}
-			for (i = 0; i < c_players; i++) {
-				unsigned char contact[Net::c_contactSize] = {0};
-				if (s_members[i].present && i != s_me) {
-					s_link->Contact(s_members[i].peer, contact);
-				}
-				roster.Bytes(contact, sizeof(contact));
-			}
-			Send(to, eRoster, roster);
-		}
-		if (!member.linked) {
-			if (s_members[s_me].id) {
-				cOut knock;
-				knock.Long(s_members[s_me].id);
-				Send(to, eKnock, knock);
-			}
+		if (!Introduce(to)) {
 			continue;
 		}
 		cOut state;

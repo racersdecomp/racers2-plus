@@ -137,7 +137,7 @@ def start(index, a, rt, game_args):
     if a.speed > 1:
         net += ["/netspeed", str(a.speed)]
     if a.races:
-        net += ["/netraces", str(a.races - (a.late and index == len(a.sides) - 1))]
+        net += ["/netraces", str(a.races)]
     if a.cut:
         net += ["/netcut", str(a.cut)]
     if a.keys:
@@ -180,15 +180,15 @@ def start(index, a, rt, game_args):
     return Run(p, d, docs, side)
 
 
-def compare_states(runs, late=False):
-    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None. late: the last side was not there for the first race"""
+def compare_states(runs):
+    """Every tick's hashes of all sides. -> ticks at least two have, ticks all have, the first line that differs or None"""
     seen, count, different = {}, {}, None
     for r in runs:
         file = r.d / "states.txt"
         for line in file.read_text().splitlines() if file.exists() else []:
             f = line.split()
             if len(f) == 6 and len(f[5]) == 8:
-                key = (int(f[0]) + (late and r is runs[-1]), int(f[1]))
+                key = (int(f[0]), int(f[1]))
                 count[key] = count.get(key, 0) + 1
                 if seen.setdefault(key, f[2:]) != f[2:] and (different is None or key < different[0]):
                     different = (key, seen[key], f[2:], r.d.name)
@@ -218,7 +218,7 @@ def main():
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
     p.add_argument("--sides", default="x86,x86", help="the builds: x86, linux (tools/linux.py), or web with --code (tools/web.py)")
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
-    p.add_argument("--late", type=int, default=0, help="the last side starts this many seconds later, during the first race; use --races 2")
+    p.add_argument("--late", type=int, default=0, help="the last side starts this many seconds later: it watches the first race and drives in the next; use --races 2")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")
     p.add_argument("--name", default="", help="of the logs' folders, for several tests side by side (another --port each)")
     p.add_argument("--code", action="store_true", help="by room code, with a room service on this computer")
@@ -294,13 +294,11 @@ def main():
                 break
             time.sleep(0.1)
     finishes = [re.findall(r"finish: tick (\d+) hash (.*)", run.log()) for i, run in enumerate(runs) if i not in gone]
-    if a.late:
-        finishes = [f[1:] for f in finishes[:-1]] + finishes[-1:]
     if any(finishes):
         same = all(f == finishes[0] for f in finishes)
         print(f"finish tick and hash {'equal' if same else 'DIFFER'}: {finishes[0] if same else finishes}")
         ok = ok and same
-    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())], bool(a.late))
+    ticks, everybody, different = compare_states([run for i, run in enumerate(runs) if not (i in gone and "DESYNC" in run.log())])
     print(f"{ticks} ticks compared ({everybody} on all sides): " + (f"first difference in race and tick {different}" if different else "all equal"))
     ok = ok and ticks > 0 and not different
     print("PASS" if ok else "FAIL")

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import netplay_test as nt  # noqa: E402
 
 MAGIC = 0x4C52
-HELLO, WELCOME, REFUSE, ROSTER, KNOCK, STATE, LOADOUT, START, ACCEPT, LAUNCH, INPUT, BYE = range(12)
+HELLO, WELCOME, REFUSE, ROSTER, KNOCK, STATE, LOADOUT, START, ACCEPT, LAUNCH, INPUT, HERE, WATCH, BRIEF, HISTORY, BYE = range(16)
 NOT_SAME_BUILD, OTHER_DATA, FULL, BUSY, KICKED, ASK_LEADER, OUT = range(7)
 SERIES = 156  # sizeof(Lobby::sSeries)
 CARDS = 7

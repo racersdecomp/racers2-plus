@@ -26,6 +26,10 @@ enum eMessage {
 	eAccept,  // ... which are the ones we have too
 	eLaunch,  // the leader: all have accepted, load it
 	eInput,   // the race
+	eHere,    // during a race, between two who do not both drive in it: still there; which race, and whether it can be watched
+	eWatch,   // who watches a race: what he has of it
+	eBrief,   // ... he gets its start and a racer's car and driver
+	eHistory, // ... and the controls of all, from the first tick on
 	eBye,
 	eMessageCount
 };
@@ -110,7 +114,7 @@ struct sSetup {
 
 // The race's side (port/netplay.cpp).
 struct sEvents {
-	int (*open)();  // in the lobby, and no race about to start: a stranger may come in
+	int (*open)();  // no race about to start: a stranger may come in
 	void (*start)(int p_from, cIn& p_in);
 	void (*accept)(int p_from, cIn& p_in);
 	void (*launch)(int p_from, cIn& p_in);
@@ -119,7 +123,14 @@ struct sEvents {
 	void (*lost)();            // this player is no longer in the room
 	unsigned int (*starting)();
 	int (*inLobby)();
+	int (*mayLead)(int p_slot); // he drives in the race that runs: such a player leads while there is one
+	int (*state)();             // eCanJoin and eAway, of this player
+	void (*here)(int p_from, unsigned int p_race, int p_state);
+	void (*watch)(int p_from, cIn& p_in);
+	void (*brief)(int p_from, cIn& p_in);
+	void (*history)(int p_from, cIn& p_in);
 };
+enum { eCanJoin = 1 /* he drives, and can send the race to who wants to watch */, eAway = 2 /* not in the lobby */ };
 
 int Open(const sSetup& p_setup, const sEvents& p_events); // 0: no
 void Close(int p_say); // p_say: tell the others
@@ -136,6 +147,7 @@ void SendAll(int p_type, cOut& p_out);
 void Receive();
 void Frame(unsigned int p_now); // in the lobby: calls, states, who is gone
 void SendStates(unsigned int p_now, int p_force);
+void RaceFrame(unsigned int p_now, unsigned int p_racers); // during a race; p_racers: slots whom the race itself keeps in touch with
 
 void Drop(int p_slot, eReason p_why); // out of the room, and told so
 void Gone(int p_slot);                // the same without a word: the leader said so

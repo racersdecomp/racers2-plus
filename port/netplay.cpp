@@ -4,7 +4,8 @@
 // somebody's controls have not arrived is run with the last ones that did; when the real ones differ, the game's memory is put
 // back to before that tick and the ticks are run again. Memory here is the game's heap and the .data/.bss of the game's units
 // (netplay_ranges.txt beside the exe, written by tools/port.py from the linker's map). This unit's own statics are in neither,
-// so they survive a rollback. Who is in the room, and the lobby's messages: port/netplay_room.cpp.
+// so they survive a rollback. Who is in the room, and the lobby's messages: port/netplay_room.cpp. Who comes in while a race
+// runs watches it: he gets its start and the controls so far (port/netplay_history.cpp) and runs the race after the others.
 //
 //   /host [port]          open a room (default port 47624); this player leads it
 //   /join host[:port]     join it
@@ -25,7 +26,7 @@
 //   or a little after the race), /netvanish ticks (exit without a word), /netbye ticks (leave properly in mid race), /netunlike n (settings unlike the other side's,
 //   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, all sides),
 //   /netseed n (host), /netcut ticks (all sides: racer 1's race is over at that tick; without /netfinish everybody's), /netdata n (pretend to have other game data),
-//   /netdesync ticks (this side's state is changed at that tick)
+//   /netdesync ticks (this side's state is changed at that tick), /netshaky (with /netbot: steers with a hand that never rests)
 
 #define private public
 #define protected public
@@ -61,6 +62,7 @@
 #undef protected
 
 #include "lobby.h"
+#include "netplay_history.h"
 #include "netplay_room.h"
 #include "netplay_screen.h"
 #include "netplay_transport.h"
@@ -91,7 +93,7 @@ using Room::cIn;
 using Room::cOut;
 
 enum {
-	c_protocol = 5,
+	c_protocol = 6,
 	c_port = 47624,
 	c_players = Room::c_players,
 	c_window = 8,       // ticks run ahead of the last controls that are here
@@ -107,7 +109,13 @@ enum {
 	c_stuck = 10000,    // ms without anybody getting on: whose controls are missing is gone
 	c_loading = 60000,  // the same while loading
 	c_finishSeconds = 30, // for the others once the first has finished
-	c_minDelay = 2, c_maxDelay = 5
+	c_minDelay = 2, c_maxDelay = 5,
+	// who watches
+	c_catchUpMs = 60,   // of a frame, for ticks, until he is where the others are
+	c_buffer = 4,       // ticks he stays behind the last that is here
+	c_hurry = 12, c_farBehind = 90, // from so many on he runs a little faster; does not wait for the clock at all
+	c_flight = 32,      // datagrams of the history on the way to him
+	c_atOnce = 3        // of them in a frame: he who sends them is racing
 };
 const unsigned int c_never = 0xffffffffu;
 
@@ -206,9 +214,41 @@ unsigned int s_startAt, s_startSent, s_accepted; // when; slots that have accept
 int s_order[c_players], s_numOrder; // the last result: slots
 unsigned int s_sentAtStart, s_bytesAtStart;
 
+// --- who watches (below: "spectators")
+struct sAsk {            // what this player has got of a race he wants to watch
+	unsigned int race;
+	int from;            // the slot who sends it
+	int parts;           // bits: 0 the start, 1 to 8 a racer's car and driver
+	unsigned int gone;   // racers who had left by then
+	int ends[c_players]; // the history's tick a racer's car goes after, -1: not known
+	int total, over;     // ticks he has; and that is the whole race
+	int gap;             // something is missing before what came last
+	int news;            // something came that he has not been told of
+	unsigned int since, sentAt, heardAt; // ms
+	unsigned int bytes, startBytes; // what came
+};
+sAsk s_ask;
+struct sHere {           // what the others say of themselves during a race
+	unsigned int race;   // the last one he could send
+	int state;
+	unsigned int at;
+};
+sHere s_here[c_players];
+int s_serves;            // History has the race from its first tick, and this player drove in it
+int s_alone;             // left by the others, or out of step
+unsigned int s_avoid;    // a race this player has had enough of
+int s_catchingUp, s_ticksAtStart;
+const char* s_quit;      // why he stops watching, or 0
+unsigned int s_keysBefore;
+float s_volumes[2] = {-1.0f, -1.0f}; // the player's own, while catching up without a sound
+int RacerOf(int p_slot);
+
 // --- the race
 sDriver s_drivers[c_players];
-int s_count, s_me;
+int s_count, s_me; // s_me: which racer this player drives, -1: he watches
+int s_watch;       // he does
+int s_view;        // the racer whose view the screen shows then
+Lobby::sLoadout s_loadouts[c_players]; // by racer: a slot may be somebody else's before the race is over
 unsigned int s_first;    // the first tick in lockstep
 unsigned int s_next;     // the next tick to run
 unsigned int s_confirmed; // everybody's controls are here up to this tick
@@ -567,13 +607,18 @@ unsigned int LoadoutHash(const Lobby::sLoadout& p_loadout)
 	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout));
 }
 
-// Every side runs this with the same start and the same cars.
+const char* RacerName(int p_racer) { return Lobby::Name(s_loadouts[p_racer].name); }
+
+// The racer that is "the player" here.
+int Own() { return s_watch ? s_view : s_me; }
+
+// Every side runs this with the same start and the same cars; who watches has set s_watch, s_loadouts and who has gone.
 void StartRace()
 {
 	const sStart& start = s_start;
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
 	Lobby::sState& lobby = Lobby::State();
-	static Lobby::sLoadout loadouts[c_players];
+	const Lobby::sLoadout* loadouts = s_loadouts;
 	int i;
 	lobby.series = start.series;
 	const Lobby::sRace race = lobby.series.races[lobby.series.round];
@@ -584,15 +629,33 @@ void StartRace()
 		s_drivers[i].slot = -1;
 		s_drivers[i].end = c_never;
 	}
+	History::Begin(start.race, s_count);
+	s_serves = !s_watch;
+	s_alone = 0;
 	for (i = 0; i < s_count; i++) {
 		sDriver& driver = s_drivers[i];
 		driver.slot = start.slot[i];
 		driver.leader = Room::Leader();
-		memcpy((void*) &loadouts[i], (const void*) &lobby.players[driver.slot].loadout, sizeof(loadouts[i]));
+		if (s_watch) {
+			driver.gone = s_ask.gone >> i & 1;
+			continue;
+		}
+		memcpy((void*) &s_loadouts[i], (const void*) &lobby.players[driver.slot].loadout, sizeof(s_loadouts[i]));
 		memcpy(lobby.players[driver.slot].cards, start.cards[i], sizeof(start.cards[i]));
 		lobby.players[driver.slot].ready = 0;
 		if (driver.slot == Room::Me()) {
 			s_me = i;
+		}
+	}
+	if (s_watch) {
+		s_view = 0;
+		for (i = s_count - 1; i >= 0; i--) {
+			s_view = s_drivers[i].gone ? s_view : i;
+		}
+		for (i = 0; i < c_players; i++) { // whose slot has become free starts from nothing, as with those who race
+			if (RacerOf(i) < 0) {
+				lobby.series.points[i] = lobby.series.extra[i] = 0;
+			}
 		}
 	}
 	s_seed = start.seed;
@@ -652,7 +715,7 @@ void StartRace()
 	}
 	SetSeeds();
 	s_phase = eLoading;
-	Log("race %d of %d: world %d track %d laps %d delay %d seed %08x, %d players", lobby.series.round + 1,
+	Log("%s race %d of %d: world %d track %d laps %d delay %d seed %08x, %d players", s_watch ? "watching" : "driving in", lobby.series.round + 1,
 		lobby.series.count, race.world, race.track, race.laps, s_delay, s_seed, s_count);
 }
 
@@ -805,11 +868,12 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 		}
 	}
 	p_data = cControlData();
-	cLegoRacer* racer = Racer(s_me);
+	const int own = Own();
+	cLegoRacer* racer = Racer(own);
 	cMobilePhysics* body = racer ? racer->GetCurrentMobile() : 0;
 	p_data.SetButton(0, 1.0f);
 	// fire now and then, so that pickups are used
-	if ((p_tick + s_me * 37) % 75 < 3) {
+	if ((p_tick + own * 37) % 75 < 3) {
 		p_data.SetButton(3, 1.0f);
 	}
 	if (s_numWay < 3 || !body) {
@@ -828,7 +892,7 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 		}
 	}
 	s_at = best;
-	const float* target = s_way[(best + 4 + s_me % 3) % s_numWay];
+	const float* target = s_way[(best + 4 + own % 3) % s_numWay];
 	float dx = target[0] - px, dz = target[1] - pz;
 	float v2 = vx * vx + vz * vz;
 	if (v2 >= 1.0f) {
@@ -852,17 +916,25 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 		p_data.SetButton(2, 1.0f);
 		axis = 1.0f;
 	}
+	if (HasCommandLineSwitch("/netshaky")) {
+		axis += (float) ((p_tick * 7919 + own * 31) % 23) / 100.0f - 0.11f;
+	}
 	p_data.SetAxis(0, axis);
 }
 
-unsigned int Sample(unsigned int p_tick)
+cControlData Keys()
 {
 	gpControlInterface->PollInputDevices(1); // reads the devices
 	s_previous = s_record->CurrentData;
 	s_record->pData[0] = s_previous;
 	s_record->CurrentData = cControlData();
 	gpControlInterface->PollInputDevice(s_record, 1);
-	cControlData data = s_record->CurrentData;
+	return s_record->CurrentData;
+}
+
+unsigned int Sample(unsigned int p_tick)
+{
+	cControlData data = Keys();
 	if (HasCommandLineSwitch("/netbot")) {
 		Bot(data, p_tick);
 	}
@@ -1289,7 +1361,7 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 			Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
 		}
 	}
-	if (s_desync && p_tick == s_first + s_desync) {
+	if (s_desync && !s_watch && p_tick == s_first + s_desync) {
 		Racer(s_me)->GetCurrentMobile()->Vel.y += 0.25f;
 	}
 	RunTick(p_list, p_timer, p_dt);
@@ -1440,7 +1512,7 @@ void Freeze(int p_racer)
 	driver.gone = 1;
 	Log("racer %d is gone (tick %u, controls up to %u)", p_racer + 1, s_next, driver.have);
 	char text[64];
-	snprintf(text, sizeof(text), "%s HAS LEFT", Lobby::PlayerName(driver.slot));
+	snprintf(text, sizeof(text), "%s HAS LEFT", RacerName(p_racer));
 	Screen::Message(text, 5000);
 }
 
@@ -1450,6 +1522,12 @@ void Alone(const char* p_why)
 	if (s_phase != eRace && s_phase != eSync && s_phase != eLoading) {
 		return;
 	}
+	if (s_watch) {
+		s_quit = p_why;
+		return;
+	}
+	s_alone = 1;
+	s_serves = 0;
 	Log("alone: %s (tick %u)", p_why, s_next);
 	Screen::Message(p_why, 6000);
 	for (int i = 0; i < s_count; i++) {
@@ -1698,10 +1776,28 @@ void WriteStates(unsigned int p_until)
 	}
 }
 
+// For who comes in to watch: these ticks are final.
+void Remember(unsigned int p_until)
+{
+	for (unsigned int tick = s_first + History::Ticks(); s_serves && tick <= p_until; tick++) {
+		unsigned int controls[c_players];
+		unsigned short hash[c_hashes];
+		int i;
+		for (i = 0; i < s_count; i++) {
+			controls[i] = s_drivers[i].used[tick % c_ring];
+		}
+		for (i = 0; i < c_hashes; i++) {
+			hash[i] = (unsigned short) Fold(s_hash[tick % c_ring][i]);
+		}
+		History::Add(controls, hash);
+	}
+}
+
 void CompareHashes()
 {
 	unsigned int confirmed = s_next - 1 < s_confirmed ? s_next - 1 : s_confirmed;
 	WriteStates(confirmed);
+	Remember(confirmed);
 	int i, others = 0, different = 0;
 	for (i = 0; i < s_count; i++) {
 		sDriver& driver = s_drivers[i];
@@ -1813,7 +1909,7 @@ void CheckOthers(unsigned int p_now)
 		for (i = 0; i < s_count; i++) {
 			if (i != s_me && !s_drivers[i].gone && s_drivers[i].have <= s_confirmed) {
 				char text[64];
-				snprintf(text, sizeof(text), "WAITING FOR %s", Lobby::PlayerName(s_drivers[i].slot));
+				snprintf(text, sizeof(text), "WAITING FOR %s", RacerName(i));
 				Screen::Message(text, 300);
 				break;
 			}
@@ -1843,10 +1939,9 @@ void WriteStart(cOut& p_out)
 	p_out.Bytes(&s.series, sizeof(s.series));
 }
 
-void OnStart(int p_from, cIn& p_in)
+// -> 1: one that a race can be made from.
+int ReadStart(cIn& p_in, sStart& s)
 {
-	Lobby::sState& lobby = Lobby::State();
-	static sStart s;
 	memset(&s, 0, sizeof(s));
 	s.race = p_in.Long();
 	s.seed = p_in.Long();
@@ -1855,7 +1950,7 @@ void OnStart(int p_from, cIn& p_in)
 	s.finish = p_in.Byte();
 	s.count = p_in.Byte();
 	if (s.count < 2 || s.count > c_players) {
-		return;
+		return 0;
 	}
 	unsigned int slots = 0, places = 0;
 	for (int i = 0; i < s.count; i++) {
@@ -1865,23 +1960,33 @@ void OnStart(int p_from, cIn& p_in)
 		for (int k = 0; k < tTourCardCount; k++) {
 			s.cards[i][k] = p_in.Byte();
 		}
-		if (s.slot[i] >= c_players || s.grid[i] < 1 || s.grid[i] > s.count || !Lobby::ValidCards(s.cards[i])) {
-			return;
+		if (s.slot[i] >= c_players || s.grid[i] < 1 || s.grid[i] > s.count || !Lobby::ValidCards(s.cards[i]) ||
+			(slots >> s.slot[i] & 1)) {
+			return 0;
 		}
 		slots |= 1u << s.slot[i];
 		places |= 1u << s.grid[i];
 	}
 	p_in.Bytes(&s.series, sizeof(s.series));
-	if (!p_in.Done() || !s.race || s_phase != eLobby || p_from != Room::Leader() || !Lobby::Mine().ready || !Lobby::FrontEnd() ||
-		gTheGameManager.pMenuManager->CurrMenuType != tMenuPlusLobby || !Lobby::ValidSeries(s.series) ||
-		s.series.round >= s.series.count || s.delay > 16 || s.detail < 1 || s.detail > 10 ||
-		places != (2u << s.count) - 2) {
+	return p_in.Done() && s.race && Lobby::ValidSeries(s.series) && s.series.round < s.series.count && s.delay <= 16 &&
+		s.detail >= 1 && s.detail <= 10 && places == (2u << s.count) - 2;
+}
+
+void OnStart(int p_from, cIn& p_in)
+{
+	Lobby::sState& lobby = Lobby::State();
+	static sStart s;
+	if (!ReadStart(p_in, s) || s_phase != eLobby || p_from != Room::Leader() || !Lobby::Mine().ready || !Lobby::FrontEnd() ||
+		gTheGameManager.pMenuManager->CurrMenuType != tMenuPlusLobby) {
 		return;
 	}
 	// Everybody in the room, each once, with the car and the cards that he told us himself.
-	unsigned int here = 0;
+	unsigned int here = 0, slots = 0;
 	for (int p = 0; p < c_players; p++) {
 		here |= (unsigned int) Room::Member(p).present << p;
+	}
+	for (int k = 0; k < s.count; k++) {
+		slots |= 1u << s.slot[k];
 	}
 	if (slots != here) {
 		return;
@@ -1924,8 +2029,389 @@ void OnLaunch(int p_from, cIn& p_in)
 	}
 }
 
+// --- spectators
+//
+// Who comes into the room while a race runs is a member like any other and gets a slot; he drives from the next race on. This
+// race he watches: from one of the racers he gets its start, the cars and drivers, and then the controls of all from the first
+// tick on. He loads the race and runs its ticks as fast as he can, without a sound, until he is a few ticks behind the last one
+// that came; from there he goes with the clock. He runs final ticks only, so nothing is ever rolled back.
+
+struct sServe { // a player who gets the race from this one
+	unsigned int askedAt, movedAt, sentAt, backAt, briefAt; // ms
+	int acked, sent;           // ticks
+	int flight[c_flight], at;  // where the last datagrams ended
+	int told;
+	unsigned int bytes;
+};
+sServe s_serve[c_players];
+
+int MayLead(int p_slot)
+{
+	if (s_phase == eLobby) {
+		return (s_here[p_slot].state & Room::eCanJoin) && (unsigned int) Ms() - s_here[p_slot].at < 3000;
+	}
+	return s_phase != eFree && RacerOf(p_slot) >= 0;
+}
+
+int State()
+{
+	return s_phase == eLobby ? 0 : Room::eAway | (s_phase == eRace && s_serves ? Room::eCanJoin : 0);
+}
+
+void OnHere(int p_from, unsigned int p_race, int p_state)
+{
+	sHere& here = s_here[p_from];
+	here.state = p_state;
+	here.at = (unsigned int) Ms();
+	if (p_state & Room::eCanJoin) {
+		here.race = p_race;
+	}
+	if (s_phase == eLobby) {
+		Lobby::State().players[p_from].away = p_state != 0;
+	}
+}
+
+// The start of the race, or a racer's car and driver, or both, whatever he lacks.
+void SendBrief(int p_to, int p_parts)
+{
+	unsigned int gone = 0;
+	for (int i = 0; i < s_count; i++) {
+		gone |= (unsigned int) s_drivers[i].gone << i;
+	}
+	for (int part = 0; part <= s_count; part++) {
+		if (p_parts >> part & 1) {
+			continue;
+		}
+		cOut out;
+		out.Long(s_start.race);
+		out.Byte(part);
+		if (part) {
+			out.Bytes(&s_loadouts[part - 1], sizeof(s_loadouts[0]));
+		}
+		else {
+			out.Byte(gone);
+			WriteStart(out);
+		}
+		Room::Send(p_to, Room::eBrief, out);
+	}
+}
+
+void OnWatch(int p_from, cIn& p_in)
+{
+	unsigned int race = p_in.Long(), now = (unsigned int) Ms();
+	int parts = p_in.Short(), have = (int) p_in.Long(), gap = p_in.Byte();
+	if (!p_in.Done() || !race || !s_serves || race != History::Race() || have < 0 || have > History::Ticks()) {
+		return;
+	}
+	sServe& serve = s_serve[p_from];
+	if (parts != (2 << s_count) - 1) {
+		if (race == s_start.race && now - serve.briefAt > 150) {
+			memset(&serve, 0, sizeof(serve));
+			serve.briefAt = now;
+			SendBrief(p_from, parts);
+		}
+		return;
+	}
+	serve.askedAt = now;
+	if (have > serve.acked) {
+		serve.acked = have;
+		serve.movedAt = now;
+	}
+	if (gap && now - serve.backAt > (unsigned int) Room::Member(p_from).rtt + 100) {
+		serve.backAt = now;
+		serve.sent = serve.acked;
+	}
+}
+
+// Ticks from p_first on, as many as fit; -> where it ended.
+int SendHistory(int p_to, int p_first)
+{
+	cOut out;
+	unsigned int ends = 0;
+	int i, total = History::Ticks();
+	for (i = 0; i < s_count; i++) {
+		ends |= (unsigned int) s_drivers[i].ended << i;
+	}
+	out.Long(History::Race());
+	out.Long(total);
+	out.Byte(s_over || s_phase == eLobby);
+	out.Byte(ends);
+	for (i = 0; i < s_count; i++) {
+		if (ends >> i & 1) {
+			out.Long(s_drivers[i].end - s_first);
+		}
+	}
+	out.Long(p_first);
+	cOut body;
+	body.size = out.size + 2;
+	int count = History::Write(body, p_first, total < p_first + 60000 ? total : p_first + 60000);
+	out.Short(count);
+	out.Bytes(body.data + out.size, body.size - out.size);
+	Room::Send(p_to, Room::eHistory, out);
+	s_serve[p_to].bytes += out.size;
+	return p_first + count;
+}
+
+void Serve(unsigned int p_now)
+{
+	const int total = History::Ticks();
+	for (int to = 0; to < c_players && s_serves; to++) {
+		sServe& serve = s_serve[to];
+		if (!serve.askedAt || p_now - serve.askedAt > 2000 || !Room::Member(to).present) {
+			continue;
+		}
+		if (serve.sent < serve.acked) {
+			serve.sent = serve.acked;
+		}
+		if (total - serve.acked <= 45) {
+			// He is with us: all that he has not said he has, again and again.
+			if (!serve.told && total > serve.acked) {
+				serve.told = 1;
+				Log("player %d watches: %d ticks in %u bytes", to + 1, total, serve.bytes);
+			}
+			unsigned int since = p_now - serve.sentAt;
+			if ((serve.sent < total && since >= 30) || (serve.acked < total && since >= 60) || since > 500) {
+				serve.sent = SendHistory(to, serve.acked);
+				serve.sentAt = p_now;
+			}
+			continue;
+		}
+		if (serve.sent > serve.acked && p_now - serve.movedAt > 400u + Room::Member(to).rtt) {
+			serve.sent = serve.acked; // lost, and nothing came after it
+			serve.movedAt = p_now;
+		}
+		for (int k = 0; k < c_atOnce && serve.sent < total; k++) {
+			int flying = 0;
+			for (int i = 0; i < c_flight; i++) {
+				flying += serve.flight[i] > serve.acked && serve.flight[i] <= serve.sent;
+			}
+			if (flying >= c_flight) {
+				break;
+			}
+			serve.sent = SendHistory(to, serve.sent);
+			serve.flight[serve.at++ % c_flight] = serve.sent;
+			serve.sentAt = p_now;
+		}
+	}
+}
+
+// --- ... and he who watches
+
+void OnBrief(int p_from, cIn& p_in)
+{
+	static sStart start;
+	static Lobby::sLoadout loadout;
+	unsigned int race = p_in.Long();
+	int part = p_in.Byte(), size = p_in.left;
+	if (s_phase != eLobby || !s_ask.race || race != s_ask.race || part > c_players || (s_ask.parts >> part & 1) || !Lobby::FrontEnd()) {
+		return;
+	}
+	if (!part) {
+		unsigned int gone = p_in.Byte();
+		if (!ReadStart(p_in, start) || start.race != race) {
+			return;
+		}
+		s_start = start;
+		s_ask.gone = gone;
+	}
+	else {
+		p_in.Bytes(&loadout, sizeof(loadout));
+		if (!p_in.Done() || !Lobby::Valid(loadout)) {
+			return;
+		}
+		memcpy((void*) &s_loadouts[part - 1], (const void*) &loadout, sizeof(loadout));
+	}
+	s_ask.parts |= 1 << part;
+	s_ask.startBytes += size;
+}
+
+void OnHistory(int p_from, cIn& p_in)
+{
+	unsigned int race = p_in.Long();
+	int size = p_in.left;
+	if (!s_watch || (s_phase != eLoading && s_phase != eRace) || race != s_start.race) {
+		return;
+	}
+	int total = (int) p_in.Long(), over = p_in.Byte(), i;
+	unsigned int ended = p_in.Byte();
+	int ends[c_players];
+	for (i = 0; i < s_count; i++) {
+		ends[i] = ended >> i & 1 ? (int) p_in.Long() : -1;
+		if (ended >> i & 1 && (ends[i] < -1 || ends[i] > History::c_maxTicks)) {
+			return;
+		}
+	}
+	int first = (int) p_in.Long(), count = p_in.Short(), had = History::Ticks();
+	if (p_in.bad || total < 0 || total > History::c_maxTicks || first < 0 || first + count > total) {
+		return;
+	}
+	s_ask.heardAt = (unsigned int) Ms();
+	s_ask.bytes += size;
+	s_ask.news = 1;
+	if (first > had) {
+		s_ask.gap = 1;
+		return;
+	}
+	if (!History::Read(p_in, first, count)) {
+		return;
+	}
+	if (History::Ticks() > had) {
+		s_ask.gap = 0;
+	}
+	s_ask.total = total > s_ask.total ? total : s_ask.total;
+	s_ask.over |= over;
+	for (i = 0; i < s_count; i++) {
+		// Never for a tick that has run already: who sends this has told the end with the first tick after it.
+		if (ended >> i & 1 && !s_drivers[i].ended && (s_phase == eLoading || s_first + ends[i] + 1 >= s_next)) {
+			s_drivers[i].gone = s_drivers[i].ended = 1;
+			s_ask.ends[i] = ends[i];
+		}
+	}
+}
+
+void SendWatch()
+{
+	cOut out;
+	out.Long(s_ask.race);
+	out.Short(s_ask.parts);
+	out.Long(s_watch ? History::Ticks() : 0);
+	out.Byte(s_ask.gap);
+	Room::Send(s_ask.from, Room::eWatch, out);
+	s_ask.sentAt = (unsigned int) Ms();
+	s_ask.news = 0;
+}
+
+// In the lobby: the others race, so this player goes to watch them. -> 1: he is about to
+int AskToWatch(unsigned int p_now, int p_onPage)
+{
+	int from = -1;
+	for (int i = c_players - 1; i >= 0; i--) {
+		const sHere& here = s_here[i];
+		if ((here.state & Room::eCanJoin) && p_now - here.at < 1500 && here.race != s_avoid && Room::Member(i).linked &&
+			(from < 0 || from != s_ask.from)) {
+			from = i;
+		}
+	}
+	if (from < 0) {
+		if (s_ask.race) { // over before he had it all
+			memset(&s_ask, 0, sizeof(s_ask));
+			s_start.race = 0;
+		}
+		return 0;
+	}
+	if (s_ask.race != s_here[from].race) {
+		memset(&s_ask, 0, sizeof(s_ask));
+		s_ask.race = s_here[from].race;
+		s_ask.since = p_now;
+		s_start.race = 0;
+	}
+	s_ask.from = from;
+	Room::Note("A RACE IS RUNNING: YOU WILL WATCH IT", 1000);
+	if (!p_onPage) {
+		return 1;
+	}
+	int complete = (s_ask.parts & 1) && s_ask.parts == (2 << s_start.count) - 1;
+	for (int k = 0; complete && k < s_start.count; k++) {
+		if (LoadoutHash(s_loadouts[k]) != s_start.loadout[k]) {
+			memset(&s_ask, 0, sizeof(s_ask));
+			s_start.race = 0;
+			return 1;
+		}
+	}
+	if (complete) {
+		Log("the start: %u bytes, %u ms after asking", s_ask.startBytes, p_now - s_ask.since);
+		for (int k = 0; k < c_players; k++) {
+			s_ask.ends[k] = -1;
+		}
+		s_ask.heardAt = p_now;
+		s_watch = 1;
+		s_quit = 0;
+		Lobby::State().locked = 1;
+		StartRace();
+		SendWatch();
+	}
+	else if (p_now - s_ask.sentAt > 100) {
+		SendWatch();
+	}
+	return 1;
+}
+
+// While he loads and watches: says what he has, and asks somebody else when nothing comes.
+void Follow(unsigned int p_now)
+{
+	if (s_phase != eLoading && s_phase != eRace) {
+		return;
+	}
+	unsigned int silent = p_now - s_ask.heardAt;
+	if (s_phase == eRace && silent > 2000 && p_now - s_loadedAt > 2000) {
+		int others = 0, racing = 0, next = -1;
+		for (int k = 1; k <= c_players; k++) {
+			int slot = (s_ask.from + k) % c_players;
+			const sHere& here = s_here[slot];
+			if (Room::Member(slot).present && here.race == s_start.race) {
+				others++;
+				racing |= (here.state & Room::eCanJoin) && p_now - here.at < 3000;
+				next = next < 0 ? slot : next;
+			}
+		}
+		if (!others || silent > (racing ? 20000u : 5000u)) {
+			s_quit = others ? "LOST THE RACE" : "THE OTHERS HAVE LEFT";
+			return;
+		}
+		static unsigned int s_changed;
+		if (next != s_ask.from && p_now - s_changed > 1000) {
+			s_changed = p_now;
+			Log("player %d sends nothing: asking player %d", s_ask.from + 1, next + 1);
+			s_ask.from = next;
+			SendWatch();
+		}
+	}
+	if (p_now - s_ask.sentAt > (s_ask.news ? 15u : 100u)) {
+		SendWatch();
+	}
+}
+
+// Nothing is to be heard of a race that runs many times too fast.
+void Mute(int p_on)
+{
+	cSoundInterface* sound = cSoundInterface::GetSoundSystem(0);
+	if (!sound || (p_on != 0) == (s_volumes[0] >= 0.0f)) {
+		return;
+	}
+	if (p_on) {
+		sound->MasterGetVolume(&s_volumes[0], &s_volumes[1]);
+		sound->MasterSetVolume(0.0f, 0.0f);
+	}
+	else {
+		sound->MasterSetVolume(s_volumes[0], s_volumes[1]);
+		s_volumes[0] = -1.0f;
+	}
+}
+
+void View(int p_racer)
+{
+	if (p_racer != s_view) {
+		Racer(p_racer)->TakeCamera(Racer(s_view));
+		s_view = p_racer;
+		Log("watching racer %d, %s", p_racer + 1, RacerName(p_racer));
+	}
+}
+
+void ViewNext(int p_step)
+{
+	for (int k = 1; k < s_count; k++) {
+		int racer = (s_view + k * p_step + k * s_count) % s_count;
+		if (!Racer(racer)->HasLeftRace()) {
+			View(racer);
+			return;
+		}
+	}
+}
+
 void OnLeft(int p_slot)
 {
+	memset(&s_here[p_slot], 0, sizeof(s_here[p_slot]));
+	memset(&s_serve[p_slot], 0, sizeof(s_serve[p_slot]));
 	for (int i = s_numOrder - 1; i >= 0; i--) { // somebody else may get this slot
 		if (s_order[i] == p_slot) {
 			s_numOrder--;
@@ -1954,14 +2440,18 @@ void OnLost()
 {
 	Alone("LOST THE CONNECTION");
 	Lobby::State().locked = 0;
-	s_start.race = 0;
+	if (!s_watch) { // his race goes on until he is out of it
+		s_start.race = 0;
+	}
 }
 
-int MayOpen() { return s_phase == eLobby && s_menuSince && !s_start.race; }
+// While a race runs, to watch it. Not while one is about to begin: all who are here take part.
+int MayOpen() { return s_phase == eLobby ? s_menuSince && !s_start.race : (s_phase == eRace && !s_watch) || s_phase == eFree; }
 unsigned int Starting() { return s_start.race; }
 int InLobby() { return s_phase == eLobby; }
 
-const Room::sEvents c_events = {MayOpen, OnStart, OnAccept, OnLaunch, OnInput, OnLeft, OnLost, Starting, InLobby};
+const Room::sEvents c_events = {MayOpen, OnStart, OnAccept, OnLaunch, OnInput, OnLeft, OnLost, Starting, InLobby,
+	MayLead, State, OnHere, OnWatch, OnBrief, OnHistory};
 
 unsigned int Roll(unsigned int& p_random, unsigned int p_below)
 {
@@ -2167,8 +2657,19 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_slow = s_back = 0;
 	s_rollbacks = s_rollbackTicks = s_deepest = s_stalls = s_compared = s_steps = s_restores = 0;
 	s_stepMs = s_restoreMs = s_rollbackMs = s_worstRollback = 0;
-	Input::SetLocalPlayer(s_me);
+	Input::SetLocalPlayer(s_watch ? (int) c_players : s_me); // nobody's: no pad shakes for him
 	MakeRecord();
+	if (s_watch) {
+		s_phase = eRace;
+		s_loadedAt = s_raceMs = (unsigned int) Ms();
+		s_sentAtStart = Room::Link() ? Room::Link()->m_sent : 0;
+		s_bytesAtStart = Room::Link() ? Room::Link()->m_sentBytes : 0;
+		s_ticksAtStart = 0;
+		s_catchingUp = 1;
+		Mute(1);
+		Log("loaded to watch after %u ms: first tick %u, %d ticks are here", s_loadedAt - s_ask.since, s_first, History::Ticks());
+		return;
+	}
 	// Touch every snapshot buffer now: its first use costs tens of milliseconds, which would be a hitch in the race.
 	for (int k = 0; k < c_slots; k++) {
 		s_slots[k].tick = 0;
@@ -2204,6 +2705,12 @@ void Detach(cGameLoopTimeController* p_timer)
 {
 	Log("left the race");
 	Input::SetLocalPlayer(-1);
+	Mute(0);
+	if (!s_alone) { // who lost the others may come back and watch the rest
+		s_avoid = s_start.race;
+	}
+	s_watch = 0;
+	memset(&s_ask, 0, sizeof(s_ask));
 	Screen::Message("", 0);
 	Screen::Countdown(-1);
 	for (int i = 0; i < s_count; i++) {
@@ -2254,11 +2761,202 @@ void Stats(const char* p_what)
 	}
 }
 
+// The last tick in lockstep has run: the result is everybody's.
+void RaceOver()
+{
+	s_phase = eFree;
+	s_over = s_next - 1;
+	WriteStates(s_over);
+	Remember(s_over);
+	RecordResult();
+	Log("finish: tick %u hash %08x %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0], s_hash[s_finish % c_ring][1],
+		s_hash[s_finish % c_ring][2], s_hash[s_finish % c_ring][3]);
+	Stats("race over");
+}
+
 void Leave()
 {
 	Stats("end");
 	cSecondaryManager::RequestExitGame();
 	s_end = 0;
+}
+
+// After every tick.
+void TestSwitches()
+{
+	if (s_vanish && s_next - s_first >= s_vanish) {
+		Log("vanishing at tick %u", s_next);
+		NetSystem::Vanish();
+	}
+	if (s_bye && s_next - s_first >= s_bye) {
+		Log("leaving at tick %u", s_next);
+		s_bye = 0;
+		Leave();
+	}
+	const Lobby::sSeries& series = Lobby::State().series;
+	if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + 90 + 10 * (s_watch ? s_count : s_me) &&
+					 (s_racesWanted ? s_racesDone >= s_racesWanted : series.round >= series.count)))) {
+		Leave();
+	}
+}
+
+// A tick of the race that he watches. The controls are here.
+void WatchTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
+{
+	const int at = (int) (s_next - s_first);
+	const unsigned int* controls = History::Controls(at);
+	for (int i = 0; i < s_count; i++) {
+		sDriver& driver = s_drivers[i];
+		driver.input[s_next % c_ring] = controls[i];
+		driver.have = s_next;
+		if (driver.ended) {
+			driver.end = s_first + s_ask.ends[i];
+			if (s_next == driver.end + 1 && !s_catchingUp) {
+				char text[64];
+				snprintf(text, sizeof(text), "%s HAS LEFT", RacerName(i));
+				Screen::Message(text, 5000);
+			}
+		}
+	}
+	Step(p_list, p_timer, p_dt, s_next);
+	s_confirmed = s_next;
+	WriteStates(s_next);
+	const unsigned short* hash = History::Hash(at);
+	if (hash) {
+		const unsigned int* own = s_hash[s_next % c_ring];
+		int same = 1;
+		for (int k = 0; k < c_hashes; k++) {
+			same &= Fold(own[k]) == hash[k];
+		}
+		s_compared++;
+		if (!same) {
+			Log("DESYNC with player %d at tick %u: random %04x/%04x cosmetic %04x/%04x racers %04x/%04x objects %04x/%04x",
+				s_ask.from + 1, s_next, Fold(own[0]), hash[0], Fold(own[1]), hash[1], Fold(own[2]), hash[2], Fold(own[3]), hash[3]);
+			s_quit = "OUT OF STEP WITH THE RACE";
+		}
+	}
+	s_next++;
+	if (Racer(s_view)->HasLeftRace()) {
+		ViewNext(1);
+	}
+	TestSwitches();
+}
+
+// He is where the others are.
+void CaughtUp()
+{
+	s_catchingUp = 0;
+	Mute(0);
+	Screen::Message("", 0);
+	int ticks = (int) (s_next - s_first) - s_ticksAtStart;
+	unsigned int now = (unsigned int) Ms();
+	Log("caught up at tick %u, %u ms after asking, %u ms after loading: %d ticks of %d racers in %u bytes (%u as they are), %.2f ms each",
+		s_next, now - s_ask.since, now - s_loadedAt, ticks, s_count, s_ask.bytes, ticks * s_count * 4,
+		s_steps ? s_stepMs / s_steps : 0.0);
+	cRaceManager* race = RaceManager();
+	if (race && race->m_State == tRaceManagerStateRacing) {
+		gTheGameManager.PlayMusic(tMusicWorld, (gpRaceData->TrackID != 5 ? -2 : 0) + 4); // Race Control's, at the start
+	}
+	for (int i = 0; i < s_count; i++) {
+		if (Racer(i)->m_pRaceProgress->GetRacePosition() == 1 && !Racer(i)->HasLeftRace()) {
+			View(i);
+			break;
+		}
+	}
+	s_clockStart = Ms() - (s_next - s_first) * 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
+}
+
+// The keys of who watches: another player, or out.
+void WatchKeys()
+{
+	cControlData data = Keys(), next, previous, pause;
+	next.SetButton(7, 1.0f);
+	previous.SetButton(8, 1.0f);
+	pause.SetButton(9, 1.0f);
+	unsigned int buttons = Pack(data), now = 0;
+	now |= buttons & Pack(next) || data.m_D[0] > 60 ? 1 : 0;
+	now |= buttons & Pack(previous) || data.m_D[0] < -60 ? 2 : 0;
+	now |= buttons & Pack(pause) ? 4 : 0;
+	unsigned int pressed = now & ~s_keysBefore;
+	s_keysBefore = now;
+	if (pressed & 3) {
+		ViewNext(pressed & 1 ? 1 : -1);
+	}
+	if (pressed & 4) {
+		s_quit = "";
+	}
+}
+
+void WatchTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_tickTime, float& p_dt)
+{
+	if (s_quit) {
+		Log("no longer watching: %s", s_quit[0] ? s_quit : "the player's wish");
+		static char s_why[64];
+		snprintf(s_why, sizeof(s_why), "%s", s_quit);
+		s_quit = 0;
+		s_alone = 0;
+		Mute(0);
+		RaceManager()->QuitRace(1); // RunTicks sees it: Detach
+		if (s_why[0]) {
+			Room::Note(s_why, 6000);
+		}
+		return;
+	}
+	const double start = Ms(), perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
+	WatchKeys();
+	int here = History::Ticks();
+	if (s_catchingUp) {
+		s_resim = 1;
+		while ((int) (s_next - s_first) < here && !s_finish && !s_quit && Ms() - start < c_catchUpMs) {
+			WatchTick(p_list, p_timer, p_tickTime);
+		}
+		s_resim = 0;
+		int at = (int) (s_next - s_first);
+		if (s_finish || (here - at <= c_buffer && s_ask.total - here <= 2 * c_buffer * s_speed && here)) {
+			CaughtUp();
+		}
+		else {
+			char text[64];
+			snprintf(text, sizeof(text), "JOINING THE RACE: %d%%", s_ask.total ? (int) (100.0 * at / s_ask.total) : 0);
+			Screen::Message(text, 1000);
+		}
+	}
+	else {
+		int behind = here - (int) (s_next - s_first), ran = 0;
+		if (behind > c_farBehind * s_speed) {
+			Log("far behind at tick %u: %d ticks", s_next, behind);
+			s_catchingUp = 1;
+			s_ticksAtStart = s_next - s_first;
+			Mute(1);
+		}
+		unsigned int target = s_first + (unsigned int) ((start - s_clockStart) / perTick) + 1;
+		while (s_next < target && ran < 4 && !s_finish && !s_quit) {
+			if (behind <= 0) {
+				// Nothing to run: start again with a few in hand.
+				s_stalls++;
+				s_clockStart = start - ((s_next - s_first) - c_buffer) * perTick;
+				if (Ms() - s_ask.heardAt > 1500.0) {
+					Screen::Message("WAITING FOR THE RACE", 300);
+				}
+				break;
+			}
+			WatchTick(p_list, p_timer, p_tickTime);
+			behind--;
+			ran++;
+		}
+		if (behind > c_hurry * s_speed) {
+			s_clockStart -= perTick * 0.1 * ran;
+		}
+	}
+	if (s_finish) {
+		RaceOver();
+	}
+	if (Room::Link()) {
+		Room::Link()->Pump();
+	}
+	double elapsed = (Ms() - s_clockStart) / perTick;
+	float dt = (float) ((s_next - s_first) - elapsed);
+	p_dt = s_catchingUp ? 0.0f : dt < 0.0f ? 0.0f : dt > 1.0f ? 1.0f : dt;
 }
 
 class cNetplay : public cNetplayHooks {
@@ -2288,6 +2986,9 @@ public:
 		if (s_phase == eLobby) {
 			Lobby(now);
 		}
+		else if (s_watch) {
+			Follow(now);
+		}
 		else if (s_phase == eSync || s_phase == eRace) {
 			CheckOthers(now);
 			if (Room::Leads()) {
@@ -2306,6 +3007,14 @@ public:
 				}
 			}
 		}
+		if (s_phase >= eLoading) {
+			unsigned int racers = 0;
+			for (int i = 0; i < c_players; i++) {
+				racers |= (unsigned int) (!s_watch && RacerOf(i) >= 0) << i;
+			}
+			Room::RaceFrame(now, racers);
+		}
+		Serve(now);
 		if (s_phase == eFree && s_inRace && ::Lobby::State().autoReady) {
 			AutoContinue(now);
 		}
@@ -2400,6 +3109,9 @@ public:
 			s_start.race = 0;
 			return;
 		}
+		if (AskToWatch(p_now, onPage)) {
+			return;
+		}
 		if (lobby.locked && !Room::Leads()) {
 			// Accepted. Off if the leader starts something else, or nothing.
 			unsigned int since = p_now - s_startAt;
@@ -2486,7 +3198,7 @@ public:
 	}
 
 	int InLobbyRace() { return s_inRace; }
-	int LocalRacer() { return s_inRace ? s_me : -1; }
+	int LocalRacer() { return s_inRace ? Own() : -1; }
 	int Racers() { return s_inRace ? s_count : 0; }
 	int GridPlace(int p_racer) { return p_racer >= 0 && p_racer < s_count ? s_start.grid[p_racer] : p_racer + 1; }
 	float FinishLimit() { return s_inRace ? (float) s_start.finish : 0.0f; }
@@ -2523,6 +3235,12 @@ public:
 		if (page || s_phase >= eSync) {
 			Screen::Draw(page);
 		}
+		if (s_watch && s_phase == eRace && !s_catchingUp) {
+			char text[64];
+			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
+			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
+			Screen::Text("LEFT AND RIGHT: ANOTHER PLAYER", 0.5f, 0.925f, 0.3f, 0xffc0c0c0u, Screen::eCentre);
+		}
 	}
 
 	int RunTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_tickTime, float& p_dt)
@@ -2532,7 +3250,7 @@ public:
 		}
 		cRaceManager* race = RaceManager();
 		if (!race || race->m_State == tRaceManagerStateStart) {
-			if (s_phase == eRace) {
+			if (s_phase == eRace && !s_watch) {
 				Alone("THE RACE ENDED");
 			}
 			Detach(p_timer);
@@ -2543,13 +3261,18 @@ public:
 			return 1;
 		}
 
+		if (s_watch && s_phase == eRace) {
+			WatchTicks(p_list, p_timer, p_tickTime, p_dt);
+			return 1;
+		}
+
 		double now = Ms();
 		if (s_phase == eRace && s_rollback < s_next) {
 			Rollback(p_list, p_timer, p_tickTime);
 		}
 		s_rollback = c_never;
 
-		sDriver& me = s_drivers[s_me];
+		sDriver& me = s_drivers[Own()];
 		const double perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
 		unsigned int target = s_first + (unsigned int) ((now - s_clockStart) / perTick) + 1;
 		int ran = 0;
@@ -2558,13 +3281,7 @@ public:
 				if (s_confirmed < s_finish) {
 					break; // the end of the race is a guess until the controls up to it are here
 				}
-				s_phase = eFree;
-				s_over = s_next - 1;
-				WriteStates(s_over);
-				RecordResult();
-				Log("finish: tick %u hash %08x %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0],
-					s_hash[s_finish % c_ring][1], s_hash[s_finish % c_ring][2], s_hash[s_finish % c_ring][3]);
-				Stats("race over");
+				RaceOver();
 			}
 			if (s_phase == eRace && s_next > s_confirmed + c_window) {
 				s_stalls++;
@@ -2584,7 +3301,7 @@ public:
 			}
 			else {
 				for (int i = 0; i < s_count; i++) {
-					SetInput(i, s_next, i == s_me ? me.input[s_next % c_ring] : 0);
+					SetInput(i, s_next, i == Own() ? me.input[s_next % c_ring] : 0);
 				}
 				RunTick(p_list, p_timer, p_tickTime);
 			}
@@ -2593,20 +3310,7 @@ public:
 			if (s_next % 300 == 0) {
 				Stats("race");
 			}
-			if (s_vanish && s_next - s_first >= s_vanish) {
-				Log("vanishing at tick %u", s_next);
-				NetSystem::Vanish();
-			}
-			if (s_bye && s_next - s_first >= s_bye) {
-				Log("leaving at tick %u", s_next);
-				s_bye = 0;
-				Leave();
-			}
-			const ::Lobby::sSeries& series = ::Lobby::State().series;
-			if (s_end && (s_next - s_first >= s_end || (s_over && s_next > s_over + 90 + 10 * s_me &&
-							 (s_racesWanted ? s_racesDone >= s_racesWanted : series.round >= series.count)))) {
-				Leave();
-			}
+			TestSwitches();
 		}
 		if (s_phase == eRace) {
 			CompareHashes();
@@ -2628,7 +3332,7 @@ public:
 				s_clockStart += (most > 2.0 ? 2.0 : 1.0) * ran;
 			}
 		}
-		if (ran || (unsigned int) now - s_lastSent > 50) {
+		if (!s_watch && (ran || (unsigned int) now - s_lastSent > 50)) {
 			SendInput();
 		}
 		if (Room::Link()) {
@@ -2666,14 +3370,14 @@ public:
 
 	int Hold(void* p_unknown)
 	{
-		if (s_phase != eRace) {
+		if (s_phase != eRace || s_watch) {
 			return 0;
 		}
 		return HoldPointer(p_unknown);
 	}
 
 	// No pause while several machines run one race; once this one runs it alone, the pause menu is the way out.
-	int Active() { return s_phase > eOff && s_phase != eFree && !(s_phase == eRace && NumActive() < 2); }
+	int Active() { return s_phase > eOff && s_phase != eFree && !(s_phase == eRace && !s_watch && NumActive() < 2); }
 } s_netplay;
 
 struct cRegister {
