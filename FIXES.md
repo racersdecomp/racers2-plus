@@ -8,6 +8,8 @@ Details: [PORTING.md](PORTING.md), `// PORT:` comments, the git log. "Original" 
 Start-up and crashes
 
 - Start-up with a saved game recursed for ever: a function-local static's constructor asked for it again (`cApplication::GetApp`).
+- The localisation buffer was as long as the file, but is copied by dwords: up to 3 bytes over (the original too; its
+  heap's 16-byte rounding hid it). Found by the address sanitizer.
 - Files layer allocated with the game's own `new`, which crashed (`demo`); it uses SDL's allocator.
 - Static constructors ran in reverse link order (MinGW), so a level load updated some objects a different number of times.
 - Under Wine only: the CRT's `fma`, `log2` and `log10` follow the x87's 24 bits or are another library's, so trig,

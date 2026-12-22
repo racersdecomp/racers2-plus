@@ -70,7 +70,8 @@ void cLocalisationStringsManager::Initialise(const sFileName& p_name, const char
 	}
 
 	cMemorySystem* mm = cMemorySystem::GetMemorySys();
-	m_pBufferSpace = (int*) mm->GetMemory(m_MaxFileSize, "Localisation strings buffer");
+	// PORT: whole dwords: LoadLocalisationFile copies the file by dwords (up to 3 bytes over; FIXES.md)
+	m_pBufferSpace = (int*) mm->GetMemory((m_MaxFileSize + 3) & ~3, "Localisation strings buffer");
 
 	SetFileExtension(0);
 	cFile file(m_FileName.Name, tFileRead, NULL);

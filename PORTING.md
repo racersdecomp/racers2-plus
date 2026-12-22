@@ -20,7 +20,7 @@ the three boot videos). No game data goes into the repository: the retail exe ta
 ## Linux (cross-build and check under Wine)
 
 The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
-wine (32-bit) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
+wine (32-bit; wine64 too for the 64-bit exe) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
 
 ```
 python3 -I tools/fetch_portable_toolchain.py      # llvm-mingw for Linux and SDL3's source, pinned and SHA-256 checked
@@ -37,11 +37,15 @@ python3 tools/port.py gate
 Once per prefix and checkout, besides:
 
 - The original's disc check: the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2` (`CDpath`, `moviespath`)
-  and a Wine drive of type `cdrom` holding the disc, as an installed game has them.
+  and a Wine drive of type `cdrom` holding the disc, as an installed game has them. With wine64 installed a new prefix is
+  64-bit; there the two keys need different views (else no run gets past the front end):
+  `wine reg add` with `/reg:32` for the game's key, `/reg:64` for `HKLM\Software\Wine\Drives`. `gate` passes on either kind.
 - The null Direct3D's capture, `build-hook/d3d8_capture.txt` in the shared directory: set `LR2HOOK_D3DCAPTURE` to a
   `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
 
-`port_replay.py` runs here too (`--only x86`: the 64-bit exe needs a 64-bit Wine, as does running `port_asan.py`).
+`port_replay.py` and `port_asan.py` run here too. The 64-bit exes (x64 replay, the sanitizers) need wine64 and a 64-bit
+prefix; `--only x86` does without. The sanitizer build is large there (4.7 GB resident seen), and its longer runs end
+in a silent stack overflow (PORT_QUEUE.md 60), so they only count on Windows.
 
 What differs from Windows: one game at a time (side by side on one X display both exes ended early); the harness sets the
 prefix's caption height so that the window frame is Windows' 10 x 33 pixels; full screen does not work (the original

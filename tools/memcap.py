@@ -40,9 +40,10 @@ EXTENDED = 9
 CREATE_SUSPENDED = 0x4
 
 
-def run(cmd, timeout, mb=LIMIT_MB, **popen):
+def run(cmd, timeout, mb=None, **popen):
     """subprocess.run under the limits. Returns a CompletedProcess with .peak_mb (the largest process's commit) and
     .timed_out. Never runs the command uncapped: if the job cannot be made or joined, the process dies suspended."""
+    mb = mb or LIMIT_MB
     if os.name != "nt":
         return run_polled(cmd, timeout, mb, **popen)
     k = ctypes.WinDLL("kernel32", use_last_error=True)
