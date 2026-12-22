@@ -172,7 +172,7 @@ inline void cDisplay::BindTexture(int p_slot)
 	int* stage = &m_StageTextures[0];
 	if (*stage != p_slot) {
 		*stage = p_slot;
-		m_pDevice->SetTexture(0, m_Textures[p_slot].D3dTextures[1]);
+		gfx::GetDevice()->SetTexture(0, m_Textures[p_slot].D3dTextures[1]);
 	}
 }
 

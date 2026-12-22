@@ -3,6 +3,8 @@
 
 #include <d3d8.h>
 
+#include "gfx/Device.h"
+
 #include "Engine/Render/Renderer.h" // cBaseTexture
 
 struct cBitmap;     // TGA Reader.h
@@ -54,14 +56,9 @@ public:
 
 	void ReleaseSystemCopy()
 	{
-		IDirect3DBaseTexture8* d3dTexture = D3dTextures[1];
+		gfx::Texture* d3dTexture = D3dTextures[1];
 		if (d3dTexture) {
-			if (D3d.m_Cube == 1) {
-				((IDirect3DCubeTexture8*) d3dTexture)->Release();
-			}
-			else {
-				((IDirect3DTexture8*) d3dTexture)->Release();
-			}
+			gfx::GetDevice()->ReleaseTexture(d3dTexture);
 			D3dTextures[1] = 0;
 		}
 	}
@@ -79,7 +76,7 @@ public:
 	unsigned short BitsPerPixel : 7;    // 0x90 bits 2-8
 	unsigned short MipMapLevels : 7;    // 0x90 bits 9-15
 	// PC only (Direct3D); PS2 cTexture ends at 0x94:
-	IDirect3DBaseTexture8* D3dTextures[2]; // 0x94 (0x98 is the one tested by 0x4da020)
+	gfx::Texture* D3dTextures[2]; // 0x94 (0x98 is the one tested by 0x4da020)
 	union {
 		unsigned int D3dFlags;          // 0x9c
 		sTextureD3DFlags D3d;           // 0x9c

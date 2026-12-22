@@ -1640,24 +1640,24 @@ unsigned int GetChannelLostBits(unsigned int p_max)
 }
 
 // FUNCTION: LEGORACERS2 0x4aeac0
-int cDisplay::LockSurface(int p_rect, IDirect3DSurface8* p_surface, D3DLOCKED_RECT* p_out)
+int cDisplay::LockSurface(int p_rect, gfx::Surface* p_surface, D3DLOCKED_RECT* p_out)
 {
 	if (p_surface) {
-		return p_surface->LockRect(p_out, (const RECT*) p_rect, 0) == 0;
+		return gfx::GetDevice()->LockSurface(p_surface, p_out, (const RECT*) p_rect, 0) == 0;
 	}
 	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4aeaf0
-int cDisplay::UnlockSurface(IDirect3DSurface8* p_surface)
+int cDisplay::UnlockSurface(gfx::Surface* p_surface)
 {
-	return p_surface->UnlockRect() == 0;
+	return gfx::GetDevice()->UnlockSurface(p_surface) == 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4aeb10
-int cDisplay::GetSurfaceDesc(D3DSURFACE_DESC* p_desc, IDirect3DSurface8* p_surface)
+int cDisplay::GetSurfaceDesc(D3DSURFACE_DESC* p_desc, gfx::Surface* p_surface)
 {
-	g_createDeviceResult = p_surface->GetDesc(p_desc);
+	g_createDeviceResult = gfx::GetDevice()->GetSurfaceDesc(p_surface, p_desc);
 	return 1;
 }
 

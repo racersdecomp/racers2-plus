@@ -126,7 +126,7 @@ float g_textureScrollAngle = 0; // UpdateBumpMapVertices texture-scroll rotation
 
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x67bd68
-IDirect3DSurface8* g_savedRenderTarget = 0;
+gfx::Surface* g_savedRenderTarget = 0;
 
 // UNSURE-NAME
 // GLOBAL: LEGORACERS2 0x67bd6c
@@ -256,12 +256,12 @@ static inline sPrimVertex& PrimVertex(cPolygon& p_prim, int p_index)
 int cDisplay::EraseBackSurface(int p_flags)
 {
 	if (p_flags & 8) {
-		IDirect3DSurface8* target;
+		gfx::Surface* target;
 		// Clear by drawing a black screen-space quad over the whole render target.
 		cPolygon prim;
 		D3DSURFACE_DESC desc;
-		m_pDevice->GetRenderTarget(&target);
-		target->GetDesc(&desc);
+		gfx::GetDevice()->GetRenderTarget(&target);
+		gfx::GetDevice()->GetSurfaceDesc(target, &desc);
 		SetRenderPipeline(tPolygonRendering);
 		SetZBuffer(0);
 		SetRenderState(D3DRS_ZWRITEENABLE, ((unsigned int) p_flags >> 1) & 1);
@@ -1742,11 +1742,11 @@ int cDisplay::SetTextureCoordModifier(cTextureBlend* p_ref, int p_flag)
 // FUNCTION: LEGORACERS2 0x4dfd80
 void cDisplay::SetRenderTarget(cTexture* p_texture)
 {
-	IDirect3DSurface8* depth;
-	m_pDevice->GetDepthStencilSurface(&depth);
+	gfx::Surface* depth;
+	gfx::GetDevice()->GetDepthStencilSurface(&depth);
 	cTexture* texture = p_texture;
 	if (texture == 0) {
-		m_pDevice->SetRenderTarget(g_savedRenderTarget, depth);
+		gfx::GetDevice()->SetRenderTarget(g_savedRenderTarget, depth);
 		gfx::GetDevice()->SetViewport(g_savedViewport);
 		SetViewRect(g_savedViewport);
 		g_savedRenderTarget = 0;
@@ -1754,14 +1754,14 @@ void cDisplay::SetRenderTarget(cTexture* p_texture)
 	}
 	else {
 		if (g_savedRenderTarget == 0) {
-			m_pDevice->GetRenderTarget(&g_savedRenderTarget);
+			gfx::GetDevice()->GetRenderTarget(&g_savedRenderTarget);
 		}
 		if (g_savedViewport == 0) {
 			g_savedViewport = &m_Viewports[m_CurrentViewport].m_Viewport;
 		}
-		IDirect3DSurface8* surface;
-		((IDirect3DTexture8*) texture->D3dTextures[1])->GetSurfaceLevel(0, &surface);
-		m_pDevice->SetRenderTarget(surface, depth);
+		gfx::Surface* surface;
+		gfx::GetDevice()->GetSurfaceLevel(texture->D3dTextures[1], 0, &surface);
+		gfx::GetDevice()->SetRenderTarget(surface, depth);
 		D3DVIEWPORT8 viewport;
 		viewport.Width = texture->Width;
 		viewport.Height = texture->Height;
@@ -2054,7 +2054,7 @@ inline void cDisplay::SetStageTexture(int p_stage, int p_index)
 	int slot = m_TextureRedirection[p_index];
 	if (m_StageTextures[p_stage] != slot) {
 		m_StageTextures[p_stage] = slot;
-		m_pDevice->SetTexture(p_stage, m_Textures[slot].D3dTextures[1]);
+		gfx::GetDevice()->SetTexture(p_stage, m_Textures[slot].D3dTextures[1]);
 	}
 }
 

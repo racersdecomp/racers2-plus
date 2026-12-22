@@ -269,7 +269,7 @@ void cDisplay::SetClampedTexture(int p_value)
 	int* cache = m_StageTextures;
 	if (cache[0] != texture) {
 		cache[0] = texture;
-		m_pDevice->SetTexture(0, m_Textures[texture].D3dTextures[1]);
+		gfx::GetDevice()->SetTexture(0, m_Textures[texture].D3dTextures[1]);
 	}
 	SetTextureStageState(0, D3DTSS_MIPFILTER, 2);
 	SetTextureStageState(0, D3DTSS_ADDRESSU, 3);
@@ -323,7 +323,7 @@ void cDisplay::SetUntexturedStages()
 	int* cache = m_StageTextures;
 	if (cache[0] != texture) {
 		cache[0] = texture;
-		m_pDevice->SetTexture(0, m_Textures[texture].D3dTextures[1]);
+		gfx::GetDevice()->SetTexture(0, m_Textures[texture].D3dTextures[1]);
 	}
 	SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
 	SetTextureStageState(0, D3DTSS_COLOROP, 4);
@@ -411,7 +411,7 @@ int sRenderPass::Apply(cTextureBlends* p_tex)
 				int texture = g_display.m_TextureRedirection[entry->TextureIndex];
 				if (*cache != texture) {
 					*cache = texture;
-					g_display.m_pDevice->SetTexture(stage, g_display.m_Textures[texture].D3dTextures[1]);
+					gfx::GetDevice()->SetTexture(stage, g_display.m_Textures[texture].D3dTextures[1]);
 				}
 
 				g_display.SetTextureStageState(stage, D3DTSS_ADDRESSU, g_display.m_AddressModes[entry->TilingInfo & 5]);
@@ -1484,7 +1484,7 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 		result = 1;
 		gfx::VertexBuffer* vertexBuffer;
 		gfx::IndexBuffer* indexBuffer;
-		IDirect3DBaseTexture8* saved[4]; // 4 in the original (frame 0x64); more entries would overrun it
+		gfx::Texture* saved[4]; // 4 in the original (frame 0x64); more entries would overrun it
 		DWORD validatePasses;
 		D3DMATERIAL8 d3dMaterial;
 		int i;

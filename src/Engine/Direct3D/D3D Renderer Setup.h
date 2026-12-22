@@ -535,12 +535,12 @@ public:
 					 unsigned int p_byte, unsigned int p_flag2);
 	int IsTextureFormatSupported(D3DFORMAT p_format);
 	int ChooseTextureFormat(int p_flags, int p_compressed, int p_exact);
-	int LockSurface(int p_rect, IDirect3DSurface8* p_surface, D3DLOCKED_RECT* p_out);
-	int UnlockSurface(IDirect3DSurface8* p_surface);
+	int LockSurface(int p_rect, gfx::Surface* p_surface, D3DLOCKED_RECT* p_out);
+	int UnlockSurface(gfx::Surface* p_surface);
 	void ResizeBitmap(const cBitmap* p_src, cBitmap* p_dst);
 	int BuildMipLevel(int p_level, cTGABitmap* p_image); // box-filter mip level p_level
 	unsigned char FindNearestPaletteEntry(const unsigned char* p_palette, class cBGRA p_colour); // nearest palette entry
-	int GetSurfaceDesc(D3DSURFACE_DESC* p_desc, IDirect3DSurface8* p_surface);
+	int GetSurfaceDesc(D3DSURFACE_DESC* p_desc, gfx::Surface* p_surface);
 	void CopyMipToSurface(int p_level, cBitmap* p_source, sTextureEntry* p_entry, D3DLOCKED_RECT* p_rect);
 	void GetLightData(int p_id, D3DLIGHT8** p_out);
 	void SetLightTransform(int p_id, const Vector* p_position, const Vector* p_direction, float p_range);
@@ -736,7 +736,7 @@ extern int g_numDepthFormats32;
 unsigned int GetChannelLostBits(unsigned int p_max);
 
 extern const int g_d3dPrimitiveTypes[6];
-extern IDirect3DSurface8* g_savedRenderTarget;
+extern gfx::Surface* g_savedRenderTarget;
 extern D3DVIEWPORT8* g_savedViewport;
 extern HRESULT g_createDeviceResult;
 extern HRESULT g_createCubeTextureResult;
