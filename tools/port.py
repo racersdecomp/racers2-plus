@@ -323,9 +323,13 @@ class Run:
     def rows(self):
         """Yield the trace's lines (frame, values) as the game writes them."""
         path, buf, pos = self.dir / "trace.txt", b"", 0
-        self.hung, seen = False, time.time()
+        self.hung, seen, started = False, time.time(), False
         while True:
             done = self.p.poll() is not None
+            if not started:  # the launcher may wait long for a game slot: the hang limit starts with the game
+                log = self.dir / "launcher.txt"
+                started = log.exists() and b"started pid" in log.read_bytes()
+                seen = time.time()
             if path.exists():
                 with open(path, "rb") as f:
                     f.seek(pos)

@@ -80,8 +80,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
     force-feedback wheel (the haptic path has never run), the mouse in full screen.
 38. Done (son443): `intro` runs all 1650 frames, equal, with pl_mpeg in our exe (see 27).
-36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
-    can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".
+36. Done (son449): the 30 s hang limit starts at the launcher's "started pid", not while it waits for a game slot.
 
 40. Wanted: change the resolution in a window too. The original refuses (`cSecondaryManager::SetScreenResolution`
     0x429620 returns at once when not full screen; measured with scenario `resolutionw`: no device reset, although the
