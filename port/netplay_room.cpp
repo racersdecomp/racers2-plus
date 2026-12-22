@@ -262,7 +262,9 @@ void OnRefuse(int p_peer, int p_from, unsigned int p_room, cIn& p_in)
 	if (why == eAskLeader) {
 		int peer = s_link->Call(contact);
 		if (peer >= 0 && peer != s_called) {
-			s_link->Drop(s_called);
+			if (!s_link->ByCode()) { // there he stays a way to the others
+				s_link->Drop(s_called);
+			}
 			s_called = peer;
 			Log("asking the leader at %s", s_link->Name(peer));
 		}
@@ -477,6 +479,7 @@ int Me() { return s_me; }
 int Leader() { return s_leader; }
 sMember& Member(int p_slot) { return s_members[p_slot]; }
 Net::cTransport* Link() { return s_link; }
+int Failed() { return s_final && (s_me < 0 || s_setup.host); }
 
 int Count()
 {
@@ -487,16 +490,56 @@ int Count()
 	return count;
 }
 
+static int Dial()
+{
+	return s_setup.host ? s_link->Host(s_setup.where) : s_link->Join(s_setup.where, s_setup.bind);
+}
+
+// Nobody else is here: a room of one's own, or none.
+static void Alone()
+{
+	for (int i = 0; i < c_players; i++) {
+		if (s_members[i].present && i != s_me) {
+			s_link->Drop(s_members[i].peer);
+			Lobby::Go(i);
+		}
+		Clear(s_members[i]);
+	}
+	Lobby::Move(0);
+	Lobby::Reset();
+	s_serial = 1;
+	s_lastRoster = 0;
+	s_me = s_leader = -1;
+	s_room = 0;
+	if (s_setup.host) {
+		s_me = s_leader = 0;
+		s_members[0].present = s_members[0].linked = 1;
+		NetSystem::Random(&s_members[0].id, sizeof(s_members[0].id));
+		NetSystem::Random(&s_room, sizeof(s_room));
+		s_numBanned = 0;
+	}
+	else if (s_called < 0 && !s_link->ByCode()) {
+		s_called = 0; // Join made it
+	}
+}
+
 int Open(const sSetup& p_setup, const sEvents& p_events)
 {
 	s_setup = p_setup;
 	s_events = p_events;
-	s_link = Net::UdpTransport();
-	NetSystem::Random(s_key, sizeof(s_key));
-	if (p_setup.host ? !s_link->Host(p_setup.where) : !s_link->Join(p_setup.where, p_setup.bind)) {
+	s_link = p_setup.byCode ? Net::RtcTransport() : Net::UdpTransport();
+	if (!s_key[0] && !s_key[1]) {
+		NetSystem::Random(s_key, sizeof(s_key)); // one for as long as the program runs
+	}
+	s_final = 0;
+	s_called = -1;
+	s_me = s_leader = -1;
+	Note(0, 0);
+	if (!Dial()) {
+		s_link = 0;
 		return 0;
 	}
-	Leave();
+	Alone();
 	return 1;
 }
 
@@ -519,33 +562,15 @@ void Close(int p_say)
 
 void Leave()
 {
-	for (int i = 0; i < c_players; i++) {
-		if (s_members[i].present && i != s_me) {
-			s_link->Drop(s_members[i].peer);
-			Lobby::Go(i);
-		}
-		Clear(s_members[i]);
-	}
-	Lobby::Move(0);
-	Lobby::Reset();
-	s_serial = 1;
-	s_lastRoster = 0;
-	if (s_setup.host) { // a room of his own again
-		s_me = s_leader = 0;
-		s_members[0].present = s_members[0].linked = 1;
-		NetSystem::Random(&s_members[0].id, sizeof(s_members[0].id));
-		NetSystem::Random(&s_room, sizeof(s_room));
-		s_numBanned = 0;
-		return;
-	}
-	s_me = s_leader = -1;
-	s_room = 0;
-	if (s_called < 0) {
-		s_called = 0; // Join made it
-	}
-	else if (s_link->State(s_called) != Net::ePeerOpen) {
+	Alone();
+	if (s_link->ByCode()) { // out of that room for the service too: in again by the same code, or a new room
 		s_link->Close();
-		s_called = s_link->Join(s_setup.where, s_setup.bind) ? 0 : -1;
+		s_called = -1;
+		Dial();
+	}
+	else if (!s_setup.host && s_link->State(s_called) != Net::ePeerOpen) {
+		s_link->Close();
+		s_called = Dial() ? 0 : -1;
 	}
 }
 
@@ -576,6 +601,9 @@ void Drop(int p_slot, eReason p_why)
 		Refuse(member.peer, p_why);
 	}
 	s_link->Pump();
+	if (s_leader == s_me) {
+		s_link->Evict(member.peer);
+	}
 	Remove(p_slot);
 	s_serial++;
 	s_lastRoster = 0;
@@ -794,6 +822,21 @@ void Frame(unsigned int p_now)
 	if (g_noteUntil && p_now > g_noteUntil) {
 		Note(0, 0);
 	}
+	if (s_link->ByCode()) {
+		int final;
+		const char* trouble = s_link->Trouble(final);
+		if (trouble && (s_me < 0 || Count() < 2) && !s_final) {
+			s_final = final;
+			Note(trouble, final ? 0 : 1500);
+		}
+		lobby.room = s_link->Code();
+		if (s_me >= 0) {
+			s_link->Lead(s_leader == s_me ? -1 : s_members[s_leader].peer);
+		}
+		else if (s_called < 0 || s_link->State(s_called) != Net::ePeerOpen) {
+			s_called = s_link->Leader();
+		}
+	}
 	lobby.me = s_me < 0 ? 0 : s_me;
 	lobby.leader = s_leader;
 	lobby.connected = s_me >= 0;
@@ -853,7 +896,7 @@ void Frame(unsigned int p_now)
 		Lost("LOST THE CONNECTION", 0);
 		return;
 	}
-	if (!s_setup.host && Count() == 1) { // everybody has gone: call again
+	if (!s_setup.host && Count() == 1 && !s_link->ByCode()) { // everybody has gone: call again; a code stays good
 		Lost("THE OTHERS HAVE LEFT", 0);
 		return;
 	}

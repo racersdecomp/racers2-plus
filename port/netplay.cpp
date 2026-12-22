@@ -8,6 +8,7 @@
 //
 //   /host [port]          open a room (default port 47624); this player leads it
 //   /join host[:port]     join it
+//   /netroom host | CODE  the same by room code, through the room service (port/netplay_rtc.cpp); the menu's ONLINE does this
 //   /netbind address      listen on this address only (127.0.0.1: this computer only)
 //   /netdelay n           ticks (1/30 s) between a key and its effect in the races this player starts; default: by the connections
 //   /netmap w t           the first choice when leading: world 0-4 and track 1-4, default 0 1
@@ -78,7 +79,7 @@ extern sMemBlock* gpHeaders;
 extern sMemBlock* gpHeapStart;
 extern unsigned int gHeapSize;
 extern cRandom* g_pRandomMade;
-extern int g_netZeroHeap; // Memory.cpp
+extern int g_netZeroHeap, g_netSim; // Memory.cpp
 extern int g_gfxShot;     // DeviceSDL.cpp
 
 namespace
@@ -190,6 +191,9 @@ unsigned int s_cut, s_desync;
 unsigned int s_seed, s_version, s_end, s_vanish, s_bye;
 int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps;
 int s_speed = 1;
+int s_configured, s_ready; // the switches are read; online play is possible
+int s_lag, s_jitter, s_loss;
+Room::sSetup s_setup;
 
 // --- between the races
 unsigned int s_releaseEnter, s_continueAt, s_menuSince;
@@ -343,18 +347,64 @@ void AtExit()
 
 extern const Room::sEvents c_events;
 
-void Configure()
+// Netplay is on, in a room or on the way into one.
+void SwitchOn(int p_on)
 {
-	s_phase = eOff;
-	int host = HasCommandLineSwitch("/host");
-	if (!host && !HasCommandLineSwitch("/join")) {
+	s_phase = p_on ? eLobby : eOff;
+	g_netZeroHeap = g_netSim = p_on;
+	if (p_on) {
+		static int s_registered;
+		if (!s_registered++) {
+			atexit(AtExit);
+		}
+	}
+}
+
+int Enter()
+{
+	if (!Room::Open(s_setup, c_events)) {
+		Log("cannot %s %s", s_setup.host ? "listen on" : "reach", s_setup.where);
+		return 0;
+	}
+	Log("%s %s, version %08x", s_setup.host ? "hosting on" : "joining", s_setup.where, s_version);
+	Room::Link()->Simulate(s_lag, s_jitter, s_loss);
+	if (s_lag || s_jitter || s_loss) {
+		Log("simulated link: lag %d ms, jitter %d ms, loss %d%%", s_lag, s_jitter, s_loss);
+	}
+	return 1;
+}
+
+// By room code: opens a room or goes to one. The code as the player entered it.
+int EnterByCode(const char* p_code)
+{
+	static char s_code[Lobby::c_code + 1];
+	int i;
+	for (i = 0; i < Lobby::c_code && p_code[i]; i++) {
+		s_code[i] = (char) (p_code[i] >= 'a' && p_code[i] <= 'z' ? p_code[i] - 'a' + 'A' : p_code[i]);
+	}
+	s_code[i] = 0;
+	s_setup.byCode = 1;
+	s_setup.host = !s_code[0];
+	s_setup.where = s_code;
+	s_setup.bind = 0;
+	if (Enter()) {
+		Lobby::State().door = 0;
+		return 1;
+	}
+	return 0;
+}
+
+// The switches and what every room needs, once: at the start with a switch that asks for netplay, else from the menu.
+void Prepare(int p_host)
+{
+	if (s_configured++) {
 		return;
 	}
 
 	char path[1024];
 	if (!GetCommandLineSwitchString("/netlog", path, sizeof(path))) {
 		const char* dir = getenv("LR2_USER_DIR");
-		const char* name = host ? "netplay-host.log" : "netplay-join.log";
+		const char* name = p_host ? "netplay-host.log" : "netplay-join.log";
 		if (dir) {
 			snprintf(path, sizeof(path), "%s/%s", dir, name);
 		}
@@ -378,7 +428,9 @@ void Configure()
 	s_car = Switch("/netcar", -1);
 	Lobby::sState& lobby = Lobby::State();
 	lobby.autoReady = HasCommandLineSwitch("/netauto") != 0;
-	int lag = Switch("/netlag", 0), jitter = Switch("/netjitter", 0), loss = Switch("/netloss", 0);
+	s_lag = Switch("/netlag", 0);
+	s_jitter = Switch("/netjitter", 0);
+	s_loss = Switch("/netloss", 0);
 	s_end = Switch("/netend", 0);
 	s_vanish = Switch("/netvanish", 0);
 	s_bye = Switch("/netbye", 0);
@@ -418,13 +470,37 @@ void Configure()
 	int mode = Switch("/netmode", 0);
 	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
 
-	char bind[64] = "", where[160];
+	s_setup.version = s_version;
+	HashData(s_setup.data);
+	s_seed = HasCommandLineSwitch("/netseed") ? GetCommandLineSwitchInt("/netseed") : NetSystem::Seed();
+	s_ready = 1;
+}
+
+void Configure()
+{
+	s_phase = eOff;
+	char value[128];
+	int host = HasCommandLineSwitch("/host");
+	int byCode = HasCommandLineSwitch("/netroom") && GetCommandLineSwitchString("/netroom", value, sizeof(value));
+	if (!host && !HasCommandLineSwitch("/join") && !byCode) {
+		return;
+	}
+	Prepare(host || (byCode && !strcmp(value, "host")));
+	if (!s_ready) {
+		return;
+	}
+	if (byCode) {
+		if (!EnterByCode(strcmp(value, "host") ? value : "")) {
+			Lobby::Door();
+			Lobby::State().note = "ONLINE PLAY IS NOT SET UP IN THIS VERSION";
+		}
+		SwitchOn(1);
+		return;
+	}
+
+	static char bind[64], where[160]; // the room calls there again
 	GetCommandLineSwitchString("/netbind", bind, sizeof(bind));
-	Room::sSetup setup;
-	memset(&setup, 0, sizeof(setup));
-	setup.host = host;
-	setup.version = s_version;
-	HashData(setup.data);
+	s_setup.host = host;
 	if (host) {
 		int port = GetCommandLineSwitchString("/host", value, sizeof(value)) ? atoi(value) : 0;
 		snprintf(where, sizeof(where), "%s:%d", bind, port > 0 ? port : (int) c_port);
@@ -433,24 +509,11 @@ void Configure()
 		GetCommandLineSwitchString("/join", value, sizeof(value));
 		snprintf(where, sizeof(where), strchr(value, ':') ? "%s" : "%s:%d", value, (int) c_port);
 	}
-	static char s_where[160], s_bind[64]; // the room calls there again
-	strcpy(s_where, where);
-	strcpy(s_bind, bind);
-	setup.where = s_where;
-	setup.bind = s_bind;
-	if (!Room::Open(setup, c_events)) {
-		Log("cannot %s %s", host ? "listen on" : "reach", where);
-		return;
+	s_setup.where = where;
+	s_setup.bind = bind;
+	if (Enter()) {
+		SwitchOn(1);
 	}
-	Log("%s %s, version %08x", host ? "hosting on" : "joining", where, s_version);
-	Room::Link()->Simulate(lag, jitter, loss);
-	if (lag || jitter || loss) {
-		Log("simulated link: lag %d ms, jitter %d ms, loss %d%%", lag, jitter, loss);
-	}
-	s_seed = HasCommandLineSwitch("/netseed") ? GetCommandLineSwitchInt("/netseed") : NetSystem::Seed();
-	s_phase = eLobby;
-	g_netZeroHeap = 1;
-	atexit(AtExit);
 }
 
 // --- the game's side of a race
@@ -657,7 +720,8 @@ void RunScript(unsigned int p_now)
 		Platform::SetKey(down, 0);
 		down = 0;
 	}
-	if (!start && gTheGameManager.pMenuManager && gTheGameManager.pMenuManager->CurrMenuType == tMenuPlusLobby) {
+	if (!start && gTheGameManager.pMenuManager && (gTheGameManager.pMenuManager->CurrMenuType == tMenuPlusLobby ||
+			(s_phase == eOff && gTheGameManager.pMenuManager->CurrMenuType == tMenuMainMenu))) {
 		start = p_now;
 	}
 	if (!start || next >= count || (down && strcmp(steps[next].what, "SHOT")) || shot[0] || p_now - start < steps[next].at) {
@@ -672,6 +736,12 @@ void RunScript(unsigned int p_now)
 	if (!strcmp(step.what, "QUIT")) {
 		Log("quit");
 		cSecondaryManager::RequestExitGame();
+		return;
+	}
+	if (!strcmp(step.what, "TYPE")) {
+		for (int i = 0; step.name[i]; i++) {
+			Lobby::Typed((unsigned char) step.name[i]);
+		}
 		return;
 	}
 	if (!strcmp(step.what, "SHOT")) {
@@ -2190,7 +2260,7 @@ public:
 			}
 		}
 		if (s_phase == eOff) {
-			if (s_left) {
+			if (s_left || HasCommandLineSwitch("/netkeys")) {
 				RunScript((unsigned int) Ms());
 			}
 			return;
@@ -2295,7 +2365,20 @@ public:
 			Leaving();
 			return;
 		}
+		if (lobby.door) {
+			AtDoor();
+			return;
+		}
 		Room::Frame(p_now);
+		if (s_setup.byCode && Room::Failed()) {
+			// Back to where the code is entered, with the reason.
+			static char s_why[64];
+			snprintf(s_why, sizeof(s_why), "%s", lobby.note ? lobby.note : "");
+			Room::Close(1);
+			::Lobby::Door();
+			lobby.note = s_why;
+			return;
+		}
 		int onPage = OnPage();
 		if (onPage) {
 			::Lobby::Refresh(pages);
@@ -2346,13 +2429,46 @@ public:
 		}
 	}
 
+	// The page ONLINE: open a room or enter a code.
+	void AtDoor()
+	{
+		::Lobby::sState& lobby = ::Lobby::State();
+		::Lobby::eWish wish = lobby.wish;
+		lobby.wish = ::Lobby::eWishNothing;
+		if (wish != ::Lobby::eWishNothing && !EnterByCode(wish == ::Lobby::eWishOpen ? "" : lobby.code)) {
+			lobby.note = "ONLINE PLAY IS NOT SET UP IN THIS VERSION";
+		}
+		if (OnPage()) {
+			::Lobby::Refresh(gTheGameManager.pMenuManager);
+		}
+	}
+
+	int GoOnline()
+	{
+		Prepare(0);
+		if (!s_ready) {
+			return 0;
+		}
+		s_left = 0;
+		s_menuSince = 0;
+		SwitchOn(1);
+		::Lobby::Door();
+		::Lobby::State().note = 0;
+		gTheGameManager.pMenuManager->StartNewRootMenu(tMenuPlusLobby);
+		Log("online");
+		return 1;
+	}
+
+	int WantsText() { return s_phase == eLobby && ::Lobby::Typing(); }
+	void Typed(unsigned int p_char) { ::Lobby::Typed(p_char); }
+
 	void Leaving()
 	{
 		Log("left the lobby");
 		Room::Close(1);
-		s_phase = eOff;
+		SwitchOn(0);
+		::Lobby::State().door = 0;
 		s_left = 1;
-		g_netZeroHeap = 0;
 		gTheGameManager.pMenuManager->StartNewRootMenu(tMenuMainMenu);
 	}
 

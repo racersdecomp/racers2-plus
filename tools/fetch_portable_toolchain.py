@@ -8,6 +8,10 @@ checkout; its git worktrees use the same copy.
                                                          compiled blobs are committed (tools/build_shaders.py)
   python -I tools/fetch_portable_toolchain.py --web      also Emscripten and Node, for the browser build (tools/web.py);
                                                          on Linux a pinned Chrome too
+  python -I tools/fetch_portable_toolchain.py --online   also libdatachannel and Mbed TLS (source) and root certificates, for
+                                                         play by room code (tools/online.py)
+  python -I tools/fetch_portable_toolchain.py --rooms    also workerd, to run the room service on this computer for tests
+                                                         (tools/rooms.py; Linux hosts)
   python -I tools/fetch_portable_toolchain.py --linux    also the Steam Runtime's headers and libraries (1.2 GB, about 1 GB
                                                          kept), for the native Linux build (tools/linux.py; Linux hosts)
 
@@ -117,6 +121,33 @@ LINUX_TOOLS = {
         "com.valvesoftware.SteamRuntime.Sdk-amd64,i386-sniper-sysroot.tar.gz",
         "89e18e0b0605609b1313e3177ae90a4cac04bb765a13ddc1692c8da5c2898ef1", None),
 }
+# Play by room code (tools/online.py). libdatachannel's submodules are archives of their own, at the commits it names.
+LDC_COMMIT = "af4d275e6a61ba3da7ed83dec8d2edb63f51a2bc"  # v0.25.0
+JUICE_COMMIT = "9924b454794e00237192c799b7d07d9c7b00af2e"
+USRSCTP_COMMIT = "6a768c4618ca2442cfda21064075f84ff94c1863"
+PLOG_COMMIT = "94899e0b926ac1b0f4750bfbd495167b4a6ae9ef"
+LDC, JUICE, USRSCTP, PLOG = (n + "-" + c[:7] for n, c in (("libdatachannel", LDC_COMMIT), ("libjuice", JUICE_COMMIT),
+                                                         ("usrsctp", USRSCTP_COMMIT), ("plog", PLOG_COMMIT)))
+MBEDTLS, ROOTS = "mbedtls-3.6.8", "cacert-2026-12-03"
+ONLINE_TOOLS = {
+    LDC: (GH + f"paullouisageneau/libdatachannel/archive/{LDC_COMMIT}.zip",
+          "f6ab6b3381d9c3076113f842a4896c7dd18645192db0bd10139c1104c887c36f", None),
+    JUICE: (GH + f"paullouisageneau/libjuice/archive/{JUICE_COMMIT}.zip",
+            "6dff93fa65c43d31c1c52deb89498d83dcbec63c6587d18a129322914c133a37", None),
+    USRSCTP: (GH + f"paullouisageneau/usrsctp/archive/{USRSCTP_COMMIT}.zip",
+              "4da5b6aa85140b655f722c81c567b7a1fd646759f662d14f938b2eb9aeb43fae", None),
+    PLOG: (GH + f"SergiusTheBest/plog/archive/{PLOG_COMMIT}.zip",
+           "195415f664dccc6682c344ca0e1966674555f0be07e9552d4f760860acce719d", None),
+    MBEDTLS: (GH + "Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2",
+              "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b", None),
+    ROOTS: ("https://curl.se/ca/cacert-2026-12-03.pem",
+            "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12", None),
+}
+# Cloudflare's own runtime for Workers, from the npm registry; the version wrangler 4.177.0 uses.
+ROOMS_TOOLS = {
+    "workerd": ("https://registry.npmjs.org/@cloudflare/workerd-linux-64/-/workerd-linux-64-1.20261217.1.tgz",
+                "dc141e1b0548178d7e4fdd01839d7b5114650033dc60646cabb14593b644521f", None),
+}
 # What is kept of it: 64-bit headers and libraries, and two programs SDL's build runs.
 SYSROOT_KEEP = re.compile(r"(lib64|lib/x86_64-linux-gnu|usr/include|usr/lib/x86_64-linux-gnu/([^/]+|pkgconfig/.*)|"
                           r"usr/lib/gcc/x86_64-linux-gnu|usr/share/(pkgconfig|wayland[^/]*)|usr/bin/(wayland-scanner|pkg-config))(/|$)")
@@ -124,7 +155,7 @@ SYSROOT_DROP = re.compile(r"usr/include/(i386-linux-gnu|llvm|boost|gtk|c\+\+/14)
 
 
 def spec(name):
-    return {**TOOLS, **SHADER_TOOLS, **WEB_TOOLS, **LINUX_TOOLS}[name]
+    return {**TOOLS, **SHADER_TOOLS, **WEB_TOOLS, **LINUX_TOOLS, **ONLINE_TOOLS, **ROOMS_TOOLS}[name]
 
 
 def installed(name):
@@ -146,6 +177,9 @@ def unpack(path, out):
     if tarfile.is_tarfile(path):
         with tarfile.open(path) as t:
             t.extractall(out, filter="data")  # refuses paths and links that leave `out`
+        return
+    if not zipfile.is_zipfile(path):  # one file, the certificates
+        shutil.copyfile(path, out / "cacert.pem")
         return
     with zipfile.ZipFile(path) as z:
         for n in z.namelist():
@@ -207,9 +241,11 @@ def main():
     p.add_argument("--shaders", action="store_true")
     p.add_argument("--web", action="store_true")
     p.add_argument("--linux", action="store_true")
+    p.add_argument("--online", action="store_true")
+    p.add_argument("--rooms", action="store_true")
     a = p.parse_args()
     wanted = [*TOOLS, *(SHADER_TOOLS if a.shaders else []), *(WEB_TOOLS if a.web else []),
-              *(LINUX_TOOLS if a.linux else [])]
+              *(LINUX_TOOLS if a.linux else []), *(ONLINE_TOOLS if a.online else []), *(ROOMS_TOOLS if a.rooms else [])]
     missing = [n for n in wanted if not installed(n)]
     if a.check:
         for n in wanted:

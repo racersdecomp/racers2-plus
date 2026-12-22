@@ -7,14 +7,15 @@
 
 int HasCommandLineSwitch(const char* p_switch); // Window Setup.h, which brings windows.h
 
+extern int g_netSim; // Memory.cpp: netplay is on (port/netplay.cpp)
+
 inline int NetSim()
 {
 	static int s_on = -1;
 	if (s_on < 0) {
-		s_on = HasCommandLineSwitch("/netsim") != 0 || HasCommandLineSwitch("/host") != 0 // netplay (Net Play.h)
-			|| HasCommandLineSwitch("/join") != 0;
+		s_on = HasCommandLineSwitch("/netsim") != 0;
 	}
-	return s_on;
+	return s_on || g_netSim;
 }
 
 // After a tick and after drawing: what drawing writes into the objects (Object Control.cpp).

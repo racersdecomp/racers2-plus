@@ -101,6 +101,7 @@ struct sMember {
 
 struct sSetup {
 	int host;             // /host, else /join
+	int byCode;           // through the room service (port/netplay_rtc.cpp), else over UDP
 	unsigned int version; // the build
 	unsigned int data[2]; // the game files
 	const char* where;
@@ -128,6 +129,7 @@ inline int Leads() { return Me() >= 0 && Leader() == Me(); }
 int Count();
 sMember& Member(int p_slot);
 Net::cTransport* Link();
+int Failed(); // not in a room, and nothing more will come of it: the note says why
 
 void Send(int p_slot, int p_type, cOut& p_out);
 void SendAll(int p_type, cOut& p_out);

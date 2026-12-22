@@ -53,6 +53,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import fetch_portable_toolchain as tc
 import netplay_build
+import online
 import port_resources
 
 TOOLS = tc.DEST
@@ -262,6 +263,13 @@ def build(args=()):
         wrong = netplay_build.write_ranges(BUILD, BUILD / "LEGORacers2.lldmap")
         if wrong:
             die(wrong)
+
+    def ran(p, what):
+        if p and p.returncode:
+            die(f"{what} failed\n{p.stdout[-3000:]}{p.stderr[-3000:]}")
+    online.build(BUILD, lambda *a: ran(cmake(*a), "cmake"),
+                 lambda out: ran(subprocess.run([native("ninja/ninja"), "-C", str(out), *jobs(), "lr2online"], capture_output=True,
+                                                text=True, errors="replace"), "building the online library"))
     return 0
 
 

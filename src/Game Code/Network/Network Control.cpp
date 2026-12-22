@@ -1,3 +1,4 @@
+#include "Engine/Core/Net Play.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -55,6 +56,9 @@ void cNetworkControl::ReceiveCarData(int p_from, sPacket_CarData* p_packet)
 
 int cLegoRacer2Application::WantsTextInput()
 {
+	if (gpNetplay && gpNetplay->WantsText()) { // PLUS: a room's code
+		return 1;
+	}
 	return GetNetworkControl() != 0 &&
 		(GetNetworkControl()->m_ServerState == eNetServerStateLobby || GetNetworkControl()->m_ClientState == eNetClientStateLobby) &&
 		GetNetworkControl()->m_IsChatEntryOpen != 0;
@@ -64,7 +68,10 @@ int cLegoRacer2Application::WantsTextInput()
 // FUNCTION: LEGORACERS2 0x493550
 void cLegoRacer2Application::TextInput(unsigned int p_char)
 {
-	if (WantsTextInput()) {
+	if (gpNetplay && gpNetplay->WantsText()) { // PLUS
+		gpNetplay->Typed(p_char);
+	}
+	else if (WantsTextInput()) {
 		GetNetworkControl()->m_Chat.m_Keys.WriteChar(p_char);
 	}
 }

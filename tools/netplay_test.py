@@ -11,6 +11,11 @@ names than players are used in turn. All go through the lobby; without --keys th
 With --keys each plays its script of menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written
 beside its log (the SDL GPU backend, on the hidden desktop). A script ends with QUIT.
 
+--code plays by room code instead of by address: the room service runs on this computer (tools/rooms.py), the first side opens
+a room and the others join it once its code is known. "/netblock N" on a side keeps it from a direct connection with number N of
+the room service (1 is the first side), so that somebody must pass their datagrams on. In a joiner's --keys script @CODE is
+the code; with --menu no side is told anything on its command line: the scripts begin in the main menu.
+
 --each gives one side switches of its own, such as --each 3 "/netvanish 600" (it dies without a word), "/netbye 600" (it
 leaves properly) or "/netdesync 600"; name that side in --gone too: it is not expected to finish.
 
@@ -19,6 +24,7 @@ have their own empty "My Documents", and drive by themselves (/netbot). The logs
 net-join, net-join2 ... Under Wine every Windows side needs a prefix of its own: $WINEPREFIX, $WINEPREFIX-2, ...
 Exit code 0 when all ran to the end without falling out of step."""
 import argparse
+import atexit
 import os
 import re
 import shutil
@@ -92,7 +98,12 @@ def start(index, a, rt, game_args):
         env.update(SDL_AUDIO_DRIVER="dummy", LP_NUM_THREADS="2")
         if not a.show and not a.keys:
             env["LR2_GFX_NOPRESENT"] = "1"  # nothing is drawn
-    net = ["/host", str(a.port)] if role == "host" else ["/join", f"127.0.0.1:{a.port}"]
+    if a.menu:
+        net = ["/roomserver", a.rooms]
+    elif a.code:
+        net = ["/roomserver", a.rooms, "/netroom", "host" if role == "host" else a.code]
+    else:
+        net = ["/host", str(a.port)] if role == "host" else ["/join", f"127.0.0.1:{a.port}"]
     net += ["/netbind", "127.0.0.1", "/netlog", path(d / "netplay.log"), "/netstates", path(d / "states.txt"), "/netend", str(a.ticks),
             "/netbot", path(port.ROOT / "tools/steer" / a.steer)]
     if a.speed > 1:
@@ -102,7 +113,9 @@ def start(index, a, rt, game_args):
     if a.cut:
         net += ["/netcut", str(a.cut)]
     if a.keys:
-        net += ["/netkeys", path(Path(a.keys[index]).resolve())]
+        script = d / "keys.txt"
+        script.write_text(Path(a.keys[index]).read_text().replace("@CODE", str(a.code)))
+        net += ["/netkeys", path(script)]
         env.update(LR2_GFX="sdl", LR2_FRAMEDUMP_DIR=path(d))
     else:
         net += ["/netauto", "/netplayers", str(len(a.sides))]
@@ -175,6 +188,8 @@ def main():
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")
     p.add_argument("--name", default="", help="of the logs' folders, for several tests side by side (another --port each)")
+    p.add_argument("--code", action="store_true", help="by room code, with a room service on this computer")
+    p.add_argument("--menu", action="store_true", help="with --code and --keys: from the main menu")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
     a, extra = p.parse_known_args()
     os.environ["LR2_SHARED"] = port.config()["shared"]
@@ -184,7 +199,25 @@ def main():
     a.sides = [a.sides[i % len(a.sides)] for i in range(count)]
     gone = [int(x) - 1 for x in a.gone.split(",") if x]
     a.name = a.name.lower()  # the game reads its command line in lower case, paths too
-    runs = [start(i, a, rt, [x for x in extra if x != "--"]) for i in range(count)]
+    extra = [x for x in extra if x != "--"]
+    service = None
+    if a.code:
+        import rooms
+        number = rooms.free_port()
+        a.rooms, service = f"ws://127.0.0.1:{number}", rooms.start(number)
+        atexit.register(service.terminate)
+    runs = [start(0, a, rt, extra)]
+    if a.code:
+        for _ in range(600):
+            m = re.search(r" room ([A-Z0-9]{6}), number 1$", runs[0].log(), re.M)
+            if m or runs[0].proc.poll() is not None:
+                break
+            time.sleep(0.1)
+        if not m:
+            runs[0].stop()
+            sys.exit(f"the first side has no room\n{runs[0].log()}")
+        a.code = m[1]
+    runs += [start(i, a, rt, extra) for i in range(1, count)]
     while any(run.proc.poll() is None for run in runs):
         if any(run.proc.poll() is not None for i, run in enumerate(runs) if i not in gone):
             for run in runs:  # once one is through the others have 30 s to finish

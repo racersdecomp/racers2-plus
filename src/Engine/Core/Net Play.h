@@ -31,6 +31,9 @@ public:
 	virtual int MenuSide(cMenuManager* p_menu, int p_item, int p_step) = 0; // left (-1) or right (1) on a row; 1: done
 	virtual int MenuBack(cMenuManager* p_menu) = 0;                         // 1: it was a sub-page
 	virtual void MenuRemove(cMenuManager* p_menu) = 0;
+	virtual int GoOnline() = 0;           // from the menu: the page where a room is opened or a code entered. 0: not possible
+	virtual int WantsText() = 0;          // a code is being entered: typed characters go to Typed
+	virtual void Typed(unsigned int p_char) = 0;
 };
 
 extern cNetplayHooks* gpNetplay;

@@ -64,6 +64,12 @@ struct sGuardPad {
 // PORT: the slider's notch for the resolution when the graphics menu opened.
 static int s_shownResolution;
 
+// PLUS: MULTIPLAYER leads to the original's page of that name, which it never opened: SPLIT SCREEN and ONLINE.
+static int PlusOnline()
+{
+	return gpNetplay && !PlusSettings::Original();
+}
+
 // GLOBAL: LEGORACERS2 0x53ecd8
 char g_emptySessionName[0x20] = "----------";
 
@@ -1330,7 +1336,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[6]->SetText(0x65, 0, 0);
 		pStrings[0]->SetText(0x75, 0, 0);
 		pStrings[1]->SetText(0x77, 0, 0);
-		if (FE_NET->m_State != 7) {
+		if (PlusOnline()) {
+			pStrings[1]->SetText((unsigned char*) "ONLINE", 0, 0); // PLUS
+		}
+		else if (FE_NET->m_State != 7) {
 			GreyedOutOptions[1] = 1;
 		}
 		pStrings[5]->SetText(6, 0, 0);
@@ -2622,7 +2631,7 @@ int cMenuManager::SelectMenuItem()
 			break;
 		case eMainMenuItem_SplitScreen:
 			if (demos->StateMenu(3) != 0) {
-				PushMenu(tMenuSplitScreen, tMenuControlSameAsParent, 0);
+				PushMenu(PlusOnline() ? tMenuMultiPlayer : tMenuSplitScreen, tMenuControlSameAsParent, 0);
 			} else {
 				result = 0;
 				PlayMenuSound(2);
@@ -2688,6 +2697,10 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuSplitScreen, tMenuControlSameAsParent, 0);
 			break;
 		case eMultiPlayerItem_Network:
+			if (PlusOnline()) { // PLUS
+				result = gpNetplay->GoOnline();
+				break;
+			}
 			PushMenu(tMenuNetwork, tMenuControlSameAsParent, 0);
 			break;
 		case eMultiPlayerItem_Back:

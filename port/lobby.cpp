@@ -24,10 +24,11 @@ namespace
 {
 using namespace Lobby;
 
-enum ePage { ePageMain, ePageRacer, ePagePlayers };
+enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
 enum { eRowName, eRowDriver, eRowBuildDriver, eRowCar, eRowBuildCar, eRowBack }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
+enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
 enum eBuilding { eBuildNothing, eBuildDriver, eBuildCar };
 enum { c_drivers = 8, c_cars = 36 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
@@ -36,6 +37,8 @@ ePage s_page;
 eBuilding s_building;
 int s_looking = -1; // whose car and driver the page shows, -1: the own
 int s_driver, s_car = -1;
+int s_letter = -1; // of c_letters: what left and right have made of the next one of the code, -1: nothing yet
+const char* const c_letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // rooms/worker.js
 
 // The page's models.
 cCarSelect* s_carView;
@@ -224,11 +227,42 @@ void MainRows(cMenuManager* p_menu)
 	Set(p_menu, eRowLeave, "LEAVE");
 }
 
+void DoorRows(cMenuManager* p_menu)
+{
+	char text[96];
+	int length = (int) strlen(s_state.code);
+	Set(p_menu, c_title, "ONLINE");
+	Set(p_menu, eRowOpen, "OPEN A ROOM");
+	int at = snprintf(text, sizeof(text), "ROOM CODE: ");
+	for (int i = 0; i < c_code; i++) {
+		if (i == length && s_letter >= 0) {
+			at += snprintf(text + at, sizeof(text) - at, "(%c) ", c_letters[s_letter]);
+		}
+		else {
+			at += snprintf(text + at, sizeof(text) - at, "%c ", i < length ? s_state.code[i] : '-');
+		}
+	}
+	Set(p_menu, eRowCode, text);
+	Set(p_menu, eRowJoin, "JOIN THIS ROOM");
+	Set(p_menu, 3, "");
+	Set(p_menu, 4, "");
+	Set(p_menu, eRowBack, "BACK");
+}
+
 void Rows(cMenuManager* p_menu)
 {
 	char text[96];
-	if (s_page == ePageMain) {
-		Set(p_menu, c_title, "LOBBY");
+	if (s_page == ePageDoor) {
+		DoorRows(p_menu);
+	}
+	else if (s_page == ePageMain) {
+		if (s_state.room && s_state.room[0]) {
+			snprintf(text, sizeof(text), "ROOM %s", s_state.room);
+			Set(p_menu, c_title, text);
+		}
+		else {
+			Set(p_menu, c_title, "LOBBY");
+		}
 		MainRows(p_menu);
 	}
 	else if (s_page == ePageRacer) {
@@ -275,6 +309,9 @@ void Greyed(int* p_grey)
 		p_grey[eRowMode] = !MayChoose();
 		p_grey[eRowTrack] = !MayChoose() || s_state.series.mode == eModeTour;
 	}
+	else if (s_page == ePageDoor) {
+		p_grey[eRowJoin] = strlen(s_state.code) != c_code;
+	}
 	else if (s_page == ePagePlayers) {
 		int nobody = Looking() == s_state.me;
 		p_grey[eRowWho] = nobody;
@@ -311,6 +348,15 @@ void Lines(cMenuManager* p_menu)
 	char text[96];
 	const char* note = s_state.note;
 	int i;
+	if (s_page == ePageDoor) {
+		if (!note) {
+			note = p_menu->Selected(p_menu->MenuDepth) != eRowCode ? "OPEN A ROOM AND TELL THE OTHERS ITS CODE, OR ENTER THEIRS" :
+				s_letter >= 0 ? "LEFT AND RIGHT: ANOTHER LETTER. SELECT: THE NEXT ONE" : "TYPE THE CODE, OR PICK WITH LEFT AND RIGHT";
+		}
+		Set(p_menu, c_note, note);
+		Set(p_menu, c_result, "THE OTHERS IN A ROOM CAN FIND OUT YOUR NETWORK ADDRESS");
+		return;
+	}
 	if (!note) {
 		if (!s_state.connected) {
 			note = "CONNECTING...";
@@ -452,6 +498,15 @@ int Change(int p_item, int p_step)
 	if (s_state.locked) {
 		return 0;
 	}
+	if (s_page == ePageDoor) {
+		int length = (int) strlen(s_state.code), letters = (int) strlen(c_letters);
+		if (p_item != eRowCode || length >= c_code) {
+			return 0;
+		}
+		s_letter = s_letter < 0 ? (p_step > 0 ? 0 : letters - 1) : (s_letter + p_step + letters) % letters;
+		s_state.note = 0;
+		return 1;
+	}
 	if (s_page == ePageMain) {
 		if (!MayChoose() || Picking()) {
 			return 0;
@@ -503,6 +558,33 @@ int Change(int p_item, int p_step)
 		return 1;
 	}
 	return 0;
+}
+
+void AddLetter(char p_letter)
+{
+	int length = (int) strlen(s_state.code);
+	if (length < c_code) {
+		s_state.code[length] = p_letter;
+		s_state.code[length + 1] = 0;
+	}
+	s_letter = -1;
+	s_state.note = 0;
+}
+
+int TakeLetterBack()
+{
+	int length = (int) strlen(s_state.code);
+	if (s_letter < 0 && !length) {
+		return 0;
+	}
+	if (s_letter >= 0) {
+		s_letter = -1;
+	}
+	else {
+		s_state.code[length - 1] = 0;
+	}
+	s_state.note = 0;
+	return 1;
 }
 } // namespace
 
@@ -726,7 +808,7 @@ void MenuText(cMenuManager* p_menu)
 {
 	memset(s_text, 0, sizeof(s_text));
 	if (s_building == eBuildNothing) {
-		s_page = ePageMain;
+		s_page = s_state.door ? ePageDoor : ePageMain;
 		s_looking = -1;
 	}
 	Rows(p_menu);
@@ -782,8 +864,39 @@ void MenuLayout(cMenuManager* p_menu)
 	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
 }
 
+void Door()
+{
+	s_state.door = 1;
+	s_state.wish = eWishNothing;
+	s_state.room = 0;
+	s_state.connected = 0;
+	s_letter = -1;
+}
+
+int Typing()
+{
+	cMenuManager* menu = gTheGameManager.pMenuManager;
+	return s_state.door && s_page == ePageDoor && menu && menu->Selected(menu->MenuDepth) == eRowCode;
+}
+
+void Typed(unsigned int p_char)
+{
+	if (p_char >= 'a' && p_char <= 'z') {
+		p_char -= 'a' - 'A';
+	}
+	if (p_char == '\b') {
+		TakeLetterBack();
+	}
+	else if (p_char > ' ' && p_char < 128 && strchr(c_letters, (int) p_char)) {
+		AddLetter((char) p_char);
+	}
+}
+
 void Refresh(cMenuManager* p_menu)
 {
+	if (s_state.door != (s_page == ePageDoor)) {
+		ToPage(p_menu, s_state.door ? ePageDoor : ePageMain, 0);
+	}
 	if (s_page != ePageMain && Picking()) {
 		ToPage(p_menu, ePageMain, eRowRacer); // the card first
 	}
@@ -829,6 +942,12 @@ int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
 
 int MenuBack(cMenuManager* p_menu)
 {
+	if (s_page == ePageDoor) {
+		if (p_menu->Selected(p_menu->MenuDepth) != eRowCode || !TakeLetterBack()) {
+			s_state.leave = 1;
+		}
+		return 1;
+	}
 	if (s_page == ePageMain) {
 		return 0;
 	}
@@ -843,6 +962,25 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 	}
 	if (s_page == ePageMain && Picking() && p_item >= eRowRacer && p_item <= eRowReady) {
 		Pick(p_item - eRowRacer);
+		return 1;
+	}
+	if (s_page == ePageDoor) {
+		if (p_item == eRowOpen) {
+			s_state.wish = eWishOpen;
+		}
+		else if (p_item == eRowBack) {
+			s_state.leave = 1;
+		}
+		else if (p_item == eRowCode && strlen(s_state.code) < c_code) {
+			if (s_letter < 0) {
+				return Change(p_item, 1);
+			}
+			AddLetter(c_letters[s_letter]);
+			s_letter = strlen(s_state.code) < c_code ? 0 : -1;
+		}
+		else {
+			s_state.wish = eWishJoin;
+		}
 		return 1;
 	}
 	if (p_item == eRowBack && s_page != ePageMain) {
@@ -907,6 +1045,9 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 // A line for each player: name, who leads, what he does, the connection, the points.
 void Draw()
 {
+	if (s_page == ePageDoor) {
+		return;
+	}
 	const sSeries& series = s_state.series;
 	int points = series.count > 0 && series.round > 0;
 	float y = 0.17f;

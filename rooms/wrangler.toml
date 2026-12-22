@@ -1,0 +1,30 @@
+# The room service on Cloudflare: README.md says how. Needs an account; the free plan will do.
+name = "lr2-rooms"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+# STUN and TURN servers for the players, one a line: "URL" or "URL USER PASSWORD". A relay (TURN) would go here.
+SERVERS = "stun:stun.cloudflare.com:3478"
+# For one address: how often it may ask in a minute, and how many wrong codes in ten.
+ATTEMPTS = "30"
+MISSES = "10"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "Limit"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Limit"]
+
+# The log counts pairs that connected or did not. Requests are not logged: they would carry addresses.
+[observability.logs]
+enabled = true
+invocation_logs = false

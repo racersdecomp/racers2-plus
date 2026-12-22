@@ -49,6 +49,9 @@ struct sSeries {
 	int points[c_players];  // by slot
 };
 
+enum { c_code = 6 }; // letters of a room code
+enum eWish { eWishNothing, eWishOpen, eWishJoin };
+
 struct sState {
 	sPlayer players[c_players]; // by slot
 	int me, leader;
@@ -59,6 +62,11 @@ struct sState {
 	int leave;        // the player chose LEAVE
 	int kick, promote; // the leader chose this slot, or -1
 	int autoReady;    // /netauto
+	// Online by room code: the page before the room.
+	int door;         // it is up
+	eWish wish;       // what the player chose there
+	char code[c_code + 1]; // as far as it is entered
+	const char* room; // the code of the room this player is in, or 0
 };
 
 sState& State();
@@ -99,6 +107,9 @@ void Refresh(cMenuManager* p_menu); // every frame the page is up
 void Remove(cMenuManager* p_menu);  // the page goes: frees the models, text sizes as they were
 void Close();                       // frees the models
 void Draw();                        // the list of players, over the page
+void Door();                        // to the page before the room
+int Typing();                       // the code's row is selected there
+void Typed(unsigned int p_char);
 } // namespace Lobby
 
 #endif

@@ -1,8 +1,8 @@
 // PLUS: how netplay's datagrams (port/netplay.cpp) reach the other players. No game or system header here.
 //
 // The interface asks only for what a WebRTC data channel with {ordered: false, maxRetransmits: 0} also gives: whole messages
-// of up to c_maxSize bytes that may be lost, doubled or come in another order, and a list of peers that come and go. UDP is
-// the one implementation today (netplay_socket.cpp); NETWORKING.md "The WebRTC transport" has the plan for the next.
+// of up to c_maxSize bytes that may be lost, doubled or come in another order, and a list of peers that come and go. Two
+// implementations: UDP, by address (netplay_socket.cpp), and WebRTC, by room code (netplay_rtc.cpp).
 #ifndef NETPLAY_TRANSPORT_H
 #define NETPLAY_TRANSPORT_H
 
@@ -21,7 +21,7 @@ class cTransport {
 public:
 	virtual ~cTransport() {}
 
-	// p_where: the implementation's own (UDP: "address:port"; a room code later). 0 on failure.
+	// p_where: the implementation's own (UDP: "address:port"; WebRTC: a room code). 0 on failure.
 	virtual int Host(const char* p_where) = 0; // listen for callers
 	virtual int Join(const char* p_where, const char* p_from) = 0; // call somebody who hosts: peer 0. Others may call here too
 	virtual void Close() = 0;
@@ -33,7 +33,8 @@ public:
 	void Drop(int p_peer); // the place is free; what is held for it goes nowhere
 
 	// Everybody talks to everybody. The room's leader sees where a player is (c_contactSize bytes, for the others only) and tells
-	// the rest, who call there. A rendezvous server makes both needless: then a peer is there without a call.
+	// the rest, who call there. By room code the contact is the player's number in the room service, and the call only says
+	// that he belongs here: the connection is made without it.
 	virtual void Contact(int p_peer, unsigned char* p_out) const = 0;
 	virtual int Call(const unsigned char* p_contact) = 0; // the peer, open, or -1
 
@@ -43,6 +44,14 @@ public:
 	virtual void Transmit(int p_peer, const void* p_data, int p_size) = 0;
 	virtual void Poll() = 0; // once or more a frame
 	virtual void Forget(int p_peer) = 0;
+
+	// By room code only: what the room service and this player's room have to tell each other.
+	virtual int ByCode() const { return 0; }
+	virtual const char* Code() const { return ""; }  // the room's, once there is one
+	virtual int Leader() { return -1; }              // whom a stranger should ask: open, or -1: nobody yet
+	virtual void Lead(int p_peer) {}                 // who leads now; -1: this player. As often as you like
+	virtual void Evict(int p_peer) {}                // he is out of the room: the service lets go of him too
+	virtual const char* Trouble(int& p_final) { return 0; } // what went wrong, for the player; final: it will not get better
 
 	unsigned int m_sent, m_sentBytes; // what the game sent, before the simulated loss
 
@@ -67,7 +76,9 @@ private:
 	sHeld m_queue[c_held];
 };
 
-cTransport* UdpTransport(); // the one there is
+cTransport* UdpTransport();
+cTransport* RtcTransport();
+int CanPlayByCode(); // the library is there and a room service is known
 } // namespace Net
 
 // What netplay asks of the system besides.

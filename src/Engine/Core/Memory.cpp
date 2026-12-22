@@ -38,6 +38,7 @@ int cMemorySystem::MemorySystemOK = 0;
 
 // PLUS: netplay: every block starts zeroed, so that a member read before it is written reads the same on both sides.
 int g_netZeroHeap = 0;
+int g_netSim = 0; // PLUS: Net Sim.h
 
 // FUNCTION: LEGORACERS2 0x4a3ed0
 cMemorySystem* cMemorySystem::GetMemorySys()
