@@ -9,8 +9,8 @@ The new code is careful where it was measured against the original, and weak whe
 the real devices, 64-bit code outside the two scenarios that were run. The frame comparison is a strong test, but "the gate
 passes" said nothing about the SDL backend, the audio device or movies.
 
-The most useful result is a tool: `tools/port_asan.py`, the x64 build under clang's sanitizers. In its first runs it
-found one of the two 64-bit bugs below and five places that worked only by what lay next to an array.
+The most useful result is a tool: `tools/port_asan.py`, the x64 build under clang's sanitizers. It found the second 64-bit
+bug below, a use after free, and half a dozen places in the game's code that worked only by luck.
 
 ## Findings, worst first
 
@@ -18,8 +18,8 @@ Fixed
 
 | # | Finding | How it showed |
 | --- | --- | --- |
-| 1 | x64 crashed in the Mars demo race: `Water Courses.cpp` stepped through an array by `0x3c`, the 32-bit size | ran `port_replay.py demo`; only `menu` and `race` had been run |
-| 2 | x64 wrote past the animated texture and material lists (`0x80` bytes: 32 pointers became 16), silently | address sanitizer, `demo` |
+| 1 | x64 crashed in the Mars demo race: `Water Courses.cpp` stepped through an array by `0x3c`, the 32-bit size | ran `port_replay.py demo`; only `menu` and `race` had been run. son464 found and fixed the same bug at the same time |
+| 2 | x64 wrote past the animated texture list (`0x80` bytes: 32 pointers became 16), silently: all 40 replay scenarios were equal with it; the material lists had the same fault | address sanitizer, `demo` |
 | 3 | The gate never ran the SDL GPU backend, the only one on x64 and other systems | with its draws left out, the old gate had nothing that could fail; the new check does |
 | 4 | Collision hull reader (`scFile Read.cpp`): offsets and counts from the file used unchecked, for reading and writing | read; then 564 hulls x 300 corruptions with guard pages: no crash |
 | 5 | The front end's 46 car names were read past the end of another array, right only while the linker puts them together | address sanitizer |
@@ -28,7 +28,7 @@ Fixed
 | 8 | Typed text: the event kept SDL's string, which SDL frees at the next pump | read; platform test |
 | 9 | Full screen with the SDL backend stayed on top after Alt-Tab | read; **not tried by hand** |
 | 10 | Registry string could come back without an end; appended save paths and a screen shot at the screen's edge overran | read |
-| 11 | `.IFL` last line ended one byte past its buffer; a model shares bitmap 9 of 5; lap timers read a dead description; the menu ring's angle came from a pointer's bits (at a high address its catch-up loop would not end) | sanitizers |
+| 11 | `.IFL` last line ended one byte past its buffer; a model shares bitmap 9 of 5; lap timers read a dead description; short head names were compared from before their start; the menu ring's angle came from a pointer's bits (at a high address its catch-up loop would not end) | sanitizers |
 | 12 | Mouse motion under one pixel was dropped; audio init and quit did not balance | read; the mouse in the platform test |
 
 Not fixed (queue number)
@@ -41,6 +41,7 @@ Not fixed (queue number)
 | Save paths over about 87 characters are cut | 53 |
 | Gamepads plugged in later are not seen; no frame limit in a window or minimised | 54, 55 |
 | Music stream can hang at the end after a failed open (original's) | 56 |
+| Leaving a world, the camera reads the deleted car (original's; its movement depends on it, so clearing it is a difference) | 61 |
 | Level files and movies are trusted | 57 |
 | Texture memory twice, pipelines made at first use | 58 |
 
@@ -60,10 +61,10 @@ The code was broken on purpose and the gate run:
 Also closed: `port_replay.py` called two empty runs, or runs that never reached the race, equal; `port.py check` ignored
 values that only one side had.
 
-Results on the reviewed code: the gate; every scenario but `boot` for state on SSE2 (before the sanitizer fixes; the gate's
-own scenarios after them); x64 equal to x86 in 26 scenarios including twelve tracks; sanitizers clean in 17 scenarios,
-apart from six known index expressions listed in the tool. In the ten or so scenarios run with them there was no
-float-to-integer overflow and no oversized shift, two things that ARM and WebAssembly answer differently.
+Results on the final code: the gate; all 39 scenarios but `boot` equal to the original in state (SSE2); all 40 equal on x64
+and x86; the sanitizers clean in 38 (not `boot`, `resolution`), apart from six known index expressions listed in the tool
+and the camera of number 61, which is cut in that build. In those 38 there was no float-to-integer overflow and no
+oversized shift, two things that ARM and WebAssembly answer differently.
 
 ## What stands in the way of other systems
 

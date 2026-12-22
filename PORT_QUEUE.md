@@ -137,5 +137,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
 59. `cMenuManager::Selected(0)` (no menu open) reads a member before the stack; another one on x86_64. Same value so far.
-60. `tools/port_asan.py` does not reach: bosses, the bonus game, movies, a full race's end, saving. Its use-after-return check
-    does not exist on Windows; objects keep a pointer to a description on the stack (`pDesc`) that may be gone.
+60. `tools/port_asan.py` does not reach movies and saving. Its use-after-return check does not exist on Windows; objects keep a
+    pointer to a description on the stack (`pDesc`) that may be gone.
+61. When a world is left (every boss and the bonus game), the camera goes on reading the deleted car until the next world is
+    loaded; the foyer keeps its racer's address too. The original does the same and its camera moves by it: clearing the
+    camera's target makes `o.cCamera` differ from the original (`bossmars` frame 2375). Right only while the freed block keeps
+    its contents, so another heap must not be put under the game before this is dealt with.
