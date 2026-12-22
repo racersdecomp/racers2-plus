@@ -34,7 +34,7 @@ void SetScreenShotDirectory(const sFileName* p_dir)
 // FUNCTION: LEGORACERS2 0x4bb210
 void TakeScreenShot()
 {
-	IDirect3DSurface8* surface = 0;
+	gfx::Surface* surface = 0; // PORT: on gfx::Device
 	unsigned short screenWidth = GetSystemMetrics(SM_CXSCREEN);
 	unsigned short screenHeight = GetSystemMetrics(SM_CYSCREEN);
 	unsigned int number = 0;
@@ -43,8 +43,8 @@ void TakeScreenShot()
 		return;
 	}
 
-	g_display.m_pDevice->CreateImageSurface(screenWidth, screenHeight, D3DFMT_A8R8G8B8, &surface);
-	g_display.m_pDevice->GetFrontBuffer(surface);
+	gfx::GetDevice()->CreateImageSurface(screenWidth, screenHeight, D3DFMT_A8R8G8B8, &surface); // PORT: on gfx::Device
+	gfx::GetDevice()->GetFrontBuffer(surface);
 
 	int x0;
 	int y0;
@@ -82,9 +82,9 @@ void TakeScreenShot()
 	}
 
 	D3DLOCKED_RECT locked;
-	if (FAILED(surface->LockRect(&locked, &rect, D3DLOCK_READONLY))) {
+	if (FAILED(gfx::GetDevice()->LockSurface(surface, &locked, &rect, D3DLOCK_READONLY))) {
 		if (surface) {
-			surface->Release();
+			gfx::GetDevice()->ReleaseSurface(surface);
 		}
 		return;
 	}
@@ -150,8 +150,8 @@ void TakeScreenShot()
 
 	cFileCat::GetFileCat()->SetFlags(1, 0);
 	free(pixels);
-	surface->UnlockRect();
+	gfx::GetDevice()->UnlockSurface(surface);
 	if (surface) {
-		surface->Release();
+		gfx::GetDevice()->ReleaseSurface(surface);
 	}
 }

@@ -608,8 +608,9 @@ public:
 	int m_AddressModes[16];                       // 0x04fc D3DTEXTUREADDRESS by texture tiling bits
 	sDisplayTransforms m_Transforms;              // 0x053c
 	sViewRect m_View;                             // 0x078c the current viewport rectangle
-	IDirect3D8* m_pD3d;                            // 0x07ac
-	IDirect3DDevice8* m_pDevice;                   // 0x07b0
+	// PORT: opaque, the calls go through gfx::Device
+	void* m_pD3d;                                  // 0x07ac
+	void* m_pDevice;                               // 0x07b0
 	int m_Adapter;                                // 0x07b4 -1 = not chosen
 	D3DPRESENT_PARAMETERS m_PresentParams;        // 0x07b8
 	eVideoRAMScheme m_VideoRAMScheme;                   // 0x07ec

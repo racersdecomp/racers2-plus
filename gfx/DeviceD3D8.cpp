@@ -225,6 +225,12 @@ public:
 	{
 		return D3DXLoadSurfaceFromSurface(Native(p_dest), NULL, NULL, Native(p_source), NULL, NULL, p_filter, 0);
 	}
+	virtual Result CreateImageSurface(unsigned int p_width, unsigned int p_height, int p_format, Surface** p_surface)
+	{
+		return m_device->CreateImageSurface(p_width, p_height, (D3DFORMAT) p_format,
+											reinterpret_cast<IDirect3DSurface8**>(p_surface));
+	}
+	virtual Result GetFrontBuffer(Surface* p_surface) { return m_device->GetFrontBuffer(Native(p_surface)); }
 
 private:
 	// No constructor: the object is initialised before any static constructor runs (the pointers start at 0).

@@ -4,7 +4,6 @@
 // The graphics device below cDisplay (GRAPHICS.md 3.1). The game makes every graphics call through gfx::Device;
 // gfx/DeviceD3D8.cpp forwards each one to Direct3D 8 one to one. Numbers (states, formats, usage, lock flags, FVF codes,
 // results) are Direct3D 8's. No Direct3D header here.
-// Still on the native Direct3D 8 device until step 2: the screen shot.
 
 // Step 1: the structures are Direct3D 8's own, by their tag names, so that callers pass what they already have. Step 2
 // gives these names definitions of the same layout.
@@ -44,8 +43,8 @@ struct Surface; // one level of a texture, or a render / depth target
 
 class Device {
 public:
-	// Life. Open returns the native object (0 on failure), CreateDevice writes the native device: callers only test them
-	// for 0, except the step 2 code above.
+	// Life. Open returns the backend's object (0 on failure), CreateDevice writes its device: callers only test them
+	// for 0.
 	virtual void* Open() = 0;
 	virtual void Close() = 0;
 	virtual unsigned int GetAdapterCount() = 0;
@@ -125,6 +124,11 @@ public:
 	virtual unsigned long ReleaseSurface(Surface* p_surface) = 0;
 	// Copies a whole surface into another, converting the format (D3DXLoadSurfaceFromSurface).
 	virtual Result LoadSurface(Surface* p_dest, Surface* p_source, unsigned long p_filter) = 0;
+
+	// The screen shot: a surface in system memory, and the whole screen as it is shown, copied into one.
+	virtual Result CreateImageSurface(unsigned int p_width, unsigned int p_height, int p_format,
+									  Surface** p_surface) = 0;
+	virtual Result GetFrontBuffer(Surface* p_surface) = 0;
 };
 
 // The one device.

@@ -621,7 +621,7 @@ int cDisplay::Init()
 	SaveFpuControlWord();
 	InitFpu();
 
-	m_pD3d = (IDirect3D8*) gfx::GetDevice()->Open();
+	m_pD3d = gfx::GetDevice()->Open();
 	if (m_pD3d) {
 		if (!EnumAdapters()) {
 			return 0;
@@ -712,7 +712,7 @@ int cDisplay::Init()
 			m_Fullscreen = 0;
 			m_PresentParams.BackBufferCount = 1;
 			g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View, m_BehaviorFlags,
-												&m_PresentParams, (void**) &m_pDevice);
+												&m_PresentParams, &m_pDevice);
 			if (g_createDeviceResult != 0) {
 				return 0;
 			}
@@ -746,7 +746,7 @@ int cDisplay::Init()
 			}
 
 			g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View, m_BehaviorFlags,
-												&m_PresentParams, (void**) &m_pDevice);
+												&m_PresentParams, &m_pDevice);
 			if (g_createDeviceResult != 0) {
 				// Fall back to 640x480x16.
 				width = 0x280;
@@ -760,7 +760,7 @@ int cDisplay::Init()
 				m_PresentParams.BackBufferHeight = m_Mode.Height;
 				m_PresentParams.BackBufferFormat = m_Mode.Format;
 				g_createDeviceResult = gfx::GetDevice()->CreateDevice(m_pCurAdapter->m_Adapter, g_appState.m_View,
-													m_BehaviorFlags, &m_PresentParams, (void**) &m_pDevice);
+													m_BehaviorFlags, &m_PresentParams, &m_pDevice);
 				if (g_createDeviceResult != 0) {
 					return 0;
 				}
