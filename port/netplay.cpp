@@ -652,6 +652,13 @@ void StartRace()
 		for (i = s_count - 1; i >= 0; i--) {
 			s_view = s_drivers[i].gone ? s_view : i;
 		}
+		for (i = 0; i < s_count; i++) { // to be shown in the lobby until he sends it himself
+			Lobby::sPlayer& player = lobby.players[s_drivers[i].slot];
+			if (RacerOf(s_drivers[i].slot) == i && player.present && !player.known) {
+				memcpy((void*) &player.loadout, (const void*) &s_loadouts[i], sizeof(player.loadout));
+				player.known = 1;
+			}
+		}
 		for (i = 0; i < c_players; i++) { // whose slot has become free starts from nothing, as with those who race
 			if (RacerOf(i) < 0) {
 				lobby.series.points[i] = lobby.series.extra[i] = 0;
@@ -2874,8 +2881,9 @@ void WatchKeys()
 	previous.SetButton(8, 1.0f);
 	pause.SetButton(9, 1.0f);
 	unsigned int buttons = Pack(data), now = 0;
-	now |= buttons & Pack(next) || data.m_D[0] > 60 ? 1 : 0;
-	now |= buttons & Pack(previous) || data.m_D[0] < -60 ? 2 : 0;
+	// Keys steer little by little: a tap does not get far, and it takes a while to go back.
+	now |= buttons & Pack(next) || data.m_D[0] > (s_keysBefore & 1 ? 4 : 16) ? 1 : 0;
+	now |= buttons & Pack(previous) || data.m_D[0] < (s_keysBefore & 2 ? -4 : -16) ? 2 : 0;
 	now |= buttons & Pack(pause) ? 4 : 0;
 	unsigned int pressed = now & ~s_keysBefore;
 	s_keysBefore = now;
@@ -3239,7 +3247,7 @@ public:
 			char text[64];
 			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
-			Screen::Text("LEFT AND RIGHT: ANOTHER PLAYER", 0.5f, 0.925f, 0.3f, 0xffc0c0c0u, Screen::eCentre);
+			Screen::Text("LEFT AND RIGHT: ANOTHER PLAYER", 0.5f, 0.925f, 0.36f, 0xffffffffu, Screen::eCentre);
 		}
 	}
 

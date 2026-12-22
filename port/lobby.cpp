@@ -367,14 +367,18 @@ void Lines(cMenuManager* p_menu)
 			note = "WAITING FOR OTHER PLAYERS";
 		}
 		else {
-			int waiting = 0, last = 0;
+			int waiting = 0, last = 0, racing = 0;
 			for (i = 0; i < c_players; i++) {
+				racing |= s_state.players[i].present && s_state.players[i].away;
 				if (s_state.players[i].present && !s_state.players[i].ready) {
 					waiting++;
 					last = i;
 				}
 			}
-			if (waiting == 1 && last != s_state.me) {
+			if (racing) {
+				snprintf(text, sizeof(text), "THE OTHERS ARE STILL RACING");
+			}
+			else if (waiting == 1 && last != s_state.me) {
 				snprintf(text, sizeof(text), "WAITING FOR %s", PlayerName(last));
 			}
 			else if (waiting) {
