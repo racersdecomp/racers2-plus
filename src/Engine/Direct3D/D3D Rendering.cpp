@@ -1459,7 +1459,8 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	sPoint viewSize = m_View.m_Size;
 	int mirrorLeft = 0;
 	int mirrorRight = 0;
-	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView) {
+	if (ScreenShape::Get() && ScreenShape::Tiles((int) m_View.m_Size.m_X) && p_sprite->OverlayCamera != tOverlayCameraWorldView
+		&& !(p_sprite->OverlayFlags & tOverlayFlagWholeScreen)) {
 		float x = viewPos.m_X;
 		float y = viewPos.m_Y;
 		float width = viewSize.m_X;

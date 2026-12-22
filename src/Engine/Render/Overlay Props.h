@@ -41,7 +41,8 @@ enum eOverlayCamera {
 // manager draws the rectangle as tiles of m_tile (compared as the whole value). 0 = neither.
 enum eOverlayFlags {
 	tOverlayFlagCentred = 1,
-	tOverlayFlagTiled = 2
+	tOverlayFlagTiled = 2,
+	tOverlayFlagWholeScreen = 4 // PLUS: placed across the whole of a wide screen, not in its 4:3 part
 };
 
 // Description of a sprite; also the quad passed to the renderer (PS2 sOverlayProps, size 0x54). PS2 has the

@@ -100,6 +100,7 @@ Harness only (the game was right, the check was not)
 - `/skipintro` starts without the three boot videos (new; the story's movies still play).
 - Plus, wide screens: loading screens stay 4:3 with the background mirrored into the sides; the bonus games' score and
   carried items go out to the edge (they followed the map).
+- Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 
 - Reads and writes outside an array, right in the original only by what its linker or heap put there: the front end's car
   names were read past the end of the sound file list; an `.IFL` file's last line was ended one byte past its buffer; one

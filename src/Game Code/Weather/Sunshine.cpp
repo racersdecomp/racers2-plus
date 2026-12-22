@@ -74,7 +74,7 @@ void cSunFlare::InitialiseObject()
 		desc.Positions[0] = sPoint(0.0f, 0.0f);
 		desc.Positions[1] = sPoint(0.0f, 0.0f);
 		desc.Colour = cBGRA(0, 0, 0, 0);
-		desc.OverlayFlags = tOverlayFlagCentred;
+		desc.OverlayFlags = tOverlayFlagCentred | tOverlayFlagWholeScreen; // PLUS: the sun is placed from the 3D picture
 		desc.Transparency = tSaturativeColour;
 		desc.Texture.Page = m_Texture[FlareTextures[i]];
 		desc.Texture.Uv[0] = cTextureUV(0.0f, 0.0f);
@@ -87,7 +87,7 @@ void cSunFlare::InitialiseObject()
 	desc.Positions[1] = sPoint(1.0f, 1.0f);
 	desc.Colour = cBGRA(0, 0, 0, 0);
 	desc.Angle = 0.0f;
-	desc.OverlayFlags = 0;
+	desc.OverlayFlags = tOverlayFlagWholeScreen; // PLUS: the glare
 	desc.Transparency = tAdditiveColour;
 	desc.Texture.Page = -1;
 	desc.Texture.Uv[0] = cTextureUV(0.0f, 0.0f);
