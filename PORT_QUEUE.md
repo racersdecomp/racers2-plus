@@ -145,9 +145,13 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     given.
 56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
     message queue was not.
-57. Partly (son469): the model and terrain tile readers give zeros after a short read, and a texture order entry outside the
-    tile table is refused (forced: crashed before). Level files are otherwise still trusted: counts, sizes, the tiles' mip
-    offsets and every other reader; the same for pl_mpeg. Only matters for files that are not the game's own.
+57. Done for cut-off files (son469, son495). Every read ends in `cFile::ReadRaw` or `ReadCompressed`: a short read now
+    zeroes what it did not fill, and a chunk of `GameData.gtc` that is out of range, cut off or inconsistent in
+    `Compress.Inf` reads as zeros and fails, as a loose file's read does (forced with temporary code; the real
+    `Compress.Inf`'s 2187 chunks all pass). Cut-off movies (6 lengths of one) end in `lr2platformtest`. A texture order
+    entry outside the tile table is refused. Not done: a level file with wrong contents is still trusted (counts, sizes,
+    the tiles' mip offsets), so zeros can still crash what parses them; a cut-off install was not played. Only matters
+    for files that are not the game's own.
 58. Measured, left (son469): in `race` the 21 pipelines took 2.8 ms in all, the largest 0.8 ms (D3D12 on this computer, its
     driver's shader cache probably warm). The texture copies are what a lost device is made again from (50).
 59. Done (son469): with no menu open, `Selected` names the member the original reads (`cObject`'s radius) and the three
