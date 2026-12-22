@@ -319,15 +319,19 @@ void PrintDirectSoundError(int p_code, const char* p_fmt, ...)
 }
 
 // FUNCTION: LEGORACERS2 0x503340
-float LinearToLogVolume(float p_volume)
+ExtFloat LinearToLogVolume(float p_volume)
 {
 	if (p_volume <= 0.1f) {
-		return 0.0f;
+		ExtFloat none = {0.0};
+		return none;
 	}
 	if (p_volume >= 0.95f) {
-		return 1.0f;
+		ExtFloat full = {1.0};
+		return full;
 	}
-	return (float) log10(p_volume * 10.0f);
+	// PORT: not rounded here: the original returns fyl2x's result, and the 3D volume curve multiplies it by 10 at once
+	ExtFloat level = {log10((double) (p_volume * 10.0f))}; // (double): log10(float) is log10f in C++
+	return level;
 }
 
 // FUNCTION: LEGORACERS2 0x503390

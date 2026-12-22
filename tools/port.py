@@ -89,7 +89,7 @@ GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
 GATE = ("race", "builder", "options", "adventure")  # port.py gate; side by side, the race decides the wall time
 LOGS = {"draws": "LR2HOOK_DRAWHASH", "sound": "LR2HOOK_SOUNDLOG"}  # check --draws / --sound
-GATE_PICTURES = ("menu", "builder", "options")
+GATE_PICTURES = ("menu", "builder", "options", "highsound")
 STALL = 30  # seconds without a new frame = a hang (the movies of `boot` run on the wall clock, but present frames)
 FRAMES = {"race": 3600, "menu": 600}  # default --frames (else the scenario's own length at 30 frames a second)
 

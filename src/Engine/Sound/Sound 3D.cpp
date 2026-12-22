@@ -337,7 +337,7 @@ static cPS2SoundInterface* s_updateManager = 0;
 // The 3D voices use a steeper volume curve than the mono / stereo ones (10, not 4).
 static inline long VolumeToDb3D(float p_volume)
 {
-	float level = LinearToLogVolume(p_volume);
+	ExtFloat level = LinearToLogVolume(p_volume); // PORT: not rounded, as in the original
 	return (long) ((level * 10.0f - 10.0f) * 1000.0f);
 }
 

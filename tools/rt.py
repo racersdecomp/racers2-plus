@@ -1562,6 +1562,12 @@ SCENARIOS = {
                  "17.5:DOWN/D,18.5:LEFT/D,19.2:RIGHT/D,20.5:ESC/D,22:ESC/D,24:DOWN/D,25:ENTER/D,27:DOWN/D,28:ENTER/D,30:ESC/D,32:RIGHT/D,"
                  "33:ENTER/D,35:ESC/D,37:ESC/D,39:ESC/D", 50, "game options: sound sliders, controls rebind attempt", True),
 }
+# highsound: GAME OPTIONS -> SOUND -> QUALITY, one right from the default (MEDIUM, stereo) to "high" (DirectSound3D: the game's
+# other driver, cSound3D), back out to the main menu with its move sounds, then the race scenario's path, 26 s later.
+SCENARIOS["highsound"] = ("/windowed", "6:DOWN/D,7:DOWN/D,8:DOWN/D,9:ENTER/D,12:ENTER/D,14:DOWN/D,15:DOWN/D,16:ENTER/D,"
+                          "19:RIGHT/D,20:ENTER/D,22:ESC/D,24:ESC/D,28:UP/D,29:UP/D,30:UP/D,"
+                          + ",".join(f"{float(t.split(':')[0]) + 26:g}:{t.split(':', 1)[1]}" for t in _TO_RACE.split(","))
+                          + ",68:UP/D:20000", 100, "sound quality set to high (DirectSound3D), then an arcade race", True)
 # (cov2) cheats: the front-end main menu's cLegoCheatDetector (cSecondaryManager::UpdateMenu) sees the stick-edge codes
 # g_cheatSequence11 (LEFT x4, RIGHT x4, UP x4, DOWN x4; stick dir 0..3 = AxesBits 1, 2, 4, 8 = left, right, up, down) and
 # g_cheatSequence12 (L R U D L R, each x3); taps 0.16 s apart, held 70 ms (the default hold is 250 ms, which merges taps into one edge) (repeat limit 0.3 s on the game clock). With the save fixture loaded the cheat
@@ -1649,6 +1655,7 @@ for _w in [f"{w}{t}" for w in ("dino", "mars", "arctic", "xalax") for t in ("", 
 _PROBES = {
     "race": _RACE_PROBE,
     "pause": _RACE_PROBE,
+    "highsound": _RACE_PROBE,
     "twoplayer": _RACE_PROBE,
     "demo": ("0x554450;0x554474>0x58", ["0x554450=4"]),
     "adventure": ("0x554450", ["0x554450=3"]),  # game mode 3: foyer / explore (adventure world)

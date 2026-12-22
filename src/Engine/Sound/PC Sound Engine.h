@@ -401,7 +401,7 @@ extern HWND g_soundHwnd;           // 0x653128
 // volume-to-attenuation conversion (0x503340), in another unit.
 void CopyBytes(void* p_dst, const void* p_src, int p_size);
 void ZeroBytes(void* p_dst, int p_size);
-float LinearToLogVolume(float p_volume);
+ExtFloat LinearToLogVolume(float p_volume); // PORT: was float
 
 void DestroySoundSystem();
 

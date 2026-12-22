@@ -3,6 +3,9 @@
 // (only this program's own sound), the mixer renders without a device. Plays quiet test tones for about half a minute.
 //   lr2soundprobe            both, side by side, with the differences
 //   lr2soundprobe --real     DirectSound only
+//   lr2soundprobe --cases FILE   both, on the cases of FILE: settings read off a `check --sound` log. A line: name (no
+//       spaces), 3d, duplicate, 3d interface asked for, volume, pan, min, max, doppler, then source position and
+//       velocity, listener position, velocity, front and top (3 numbers each). Differences are printed in dB.
 //   lr2soundprobe --listen PID SECONDS   how loud another program is (the game), second by second: left, right (RMS)
 #include <windows.h>
 #include <mmsystem.h>
@@ -199,6 +202,8 @@ struct sCase {
 	float m_Pos[3], m_Vel[3];
 	float m_ListenerPos[3], m_ListenerVel[3], m_Front[3], m_Top[3];
 	float m_Min, m_Max, m_Doppler;
+	int m_Duplicate; // play a duplicate of the buffer, as the game does
+	int m_No3d;      // a 3D buffer nobody asks for its 3D interface (the game's, for a sound without an owner)
 };
 
 static sCase Default(const char* p_name, int p_3d)
@@ -403,6 +408,34 @@ static void Fail(const char* p_what, HRESULT p_hr)
 	exit(2);
 }
 
+static std::vector<sCase> FileCases(const char* p_file)
+{
+	FILE* file = fopen(p_file, "r");
+	if (!file) {
+		Fail(p_file, E_FAIL);
+	}
+	std::vector<sCase> cases;
+	char name[64];
+	int threeD, duplicate, asked;
+	while (fscanf(file, "%63s %d %d %d", name, &threeD, &duplicate, &asked) == 4) {
+		sCase c = Default("", threeD);
+		c.m_Name = strdup(name);
+		c.m_Duplicate = duplicate;
+		c.m_No3d = !asked;
+		int got = fscanf(file, "%ld %ld %f %f %f", &c.m_Vol, &c.m_Pan, &c.m_Min, &c.m_Max, &c.m_Doppler);
+		float* vectors[] = {c.m_Pos, c.m_Vel, c.m_ListenerPos, c.m_ListenerVel, c.m_Front, c.m_Top};
+		for (int i = 0; i < 6; i++) {
+			got += fscanf(file, "%f %f %f", &vectors[i][0], &vectors[i][1], &vectors[i][2]);
+		}
+		if (got != 23) {
+			Fail("bad case line", E_FAIL);
+		}
+		cases.push_back(c);
+	}
+	fclose(file);
+	return cases;
+}
+
 // Runs the cases on p_ds; after each one's calls p_listen records it.
 static std::vector<sResult> Run(IDirectSound8* p_ds, const std::vector<sCase>& p_cases,
 	sResult (*p_listen)(IDirectSoundBuffer*))
@@ -462,9 +495,17 @@ static std::vector<sResult> Run(IDirectSound8* p_ds, const std::vector<sCase>& p
 		}
 		memcpy(data, tone, bytes);
 		buffer->Unlock(data, bytes, 0, 0);
+		if (c.m_Duplicate) {
+			IDirectSoundBuffer* copy = 0;
+			if (FAILED(hr = p_ds->DuplicateSoundBuffer(buffer, &copy))) {
+				Fail("duplicate", hr);
+			}
+			buffer->Release();
+			buffer = copy;
+		}
 
 		IDirectSound3DBuffer* buffer3d = 0;
-		if (c.m_3d) {
+		if (c.m_3d && !c.m_No3d) {
 			if (FAILED(hr = buffer->QueryInterface(IID_IDirectSound3DBuffer, (void**) &buffer3d))) {
 				Fail("3d buffer", hr);
 			}
@@ -541,7 +582,8 @@ int main(int p_argc, char** p_argv)
 		}
 		return 0;
 	}
-	std::vector<sCase> cases = Cases();
+	int fromFile = p_argc == 3 && !strcmp(p_argv[1], "--cases");
+	std::vector<sCase> cases = fromFile ? FileCases(p_argv[2]) : Cases();
 
 	IDirectSound8* real = 0;
 	HRESULT hr = DirectSoundCreate8(0, &real, 0);
@@ -562,18 +604,26 @@ int main(int p_argc, char** p_argv)
 			Fail("SoundCreate", hr);
 		}
 		std::vector<sResult> b = Run(mixer, cases, ListenMixer);
-		double worstGain = 0, worstHz = 0;
+		double worstGain = 0, worstHz = 0, worstDb = 0;
 		printf("%-40s | DirectSound: left   right      Hz | mixer: left   right      Hz\n", "case");
 		for (size_t i = 0; i < cases.size(); i++) {
 			printf("%-40s | %18.4f %7.4f %7.1f | %11.4f %7.4f %7.1f\n", cases[i].m_Name, a[i].m_Left, a[i].m_Right,
 				a[i].m_Hz, b[i].m_Left, b[i].m_Right, b[i].m_Hz);
+			// In dB for what can be measured: a side above -70 dB of the tone on DirectSound.
+			const double x[] = {a[i].m_Left, a[i].m_Right}, y[] = {b[i].m_Left, b[i].m_Right};
+			for (int side = 0; side < 2; side++) {
+				if (x[side] > 0.0003) {
+					worstDb = fmax(worstDb, fabs(20 * log10(fmax(y[side], 1e-9) / x[side])));
+				}
+			}
 			double gain = fmax(fabs(a[i].m_Left - b[i].m_Left), fabs(a[i].m_Right - b[i].m_Right));
 			worstGain = fmax(worstGain, gain);
 			if (a[i].m_Hz && b[i].m_Hz) {
 				worstHz = fmax(worstHz, fabs(a[i].m_Hz - b[i].m_Hz) / a[i].m_Hz);
 			}
 		}
-		printf("largest difference: gain %.4f (full scale 1), frequency %.2f%%\n", worstGain, worstHz * 100);
+		printf("largest difference: gain %.4f (full scale 1), frequency %.2f%%, level %.2f dB\n", worstGain,
+			worstHz * 100, worstDb);
 		return 0;
 	}
 #endif

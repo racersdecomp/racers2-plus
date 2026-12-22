@@ -48,7 +48,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
-| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options | about 50 s |
+| `python tools/port.py gate` | **run this before every commit**: both builds + 4 scenarios each against the original, and on x87 the platform layer's test (input, files, mixer) and the draw and sound calls of menu, builder, options, highsound | about 50 s |
 | `python tools/port.py check NAME...` | any scenarios of `tools/rt.py`, four at a time | 2-37 s each, plus one recording of the original |
 | `python tools/port.py check NAME... --draws --sound` | also every frame's draw calls and every sound call (below) | about 1.2x `check` |
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
@@ -139,6 +139,22 @@ x87 build (`--x87`), 2026-12-21:
 
 SSE2 build (the default), 2026-12-21: the state is equal in every frame of every scenario but `boot` (not run).
 Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of some transforms (queue 31).
+
+### Sound quality HIGH is quieter (as in the original)
+
+SOUND -> QUALITY is LOW / MEDIUM (default) / HIGH: the drivers `cSoundMono`, `cSoundStereo` and `cSound3D`
+(`PC Sound Engine.cpp`), switched at once. HIGH makes much of the game quieter, and that is the game's own doing:
+
+- Its volume curve is 2.5 times as steep in dB (`Sound 3D.cpp` `VolumeToDb3D` against `Sound Device.h` `VolumeToDb`).
+  With level = log10(10 v): MEDIUM 40 (level - 1) dB, HIGH 100 (level - 1) dB; v = 0.8: -3.9 and -9.7, v = 0.5: -12 and -30.
+- Every HIGH sound is a DirectSound 3D buffer, also menu sounds, and DirectSound plays a source ahead 7.8 dB down.
+  The menu move sound at the default SFX volume: -3.9 dB on MEDIUM, -17.5 dB on HIGH.
+
+Measured 2026-12-21: `highsound --x87 --draws --sound` is equal to the original in every call (menu and race, about 1.5
+million sound calls). 218 settings of sounds played in that log, through DirectSound and our mixer with test tones
+(`lr2soundprobe --cases`): the louder side within 1.0 dB (0.25 dB above -50 dB of the tone). The far ear of a source
+nearly straight to one side, 20 dB or more under the near ear, is up to 14 dB apart. Both compare on today's Windows;
+what 1999 sound hardware did with the same calls is not known.
 
 ## Floating point
 
