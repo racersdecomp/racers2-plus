@@ -24,7 +24,8 @@ scenario named in the line. Several drifts may share a cause: after each fix run
     lists them with what consumes each result). Also: the CRT's `acos` rounds its square root at 24 bits and leaves the arc
     tangent unrounded (bonus game steering).
 30. `GetLength()` sums (z*z + y*y) + x*x; callers may need another grouping, as the follow camera did (`Lego Racer.cpp`): check them against the disassembly. `port.py calls` + `draws` find the ones that run.
-31. SSE2: draw transforms still differ in the last bits (x87 has fewer differences). First frame since son434: race 850 (431 of 3600), adventure 3197 (14 of 7440), race_dino 951, race_xalax 984; before, frame 29 in every scenario (projection matrix and view rotation). Sound calls are equal (menu, builder, options, race, adventure). Compare SSE2 pictures with a tolerance, or keep x87 as the reference for pictures.
+31. Done (son456): every scenario but `boot` equal on SSE2 in state, draws and sound (PORTING.md "Floating point": two
+    causes). `port.py gate` does not check SSE2 draws.
 32. `port/d3dx_port.cpp`'s DXT compressor is a plain one: texels differ slightly from D3DX 8's (visible only as compression noise).
 
 ## Drifts from the original (the first different frame)

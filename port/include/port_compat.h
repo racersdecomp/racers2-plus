@@ -134,7 +134,19 @@ static inline float port_sqrt(double x)
 #define atan(x) port_ext(cr_atan(x))
 #define atanf(x) port_ext(cr_atan((float) (x)))
 #define atan2(y, x) port_ext(cr_atan2(y, x))
-#define powf(x, y) port_ext(cr_pow((float) (x), (float) (y)))
+// The original's powf (port_pow above), step by step at 24 bits: the exponent's fraction is rounded to a float, and so is
+// the result (unlike a trig result). log2 need only be good far beyond a float here.
+static inline float port_powf(float x, float y)
+{
+	if (!(x > 0.0f)) {
+		return (float) cr_pow(x, y);
+	}
+	double v = y * __builtin_log2((double) x);
+	double n = __builtin_rint(v);
+	float fraction = (float) (v - n);
+	return (float) __builtin_ldexp((float) cr_pow(2.0, fraction), (int) n);
+}
+#define powf(x, y) port_powf((float) (x), (float) (y))
 #define sqrt(x) port_sqrt(x)
 #endif
 #endif

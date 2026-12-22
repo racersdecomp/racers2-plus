@@ -38,6 +38,8 @@ Float grouping and rounding
 - Divisions by a literal stayed divisions; VC6 multiplies by the reciprocal (shadows of built cars and others).
 - The clock in seconds rounded twice (the loading screen presented one frame less).
 - HIGH sound quality: one volume in 1.5 million was 0.01 dB off (`log10f` against `log10`).
+- SSE2 build: some sines and cosines came out with float precision (clang's unsigned 64-bit to double goes through the x87).
+- SSE2 build: `powf` kept more bits than the original's (water courses, Bezier curves).
 
 Sound
 
@@ -60,8 +62,8 @@ Harness only (the game was right, the check was not)
 
 ## Deliberate differences from the original
 
-- Built by clang with strict SSE2 floats and CORE-MATH trig by default; some transforms differ in the last bits (`--x87` keeps the
-  original's arithmetic and is equal in every checked frame).
+- Built by clang with strict SSE2 floats and CORE-MATH trig by default (every checked frame is equal to the original, as with
+  `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
   for an Xbox controller), with our own motor mix.
 - Our own mixer instead of DirectSound, following rules measured from it.

@@ -151,8 +151,8 @@ x87 build (`--x87`), 2026-12-21:
 - race also with the real Direct3D (`--real-display`, 1200 frames).
 - Not run: `boot` (queue 18).
 
-SSE2 build (the default), 2026-12-21: the state is equal in every frame of every scenario but `boot` (not run).
-Sound calls are equal in menu, race and adventure. Draw calls differ in the last bits of some transforms (queue 31).
+SSE2 build (the default), 2026-12-21: state, draw calls and sound calls equal in every frame of every scenario but `boot`
+(not run). Equal in what the scenarios run, not proven equal: see "Floating point".
 
 ### Sound quality HIGH is quieter (as in the original)
 
@@ -191,6 +191,14 @@ the original's x87, the reference for porting bugs.
   build may still do so, the SSE2 one does not.
 - `(float) largeInt * c` rounds twice on SSE and once on x87. Above 2^24 write `(float) ((double) i * c)` (the clock in
   seconds: one ulp there made the loading screen present one frame less).
+
+Two traps that made SSE2 draws differ (queue 31), both because the game runs with the x87 at 24 bits, SSE2 build too:
+
+- clang converts an unsigned 64-bit integer to double with `fildll` + `fadds` on i386, and `fadds` rounds to a float.
+  CORE-MATH's rarely taken accurate paths so returned float-precision doubles. Cast to `int64_t` first where it fits; look
+  for `fildll` followed by `fadd` in the exe after adding third-party double code.
+- `powf` is not like the trig functions: the original's ends in an addition at 24 bits, so its result is a float, and the
+  exponent's fraction is rounded on the way (`port_powf` in `port_compat.h`).
 
 ## Finding a difference
 
