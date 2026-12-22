@@ -132,6 +132,12 @@ set_property(SOURCE platform_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++
 target_include_directories(lr2platformtest PRIVATE "${ROOT}")
 target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg dxguid)
 target_link_options(lr2platformtest PRIVATE -static)
+if(LR2_ASAN) # with the movie decoder
+  foreach(target lr2platformtest plmpeg)
+    target_compile_options(${target} PRIVATE ${SANITIZE} -fsanitize-recover=all -fno-omit-frame-pointer)
+  endforeach()
+  set_property(TARGET lr2platformtest PROPERTY LINK_OPTIONS ${SANITIZE})
+endif()
 
 # By hand, not in the gate: the same calls to DirectSound (captured from Windows) and to the mixer, side by side.
 add_executable(lr2soundprobe EXCLUDE_FROM_ALL sound_probe.cpp "${ROOT}/platform/SoundSDL.cpp")

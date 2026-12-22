@@ -1,9 +1,10 @@
 """What no comparison with the original shows: reads and writes outside a block or an array, use after free, and what x86,
 ARM and WebAssembly answer differently (a float too large for its integer, a shift by the width or more). The 64-bit
 build with clang's address and undefined behaviour sanitizers and the game's own heap replaced by malloc, run through
-replay scenarios (tools/port_replay.py) on the SDL GPU backend.
+replay scenarios (tools/port_replay.py) on the SDL GPU backend. The replays skip movies and save nothing: `platform`
+runs the platform layer's test (files, saving) and decodes every movie under the same sanitizers.
 
-  python tools/port_asan.py [SCENARIO ...] [--frames N] [--keep-going]     default: menu, race, adventure
+  python tools/port_asan.py [SCENARIO ...] [--frames N] [--keep-going]     default: platform, menu, race, adventure
 
 Builds build-port-asan/ first. --keep-going reports every place once instead of stopping at the first. Memory the game
 reads before writing it is zero here, as in a fresh heap. Exit 0 clean, 1 reports, 2 could not run."""
@@ -11,11 +12,13 @@ import argparse
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
 os.environ["LR2_X64"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import memcap
 import port
 import port_replay
 
@@ -40,7 +43,7 @@ def build(keep_going):
         if not lib or p:
             print(p.stdout[-1500:] + p.stderr[-3000:] if p else "no SDL3")
             return 1
-    if port.build(["LEGORacers2.exe"]):
+    if port.build(["LEGORacers2.exe", "lr2platformtest.exe"]):
         return 1
     for d in ("x86_64-w64-mingw32/bin", "bin"):
         if (port.TOOLS / "llvm-mingw" / d / RUNTIME).exists():
@@ -50,6 +53,20 @@ def build(keep_going):
             return 0
     print(f"no {RUNTIME} in the toolchain")
     return 1
+
+
+def platform():
+    """The platform layer's test, then every movie of the game decoded to its end with the mixer beside it."""
+    movies = sorted((Path(port.config()["game"]).parent / "game data" / "Movies").glob("*.mpg"))
+    ok = bool(movies)
+    for args in ([], ["--movie", "|".join(str(m) for m in movies)]):
+        p = memcap.run([str(BUILD / "lr2platformtest.exe"), *args], timeout=600, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                       errors="replace", env=dict(os.environ, SDL_AUDIO_DRIVER="dummy"))
+        print("".join(f"  {l}\n" for l in p.stdout.splitlines()), end="")
+        if p.returncode or p.timed_out:
+            print(f"  platform test: exit {p.returncode}, {p.stderr[-2000:]}")
+            ok = False
+    return ok
 
 
 def main():
@@ -66,7 +83,7 @@ def main():
     logs = BUILD / "asan"
     os.environ["PATH"] = str(port.TOOLS / "llvm-mingw/bin") + os.pathsep + os.environ["PATH"]  # llvm-symbolizer
     worst = 0
-    for name in a.scenario or ["menu", "race", "adventure"]:
+    for name in a.scenario or ["platform", "menu", "race", "adventure"]:
         shutil.rmtree(logs, ignore_errors=True)
         logs.mkdir()
         # Zero-filled blocks: the game reads some memory it never wrote, and its own heap starts as zeros.
@@ -74,9 +91,12 @@ def main():
                                       "malloc_fill_byte=0:quarantine_size_mb=64:detect_odr_violation=0:alloc_dealloc_mismatch=0:"
                                       f"halt_on_error={int(not a.keep_going)}")
         print(f"{name}:")
-        rows, ok = port_replay.run("asan", name, rt.SCENARIOS[name][1],
-                                   a.frames or port_replay.FRAMES.get(name) or rt.SCENARIOS[name][2] * 30, "",
-                                   rt._SCENARIO_ENV.get(name, {}))
+        if name == "platform":
+            ok = platform()
+        else:
+            rows, ok = port_replay.run("asan", name, rt.SCENARIOS[name][1],
+                                       a.frames or port_replay.FRAMES.get(name) or rt.SCENARIOS[name][2] * 30, "",
+                                       rt._SCENARIO_ENV.get(name, {}))
         text = "".join(f.read_text(errors="replace") for f in sorted(logs.iterdir()))
         seen, known = set(), set()
         for report in re.split(r"(?m)^=+$", text):

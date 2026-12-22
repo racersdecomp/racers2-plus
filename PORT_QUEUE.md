@@ -144,8 +144,9 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).
 59. Done (son469): level 0 names the member the original reads (`cObject`'s radius) instead of indexing before the stack.
-60. `tools/port_asan.py` does not reach movies and saving. Its use-after-return check does not exist on Windows; objects keep a
-    pointer to a description on the stack (`pDesc`) that may be gone.
+60. Partly (son469): `port_asan.py platform` (also in its default run) puts the files test, saving and every movie's decoding
+    under the sanitizers: clean. Still not: the game's own movie and save code. The use-after-return check does not exist on
+    Windows; objects keep a pointer to a description on the stack (`pDesc`) that may be gone.
 61. Kept (son469; FIXES.md). The original reads the deleted car too and its camera moves by it: clearing the camera's
     target makes `o.cCamera` differ (`bossmars` frame 2375). Right only while the freed block keeps its contents, so another
     heap must not be put under the game before this is dealt with.
