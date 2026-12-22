@@ -286,7 +286,7 @@ int cD3DPrimitiveBuffer::Open(int p_first, int p_count, int p_mode)
 	// p_count receives the pointer to the locked memory
 	if ((m_FlagsRaw & 4) == 4) {
 		m_pSaved = m_pVertexIndices;
-		if (m_pBuffer->Lock(p_first, count * 2, (BYTE**) &p_count, 0)) {
+		if (gfx::GetDevice()->LockIndexBuffer(m_pBuffer, p_first, count * 2, (BYTE**) &p_count, 0)) {
 			return 0;
 		}
 		m_pVertexIndices = (unsigned short*) p_count - m_LockStart;
@@ -305,15 +305,15 @@ void cD3DPrimitiveBuffer::Close(int p_written, int p_unused)
 	}
 
 	if ((m_FlagsRaw & 4) == 4) {
-		m_pBuffer->Unlock();
+		gfx::GetDevice()->UnlockIndexBuffer(m_pBuffer);
 		m_pVertexIndices = m_pSaved;
 		return;
 	}
 
 	if (p_written == 1 && m_pBuffer) {
-		if (!m_pBuffer->Lock(m_LockStart, m_LockCount * 2, (BYTE**) &p_written, 0)) {
+		if (!gfx::GetDevice()->LockIndexBuffer(m_pBuffer, m_LockStart, m_LockCount * 2, (BYTE**) &p_written, 0)) {
 			MemCopy((void*) p_written, m_pVertexIndices + m_LockStart, m_LockCount * 2);
-			m_pBuffer->Unlock();
+			gfx::GetDevice()->UnlockIndexBuffer(m_pBuffer);
 		}
 	}
 }
@@ -922,14 +922,14 @@ void cDisplay::CheckNVidia()
 // FUNCTION: LEGORACERS2 0x4acfb0
 int cDisplay::CreateVertexBuffers()
 {
-	m_pDevice->CreateVertexBuffer(
+	gfx::GetDevice()->CreateVertexBuffer(
 		0x10000,
 		m_VbUsage | D3DUSAGE_DYNAMIC,
 		D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1,
 		D3DPOOL_DEFAULT,
 		&m_pParticleVertexBuffer
 	);
-	m_pDevice->CreateVertexBuffer(
+	gfx::GetDevice()->CreateVertexBuffer(
 		m_numVertices * 0x24,
 		m_VbUsage | D3DUSAGE_DYNAMIC,
 		D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1,
@@ -938,7 +938,7 @@ int cDisplay::CreateVertexBuffers()
 	);
 
 	if (!UsingHardwareTransformation()) {
-		m_pDevice->CreateVertexBuffer(
+		gfx::GetDevice()->CreateVertexBuffer(
 			m_numVertices * 0x1c,
 			m_VbUsage | D3DUSAGE_DYNAMIC,
 			D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1,

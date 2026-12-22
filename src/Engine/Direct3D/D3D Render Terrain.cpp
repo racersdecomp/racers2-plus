@@ -213,8 +213,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 	SetRenderState((D3DRENDERSTATETYPE) 0x8d, 1);
 	SetVertexStream((int) m_pTerrainVertexBuffer, 0x24, 0x152);
 
-	IDirect3DDevice8* device = m_pDevice;
-	device->SetIndices((IDirect3DIndexBuffer8*) m_pTerrainIndexBuffer->GetHardwareBuffer(), 0);
+	gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pTerrainIndexBuffer->GetHardwareBuffer(), 0);
 	SetClampedTexture(-1);
 
 	for (i = 0; i < 8; i++) {
@@ -393,7 +392,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 							char* data;
 							char* write;
 
-							if (m_pTerrainVertexBuffer->Lock(0, vertexCount * 0x24, (BYTE**) &data, 0x2800) == 0) {
+							if (gfx::GetDevice()->LockVertexBuffer(m_pTerrainVertexBuffer, 0, vertexCount * 0x24, (BYTE**) &data, 0x2800) == 0) {
 								write = data;
 
 								for (it = batch; it < batchEnd; it++) {
@@ -405,7 +404,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 												 t->m_Level);
 								}
 
-								m_pTerrainVertexBuffer->Unlock();
+								gfx::GetDevice()->UnlockVertexBuffer(m_pTerrainVertexBuffer);
 							}
 
 							m_pTerrainIndexBuffer->Close(1, 1);
@@ -427,7 +426,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 										shift = k * 4;
 										BindTexture(m_TextureRedirection[layerIds[batch[0]->m_Layers[k]]]);
 
-										if (m_pTerrainVertexBuffer->Lock(0, vertexCount * 0x24, (BYTE**) &data, 0x800) == 0) {
+										if (gfx::GetDevice()->LockVertexBuffer(m_pTerrainVertexBuffer, 0, vertexCount * 0x24, (BYTE**) &data, 0x800) == 0) {
 											write = data;
 
 											for (it = batch; it < batchEnd; it++) {
@@ -453,13 +452,13 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 												}
 											}
 
-											m_pTerrainVertexBuffer->Unlock();
+											gfx::GetDevice()->UnlockVertexBuffer(m_pTerrainVertexBuffer);
 											gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 										}
 									}
 								}
 								else {
-									m_pDevice->ProcessVertices(0, 0, vertexBase, (IDirect3DVertexBuffer8*) m_pTerrainProcessedBuffer, 0);
+									gfx::GetDevice()->ProcessVertices(0, 0, vertexBase, (gfx::VertexBuffer*) m_pTerrainProcessedBuffer, 0);
 									SetVertexStream((int) m_pTerrainProcessedBuffer, 0x1c, 0x144);
 									SetRenderState((D3DRENDERSTATETYPE) 0x14, 1);
 									gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
@@ -469,7 +468,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 										shift = k * 4;
 										BindTexture(m_TextureRedirection[layerIds[batch[0]->m_Layers[k]]]);
 
-										if (m_pTerrainProcessedBuffer->Lock(0, vertexCount * 0x1c, (BYTE**) &data, 0x800) == 0) {
+										if (gfx::GetDevice()->LockVertexBuffer(m_pTerrainProcessedBuffer, 0, vertexCount * 0x1c, (BYTE**) &data, 0x800) == 0) {
 											char* vertex = data;
 
 											for (it = batch; it < batchEnd; it++) {
@@ -493,7 +492,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 												}
 											}
 
-											m_pTerrainProcessedBuffer->Unlock();
+											gfx::GetDevice()->UnlockVertexBuffer(m_pTerrainProcessedBuffer);
 											gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLESTRIP, 0, vertexBase, 0, primitives);
 										}
 									}

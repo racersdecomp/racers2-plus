@@ -2,6 +2,8 @@
 #define D3DBUFFER_H
 
 #include <d3d8.h>
+
+#include "gfx/Device.h"
 #include "Engine/Render/Vertex Buffer.h"
 #include "Engine/Render/Primitive Buffer.h"
 #include "Engine/Core/Memory.h"
@@ -66,7 +68,7 @@ struct sD3DVertexBuffer {
 	void Release();
 	void ReleaseDeviceBuffer();
 
-	IDirect3DVertexBuffer8* m_pBuffer; // 0x00
+	gfx::VertexBuffer* m_pBuffer; // 0x00
 	union {
 		sD3DVertexBufferFlags m_Flags; // 0x04
 		unsigned int m_FlagsRaw;
@@ -109,7 +111,7 @@ public:
 	void ReleaseDeviceBuffer();
 	void Upload();
 
-	IDirect3DIndexBuffer8* m_pBuffer;   // 0x18
+	gfx::IndexBuffer* m_pBuffer;    // 0x18
 	unsigned short* m_pSaved;           // 0x1c m_vertexIndices while the buffer is locked
 	sD3DAlloc* m_pAlloc;                // 0x20
 	int m_LockStart;                   // 0x24

@@ -431,8 +431,7 @@ int cD3DPrimitiveBuffer::CreateDeviceBuffer()
 		return 1;
 	}
 
-	IDirect3DDevice8* device = g_display.m_pDevice;
-	device->CreateIndexBuffer(m_maxIndices * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &m_pBuffer);
+	gfx::GetDevice()->CreateIndexBuffer(m_maxIndices * 2, D3DUSAGE_WRITEONLY, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &m_pBuffer);
 	return 1;
 }
 
@@ -440,15 +439,15 @@ int cD3DPrimitiveBuffer::CreateDeviceBuffer()
 void cD3DPrimitiveBuffer::ReleaseDeviceBuffer()
 {
 	if (m_pBuffer) {
-		m_pBuffer->Release();
+		gfx::GetDevice()->ReleaseIndexBuffer(m_pBuffer);
 		m_pBuffer = 0;
 	}
 }
 
 // Locks the first p_count 16-bit indices of a Direct3D index buffer.
-static inline int LockIndexBuffer(IDirect3DIndexBuffer8* p_buffer, int p_count, unsigned char** p_data)
+static inline int LockIndexBuffer(gfx::IndexBuffer* p_buffer, int p_count, unsigned char** p_data)
 {
-	return p_buffer->Lock(0, p_count * 2, p_data, 0);
+	return gfx::GetDevice()->LockIndexBuffer(p_buffer, 0, p_count * 2, p_data, 0);
 }
 
 // FUNCTION: LEGORACERS2 0x4e9f40
@@ -459,7 +458,7 @@ void cD3DPrimitiveBuffer::Upload()
 	if (!LockIndexBuffer(m_pBuffer, m_maxIndices, &data)) {
 		const void* src = m_pVertexIndices;
 		MemCopy(data, src, m_maxIndices * 2);
-		m_pBuffer->Unlock();
+		gfx::GetDevice()->UnlockIndexBuffer(m_pBuffer);
 	}
 }
 
@@ -587,7 +586,7 @@ int sD3DVertexBuffer::CreateDeviceBuffer()
 		return 1;
 	}
 
-	return g_display.m_pDevice->CreateVertexBuffer(m_Size, usage, m_Fvf, D3DPOOL_DEFAULT, &m_pBuffer) == 0;
+	return gfx::GetDevice()->CreateVertexBuffer(m_Size, usage, m_Fvf, D3DPOOL_DEFAULT, &m_pBuffer) == 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4ea180
@@ -628,19 +627,19 @@ void* sD3DVertexBuffer::Lock(int p_first, int p_count, int p_write, int p_discar
 		lockFlags = D3DLOCK_DISCARD;
 	}
 
-	if (!m_pBuffer->Lock(m_Stride * p_first, m_Stride * p_count, &data, lockFlags)) {
+	if (!gfx::GetDevice()->LockVertexBuffer(m_pBuffer, m_Stride * p_first, m_Stride * p_count, &data, lockFlags)) {
 		return data;
 	}
 
 	lockFlags &= ~D3DLOCK_DISCARD;
-	return (m_pBuffer->Lock(m_Stride * p_first, m_Stride * p_count, &data, lockFlags) == 0) ? data : 0;
+	return (gfx::GetDevice()->LockVertexBuffer(m_pBuffer, m_Stride * p_first, m_Stride * p_count, &data, lockFlags) == 0) ? data : 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4ea2d0
 void sD3DVertexBuffer::Unlock()
 {
 	if (m_Flags.m_Locked) {
-		m_pBuffer->Unlock();
+		gfx::GetDevice()->UnlockVertexBuffer(m_pBuffer);
 		m_Flags.m_Locked = 0;
 	}
 }
@@ -664,7 +663,7 @@ void sD3DVertexBuffer::Release()
 void sD3DVertexBuffer::ReleaseDeviceBuffer()
 {
 	if (m_pBuffer) {
-		m_pBuffer->Release();
+		gfx::GetDevice()->ReleaseVertexBuffer(m_pBuffer);
 		m_pBuffer = 0;
 	}
 }

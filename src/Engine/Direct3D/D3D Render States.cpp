@@ -1482,8 +1482,8 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 		cTextureBlends* tex = &p_group->TextureBlends;
 		cD3DVertexBuffer* source = (cD3DVertexBuffer*) p_group->pVertexBuffer;
 		result = 1;
-		IDirect3DVertexBuffer8* vertexBuffer;
-		IDirect3DIndexBuffer8* indexBuffer;
+		gfx::VertexBuffer* vertexBuffer;
+		gfx::IndexBuffer* indexBuffer;
 		IDirect3DBaseTexture8* saved[4]; // 4 in the original (frame 0x64); more entries would overrun it
 		DWORD validatePasses;
 		D3DMATERIAL8 d3dMaterial;
@@ -1511,10 +1511,9 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 		d3dMaterial.Power = 0.3f;
 		gfx::GetDevice()->SetMaterial(&d3dMaterial);
 
-		IDirect3DDevice8* device = m_pDevice; // loaded before the arguments are evaluated
 		int fvf = source->m_pEntry->m_Fvf;
-		device->CreateVertexBuffer(source->GetVertexSize() * 3, 8, fvf, D3DPOOL_DEFAULT, &vertexBuffer);
-		m_pDevice->CreateIndexBuffer(6, 8, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &indexBuffer);
+		gfx::GetDevice()->CreateVertexBuffer(source->GetVertexSize() * 3, 8, fvf, D3DPOOL_DEFAULT, &vertexBuffer);
+		gfx::GetDevice()->CreateIndexBuffer(6, 8, D3DFMT_INDEX16, D3DPOOL_DEFAULT, &indexBuffer);
 
 		int shader = source->m_pEntry->m_Fvf;
 		int stride = source->GetVertexSize();
@@ -1522,17 +1521,17 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 			m_StreamSource = 0;
 			if (m_VertexShader != shader) {
 				m_VertexShader = shader;
-				m_pDevice->SetVertexShader(shader);
+				gfx::GetDevice()->SetVertexShader(shader);
 			}
-		} else if ((IDirect3DVertexBuffer8*) m_StreamSource != vertexBuffer) {
+		} else if ((gfx::VertexBuffer*) m_StreamSource != vertexBuffer) {
 			m_StreamSource = (int) vertexBuffer;
-			m_pDevice->SetStreamSource(0, vertexBuffer, stride);
+			gfx::GetDevice()->SetStreamSource(0, vertexBuffer, stride);
 			if (m_VertexShader != shader) {
 				m_VertexShader = shader;
-				m_pDevice->SetVertexShader(shader);
+				gfx::GetDevice()->SetVertexShader(shader);
 			}
 		}
-		m_pDevice->SetIndices(indexBuffer, 0);
+		gfx::GetDevice()->SetIndices(indexBuffer, 0);
 
 		for (i = 0; i < tex->NumEffects; i++) {
 			if (tex->Blends[i].TextureIndex != -1) {
@@ -1567,14 +1566,14 @@ int cDisplay::ValidateMaterial(sMaterial* p_material, cRenderGroup* p_group, int
 			}
 		}
 
-		indexBuffer->Release();
-		vertexBuffer->Release();
+		gfx::GetDevice()->ReleaseIndexBuffer(indexBuffer);
+		gfx::GetDevice()->ReleaseVertexBuffer(vertexBuffer);
 		m_StreamSource = 0;
 		if (m_VertexShader != (D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1)) {
 			m_VertexShader = D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1;
-			m_pDevice->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
+			gfx::GetDevice()->SetVertexShader(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX1);
 		}
-		m_pDevice->SetIndices(0, 0);
+		gfx::GetDevice()->SetIndices(0, 0);
 	}
 	return result;
 }

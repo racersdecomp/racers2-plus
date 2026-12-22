@@ -103,7 +103,7 @@ public:
 	virtual void SetModifiable(int p_modifiable) = 0;                            // 0x18
 	virtual void SetDirectAccess(int p_direct) = 0;                              // 0x1c
 	virtual void Optimise() = 0;                                                 // 0x20
-	virtual void* GetHardwareBuffer() = 0;                                       // 0x24 IDirect3DVertexBuffer8* on PC
+	virtual void* GetHardwareBuffer() = 0;                                       // 0x24 gfx::VertexBuffer* on PC
 	virtual int GetFlags() = 0;                                                  // 0x28 vertex format bits
 	virtual int GetVertexSize() = 0;                                             // 0x2c stride
 	virtual int GetNumVertices() = 0;                                            // 0x30

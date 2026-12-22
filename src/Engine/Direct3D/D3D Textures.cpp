@@ -1663,15 +1663,15 @@ void cDisplay::ReleaseDeviceResources()
 		m_VertexBufferObjects[i].m_FlagsRaw &= 0xfffffffd;
 	}
 	if (m_pTerrainVertexBuffer) {
-		m_pTerrainVertexBuffer->Release();
+		gfx::GetDevice()->ReleaseVertexBuffer(m_pTerrainVertexBuffer);
 		m_pTerrainVertexBuffer = 0;
 	}
 	if (m_pTerrainProcessedBuffer) {
-		m_pTerrainProcessedBuffer->Release();
+		gfx::GetDevice()->ReleaseVertexBuffer(m_pTerrainProcessedBuffer);
 		m_pTerrainProcessedBuffer = 0;
 	}
 	if (m_pParticleVertexBuffer) {
-		m_pParticleVertexBuffer->Release();
+		gfx::GetDevice()->ReleaseVertexBuffer(m_pParticleVertexBuffer);
 		m_pParticleVertexBuffer = 0;
 	}
 }

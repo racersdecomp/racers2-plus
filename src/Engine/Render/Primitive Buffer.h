@@ -31,7 +31,7 @@ public:
 	virtual void SetModifiable(int p_modifiable) = 0;                   // 0x0c
 	virtual void SetDirectAccess(int p_direct) = 0;                     // 0x10
 	virtual void Optimise() = 0;                                        // 0x14
-	virtual void* GetHardwareBuffer() = 0;                              // 0x18 IDirect3DIndexBuffer8* on PC
+	virtual void* GetHardwareBuffer() = 0;                              // 0x18 gfx::IndexBuffer* on PC
 
 	// Triangle strip over a p_width x p_height grid of vertices (Renderer.cpp, PS2 Renderer.cpp).
 	void SetRectangleStripIndices(int p_width, int p_height);

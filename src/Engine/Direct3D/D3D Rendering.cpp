@@ -571,14 +571,13 @@ inline void cDisplay::SetGeometry(cD3DVertexBuffer* p_source, cPrimitiveBuffer* 
 	p_source->GetStreamInfo(&info);
 	if (m_StreamSource != info.m_VertexBuffer) {
 		m_StreamSource = info.m_VertexBuffer;
-		m_pDevice->SetStreamSource(0, (IDirect3DVertexBuffer8*) info.m_VertexBuffer, info.m_Stride);
+		gfx::GetDevice()->SetStreamSource(0, (gfx::VertexBuffer*) info.m_VertexBuffer, info.m_Stride);
 		if (m_VertexShader != info.m_Fvf) {
 			m_VertexShader = info.m_Fvf;
-			m_pDevice->SetVertexShader(info.m_Fvf);
+			gfx::GetDevice()->SetVertexShader(info.m_Fvf);
 		}
 	}
-	IDirect3DDevice8* device = m_pDevice;
-	device->SetIndices((IDirect3DIndexBuffer8*) p_indices->GetHardwareBuffer(), info.m_BaseVertexIndex);
+	gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) p_indices->GetHardwareBuffer(), info.m_BaseVertexIndex);
 }
 
 // Draws a draw call's indexed primitives with the bound stream and indices (VTable0x4c's two
@@ -1504,10 +1503,10 @@ unsigned char* cDisplay::AllocParticleVertices()
 void cDisplay::FlushParticles()
 {
 	if (m_numParticleVertices != 0) {
-		m_pParticleVertexBuffer->Unlock();
+		gfx::GetDevice()->UnlockVertexBuffer(m_pParticleVertexBuffer);
 		g_clearResult = gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, m_numParticleVertices, 0, m_numParticleVertices >> 1);
 		m_numParticleVertices = 0;
-		m_pParticleVertexBuffer->Lock(0, 0x10000, &m_pParticleVertices, 0x2800);
+		gfx::GetDevice()->LockVertexBuffer(m_pParticleVertexBuffer, 0, 0x10000, &m_pParticleVertices, 0x2800);
 	}
 }
 
@@ -1860,7 +1859,7 @@ void cDisplay::RenderLineList(const void* p_vertices, int p_count)
 	m_StreamSource = 0;
 	if (shader != D3DFVF_XYZ) {
 		m_VertexShader = D3DFVF_XYZ;
-		m_pDevice->SetVertexShader(D3DFVF_XYZ);
+		gfx::GetDevice()->SetVertexShader(D3DFVF_XYZ);
 	}
 	SetClampedTexture(-1);
 	SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
@@ -1878,7 +1877,7 @@ void cDisplay::RenderTriangleList(const void* p_vertices, int p_count)
 	m_StreamSource = 0;
 	if (shader != (D3DFVF_XYZ | D3DFVF_NORMAL)) {
 		m_VertexShader = D3DFVF_XYZ | D3DFVF_NORMAL;
-		m_pDevice->SetVertexShader(D3DFVF_XYZ | D3DFVF_NORMAL);
+		gfx::GetDevice()->SetVertexShader(D3DFVF_XYZ | D3DFVF_NORMAL);
 	}
 	SetClampedTexture(-1);
 	cMaterial* material = GetMaterial(0);
@@ -1951,8 +1950,7 @@ void cDisplay::SetRenderPipeline(eRenderPipeline p_mode)
 		int stride = source->GetVertexSize();
 		int buffer = (int) source->GetHardwareBuffer();
 		SetVertexStream(buffer, stride, fvf);
-		IDirect3DDevice8* device = m_pDevice;
-		device->SetIndices((IDirect3DIndexBuffer8*) m_pShadowIndexBuffer->GetHardwareBuffer(), 0);
+		gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pShadowIndexBuffer->GetHardwareBuffer(), 0);
 		SetClampedTexture(-1);
 		SetRenderState(D3DRS_SPECULARENABLE, 0);
 		SetRenderState(D3DRS_LIGHTING, 0);
@@ -1987,14 +1985,13 @@ void cDisplay::SetRenderPipeline(eRenderPipeline p_mode)
 		SetRenderState(D3DRS_LIGHTING, 0);
 		SetVertexStream((int) m_pParticleVertexBuffer, 0x20, 0x1c4);
 		m_Transforms.FUN_inline_UpdateProducts();
-		IDirect3DDevice8* device = m_pDevice;
-		device->SetIndices((IDirect3DIndexBuffer8*) m_pParticleIndexBuffer->GetHardwareBuffer(), 0);
-		m_pParticleVertexBuffer->Lock(0, 0x10000, &m_pParticleVertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
+		gfx::GetDevice()->SetIndices((gfx::IndexBuffer*) m_pParticleIndexBuffer->GetHardwareBuffer(), 0);
+		gfx::GetDevice()->LockVertexBuffer(m_pParticleVertexBuffer, 0, 0x10000, &m_pParticleVertices, D3DLOCK_DISCARD | D3DLOCK_NOSYSLOCK);
 		break;
 	}
 	case tUndoParticleRendering:
 		FlushParticles();
-		m_pParticleVertexBuffer->Unlock();
+		gfx::GetDevice()->UnlockVertexBuffer(m_pParticleVertexBuffer);
 		SetRenderState(D3DRS_LIGHTING, 1);
 		SetRenderState(D3DRS_CULLMODE, m_Mirrored != 0 ? D3DCULL_CW : D3DCULL_CCW);
 		break;
@@ -2047,7 +2044,7 @@ inline void cDisplay::SetVertexFormat(int p_format, DWORD p_fvf)
 		m_StreamSource = 0;
 		if (m_VertexShader != (int) p_fvf) {
 			m_VertexShader = p_fvf;
-			m_pDevice->SetVertexShader(p_fvf);
+			gfx::GetDevice()->SetVertexShader(p_fvf);
 		}
 	}
 }

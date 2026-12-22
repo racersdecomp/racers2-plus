@@ -227,7 +227,7 @@ struct sDisplayTransforms {
 
 // What SetStreamSource / SetIndices / SetVertexShader take from a cD3DVertexBuffer.
 struct sSurfaceInfo {
-	int m_VertexBuffer;    // 0x00 IDirect3DVertexBuffer8*
+	int m_VertexBuffer;    // 0x00 gfx::VertexBuffer*
 	int m_BaseVertexIndex; // 0x04
 	int m_Stride;          // 0x08
 	int m_Fvf;             // 0x0c
@@ -568,15 +568,15 @@ public:
 			m_StreamSource = 0;
 			if (m_VertexShader != p_shader) {
 				m_VertexShader = p_shader;
-				m_pDevice->SetVertexShader(p_shader);
+				gfx::GetDevice()->SetVertexShader(p_shader);
 			}
 		}
 		else if (m_StreamSource != p_buffer) {
 			m_StreamSource = p_buffer;
-			m_pDevice->SetStreamSource(0, (IDirect3DVertexBuffer8*) p_buffer, p_stride);
+			gfx::GetDevice()->SetStreamSource(0, (gfx::VertexBuffer*) p_buffer, p_stride);
 			if (m_VertexShader != p_shader) {
 				m_VertexShader = p_shader;
-				m_pDevice->SetVertexShader(p_shader);
+				gfx::GetDevice()->SetVertexShader(p_shader);
 			}
 		}
 	}
@@ -682,13 +682,13 @@ public:
 	int m_CreateImmediately;                      // 0xc7ed4; set in the editor: create device objects at once. UNSURE-NAME
 	int m_TerrainMaterial;                        // 0xc7ed8 material id of the terrain
 	int m_numVertices;                            // 0xc7edc
-	IDirect3DVertexBuffer8* m_pTerrainVertexBuffer; // 0xc7ee0
-	IDirect3DVertexBuffer8* m_pTerrainProcessedBuffer; // 0xc7ee4
+	gfx::VertexBuffer* m_pTerrainVertexBuffer; // 0xc7ee0
+	gfx::VertexBuffer* m_pTerrainProcessedBuffer; // 0xc7ee4
 	cPrimitiveBuffer* m_pTerrainIndexBuffer;       // 0xc7ee8 index buffer of the terrain
 	cVertexBuffer* m_pShadowBuffer;               // 0xc7eec shadow volume vertices (PS2 GetShadowBuffer)
 	cPrimitiveBuffer* m_pShadowIndexBuffer;        // 0xc7ef0 index buffer of quads (3000 quads)
 	int m_numParticleVertices;                    // 0xc7ef4
-	IDirect3DVertexBuffer8* m_pParticleVertexBuffer; // 0xc7ef8
+	gfx::VertexBuffer* m_pParticleVertexBuffer; // 0xc7ef8
 	cPrimitiveBuffer* m_pParticleIndexBuffer;      // 0xc7efc index buffer of quads (512 quads)
 	unsigned char* m_pParticleVertices;            // 0xc7f00 locked vertex data
 	cTextureBlends m_PrimitiveBlends;             // 0xc7f04 (= cTextureBlends), constructor expanded
