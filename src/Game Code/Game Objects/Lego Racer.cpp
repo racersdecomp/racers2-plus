@@ -337,6 +337,14 @@ void cLegoRacer::ShutDownObject()
 int cLegoRacer::UpdateObject(float p_time)
 {
 	int i;
+	if (m_ForceFeedback.m_pDevice == 0 && m_RacerControl == tRacerControlHuman) { // PLUS: a pad that came during the race
+		cController* record = gpControlInterface->GetController(this, 0, 0, 1);
+		cInputDevice* device = record ? record->GetRealDevice() : 0;
+		if (device && device->IsAForceFeedbackDevice()) {
+			device->SwitchForceFeedBack(1);
+			m_ForceFeedback.m_pDevice = device;
+		}
+	}
 	if (m_RacerControl != tRacerControlHuman && m_RacerControl != tRacerControlNetwork) {
 		if (m_ControlType == tRacerControlHuman) {
 			cControlData state;

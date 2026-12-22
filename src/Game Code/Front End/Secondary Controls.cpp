@@ -7,6 +7,7 @@
 #include "Game Code/Front End/Secondary Controls.h"
 #include "Game Code/Front End/Mouse Control.h"
 #include "Engine/Input/Control Generic.h"
+#include "port/input.h"
 
 // ci-ui merge: views of other units forward inline to the real classes.
 #include "Game Code/Game Objects/Lego Racer.h"
@@ -34,12 +35,7 @@ void cSecondaryControls::Initialise()
 	cSecondaryManager* game = gTheGameManager.pSecondaryManager;
 	int device;
 
-	if (gpInputSystem->GetNextDevice(0, tJoystick)) {
-		SetControllerActive(tSecControllerJoystick1);
-	}
-	if (gpInputSystem->GetNextDevice(1, tJoystick)) {
-		SetControllerActive(tSecControllerJoystick2);
-	}
+	SetControllerActive(tSecControllerJoystick1); // PLUS: any pad, also one that comes later
 	if (gpInputSystem->GetNextDevice(0, tKeyboard)) {
 		SetControllerActive(tSecControllerKeyboard);
 	}
@@ -55,52 +51,11 @@ void cSecondaryControls::Initialise()
 			}
 
 			switch (device) {
-			case tSecControllerJoystick1:
-			case tSecControllerJoystick2: {
-				cControllerMapper binding;
-				binding.m_DeviceType = tJoystick;
-				binding.m_DeviceId = device;
-				for (int j = 0; j < 11; j++) {
-					if (j < 2) {
-						binding.m_DestControlType = tDestControlAxis;
-						binding.m_TargetIndex = j & 1;
-						binding.m_SourceControlType = tSourceControlDigitalAxis;
-						binding.m_InputIndex = j & 1;
-					}
-					else {
-						binding.m_DestControlType = tDestControlDigitalButton;
-						binding.m_TargetIndex = j - 2;
-						binding.m_SourceControlType = tSourceControlDigitalButton;
-						binding.m_InputIndex = g_inputKeysB[j - 2];
-					}
-					gpControlInterface->AddNewMapping(game, device, binding);
-				}
+			case tSecControllerJoystick1: // PLUS: the menus' bindings (port/input.cpp)
+			case tSecControllerKeyboard:
+				Input::Attach(gpControlInterface->GetController(game, device, 0, 1),
+					device == tSecControllerKeyboard ? Input::eUser_MenuKeys : Input::eUser_MenuPads);
 				break;
-			}
-			case tSecControllerKeyboard: {
-				cControllerMapper binding;
-				binding.m_DeviceType = tKeyboard;
-				binding.m_DeviceId = 0;
-				binding.m_SourceControlType = tSourceControlDigitalButton;
-				for (int j = 0; j < 11; j++) {
-					if (j < 4) {
-						binding.m_DestControlType = (j & 1) ? tDestControlAxisPositive : tDestControlAxisNegative;
-						binding.m_TargetIndex = ((unsigned int) j >> 1) & 1;
-						binding.m_InputIndex = SecKeyboardMappings[j];
-					}
-					else {
-						binding.m_DestControlType = tDestControlDigitalButton;
-						binding.m_TargetIndex = j - 4;
-						binding.m_InputIndex = SecKeyboardMappings[j];
-					}
-					gpControlInterface->AddNewMapping(game, tSecControllerKeyboard, binding);
-				}
-				binding.m_DestControlType = tDestControlDigitalButton;
-				binding.m_TargetIndex = 9;
-				binding.m_InputIndex = 1;
-				gpControlInterface->AddNewMapping(game, tSecControllerKeyboard, binding);
-				break;
-			}
 			case tSecControllerMouse: {
 				cControllerMapper binding;
 				binding.m_DeviceType = tMouse;
@@ -185,7 +140,8 @@ int cSecondaryControls::KeyboardPauseButtonPressed()
 	if (!IsControllerActive(tSecControllerKeyboard)) {
 		return 0;
 	}
-	ReadSecondaryControllerData(1 << tSecControllerKeyboard);
+	// PLUS: the pads too, so that the Start that paused (found as the racer's own button) is old news to the pause menu
+	ReadSecondaryControllerData(1 << tSecControllerKeyboard | 1 << tSecControllerJoystick1);
 	char c = ControlData[tSecControllerKeyboard].EdgeButtons;
 	if (c & 0x40) {
 		return 1;

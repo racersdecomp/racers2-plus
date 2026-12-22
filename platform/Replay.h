@@ -8,11 +8,17 @@
 //   LR2_REPLAY=<file>      turns it on; the state of every frame goes there, then " S " and a hash of the sound
 //                          buffers' controls (platform/Sound.h SoundStateHash)
 //   LR2_REPLAY_KEYS=...    "6:ENTER/D,42:UP/D:20000": seconds : key [: hold ms]; /D keyboard state, /A key hits only
+//   LR2_REPLAY_PAD=...     PLUS: a scripted gamepad: "6:A,7.5:LX-:2000,12:1/START": seconds : [pad /] button or axis with its
+//                          direction [: hold ms]. A B X Y LB RB BACK START LS RS UP DOWN LEFT RIGHT LT RT P1-P4, LX- LX+ LY-
+//                          LY+ RX- RX+ RY- RY+; "WAKE": as if the machine had slept. LR2_REPLAY_PADS=xbox,deck,...: how many
+//                          pads and their kinds (xbox, playstation, switch, deck, joystick); one Xbox pad if only the script is set
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
 //   LR2_REPLAY_SHOWN=1     the window is shown after all (port_replay.py under Wine)
 //   LR2_REPLAY_MOVIES=1    movies play (by the fake clock) instead of being skipped
 //   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)
 //   LR2_REPLAY_ACTIONS=<file> teleports and weapons, as LR2HOOK_ACTIONS (tools/steer/*_act.txt)
+
+#include "platform/Platform.h"
 
 #include <stdio.h>
 
@@ -28,6 +34,10 @@ void RemoveTimer(int p_id);
 
 void ReadKeyboard(unsigned char* p_keys); // 256, by DIK number
 int KeyHit(int p_key);                    // DIK number
+int GamepadCount();                       // PLUS
+void GetGamepadInfo(int p_pad, Platform::sGamepadInfo* p_info);
+void ReadGamepad(int p_pad, Platform::sGamepad* p_state);
+int Interrupted();
 
 void Frame(); // once per presented frame
 

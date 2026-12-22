@@ -30,6 +30,7 @@
 #include "Engine/Core/Memory.h"
 #include "Engine/Core/Random.h"
 #include "platform/Platform.h"
+#include "port/input.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/Object Control.h"
@@ -1590,6 +1591,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_remoteTick = s_remoteTickAt = 0;
 	s_at = -1;
 	s_slow = s_back = 0;
+	Input::SetLocalPlayer(s_isHost ? 0 : 1);
 	MakeRecord();
 	// Touch every snapshot buffer now: its first use costs tens of milliseconds, which would be a hitch in the race.
 	for (int k = 0; k <= c_window; k++) {
@@ -1619,6 +1621,7 @@ void Begin()
 void Detach(cGameLoopTimeController* p_timer)
 {
 	Log("left the race");
+	Input::SetLocalPlayer(-1);
 	ClearMessage();
 	for (int i = 0; i < 2; i++) {
 		if (gTheGameManager.pControllers[s_racerId[i]]) {

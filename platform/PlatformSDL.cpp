@@ -15,6 +15,7 @@
 #else
 #include <locale.h>
 #include <stdio.h>
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -29,6 +30,7 @@ static float s_mousePart[3]; // what is left of each below one, where the system
 static int s_topmost;        // the full screen window: above the others while it has the focus
 static unsigned char s_mouseButtons[4];
 static int s_padPressed; // since the last PadHit
+static SDL_AtomicInt s_interrupted; // PLUS: since the last Interrupted()
 
 // SDL's scancodes (USB) to PC set 1 / DirectInput.
 static const struct {
@@ -119,6 +121,9 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 			s_padPressed = 1;
 		}
 		break;
+	case SDL_EVENT_JOYSTICK_REMOVED:
+		SDL_SetAtomicInt(&s_interrupted, 1);
+		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		memset(s_keys, 0, sizeof(s_keys));
 		memset(s_mouseButtons, 0, sizeof(s_mouseButtons));
@@ -153,6 +158,32 @@ struct sPad {
 
 static sPad s_pads[8];
 static int s_numPads = -1;
+static unsigned int s_padSerial; // PLUS
+
+// PLUS: the signs on the pad. Through Steam SDL gives the type of the real pad (Steam tells it in a file); for the Deck's
+// own controls, or if that file is missing there, it says Steam's or a plain Xbox pad's.
+static Platform::ePadKind PadKind(SDL_Gamepad* p_pad)
+{
+	const char* deck = SDL_getenv("SteamDeck"); // set by Steam on a Deck
+	int onDeck = deck && !strcmp(deck, "1");
+	switch (SDL_GetGamepadType(p_pad)) {
+	case SDL_GAMEPAD_TYPE_PS3:
+	case SDL_GAMEPAD_TYPE_PS4:
+	case SDL_GAMEPAD_TYPE_PS5:
+		return Platform::ePadKind_PlayStation;
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+	case SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+		return Platform::ePadKind_Switch;
+	case SDL_GAMEPAD_TYPE_STEAM:
+		return Platform::ePadKind_Deck;
+	default:
+		return SDL_GetGamepadVendor(p_pad) == 0x28de && (onDeck || SDL_GetGamepadProduct(p_pad) == 0x1205)
+				   ? Platform::ePadKind_Deck
+				   : Platform::ePadKind_Xbox;
+	}
+}
 
 static int AxisValue(int p_value) // SDL's -32768..32767 to the game's -255..255
 {
@@ -167,7 +198,10 @@ static void UpdatePad(sPad* p_pad)
 		SDL_GAMEPAD_BUTTON_SOUTH,         SDL_GAMEPAD_BUTTON_EAST,           SDL_GAMEPAD_BUTTON_WEST,
 		SDL_GAMEPAD_BUTTON_NORTH,         SDL_GAMEPAD_BUTTON_LEFT_SHOULDER,  SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,
 		SDL_GAMEPAD_BUTTON_BACK,          SDL_GAMEPAD_BUTTON_START,          SDL_GAMEPAD_BUTTON_LEFT_STICK,
-		SDL_GAMEPAD_BUTTON_RIGHT_STICK};
+		SDL_GAMEPAD_BUTTON_RIGHT_STICK,   SDL_GAMEPAD_BUTTON_DPAD_UP,        SDL_GAMEPAD_BUTTON_DPAD_DOWN,
+		SDL_GAMEPAD_BUTTON_DPAD_LEFT,     SDL_GAMEPAD_BUTTON_DPAD_RIGHT,     SDL_GAMEPAD_BUTTON_INVALID,
+		SDL_GAMEPAD_BUTTON_INVALID,       SDL_GAMEPAD_BUTTON_RIGHT_PADDLE1,  SDL_GAMEPAD_BUTTON_LEFT_PADDLE1,
+		SDL_GAMEPAD_BUTTON_RIGHT_PADDLE2, SDL_GAMEPAD_BUTTON_LEFT_PADDLE2};
 	Platform::sGamepad* state = &p_pad->m_State;
 	int i;
 
@@ -179,16 +213,30 @@ static void UpdatePad(sPad* p_pad)
 									 - SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
 		state->m_Axes[3] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX));
 		state->m_Axes[4] = AxisValue(SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
-		for (i = 0; i < 10; i++) {
-			state->m_Buttons[i] = SDL_GetGamepadButton(pad, c_buttons[i]) ? 0x80 : 0;
+		for (i = 0; i < Platform::ePad_Count; i++) {
+			if (c_buttons[i] != SDL_GAMEPAD_BUTTON_INVALID) {
+				state->m_Buttons[i] = SDL_GetGamepadButton(pad, c_buttons[i]) ? 0x80 : 0;
+			}
 		}
+		state->m_Buttons[Platform::ePad_LeftTrigger] =
+			SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 32767 / 3 ? 0x80 : 0;
+		state->m_Buttons[Platform::ePad_RightTrigger] =
+			SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 32767 / 3 ? 0x80 : 0;
 	}
 	else {
 		for (i = 0; i < 6 && i < p_pad->m_Info.m_Axes; i++) {
 			state->m_Axes[i] = AxisValue(SDL_GetJoystickAxis(p_pad->m_pJoystick, i));
 		}
-		for (i = 0; i < p_pad->m_Info.m_Buttons; i++) {
-			state->m_Buttons[i] = SDL_GetJoystickButton(p_pad->m_pJoystick, i) ? 0x80 : 0;
+		int buttons = SDL_min(SDL_GetNumJoystickButtons(p_pad->m_pJoystick), 28);
+		for (i = 0; i < buttons; i++) {
+			state->m_Buttons[i < 10 ? i : i + 4] = SDL_GetJoystickButton(p_pad->m_pJoystick, i) ? 0x80 : 0;
+		}
+		if (SDL_GetNumJoystickHats(p_pad->m_pJoystick) > 0) {
+			Uint8 hat = SDL_GetJoystickHat(p_pad->m_pJoystick, 0);
+			state->m_Buttons[Platform::ePad_Up] = hat & SDL_HAT_UP ? 0x80 : 0;
+			state->m_Buttons[Platform::ePad_Down] = hat & SDL_HAT_DOWN ? 0x80 : 0;
+			state->m_Buttons[Platform::ePad_Left] = hat & SDL_HAT_LEFT ? 0x80 : 0;
+			state->m_Buttons[Platform::ePad_Right] = hat & SDL_HAT_RIGHT ? 0x80 : 0;
 		}
 	}
 }
@@ -221,6 +269,12 @@ static void AddPad(SDL_JoystickID p_id)
 								strcmp(s_pads[slot].m_Info.m_Name, wanted ? wanted : ""))) {
 		slot++;
 	}
+	if (slot == s_numPads) { // PLUS: else any unplugged one's
+		slot = 0;
+		while (slot < s_numPads && SDL_JoystickConnected(s_pads[slot].m_pJoystick)) {
+			slot++;
+		}
+	}
 	if (slot == 8) {
 		return;
 	}
@@ -241,7 +295,10 @@ static void AddPad(SDL_JoystickID p_id)
 	Platform::sGamepadInfo* info = &pad->m_Info;
 	const char* name = SDL_GetJoystickName(pad->m_pJoystick);
 	SDL_strlcpy(info->m_Name, name ? name : "", sizeof(info->m_Name));
-	info->m_Buttons = pad->m_pGamepad ? 10 : SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 32);
+	int buttons = SDL_min(SDL_GetNumJoystickButtons(pad->m_pJoystick), 28);
+	info->m_Buttons = pad->m_pGamepad ? Platform::ePad_Count : buttons > 10 ? buttons + 4 : 14;
+	info->m_Kind = pad->m_pGamepad ? PadKind(pad->m_pGamepad) : Platform::ePadKind_Joystick;
+	info->m_Serial = ++s_padSerial;
 	info->m_RangesKnown = pad->m_pGamepad != NULL;
 	info->m_Axes = pad->m_pGamepad ? 5 : SDL_min(SDL_GetNumJoystickAxes(pad->m_pJoystick), 6);
 
@@ -755,7 +812,7 @@ void ReadMouse(sMouse* p_mouse)
 int GamepadCount()
 {
 	if (Replay::Active()) {
-		return 0;
+		return Replay::GamepadCount();
 	}
 
 	if (s_numPads < 0) {
@@ -767,6 +824,10 @@ int GamepadCount()
 void GetGamepadInfo(int p_pad, sGamepadInfo* p_info)
 {
 	memset(p_info, 0, sizeof(*p_info));
+	if (Replay::Active()) {
+		Replay::GetGamepadInfo(p_pad, p_info);
+		return;
+	}
 	if (sPad* pad = Pad(p_pad)) {
 		*p_info = pad->m_Info;
 	}
@@ -775,10 +836,60 @@ void GetGamepadInfo(int p_pad, sGamepadInfo* p_info)
 void ReadGamepad(int p_pad, sGamepad* p_state)
 {
 	memset(p_state, 0, sizeof(*p_state));
+	if (Replay::Active()) {
+		Replay::ReadGamepad(p_pad, p_state);
+		return;
+	}
 	sPad* pad = Pad(p_pad);
 	if (pad && SDL_JoystickConnected(pad->m_pJoystick)) {
 		*p_state = pad->m_State;
 	}
+}
+
+int GamepadConnected(int p_pad)
+{
+	if (Replay::Active()) {
+		return p_pad < Replay::GamepadCount();
+	}
+	sPad* pad = Pad(p_pad);
+	return pad && SDL_JoystickConnected(pad->m_pJoystick);
+}
+
+// How long the machine has slept since it started, in ms (0: this system does not tell).
+static long long SleptMs()
+{
+#if defined(__linux__)
+	timespec all, awake;
+	if (clock_gettime(CLOCK_BOOTTIME, &all) || clock_gettime(CLOCK_MONOTONIC, &awake)) {
+		return 0;
+	}
+	return (all.tv_sec - awake.tv_sec) * 1000LL + (all.tv_nsec - awake.tv_nsec) / 1000000;
+#elif defined(_WIN32)
+	typedef BOOL(WINAPI * tUnbiased)(ULONGLONG*);
+	typedef ULONGLONG(WINAPI * tTicks)();
+	static HMODULE s_kernel = GetModuleHandleA("kernel32.dll");
+	static tUnbiased s_unbiased = (tUnbiased) (void*) GetProcAddress(s_kernel, "QueryUnbiasedInterruptTime");
+	static tTicks s_ticks = (tTicks) (void*) GetProcAddress(s_kernel, "GetTickCount64");
+	ULONGLONG awake;
+	if (!s_unbiased || !s_ticks || !s_unbiased(&awake)) {
+		return 0;
+	}
+	return (long long) s_ticks() - (long long) (awake / 10000);
+#else
+	return 0;
+#endif
+}
+
+int Interrupted()
+{
+	if (Replay::Active()) {
+		return Replay::Interrupted();
+	}
+	static long long s_slept = SleptMs();
+	long long slept = SleptMs();
+	int woke = slept - s_slept > 1000;
+	s_slept = slept;
+	return SDL_SetAtomicInt(&s_interrupted, 0) || woke;
 }
 
 // --- Files

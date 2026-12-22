@@ -289,6 +289,7 @@ int cJoystick::Initialise(int p_pad)
 	m_SeenInput = info.m_RangesKnown; // PORT: the first input would double the range of an axis that is already past half
 	m_ForceEnabled = 0;
 	m_Pad = p_pad;
+	m_Serial = info.m_Serial;
 	m_Buttons = info.m_Buttons;
 	m_AxisCount = info.m_Axes;
 	strncpy(Name, info.m_Name, sizeof(Name) - 1);
@@ -345,6 +346,14 @@ float cJoystickAxis::GetPosition()
 // FUNCTION: LEGORACERS2 0x4edd50
 int cJoystick::UpdateFromHardware(int p_flag)
 {
+	// PLUS: another device in this one's place (a dock, a sleep, another pad)
+	Platform::sGamepadInfo info;
+	Platform::GetGamepadInfo(m_Pad, &info);
+	if (info.m_Serial != m_Serial) {
+		int enabled = m_ForceEnabled;
+		Initialise(m_Pad);
+		m_ForceEnabled = enabled;
+	}
 	Platform::ReadGamepad(m_Pad, &m_State);
 	CalibrateAxes();
 	return 1;

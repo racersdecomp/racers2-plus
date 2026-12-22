@@ -95,12 +95,14 @@ public:
 	cControlData* pData;         // 0x0c 0x4000 frames, "Controller Data"
 	cControlData CurrentData;            // 0x10 state sampled this frame
 	int NumMappings;                   // 0x14
-	cControllerMapper ControlMappings[14];   // 0x18
+	cControllerMapper ControlMappings[64];   // 0x18 PLUS: were 14; keyboard and pad together, twice each
 	cInputDevice* pInputDevice;  // 0x168 overrides the bindings' devices
 	unsigned int m_HighInputFrame;            // 0x16c last recorded frame, -1 for none
 	int RecordData;                        // 0x170
 	int DoesNotReplay;                      // 0x174 = !m_record
 	int IsRemote;                      // 0x178
+	int m_PlusUser;                    // PLUS: whose mappings these are (port/input.h), -1: nobody's
+	unsigned int m_PlusGeneration;     // PLUS: made from these bindings
 	void ChangeMapping(int p_index, const cControllerMapper& p_mapper); // PS2, dead-stripped; STAND-IN body
 	void WrapBuffer(); // PS2, dead-stripped; STAND-IN body
 	void ResetBuffer(); // empty on PC (folded); PS2 name (dead there: inlined into Restart)

@@ -1,4 +1,5 @@
 #include "Engine/Core/Net Play.h"
+#include "port/input.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -88,7 +89,8 @@ int cPauseDetector::UpdateObject(float p_dt)
 		}
 
 		cLegoRacer* local = (cLegoRacer*) gTheGameManager.pSecondaryManager;
-		if (gTheGameManager.pSecondaryManager->pControls->KeyboardPauseButtonPressed() != 0) {
+		int interrupted = Input::Interrupted(); // PLUS
+		if (gTheGameManager.pSecondaryManager->pControls->KeyboardPauseButtonPressed() != 0 || interrupted) {
 			player = local;
 		}
 		else if (!found) {

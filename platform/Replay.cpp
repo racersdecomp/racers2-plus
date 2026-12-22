@@ -47,6 +47,22 @@ sTimer s_timers[8];
 void (*s_writer)(FILE*);
 unsigned int s_held;
 
+// PLUS: the scripted gamepad.
+struct sPadKey {
+	unsigned int m_at, m_until;
+	int m_pad;
+	int m_button, m_axis, m_value; // m_button < 0: an axis; both < 0: the machine wakes
+	int m_done;
+};
+const char* const c_padButtons[Platform::ePad_Count] = {"A", "B", "X", "Y", "LB", "RB", "BACK", "START", "LS", "RS",
+	"UP", "DOWN", "LEFT", "RIGHT", "LT", "RT", "P1", "P2", "P3", "P4"};
+const char* const c_padAxes[5] = {"LX", "LY", "", "RX", "RY"};
+const char* const c_padKinds[5] = {"joystick", "xbox", "playstation", "switch", "deck"};
+sPadKey s_padKeys[128];
+int s_numPadKeys;
+int s_padKind[8];
+int s_numPads;
+
 unsigned int KeyMs()
 {
 	return (unsigned int) ((unsigned long long) s_frames * c_step / 1000);
@@ -96,6 +112,65 @@ void ParseKeys(const char* p_keys)
 		key.m_until = key.m_at + hold;
 		key.m_dik = (unsigned char) dik;
 		key.m_mask = mask;
+	}
+}
+
+void ParsePads(const char* p_kinds, const char* p_script)
+{
+	if (p_script && !p_kinds) {
+		p_kinds = "xbox";
+	}
+	for (; p_kinds && *p_kinds && s_numPads < 8; s_numPads++) {
+		size_t n = strcspn(p_kinds, ",");
+		int kind = 0;
+		while (kind < 5 && (strlen(c_padKinds[kind]) != n || strncmp(c_padKinds[kind], p_kinds, n))) {
+			kind++;
+		}
+		if (kind == 5) {
+			Replay::Fail("unknown kind in LR2_REPLAY_PADS");
+		}
+		s_padKind[s_numPads] = kind;
+		p_kinds += n + (p_kinds[n] == ',');
+	}
+	while (p_script && *p_script && s_numPadKeys < 128) {
+		char item[64];
+		size_t n = strcspn(p_script, ",");
+		SDL_strlcpy(item, p_script, SDL_min(n + 1, sizeof(item)));
+		p_script += n + (p_script[n] == ',');
+		char* name = strchr(item, ':');
+		if (!name) {
+			continue;
+		}
+		*name++ = 0;
+		sPadKey& key = s_padKeys[s_numPadKeys++];
+		memset(&key, 0, sizeof(key));
+		unsigned int hold = 250;
+		if (char* more = strchr(name, ':')) {
+			*more++ = 0;
+			hold = (unsigned int) atoi(more);
+		}
+		if (name[0] >= '0' && name[0] <= '7' && name[1] == '/') {
+			key.m_pad = name[0] - '0';
+			name += 2;
+		}
+		key.m_at = (unsigned int) (atof(item) * 1000.0 + 0.5);
+		key.m_until = key.m_at + hold;
+		key.m_button = key.m_axis = -1;
+		for (int i = 0; i < Platform::ePad_Count; i++) {
+			if (!strcmp(name, c_padButtons[i])) {
+				key.m_button = i;
+			}
+		}
+		for (int i = 0; i < 5; i++) {
+			if (i != 2 && !strncmp(name, c_padAxes[i], 2) && (name[2] == '-' || name[2] == '+')) {
+				key.m_axis = i;
+				// "LX+0.4": part of the way
+				key.m_value = (int) ((name[2] == '-' ? -255 : 255) * (name[3] ? atof(name + 3) : 1.0));
+			}
+		}
+		if (key.m_button < 0 && key.m_axis < 0 && strcmp(name, "WAKE")) {
+			Replay::Fail("unknown button in LR2_REPLAY_PAD");
+		}
 	}
 }
 
@@ -175,6 +250,7 @@ void Start()
 	const char* stop = getenv("LR2_REPLAY_FRAMES");
 	s_stop = stop ? (unsigned int) atoi(stop) : 0;
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
+	ParsePads(getenv("LR2_REPLAY_PADS"), getenv("LR2_REPLAY_PAD"));
 	Platform::SoundUseDevice(0); // Frame() mixes: play positions follow the fake clock
 #if defined(_WIN32) && !defined(LR2_ASAN) // the address sanitizer's shadow memory needs the first look at a fault
 	AddVectoredExceptionHandler(1, Crash);
@@ -258,6 +334,52 @@ int KeyHit(int p_key)
 		}
 	}
 	return hit;
+}
+
+int GamepadCount()
+{
+	return s_numPads;
+}
+
+void GetGamepadInfo(int p_pad, Platform::sGamepadInfo* p_info)
+{
+	if (p_pad >= 0 && p_pad < s_numPads) {
+		SDL_snprintf(p_info->m_Name, sizeof(p_info->m_Name), "Scripted %s", c_padKinds[s_padKind[p_pad]]);
+		p_info->m_Buttons = Platform::ePad_Count;
+		p_info->m_Axes = 5;
+		p_info->m_ForceAxes = 2;
+		p_info->m_RangesKnown = 1;
+		p_info->m_Kind = (Platform::ePadKind) s_padKind[p_pad];
+		p_info->m_Serial = p_pad + 1;
+	}
+}
+
+void ReadGamepad(int p_pad, Platform::sGamepad* p_state)
+{
+	unsigned int now = KeyMs();
+	for (int i = 0; i < s_numPadKeys; i++) {
+		const sPadKey& key = s_padKeys[i];
+		if (key.m_pad == p_pad && now >= key.m_at && now < key.m_until) {
+			if (key.m_button >= 0) {
+				p_state->m_Buttons[key.m_button] = 0x80;
+			}
+			else if (key.m_axis >= 0) {
+				p_state->m_Axes[key.m_axis] = key.m_value;
+			}
+		}
+	}
+}
+
+int Interrupted()
+{
+	for (int i = 0; i < s_numPadKeys; i++) {
+		sPadKey& key = s_padKeys[i];
+		if (key.m_button < 0 && key.m_axis < 0 && !key.m_done && KeyMs() >= key.m_at) {
+			key.m_done = 1;
+			return 1;
+		}
+	}
+	return 0;
 }
 
 unsigned int KeyTime()

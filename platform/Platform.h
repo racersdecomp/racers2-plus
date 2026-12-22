@@ -89,8 +89,13 @@ struct sMouse {
 void ReadMouse(sMouse* p_mouse);
 
 // Pads and joysticks, numbered from 0. The count grows when another is plugged in (seen by PollEvent); one unplugged
-// reads as at rest until one of its name is plugged in, which takes its number.
+// reads as at rest until another is plugged in, which takes its number: first the number of one of its own name, then
+// (PLUS) any free one, since a dock or a sleep can bring the same pad back under another name.
 int GamepadCount();
+int GamepadConnected(int p_pad); // PLUS
+
+// PLUS: whose signs the pad's buttons carry, for the hints.
+enum ePadKind { ePadKind_Joystick /* not a recognised pad */, ePadKind_Xbox, ePadKind_PlayStation, ePadKind_Switch, ePadKind_Deck };
 
 struct sGamepadInfo {
 	char m_Name[128];
@@ -98,17 +103,28 @@ struct sGamepadInfo {
 	int m_Axes;
 	int m_ForceAxes; // 0: no rumble and no force feedback
 	int m_RangesKnown; // a recognised pad: its axes rest at 0 and end at -255 and 255
+	ePadKind m_Kind;   // PLUS
+	unsigned int m_Serial; // PLUS: another number, another device has taken this place
 };
 void GetGamepadInfo(int p_pad, sGamepadInfo* p_info);
 
 // As DirectInput shows an Xbox controller, whatever the pad: axes left X, left Y, left trigger minus right trigger,
-// right X, right Y, unused; buttons A, B, X, Y, left and right shoulder, back, start, left and right stick.
-// Joysticks and wheels without that layout: their own axes and buttons in their own order.
+// right X, right Y, unused; buttons A, B, X, Y, left and right shoulder, back, start, left and right stick; then (PLUS) the
+// d-pad, the triggers as buttons (down from a third of their way) and the paddles.
+// Joysticks and wheels without that layout: their own axes and buttons in their own order, those from the eleventh on
+// after the d-pad's four, which are the first hat (PLUS).
+enum ePadButton {
+	ePad_A, ePad_B, ePad_X, ePad_Y, ePad_LeftShoulder, ePad_RightShoulder, ePad_Back, ePad_Start, ePad_LeftStick,
+	ePad_RightStick, ePad_Up, ePad_Down, ePad_Left, ePad_Right, ePad_LeftTrigger, ePad_RightTrigger, ePad_Paddle1,
+	ePad_Paddle2, ePad_Paddle3, ePad_Paddle4, ePad_Count
+};
 struct sGamepad {
 	int m_Axes[6]; // -255 to 255
 	unsigned char m_Buttons[32];
 };
 void ReadGamepad(int p_pad, sGamepad* p_state);
+// PLUS: 1 once after the machine has slept (a Steam Deck's suspend) or a pad has been unplugged since the last call.
+int Interrupted();
 
 // --- Files. The only way the game opens them. A path may use either slash and any case; a relative one starts at the
 // working directory, which is the game's (read only there; saves and settings go under UserPath()).

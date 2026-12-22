@@ -9,6 +9,8 @@
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Engine/Core/Timing.h"
 
+#include "port/input.h" // PLUS
+
 #include <stddef.h>
 
 // match-only GUARD-PAD (rules D35, D37): 7 unused class-static declarations move the guard of this unit to the original
@@ -27,6 +29,8 @@ cController::cController(int p_record)
 	: ValidForSaving(1), pUser(NULL), UserID(0), pData(NULL), NumMappings(0)
 {
 	pInputDevice = NULL;
+	m_PlusUser = -1; // PLUS
+	m_PlusGeneration = 0;
 	m_HighInputFrame = -1;
 	RecordData = p_record;
 	DoesNotReplay = p_record == 0;
@@ -146,6 +150,9 @@ void cController::ChangeMapping(int p_index, const cControllerMapper& p_mapper)
 // FUNCTION: LEGORACERS2 0x4b7dd0
 cInputDevice* cController::GetRealDevice()
 {
+	if (m_PlusUser >= 0) { // PLUS: asked for by the rumble only
+		return Input::Pads(m_PlusUser);
+	}
 	if (NumMappings == 0) {
 		return NULL;
 	}
@@ -479,6 +486,7 @@ int cControlInterface::PollInputDevices(int p_force)
 		m_pKeyboard = gpInputSystem->GetNextDevice(0, tKeyboard);
 		m_pMouse = gpInputSystem->GetNextDevice(0, tMouse);
 		gpInputSystem->Update();
+		Input::Update(); // PLUS
 
 		for (i = 0; i < m_numRecords; i++) {
 			cController* record = m_Records[i];
@@ -525,10 +533,20 @@ static inline void RampDown(float* p_axis, float p_step)
 	*p_axis = v;
 }
 
+// PLUS: an action has several bindings, on both devices: the ones that are not held do not take it back. (The record starts
+// from nothing every time.)
+static inline void Press(cController* p_record, int p_button, float p_value)
+{
+	if (p_value >= 0.5f) {
+		p_record->CurrentData.SetButton(p_button, p_value);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4b86f0
 int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_frames)
 {
 	cControlInterface* mgr = this;
+	Input::Refresh(p_record); // PLUS
 	cControlData latest = *p_record->GetLastUsedData();
 	float frames = (float) (int) p_frames;
 	float rampStep = frames * m_KeyRampStep;
@@ -569,6 +587,9 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 			case tJoystick:
 				device = gpInputSystem->GetNextDevice(binding->m_DeviceId, tJoystick);
 				break;
+			case tVirtual: // PLUS
+				device = Input::Pads(binding->m_DeviceId);
+				break;
 			default:
 				continue;
 			}
@@ -582,7 +603,7 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 			float v = device->GetAxisPosition(binding->m_InputIndex);
 			if (binding->m_DestControlType != tDestControlAxis) {
 				if (binding->m_DestControlType > tDestControlAxisPositive && binding->m_DestControlType <= tDestControlAnalogButton) {
-					p_record->CurrentData.SetButton(binding->m_TargetIndex, v * 0.5f + 1.0f);
+					Press(p_record, binding->m_TargetIndex, v * 0.5f + 1.0f);
 				}
 			}
 			else {
@@ -595,7 +616,10 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 			if (v < 0.0f) {
 				if (binding->m_DestControlType != tDestControlAxis) {
 					if (binding->m_DestControlType > tDestControlAxisPositive && binding->m_DestControlType <= tDestControlAnalogButton) {
-						p_record->CurrentData.SetButton(binding->m_TargetIndex, v * -1.0f);
+						Press(p_record, binding->m_TargetIndex, v * -1.0f);
+					}
+					else { // PLUS: any half of a stick steers either way
+						p_record->CurrentData.SetAxis(binding->m_TargetIndex, binding->m_DestControlType == tDestControlAxisNegative ? v : -v);
 					}
 				}
 				else {
@@ -609,7 +633,10 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 			if (!(v < 0.0f)) {
 				if (binding->m_DestControlType != tDestControlAxis) {
 					if (binding->m_DestControlType > tDestControlAxisPositive && binding->m_DestControlType <= tDestControlAnalogButton) {
-						p_record->CurrentData.SetButton(binding->m_TargetIndex, v);
+						Press(p_record, binding->m_TargetIndex, v);
+					}
+					else if (v > 0.0f) { // PLUS
+						p_record->CurrentData.SetAxis(binding->m_TargetIndex, binding->m_DestControlType == tDestControlAxisNegative ? -v : v);
 					}
 				}
 				else {
@@ -644,21 +671,38 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 				break;
 			case tDestControlAnalogButton:
 				v = AbsBits(v);
-				p_record->CurrentData.SetButton(binding->m_TargetIndex, v);
+				Press(p_record, binding->m_TargetIndex, v);
 				break;
 			case tDestControlDigitalButton:
 				v = AbsBits(v);
-				p_record->CurrentData.SetButton(binding->m_TargetIndex, v >= 0.5f ? 1.0f : 0.0f);
+				Press(p_record, binding->m_TargetIndex, v >= 0.5f ? 1.0f : 0.0f);
 				break;
 			}
 			break;
 		}
 		case tSourceControlDigitalAxisNegative: {
 			float v = device->GetAxisPosition(binding->m_InputIndex);
-			if (binding->m_DestControlType != tDestControlAxis) {
+			if (binding->m_DestControlType == tDestControlAxisNegative || binding->m_DestControlType == tDestControlAxisPositive) {
+				// PLUS: a stick as a key (the menus)
+				float to = binding->m_DestControlType == tDestControlAxisNegative ? -1.0f : 1.0f;
+				flags[binding->m_TargetIndex] |= 1;
+				if (v <= -0.5f) {
+					flags[binding->m_TargetIndex] |= 2;
+					if (snap) {
+						value[binding->m_TargetIndex] = to;
+					}
+					else if (to > 0.0f) {
+						RampUp(&value[binding->m_TargetIndex], rampStep);
+					}
+					else {
+						RampDown(&value[binding->m_TargetIndex], rampStep);
+					}
+				}
+			}
+			else if (binding->m_DestControlType != tDestControlAxis) {
 				if (binding->m_DestControlType > tDestControlAxisPositive && binding->m_DestControlType <= tDestControlAnalogButton) {
 					if (v <= -0.5f) {
-						p_record->CurrentData.SetButton(binding->m_TargetIndex, -v);
+						Press(p_record, binding->m_TargetIndex, -v);
 					}
 				}
 			}
@@ -678,10 +722,27 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 		}
 		case tSourceControlDigitalAxisPositive: {
 			float v = device->GetAxisPosition(binding->m_InputIndex);
-			if (binding->m_DestControlType != tDestControlAxis) {
+			if (binding->m_DestControlType == tDestControlAxisNegative || binding->m_DestControlType == tDestControlAxisPositive) {
+				// PLUS: a stick as a key (the menus)
+				float to = binding->m_DestControlType == tDestControlAxisNegative ? -1.0f : 1.0f;
+				flags[binding->m_TargetIndex] |= 1;
+				if (v >= 0.5f) {
+					flags[binding->m_TargetIndex] |= 2;
+					if (snap) {
+						value[binding->m_TargetIndex] = to;
+					}
+					else if (to > 0.0f) {
+						RampUp(&value[binding->m_TargetIndex], rampStep);
+					}
+					else {
+						RampDown(&value[binding->m_TargetIndex], rampStep);
+					}
+				}
+			}
+			else if (binding->m_DestControlType != tDestControlAxis) {
 				if (binding->m_DestControlType > tDestControlAxisPositive && binding->m_DestControlType <= tDestControlAnalogButton) {
 					if (v >= 0.5f) {
-						p_record->CurrentData.SetButton(binding->m_TargetIndex, 1.0f);
+						Press(p_record, binding->m_TargetIndex, 1.0f);
 					}
 				}
 			}
@@ -728,7 +789,7 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 				break;
 			case tDestControlDigitalButton:
 			case tDestControlAnalogButton:
-				p_record->CurrentData.SetButton(binding->m_TargetIndex, v);
+				Press(p_record, binding->m_TargetIndex, v);
 				break;
 			}
 			break;
@@ -744,7 +805,7 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 				break;
 			case tDestControlDigitalButton:
 			case tDestControlAnalogButton:
-				p_record->CurrentData.SetButton(binding->m_TargetIndex, v);
+				Press(p_record, binding->m_TargetIndex, v);
 				break;
 			}
 			break;
@@ -753,6 +814,9 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 	}
 
 	for (i = 0; i < 2; i++) {
+		if (p_record->m_PlusUser >= 0 && flags[i] == 1 && p_record->CurrentData.m_D[i] != 0) {
+			continue; // PLUS: no key steers, but the stick does
+		}
 		if (flags[i] == 1) {
 			if (snap) {
 				value[i] = 0.0f;

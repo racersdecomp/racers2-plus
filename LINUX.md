@@ -31,7 +31,7 @@ driver, the exit code and the addresses of a crash.
 
 - Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. Without
   a chosen size it is the desktop's (1280x800 on a Deck), as on Windows (PORTING.md "Screen size and shape").
-- With a gamepad there at the start, the races' default device is the gamepad (GAME OPTIONS > CONTROLS), not the keyboard.
+- Keyboard and gamepads are both live (INPUT.md).
 - A start that fails (no display, no Vulkan) ends with exit code 1 and its reason in `lr2.log`; Windows ends with 0.
 - No `/options` dialog, no disc check, no DirectPlay (network play is off everywhere), no Direct3D 8 backend.
 - `wchar_t` is 16 bits (`-fshort-wchar`): the game's text is UTF-16. Do not pass such text to the C library.

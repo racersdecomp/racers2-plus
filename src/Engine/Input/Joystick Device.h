@@ -122,6 +122,7 @@ public:
 	int m_numForceAxes;            // 0x20c0
 	Platform::sGamepad m_State;    // 0x20c4
 	int m_Pad;                     // the platform layer's number
+	unsigned int m_Serial;         // PLUS: which device has that number
 	int m_Initialised;             // 0x2118
 	int m_SeenInput;               // 0x211c an axis has read non-zero
 	int m_ForceEnabled;            // 0x2120

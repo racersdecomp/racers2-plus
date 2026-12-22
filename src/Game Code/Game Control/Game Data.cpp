@@ -1,3 +1,4 @@
+#include "port/input.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -82,12 +83,6 @@ void cGameManager::InitialiseGameData()
 	}
 
 	for (int player = 0; player < 2; player++) {
-#ifdef __linux__ // PORT: a Steam Deck has no keyboard, and without one a race with the original's default cannot be driven
-		if (gpInputSystem->GetNextDevice(player, tJoystick)) {
-			SetDefaultControllerMappings(&GameData.m_ControllerMappings[player], tJoystick, player);
-			continue;
-		}
-#endif
 		SetDefaultControllerMappings(&GameData.m_ControllerMappings[player], tKeyboard, player);
 	}
 
@@ -178,6 +173,10 @@ void sGameData::SetPlayerName(const sPlayerName& p_name, int p_index)
 // FUNCTION: LEGORACERS2 0x40ad60
 void sLegoControllerMappings::MapController(cController* p_controller)
 {
+	if (this == &gpGameData->m_ControllerMappings[0] || this == &gpGameData->m_ControllerMappings[1]) {
+		Input::Attach(p_controller, this - gpGameData->m_ControllerMappings); // PLUS: both devices
+		return;
+	}
 	cControllerMapper binding;
 	p_controller->NumMappings = 0;
 	binding.SetDevice(m_ChosenDevice, m_JoystickDeviceIndex);

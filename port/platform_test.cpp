@@ -173,7 +173,7 @@ static void TestGamepad()
 		return;
 	}
 	Platform::GetGamepadInfo(pad, &info);
-	CHECK(info.m_Buttons == 10 && info.m_Axes == 5 && info.m_ForceAxes == 2 && info.m_RangesKnown);
+	CHECK(info.m_Buttons == Platform::ePad_Count && info.m_Kind == Platform::ePadKind_Xbox && info.m_Axes == 5 && info.m_ForceAxes == 2 && info.m_RangesKnown);
 
 	SDL_Joystick* joystick = SDL_GetJoystickFromID(id);
 	SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFTX, 32767);
@@ -181,12 +181,15 @@ static void TestGamepad()
 	SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767);
 	SDL_SetJoystickVirtualAxis(joystick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
 	SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_NORTH, true);
+	SDL_SetJoystickVirtualButton(joystick, SDL_GAMEPAD_BUTTON_DPAD_LEFT, true);
 	Pump();
 	Platform::sGamepad state;
 	Platform::ReadGamepad(pad, &state);
 	CHECK(state.m_Axes[0] == 255 && state.m_Axes[1] == -255 && state.m_Axes[2] == 255);
 	CHECK(state.m_Axes[3] == 0 && state.m_Axes[5] == 0);
 	CHECK(state.m_Buttons[3] && !state.m_Buttons[0]);
+	CHECK(state.m_Buttons[Platform::ePad_Left] && !state.m_Buttons[Platform::ePad_Right]);
+	CHECK(state.m_Buttons[Platform::ePad_LeftTrigger] && !state.m_Buttons[Platform::ePad_RightTrigger]);
 
 	Platform::sForce force;
 	memset(&force, 0, sizeof(force));
@@ -213,8 +216,11 @@ static void TestGamepad()
 	Platform::StartForce(pad, 2, &force);
 	CHECK(s_low == 0 && s_high == 0);
 
+	Platform::Interrupted();
+	CHECK(!Platform::Interrupted() && Platform::GamepadConnected(pad));
 	SDL_DetachVirtualJoystick(id);
 	Pump();
+	CHECK(Platform::Interrupted() && !Platform::Interrupted() && !Platform::GamepadConnected(pad));
 	Platform::ReadGamepad(pad, &state);
 	CHECK(state.m_Axes[0] == 0 && !state.m_Buttons[3]);
 
@@ -234,8 +240,23 @@ static void TestGamepad()
 	Pump();
 	CHECK(Platform::GamepadCount() == count + 1);
 	Platform::GetGamepadInfo(count, &info);
-	CHECK(!strcmp(info.m_Name, desc.name) && info.m_Buttons == 10);
+	CHECK(!strcmp(info.m_Name, desc.name) && info.m_Buttons == Platform::ePad_Count);
 	SDL_DetachVirtualJoystick(late);
+	SDL_DetachVirtualJoystick(id);
+	Pump();
+
+	// Back under another name, and as another kind: still the first free number, and the game can tell.
+	Platform::GetGamepadInfo(pad, &info);
+	unsigned int serial = info.m_Serial;
+	desc.name = "lr2 renamed pad";
+	desc.vendor_id = 0x054c;
+	desc.product_id = 0x0ce6; // DualSense
+	id = SDL_AttachVirtualJoystick(&desc);
+	CHECK(id != 0);
+	Pump();
+	CHECK(Platform::GamepadCount() == count + 1);
+	Platform::GetGamepadInfo(pad, &info);
+	CHECK(!strcmp(info.m_Name, desc.name) && info.m_Serial != serial && info.m_Kind == Platform::ePadKind_PlayStation);
 	SDL_DetachVirtualJoystick(id);
 	Pump();
 }

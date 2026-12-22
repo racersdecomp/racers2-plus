@@ -579,7 +579,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			}
 		}
 		else if (CurrMenuType == tMenuMainMenu) {
-			if ((rect.EdgeButtons & 0x42) != 0) {
+			if ((rect.EdgeButtons & 0x2) != 0) { // PLUS: 0x42; a pad's Start is no way out
 				int old;
 				if (MenuDepth == 0) {
 					old = -1;

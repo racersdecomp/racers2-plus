@@ -1761,7 +1761,8 @@ void cLegoCar::SetFeedback(float p_feedback)
 				if (boost > 1.0f) {
 					boost = 1.0f;
 				}
-				if (cRandom::GetRandomWrapper()->m_Float1.Next01() > 0.5f) {
+				// PLUS: not from the game's random numbers (Next01() > 0.5): the devices at hand must not change the race
+				if ((cAtomPhysics::UniqueFrameID >> 2) & 1) {
 					boost = boost * -1.0f;
 				}
 				params->m_ForceFeedback.m_pDevice->ApplyJolt(boost);

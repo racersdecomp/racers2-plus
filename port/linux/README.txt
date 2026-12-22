@@ -21,11 +21,11 @@ Steam Deck
 Controls
 --------
 Movies: A, B, Start or Escape skips them (not the first one).
-Menus with a pad: left stick, A to confirm, LB to go back (the original's choice of buttons). The d-pad does nothing, as in the original.
-In a race with a pad: left stick to steer, A to accelerate, press the left stick to pause. Each player's device and
-buttons are under GAME OPTIONS > CONTROLS. A save keeps them: after loading one from a PC with a keyboard, choose the pad
-there. A pad connected after the start must be chosen there too.
-Keyboard: arrows, Enter, Escape.
+Keyboard and gamepads work at the same time; nothing has to be chosen.
+Menus: d-pad or left stick, A to confirm, B to go back. LB / RB turn a brick, LT / RT pick the one before / after.
+Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses, B is the handbrake, RB fires, LB is the brick
+boost, Y talks, a click of the right stick looks behind, Start pauses.
+Keyboard: arrows, Enter, Escape. In split screen the first pad is the first player's, the second the second's.
 
 Full screen is the normal way, at the desktop's own size and shape; movies are 4:3 with black at the sides. Other sizes
 are under GAME OPTIONS > GRAPHICS.
