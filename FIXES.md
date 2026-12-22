@@ -37,6 +37,11 @@ Float grouping and rounding
 - The clock in seconds rounded twice (the loading screen presented one frame less).
 - HIGH sound quality: one volume in 1.5 million was 0.01 dB off (`log10f` against `log10`).
 
+Sound
+
+- The mixer's linear resampling lost the high frequencies (3.5 dB at 8 kHz).
+- The mixer clipped loud sums, up to 2.7 dB louder and distorted; Windows' limiter handles them now, as DirectSound's.
+
 Uninitialised memory (ours read other stack junk than the original)
 
 - Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic).
