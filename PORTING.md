@@ -306,7 +306,9 @@ Exactness is reachable; do not add tolerances.
   Draw into locals in the original's order, read from its disassembly: with inline helpers it is often not right to left
   (hot fragments draw y, x, z; the snow gust x, z). The random generators' state matches either way, so only the objects show it.
 - **`powf`** follows VC6's CRT (`port/include/port_compat.h`).
-- On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there.
+- On SSE, ARM and WebAssembly plain float arithmetic rounds like this too, except trig and `powf`, which need care there,
+  and products below 1.2e-38 inside a longer expression: x87 registers keep them exact to 24 bits, SSE rounds them to a
+  denormal. Only `Matrix::GetMatMul` imitates that (`TinySum`), the one place where it showed.
 
 Static initialisers: they run in link order as in the original (`port/static_order.cpp` undoes MinGW's reverse order), and
 VC6 ran them at 53-bit precision, so a float expression there rounds once (`Car Builder Overlays.cpp`).

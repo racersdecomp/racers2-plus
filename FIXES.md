@@ -36,6 +36,8 @@ Randomness and argument order (VC6 evaluates arguments right to left, with excep
 
 Float grouping and rounding
 
+- SSE2 only: `Matrix::GetMatMul` rounded products below the smallest normal float before adding them, x87 registers do not:
+  1e-45 instead of 0 in a minifig's inertia and spin (`bossmars` frame 1537; nothing visible).
 - Sums added in another order than VC6's: `Vector::Dot`, spline length, box overlap tests, contact force, tornado distance,
   follow camera distance, bump map binormal length, spark and minifig spark strength, water cell heights, steering input.
 - Found by reading the disassembly, no scenario showed them: firework trail length, computer car's standstill test, slizer
@@ -64,7 +66,10 @@ Sound
 
 Uninitialised memory (ours read other stack junk than the original)
 
-- Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic).
+- Ray test of the collision tree left the box half extents unset on unsplit axes (sun glare, arctic). Now 0. Remaining
+  difference, on purpose: in `bossarctic` the original shows the sun flare 3 frames later (frame 3508 on). Its stack slot
+  holds the height of a bone (1.52) of the last animated model drawn; with 0 written there in the original, all 5100
+  frames are equal in state, draws and sound. The tree's full extent there matches less (from frame 3360).
 - Terrain geometry left the height lift unset when no tile is processed.
 - Sea, shooting star and thunder ball materials took their opacity from stack junk (now 0, which draws as the original).
 - A collision list insert compared an unset variable; the original compares the new id with itself there.
