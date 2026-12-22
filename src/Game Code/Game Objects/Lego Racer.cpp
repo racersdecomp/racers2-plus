@@ -1271,7 +1271,7 @@ void cLegoRacer::TriggerShield(float p_unused)
 	// PLUS: the mech's shield also outside adventure when a human drives it
 	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
 	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker()
-			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking())))) {
+			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking(this))))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
 			cStoryManager* save = gTheGameManager.pStoryManager;
 			if (save->m_Medals.HasCarUpgrade(tCarUpgradeShield) == 0) {

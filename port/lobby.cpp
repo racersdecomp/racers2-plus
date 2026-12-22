@@ -36,6 +36,20 @@ sCharacterInfo s_shownDriver;
 int s_shownDriverSet;
 char s_text[11][96]; // the menu keeps the pointers
 
+int Held(const int* p_cards)
+{
+	int sum = 0;
+	for (int i = 0; i < tTourCardCount; i++) {
+		sum += p_cards[i];
+	}
+	return sum;
+}
+
+void Offered(int* p_offered)
+{
+	Tour::NetOffer(s_state.series.seed, s_state.series.round, s_state.host ? 0 : 1, s_state.me.cards, p_offered);
+}
+
 const char* const c_worlds[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
 
 int Finite(float p_value, float p_limit)
@@ -109,8 +123,13 @@ void Rows(cMenuManager* p_menu)
 	Set(p_menu, eRowMode, text);
 	if (SeriesRunning(series)) {
 		const sRace& race = series.races[series.round];
-		snprintf(text, sizeof(text), "RACE %d OF %d: %s %d", series.round + 1, series.count, c_worlds[race.world],
-			race.track);
+		if (race.world == tWorldXalax && race.track == 5) {
+			snprintf(text, sizeof(text), "RACE %d OF %d: ROCKET RACER", series.round + 1, series.count);
+		}
+		else {
+			snprintf(text, sizeof(text), "RACE %d OF %d: %s %d", series.round + 1, series.count, c_worlds[race.world],
+				race.track);
+		}
 	}
 	else if (series.mode == eModeTour) {
 		snprintf(text, sizeof(text), "FIVE RACES, ONE PER WORLD");
@@ -121,10 +140,22 @@ void Rows(cMenuManager* p_menu)
 	else {
 		snprintf(text, sizeof(text), "TRACK: %s %d", c_worlds[series.world], series.track);
 	}
-	Set(p_menu, eRowTrack, text);
-	Set(p_menu, eRowDriver, "BUILD DRIVER");
-	Set(p_menu, eRowCar, "CHOOSE OR BUILD CAR");
-	Set(p_menu, eRowReady, s_state.me.ready ? "READY - WAITING" : "READY?");
+	if (Picking()) {
+		// Three rows are the cards until one is taken.
+		int offered[Tour::CardsOffered];
+		Offered(offered);
+		Set(p_menu, eRowTrack, "PICK AN UPGRADE CARD");
+		for (int i = 0; i < Tour::CardsOffered; i++) {
+			snprintf(text, sizeof(text), "CARD: %s", Tour::CardName(offered[i]));
+			Set(p_menu, eRowDriver + i, text);
+		}
+	}
+	else {
+		Set(p_menu, eRowTrack, text);
+		Set(p_menu, eRowDriver, "BUILD DRIVER");
+		Set(p_menu, eRowCar, "CHOOSE OR BUILD CAR");
+		Set(p_menu, eRowReady, s_state.me.ready ? "READY - WAITING" : "READY?");
+	}
 	Set(p_menu, eRowLeave, "LEAVE");
 }
 
@@ -153,6 +184,12 @@ void Lines(cMenuManager* p_menu)
 			: s_state.peer.ready  ? "THE OTHER PLAYER IS READY"
 								  : "CONNECTED";
 	}
+	int row = p_menu->Selected(p_menu->MenuDepth);
+	if (Picking() && !s_state.note && row >= eRowDriver && row <= eRowReady) {
+		int offered[Tour::CardsOffered];
+		Offered(offered);
+		note = Tour::CardText(offered[row - eRowDriver]);
+	}
 	Set(p_menu, 9, note);
 	snprintf(text, sizeof(text), "YOU (%s)", s_state.me.loadout.name);
 	Set(p_menu, 10, text);
@@ -173,11 +210,25 @@ void Lines(cMenuManager* p_menu)
 		else {
 			snprintf(text, sizeof(text), "%s  %d - %d",
 				mine > theirs ? "YOU WIN" : mine < theirs ? "THEY WIN" : "A DRAW", mine, theirs);
+			if (series.mode == eModeTour) {
+				int length = (int) strlen(text);
+				snprintf(text + length, sizeof(text) - length, "  (ROCKET RACER %d)", series.points[c_players]);
+			}
 		}
 	}
 	else {
 		text[0] = ' ';
 		text[1] = 0;
+	}
+	if (series.mode == eModeTour && Held(s_state.me.cards) > 0) {
+		int length = (int) strlen(text);
+		length += snprintf(text + length, sizeof(text) - length, "   CARDS:");
+		for (int i = 0; i < tTourCardCount && length < (int) sizeof(text) - 1; i++) {
+			if (s_state.me.cards[i]) {
+				length += snprintf(text + length, sizeof(text) - length, s_state.me.cards[i] > 1 ? " %s X%d" : " %s",
+					Tour::CardName(i), s_state.me.cards[i]);
+			}
+		}
 	}
 	Set(p_menu, 12, text);
 }
@@ -199,7 +250,7 @@ void Arrange(cMenuManager* p_menu)
 	Place(p_menu, 9, 0.5f, 0.505f, 0.55f);
 	Place(p_menu, 10, 0.25f, 0.565f, 0.5f);
 	Place(p_menu, 11, 0.7f, 0.565f, 0.5f);
-	Place(p_menu, 12, 0.5f, 0.9f, 0.55f);
+	Place(p_menu, 12, 0.5f, 0.9f, 0.45f);
 	s_changed = 0;
 }
 
@@ -312,6 +363,31 @@ int ValidSeries(const sSeries& p_series)
 int SeriesRunning(const sSeries& p_series)
 {
 	return p_series.round < p_series.count && p_series.round > 0;
+}
+
+int ValidCards(const int* p_cards)
+{
+	for (int i = 0; i < tTourCardCount; i++) {
+		if (p_cards[i] < 0 || p_cards[i] > Tour::CardMax(i)) {
+			return 0;
+		}
+	}
+	return Held(p_cards) < c_maxRaces;
+}
+
+int Picking()
+{
+	const sSeries& series = s_state.series;
+	return series.mode == eModeTour && SeriesRunning(series) && Held(s_state.me.cards) < series.round;
+}
+
+void Pick(int p_slot)
+{
+	if (Picking() && p_slot >= 0 && p_slot < Tour::CardsOffered) {
+		int offered[Tour::CardsOffered];
+		Offered(offered);
+		s_state.me.cards[offered[p_slot]]++;
+	}
 }
 
 void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
@@ -463,6 +539,10 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 {
 	sSeries& series = s_state.series;
 	int own = s_state.host && !SeriesRunning(series);
+	if (Picking() && p_item >= eRowDriver && p_item <= eRowReady) {
+		Pick(p_item - eRowDriver);
+		return 1;
+	}
 	switch (p_item) {
 	case eRowMode:
 		if (!own) {

@@ -26,6 +26,7 @@ import netplay_test as nt  # noqa: E402
 MAGIC = 0x324E524C
 HELLO, WELCOME, REJECT, STATE, START, LOADED, GO, INPUT, BYE = range(9)
 SERIES = 96  # sizeof(Lobby::sSeries); a state is sizeof(Lobby::sPlayer) and it
+CARDS = 28  # sPlayer ends with: int ready, round, cards[7]
 
 
 def ready_state(peer, seconds):
@@ -34,7 +35,7 @@ def ready_state(peer, seconds):
     if body is None:
         return None
     body = bytearray(body)
-    struct.pack_into("<ii", body, len(body) - SERIES - 8, 1, 0)
+    struct.pack_into("<ii", body, len(body) - SERIES - CARDS - 8, 1, 0)
     return packet(STATE, bytes(body))
 
 
@@ -193,7 +194,7 @@ def main():
                     for _ in range(rng.randrange(1, 40)):
                         state[rng.randrange(len(state))] = rng.getrandbits(8)
                     peer.send(packet(STATE, bytes(state) if i % 4 else rng.randbytes(len(body))))
-                    peer.send(packet(START, rng.randbytes(20 + SERIES)))
+                    peer.send(packet(START, rng.randbytes(20 + 2 * CARDS + SERIES)))
                     if i % 50 == 0:
                         time.sleep(0.05)
                         peer.read()

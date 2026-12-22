@@ -5,6 +5,7 @@
 #define PLUS_LOBBY_H
 
 #include "Game Code/Bricks/Brick Creation.h"
+#include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Game Objects/Character Info.h"
 
 class cMenuManager;
@@ -27,6 +28,7 @@ struct sPlayer {
 	sLoadout loadout;
 	int ready;
 	int round; // the series round this player is ready for
+	int cards[tTourCardCount]; // tour: the upgrade cards picked in the running series
 };
 
 struct sRace {
@@ -64,6 +66,10 @@ void Default(sLoadout& p_loadout, int p_place, int p_car);
 // The host: the races of a new series from the choice, unless one is running.
 void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
 int SeriesRunning(const sSeries& p_series);
+int ValidCards(const int* p_cards);
+// This player has a tour card to pick before the next race.
+int Picking();
+void Pick(int p_slot); // one of the three offered
 
 // The menu page.
 void MenuText(cMenuManager* p_menu);   // the rows, before the menu lays them out

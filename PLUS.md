@@ -133,3 +133,16 @@ What reading the code found is in `PLUS_RESEARCH.md`.
   for a new one.
 - What the lobby writes: the game's own in-memory copies of the builders' results (saved cars, drivers), as in a
   one-player visit to them. Nothing goes to disk unless the player saves from the main menu.
+
+## The tour for two players: decided, review
+
+- MODE: TOUR in the lobby. Five races drawn once for both (a track of Sandy Bay, Arctic, Dino and Mars, then Rocket
+  Racer's), back to the lobby after each. No `/tour` switch is needed.
+- Before races 2 to 5 each player takes one of three upgrade cards: three lobby rows turn into them, and the line below
+  says what the highlighted one does. Each player is offered their own three and does not see the other's picks until
+  the race. A card only changes its owner's car. The same cards and limits as the one-player tour.
+- The last race has three racers: both players and Rocket Racer.
+- Standings are points over the five races, for each race the number of racers finished behind (2, 1, 0 in the last).
+  The player with more points wins the tour; unlike the one-player tour it need not be decided by beating Rocket Racer.
+  His points are shown.
+- Driver and car may be changed between races once the card is taken.

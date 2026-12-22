@@ -27,11 +27,22 @@ const int CardsOffered = 3;
 
 int Offered(); // /tour was given
 int Active();  // the race data is a tour's
+
+// Netplay (port/netplay.cpp): a tour for two players in one split-screen race, with each one's own cards. The series,
+// the points and the picks are the lobby's (port/lobby.cpp); here only what the cards do in the race.
+const int Players = 2;
+void NetStart(const int (*p_cards)[tTourCardCount]); // before the race is set up
+void NetEnd();
+int Net();
+int Player(cLegoRacer* p_racer); // whose cards the car uses: 0 or 1; -1: nobody's
+int CardMax(int p_card);
+// The cards offered to a player before race p_round (counted from 0): the same for the same arguments.
+void NetOffer(unsigned int p_seed, int p_round, int p_player, const int* p_held, int* p_offered);
 int Finale();  // ... and its world and track are Rocket Racer's
 void Start();  // draws the tracks, fills the league arrays, clears the cards
 void ResetRace(); // the cards' timers, at every start of a race (also a restart or an action replay)
 
-int Cards(int p_card); // how many of this card the player holds
+int Cards(int p_card, int p_player = 0); // how many of this card the player holds
 void Offer();          // draws the next three cards
 int OfferedCard(int p_slot);
 void Pick(int p_slot);
@@ -40,9 +51,9 @@ const char* CardText(int p_card);
 const char* NextRaceName(int p_race);
 void Summary(char* p_out, int p_size); // the cards held
 
-float EngineUpgrade(); // the three upgrade values of the race setup, 0..1
-float WheelUpgrade();
-float ShieldUpgrade();
+float EngineUpgrade(int p_player = 0); // the three upgrade values of the race setup, 0..1
+float WheelUpgrade(int p_player = 0);
+float ShieldUpgrade(int p_player = 0);
 
 void RaceFinished(int p_playerWon);
 int LastRaceWon();
@@ -51,7 +62,7 @@ int LastRaceWon();
 void UpdateRacer(cLegoRacer* p_racer, float p_time);
 void Fire(cLegoRacer* p_racer);      // the fire button: drops oil or ice when no weapon is held
 int BlockHit(cLegoRacer* p_racer);   // 1: a weapon hit is absorbed
-int Blocking();                      // the MARS SHIELD is up
+int Blocking(cLegoRacer* p_racer);   // the MARS SHIELD is up
 // What the player's car stands on (the wheels' contacts with anything fixed): where a slick or a spike goes. 0: in the
 // air, or not the player's car in a tour.
 int GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal);

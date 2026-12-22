@@ -995,7 +995,8 @@ void cSecondaryManager::SetRaceData()
 	}
 
 	if (gpRaceData->GameType == tGameTypeSplitScreen) {
-		gpRaceData->NumberOfRacers = 2;
+		// PLUS: in netplay's tour Rocket Racer joins the two for the last race
+		gpRaceData->NumberOfRacers = Tour::Finale() ? 3 : 2;
 		humans = 2;
 	}
 	else {
@@ -1175,9 +1176,10 @@ void cSecondaryManager::SetRaceData()
 
 			if (Tour::Active()) {
 				// PLUS: the tour's cards
-				player->EngineUpgrade = Tour::EngineUpgrade();
-				player->WheelUpgrade = Tour::WheelUpgrade();
-				player->ShieldUpgrade = Tour::ShieldUpgrade();
+				int owner = Tour::Net() ? i : 0;
+				player->EngineUpgrade = Tour::EngineUpgrade(owner);
+				player->WheelUpgrade = Tour::WheelUpgrade(owner);
+				player->ShieldUpgrade = Tour::ShieldUpgrade(owner);
 			}
 
 			if (m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatSuperSpeed)) {

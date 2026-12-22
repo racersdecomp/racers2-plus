@@ -240,6 +240,10 @@ seed, delay, detail level, the series and a hash of both cars as it has them; th
 own. Both then set up the race from the same two records, and the lockstep runs as before. After the race both games
 return to the lobby; each counts the points from its own simulation.
 
+In a tour the state and the start also carry each player's upgrade cards (counts, checked against each card's limit).
+The three cards offered come from the series' seed, the round and the player, so neither side sends offers. The host
+sends its state along with the start: it can start before the 200 ms state with its last pick has gone out.
+
 **What arrives is not trusted.** Datagrams are only taken from the peer's address, by size; every number is range checked
 before use: brick ids against the brick list and each rotation's model, the chassis brick last and nowhere else, chassis
 number, positions and bounds finite, driver part indices against the part lists, the name printable ASCII, mode, world,

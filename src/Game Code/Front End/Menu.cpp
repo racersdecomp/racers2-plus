@@ -2019,7 +2019,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			title = 0x39b;
 		}
 		pStrings[6]->SetText(title, 0, 0);
-		if (Tour::Active() && gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces) {
+		if (Tour::Active() && !Tour::Net() && gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces) {
 			// PLUS: the tour is won by beating Rocket Racer
 			pStrings[6]->SetText((unsigned char*) (Tour::LastRaceWon() ? "TOUR WON!" : "TOUR OVER"), 0, 0);
 		}

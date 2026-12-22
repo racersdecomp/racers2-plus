@@ -21,7 +21,7 @@
 //   testing: /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
 //   or a little after the race), /netvanish ticks (exit without a word), /netunlike n (settings unlike the other side's,
 //   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, both sides),
-//   /netseed n (host)
+//   /netseed n (host), /netcut ticks (both sides: the players' race is over at that tick)
 
 #define private public
 #define protected public
@@ -73,7 +73,7 @@ namespace
 {
 enum {
 	c_magic = 0x324e524c, // "LRN2"
-	c_protocol = 2,
+	c_protocol = 3,
 	c_port = 47624,
 	c_window = 8,       // ticks run ahead of the last remote controls
 	c_ring = 512,       // ticks of controls and hashes kept
@@ -111,6 +111,7 @@ struct sPacket {
 			unsigned int seed;
 			int delay, detail;
 			unsigned int loadout[2]; // hashes of the host's and the joiner's, as the host has them
+			int cards[2][tTourCardCount]; // tour: each one's, as the host has them
 			unsigned char series[sizeof(Lobby::sSeries)];
 		} start;
 		struct {
@@ -155,6 +156,7 @@ int s_port = c_port;
 char s_joinName[128];
 int s_delay = 2, s_world = 0, s_track = 1, s_laps = 0, s_car = -1, s_detail;
 int s_netLaps; // /netlaps, 0 without
+unsigned int s_cut;
 unsigned int s_seed, s_version, s_end, s_vanish;
 int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps, s_ownRumble;
 int s_lag, s_jitter, s_loss, s_speed = 1;
@@ -369,6 +371,7 @@ void Configure()
 	s_loss = Switch("/netloss", 0);
 	s_end = Switch("/netend", 0);
 	s_vanish = Switch("/netvanish", 0);
+	s_cut = Switch("/netcut", 0);
 	s_speed = Switch("/netspeed", 1);
 	if (s_speed < 1 || s_speed > 16) {
 		s_speed = 1;
@@ -558,6 +561,10 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	loadouts[s_isHost ? 0 : 1] = lobby.me.loadout;
 	loadouts[s_isHost ? 1 : 0] = lobby.peer.loadout;
 	lobby.me.ready = lobby.peer.ready = 0;
+	if (!lobby.series.round) { // a new series
+		memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
+		memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
+	}
 	s_seed = p_seed;
 	s_delay = p_delay;
 	s_detail = p_detail;
@@ -585,6 +592,19 @@ void StartRace(unsigned int p_seed, int p_delay, int p_detail)
 	gpRaceData->WorldID = race.world;
 	gpRaceData->TrackID = race.track;
 	gpRaceData->AdventureMode = 0;
+	if (lobby.series.mode == Lobby::eModeTour) {
+		int cards[2][tTourCardCount];
+		memcpy(cards[s_isHost ? 0 : 1], lobby.me.cards, sizeof(cards[0]));
+		memcpy(cards[s_isHost ? 1 : 0], lobby.peer.cards, sizeof(cards[0]));
+		Tour::NetStart(cards);
+		for (int i = 0; i < 2; i++) {
+			Log("cards of racer %d: %d %d %d %d %d %d %d", i + 1, cards[i][0], cards[i][1], cards[i][2], cards[i][3],
+				cards[i][4], cards[i][5], cards[i][6]);
+		}
+	}
+	else {
+		Tour::NetEnd();
+	}
 	gTheGameManager.pMenuManager->SetActivePlayers(3);
 	gTheGameManager.pDemoManager->Sleep();
 	menu->StartTheRace(1);
@@ -642,6 +662,8 @@ void Unpair()
 	lobby.connected = lobby.peerLoadout = 0;
 	lobby.peer.ready = lobby.me.ready = 0;
 	lobby.series.count = lobby.series.round = 0;
+	memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
+	memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
 	memset(lobby.series.points, 0, sizeof(lobby.series.points));
 	s_welcomed = s_peerGone = s_started = 0;
 	if (s_isHost) {
@@ -1191,6 +1213,9 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 	unsigned int remote = s_remoteInput[(tick <= s_remote ? tick : s_remote) % c_ring];
 	s_usedInput[tick % c_ring] = remote;
 	SetInputs(tick, s_localInput[tick % c_ring], remote);
+	for (int i = 0; s_cut && tick == s_first + s_cut && i < 2; i++) {
+		Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
+	}
 	RunTick(p_list, p_timer, p_dt);
 	Hash(s_hash[tick % c_ring], tick);
 	cRaceManager* race = RaceManager();
@@ -1364,12 +1389,14 @@ void ReceiveState(const sPacket& p_packet)
 	Lobby::sSeries series;
 	memcpy(&player, p_packet.state, sizeof(player));
 	memcpy(&series, p_packet.state + sizeof(player), sizeof(series));
-	if (player.ready < 0 || player.ready > 1 || player.round < 0 || player.round > Lobby::c_maxRaces) {
+	if (player.ready < 0 || player.ready > 1 || player.round < 0 || player.round > Lobby::c_maxRaces ||
+		!Lobby::ValidCards(player.cards)) {
 		return;
 	}
 	if (s_phase != eLobby) {
 		// The joiner is ready and has not seen our start.
 		if (s_isHost && s_started && player.ready && (s_phase == eLoading || s_phase == eSync)) {
+			SendState(); // it may be behind on what the start refers to
 			NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
 		}
 		return;
@@ -1408,6 +1435,11 @@ void ReceiveStart(const sPacket& p_packet)
 		p_packet.start.detail < 1 || p_packet.start.detail > 10 ||
 		p_packet.start.loadout[0] != LoadoutHash(lobby.peer.loadout) ||
 		p_packet.start.loadout[1] != LoadoutHash(lobby.me.loadout)) {
+		return;
+	}
+	if (series.mode == Lobby::eModeTour && series.round > 0 &&
+		(memcmp(p_packet.start.cards[0], lobby.peer.cards, sizeof(lobby.peer.cards)) ||
+			memcmp(p_packet.start.cards[1], lobby.me.cards, sizeof(lobby.me.cards)))) {
 		return;
 	}
 	lobby.series = series;
@@ -1603,6 +1635,7 @@ void Detach(cGameLoopTimeController* p_timer)
 		s_ownDetail = -1;
 	}
 	// Back to the lobby, with the same player or waiting for one.
+	Tour::NetEnd();
 	s_phase = eLobby;
 	s_inRace = s_started = s_peerLoaded = s_go = 0;
 	s_over = s_continueAt = 0;
@@ -1782,12 +1815,24 @@ public:
 		if (!onPage || !s_welcomed || !lobby.peerLoadout) {
 			return;
 		}
-		if (lobby.autoReady && !lobby.me.ready && p_now - s_menuSince > 1500) {
+		if (lobby.autoReady && ::Lobby::Picking() && p_now - s_menuSince > 1500) {
+			::Lobby::Pick(s_isHost ? 0 : 1);
+			return;
+		}
+		// A script (/netkeys) gets to see the final standings: no new series by itself.
+		int shown = lobby.series.count > 1 && lobby.series.round >= lobby.series.count &&
+			HasCommandLineSwitch("/netkeys");
+		if (lobby.autoReady && !shown && !lobby.me.ready && p_now - s_menuSince > 1500) {
 			lobby.me.ready = 1;
 			lobby.me.round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
 		}
 		int round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
-		if (s_isHost && lobby.me.ready && lobby.peer.ready && lobby.peer.round == round) {
+		int held = 0;
+		for (int i = 0; i < tTourCardCount; i++) {
+			held += lobby.peer.cards[i];
+		}
+		int carded = lobby.series.mode != ::Lobby::eModeTour || !round || held == round; // theirs is picked
+		if (s_isHost && lobby.me.ready && lobby.peer.ready && lobby.peer.round == round && carded) {
 			::Lobby::StartSeries(lobby.series, s_seed, s_netLaps);
 			unsigned int seed = (unsigned int) GetTickCount() * 2654435761u + s_seed;
 			s_startPacket.magic = c_magic;
@@ -1795,9 +1840,16 @@ public:
 			s_startPacket.start.seed = seed;
 			s_startPacket.start.delay = s_linkDelay;
 			s_startPacket.start.detail = (int) gpGameData->m_DetailLevel;
+			if (!lobby.series.round) { // StartRace clears them too
+				memset(lobby.me.cards, 0, sizeof(lobby.me.cards));
+				memset(lobby.peer.cards, 0, sizeof(lobby.peer.cards));
+			}
+			memcpy(s_startPacket.start.cards[0], lobby.me.cards, sizeof(lobby.me.cards));
+			memcpy(s_startPacket.start.cards[1], lobby.peer.cards, sizeof(lobby.peer.cards));
 			s_startPacket.start.loadout[0] = LoadoutHash(lobby.me.loadout);
 			s_startPacket.start.loadout[1] = LoadoutHash(lobby.peer.loadout);
 			memcpy(s_startPacket.start.series, &lobby.series, sizeof(lobby.series));
+			SendState(); // the car and cards the start refers to may not have gone out yet
 			for (int i = 0; i < 3; i++) {
 				NetSocket::Send(&s_startPacket, (int) (8 + sizeof(s_startPacket.start)));
 			}

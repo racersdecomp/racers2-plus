@@ -341,7 +341,7 @@ int cWeaponIcespikes::DropASpike()
 	cLegoRacer* owner = m_pOwnerRacer;
 
 	// PLUS: in a tour the player's car raises a spike on the ground under it
-	int tourCar = owner->m_RacerType == tRacerTypeNormal && Tour::Cards(tTourCardIce);
+	int tourCar = owner->m_RacerType == tRacerTypeNormal && Tour::Cards(tTourCardIce, Tour::Player(owner));
 	if (owner->m_RacerType != tRacerTypeArcticBoss && !tourCar)
 		return 0;
 

@@ -41,13 +41,14 @@ const sTourCardInfo s_Cards[tTourCardCount] = {
 
 int s_Active;
 unsigned int s_Random;
-int s_Cards_[tTourCardCount];
+int s_Net;
+int s_Cards_[Tour::Players][tTourCardCount]; // one player: the first row
 int s_Offered[Tour::CardsOffered];
 int s_LastRaceWon;
-float s_DropWait;  // until the next oil or ice drop
-float s_BlockLeft; // the shield is up
-float s_BlockWait; // until it is charged again
-int s_IceNext;     // with both oil and ice, which is next
+float s_DropWait[Tour::Players];  // until the next oil or ice drop
+float s_BlockLeft[Tour::Players]; // the shield is up
+float s_BlockWait[Tour::Players]; // until it is charged again
+int s_IceNext[Tour::Players];     // with both oil and ice, which is next
 int s_OfferRace;   // the race the offered cards were drawn before (0: none)
 
 int Draw(int p_count)
@@ -65,10 +66,10 @@ float Capped(float p_value)
 
 void Tour::ResetRace()
 {
-	s_DropWait = 0.0f;
-	s_BlockLeft = 0.0f;
-	s_BlockWait = 0.0f;
-	s_IceNext = 0;
+	memset(s_DropWait, 0, sizeof(s_DropWait));
+	memset(s_BlockLeft, 0, sizeof(s_BlockLeft));
+	memset(s_BlockWait, 0, sizeof(s_BlockWait));
+	memset(s_IceNext, 0, sizeof(s_IceNext));
 }
 
 int Tour::Offered()
@@ -76,8 +77,72 @@ int Tour::Offered()
 	return HasCommandLineSwitch("/tour") != 0;
 }
 
+void Tour::NetStart(const int (*p_cards)[tTourCardCount])
+{
+	s_Net = 1;
+	memcpy(s_Cards_, p_cards, sizeof(s_Cards_));
+	ResetRace();
+}
+
+void Tour::NetEnd()
+{
+	if (s_Net) {
+		s_Net = 0;
+		memset(s_Cards_, 0, sizeof(s_Cards_));
+	}
+}
+
+int Tour::Net()
+{
+	return s_Net;
+}
+
+int Tour::Player(cLegoRacer* p_racer)
+{
+	if (p_racer->m_ControlType != tRacerControlHuman) {
+		return -1;
+	}
+	if (!s_Net) {
+		return 0;
+	}
+	for (int i = 0; i < Players; i++) {
+		if (gpRaceData->m_pRacer[i] == p_racer) {
+			return i;
+		}
+	}
+	return -1;
+}
+
+int Tour::CardMax(int p_card)
+{
+	return s_Cards[p_card].m_Max;
+}
+
+void Tour::NetOffer(unsigned int p_seed, int p_round, int p_player, const int* p_held, int* p_offered)
+{
+	unsigned int random = p_seed + 0x9e3779b9u * (unsigned int) (p_round * Players + p_player + 1);
+	int pool[tTourCardCount];
+	int count = 0;
+	for (int i = 0; i < tTourCardCount; i++) {
+		if (p_held[i] < s_Cards[i].m_Max) {
+			pool[count++] = i;
+		}
+	}
+	for (int slot = 0; slot < CardsOffered; slot++) {
+		random = random * 1103515245u + 12345u;
+		int pick = count ? (int) ((random >> 16) % (unsigned int) count) : 0;
+		p_offered[slot] = count ? pool[pick] : 0;
+		if (count) {
+			pool[pick] = pool[--count];
+		}
+	}
+}
+
 int Tour::Active()
 {
+	if (s_Net) {
+		return gpRaceData->GameType == tGameTypeSplitScreen;
+	}
 	return s_Active && gpRaceData->RaceType == tRaceTypeLeague && gpRaceData->GameType == tGameTypeOnePlayer;
 }
 
@@ -89,6 +154,7 @@ int Tour::Finale()
 void Tour::Start()
 {
 	s_Active = 1;
+	s_Net = 0;
 	s_Random = HasCommandLineSwitch("/tourseed") ? (unsigned int) GetCommandLineSwitchInt("/tourseed")
 												 : (unsigned int) time(0);
 	memset(s_Cards_, 0, sizeof(s_Cards_));
@@ -112,9 +178,9 @@ void Tour::Start()
 	gpRaceData->NumberOfLaps = gpRaceData->LeagueNumLaps[0];
 }
 
-int Tour::Cards(int p_card)
+int Tour::Cards(int p_card, int p_player)
 {
-	return Active() ? s_Cards_[p_card] : 0;
+	return Active() && p_player >= 0 && p_player < Players ? s_Cards_[p_player][p_card] : 0;
 }
 
 void Tour::Offer()
@@ -126,7 +192,7 @@ void Tour::Offer()
 	int pool[tTourCardCount];
 	int count = 0;
 	for (int i = 0; i < tTourCardCount; i++) {
-		if (s_Cards_[i] < s_Cards[i].m_Max) {
+		if (s_Cards_[0][i] < s_Cards[i].m_Max) {
 			pool[count++] = i;
 		}
 	}
@@ -145,7 +211,7 @@ int Tour::OfferedCard(int p_slot)
 
 void Tour::Pick(int p_slot)
 {
-	s_Cards_[s_Offered[p_slot]]++;
+	s_Cards_[0][s_Offered[p_slot]]++;
 }
 
 const char* Tour::CardName(int p_card)
@@ -169,9 +235,9 @@ void Tour::Summary(char* p_out, int p_size)
 	int length = snprintf(p_out, p_size, "Yours:");
 	int any = 0;
 	for (int i = 0; i < tTourCardCount; i++) {
-		if (s_Cards_[i] && length < p_size) {
-			length += snprintf(p_out + length, p_size - length, s_Cards_[i] > 1 ? "%s %s x%d" : "%s %s",
-				any ? "," : "", s_Cards[i].m_Name, s_Cards_[i]);
+		if (s_Cards_[0][i] && length < p_size) {
+			length += snprintf(p_out + length, p_size - length, s_Cards_[0][i] > 1 ? "%s %s x%d" : "%s %s",
+				any ? "," : "", s_Cards[i].m_Name, s_Cards_[0][i]);
 			any = 1;
 		}
 	}
@@ -180,20 +246,20 @@ void Tour::Summary(char* p_out, int p_size)
 	}
 }
 
-float Tour::EngineUpgrade()
+float Tour::EngineUpgrade(int p_player)
 {
 	ResetRace(); // the race setup asks once per race
-	return Capped(0.2f * (float) Cards(tTourCardEngine));
+	return Capped(0.2f * (float) Cards(tTourCardEngine, p_player));
 }
 
-float Tour::WheelUpgrade()
+float Tour::WheelUpgrade(int p_player)
 {
-	return Capped(0.3f * (float) Cards(tTourCardGrip));
+	return Capped(0.3f * (float) Cards(tTourCardGrip, p_player));
 }
 
-float Tour::ShieldUpgrade()
+float Tour::ShieldUpgrade(int p_player)
 {
-	return Capped(0.4f * (float) Cards(tTourCardShield));
+	return Capped(0.4f * (float) Cards(tTourCardShield, p_player));
 }
 
 void Tour::RaceFinished(int p_playerWon)
@@ -206,26 +272,28 @@ int Tour::LastRaceWon()
 	return s_LastRaceWon;
 }
 
-int Tour::Blocking()
+int Tour::Blocking(cLegoRacer* p_racer)
 {
-	return Active() && s_BlockLeft > 0.0f;
+	int player = Active() ? Player(p_racer) : -1;
+	return player >= 0 && s_BlockLeft[player] > 0.0f;
 }
 
 void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 {
-	if (!Active() || p_racer->m_ControlType != tRacerControlHuman) {
+	int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
 		return;
 	}
-	if (s_DropWait > 0.0f) {
-		s_DropWait -= p_time;
+	if (s_DropWait[player] > 0.0f) {
+		s_DropWait[player] -= p_time;
 	}
-	if (s_BlockLeft > 0.0f) {
-		s_BlockLeft -= p_time;
+	if (s_BlockLeft[player] > 0.0f) {
+		s_BlockLeft[player] -= p_time;
 	}
-	else if (s_BlockWait > 0.0f) {
-		s_BlockWait -= p_time;
+	else if (s_BlockWait[player] > 0.0f) {
+		s_BlockWait[player] -= p_time;
 	}
-	int turbo = Cards(tTourCardTurbo);
+	int turbo = Cards(tTourCardTurbo, player);
 	if (turbo && p_racer->m_RageBoost == 0.0f) {
 		p_racer->UpdateRage(p_time * 0.04f * (float) turbo); // full after 25 s with one card
 	}
@@ -268,12 +336,12 @@ int Tour::GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal)
 
 void Tour::Fire(cLegoRacer* p_racer)
 {
-	if (!Active() || p_racer->m_ControlType != tRacerControlHuman || p_racer->m_RacerType != tRacerTypeNormal
-		|| s_DropWait > 0.0f) {
+	int player = Active() ? Player(p_racer) : -1;
+	if (player < 0 || p_racer->m_RacerType != tRacerTypeNormal || s_DropWait[player] > 0.0f) {
 		return;
 	}
-	int oil = Cards(tTourCardOil);
-	int ice = Cards(tTourCardIce);
+	int oil = Cards(tTourCardOil, player);
+	int ice = Cards(tTourCardIce, player);
 	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
 	if ((!oil && !ice) || weapons->DoesRacerHaveAWeapon(p_racer)) {
 		return;
@@ -284,28 +352,29 @@ void Tour::Fire(cLegoRacer* p_racer)
 		return; // in the air: nothing to drop onto, and nothing is used up
 	}
 	// With both, they take turns.
-	int drop = oil && ice ? (s_IceNext++ & 1 ? tWeaponIceCrystal : tWeaponOilSlick) : oil ? tWeaponOilSlick
+	int drop = oil && ice ? (s_IceNext[player]++ & 1 ? tWeaponIceCrystal : tWeaponOilSlick) : oil ? tWeaponOilSlick
 																						  : tWeaponIceCrystal;
 	sAIEventData data;
 	data.m_pRacer = p_racer;
 	data.m_WeaponType = drop;
 	weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
 	weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, p_racer);
-	s_DropWait = 8.0f / (float) (drop == tWeaponOilSlick ? oil : ice);
+	s_DropWait[player] = 8.0f / (float) (drop == tWeaponOilSlick ? oil : ice);
 }
 
 int Tour::BlockHit(cLegoRacer* p_racer)
 {
-	int count = Cards(tTourCardBlock);
-	if (!count || p_racer->m_ControlType != tRacerControlHuman) {
+	int player = Active() ? Player(p_racer) : -1;
+	int count = player < 0 ? 0 : Cards(tTourCardBlock, player);
+	if (!count) {
 		return 0;
 	}
-	if (s_BlockLeft <= 0.0f) {
-		if (s_BlockWait > 0.0f) {
+	if (s_BlockLeft[player] <= 0.0f) {
+		if (s_BlockWait[player] > 0.0f) {
 			return 0;
 		}
-		s_BlockLeft = 2.5f;
-		s_BlockWait = 12.0f / (float) count;
+		s_BlockLeft[player] = 2.5f;
+		s_BlockWait[player] = 12.0f / (float) count;
 	}
 	p_racer->TriggerShield(0.0f);
 	return 1;
