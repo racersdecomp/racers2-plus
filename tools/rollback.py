@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The rollback experiment (ROLLBACK.md): build with -DLR2_ROLLBACK=ON into build-port-rollback/, run a scenario of
+"""The rollback experiment (NETWORKING.md "Rollback"): build with -DLR2_ROLLBACK=ON into build-port-rollback/, run a scenario of
 tools/rt.py with port/rollback_test.cpp on, and say which memory differed after running the same ticks again.
 
   python tools/rollback.py [SCENARIO] [--n 30] [--every 300] [--cont a|c] [--set all|heap] [--skip TEXT]... [check args]

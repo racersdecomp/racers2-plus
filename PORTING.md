@@ -1,8 +1,17 @@
-# Porting: the clang build (Phase 0)
+# Porting: the clang build
 
 The game builds with llvm-mingw (clang, i686, strict SSE2; x87 as an option); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
-supported here: the matching build lives in the preservation repository. Open issues: [PORT_QUEUE.md](PORT_QUEUE.md).
+supported here: the matching build lives in the preservation repository. What is checked and what is open: [STATUS.md](STATUS.md).
 Fixes, differences and kept quirks: [FIXES.md](FIXES.md) (add a line with every such change).
+
+## Scope
+
+- **Portable is what a player can do in the shipped game, on a modern stack**: Windows, Linux (Steam Deck), the browser, later
+  macOS. Multiplayer is split screen only; the network code stays in the source, switched off.
+- Anything a player could not do in the retail game belongs to racers2-plus, all network play included (NETWORKING.md).
+- The original exe is the reference: every step is checked against its behaviour. Original replays need not stay compatible;
+  determinism within the port is kept (fixed step, seeded generators, no new dependence on the clock), for netplay later.
+- License: LGPL-3.0-or-later, as the preservation repository; the bundled libraries keep their own.
 
 ## Build and run
 
@@ -96,7 +105,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port.py draws NAME --frame N` | the draw calls of one frame of both exes as a text diff | 2-30 s |
 | `python tools/port.py state NAME --frame N` | the game objects of one frame of both exes: the members that differ, by name (below) | 20 s, 1 min the first time |
 | `python tools/rtobjects.py` | writes `tools/rtobjects.txt`, the compared members of every object class, again (after a class layout changes) | 40 s |
-| `python tools/port.py frames NAME --at N,mN` | the back buffer of our exe at those frames with the D3D8 and the SDL backend (`LR2_GFX`), compared pixel by pixel (GRAPHICS.md step 4) | 1-4 min |
+| `python tools/port.py frames NAME --at N,mN` | the back buffer of our exe at those frames with the D3D8 and the SDL backend (`LR2_GFX`), compared pixel by pixel ("Graphics") | 1-4 min |
 | `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port.py calls NAME --frame N --io` | function tests: which functions give other outputs for equal inputs (below) | 1-5 min |
@@ -105,8 +114,8 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
 | `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
-| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
-| `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
+| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ("64-bit and other systems"); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
+| `python tools/rollback.py [NAME]` | the rollback experiment ([NETWORKING.md](NETWORKING.md) "Rollback"): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
 desktop of its own, so nothing shows; `LR2HOOK_HIDDEN_DESKTOP=0` shows it), writes the game state after every
@@ -130,7 +139,7 @@ sound still shows. Cost: about 3 s on a `race` run (14 s against 12 s), a 5 MB t
 
 ### The harness and the platform layer
 
-Our exe gets its window, events and clock from `platform/` (SDL3, linked statically; PLAN.md). The original is tapped at its
+Our exe gets its window, events and clock from `platform/` (SDL3, linked statically; "The platform layer"). The original is tapped at its
 Windows imports and time-stamp reads as before; in ours the harness replaces the layer's clock, timer and `WindowVisible`
 functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL itself keeps the real clock.
 
@@ -154,6 +163,49 @@ Windows lists 16-bit display modes to a program on its first run only, or with i
 640 x 480 x 16, so ours falls back to 32-bit (`cDisplay::Init`). To compare full screen on the real display
 (`port.py shots resolution`), set `__COMPAT_LAYER=DWM8And16BitMitigation`, else the original quits at once. The headless
 `resolution` scenario needs neither: it replays the recorded mode list.
+
+## The platform layer
+
+SDL3 does window, events, input, gamepads, timing, files and audio output, behind `platform/`.
+
+- `Platform.h` is all the game may use: no SDL and no Windows types. `PlatformSDL.cpp` implements it; `PlatformWin32.h` is the
+  Windows-only rest (window handle). Plain functions, one window, polled; add a function only when game code needs it.
+  Everything that reads the clock goes through the layer, because the harness replaces those functions in our exe (below).
+- Input: the keyboard is read by PC scan code, which is DirectInput's DIK number (saved bindings hold it). Every pad reads as
+  DirectInput shows an Xbox controller. Force effects carry the numbers the original gave DirectInput; wheels get them through
+  SDL's haptics, rumble pads a motor mix (`UpdateRumble`: our choice, no DirectInput rule exists).
+- Files: `ResolvePath` takes either slash and any case; `UserPath` is where saves go (My Documents on Windows, where the
+  original's are, else `SDL_GetPrefPath`); the two registry keys read as absent outside Windows. The layer allocates with SDL,
+  never `new`: in the game `new` is the game's own heap, which is not thread-safe.
+- Sound (`Sound.h`): the `IDirectSound8` interfaces the game already speaks, on our own mixer (`SoundSDL.cpp`) and an SDL3
+  audio stream. Volume, pan, distance, direction and doppler follow what DirectSound did when measured
+  (`port/sound_probe.cpp`); buffers go silent without the focus.
+- SDL3 is pinned source (a development commit, for its WebGPU backend; hash in `tools/fetch_portable_toolchain.py`), built as a
+  static library with only the parts in use (`SDL_OFF` in `tools/port.py`). Move the pin on purpose and run the gate.
+
+## Graphics
+
+The game makes every Direct3D call through `gfx::Device` (`gfx/Device.h`), a narrow interface under `cDisplay`. Two backends:
+`gfx/DeviceD3D8.cpp` (the reference, Windows) and `gfx/DeviceSDL.cpp` (SDL's GPU API: Direct3D 12, Vulkan, Metal, WebGPU).
+`LR2_GFX=sdl` picks the second on Windows; `LR2_GFX_DEBUG=1` and `LR2_GFX_LOG=FILE` help. Only `DeviceD3D8.cpp` and
+`port/d3dx_port.cpp` include Direct3D headers; `gfx/D3D8Names.h` names the numbers, which keep Direct3D 8's values.
+
+What the game asks of Direct3D 8 (measured on 2026-12-21 over the scenarios, on one machine's capabilities;
+`tools/gfx_inventory.py`): seven vertex formats; triangle lists and strips and a line list; two texture-stage setups; eight
+blend settings; stencil for shadows; no fog, no render targets, no read-back during play; A8R8G8B8, X8R8G8B8 and DXT3
+textures (BC2; unpacked only where it is missing). A frame may skip the clear (a skybox covers it), so contents carry over.
+
+The SDL backend records each frame, uploads once and replays it into an offscreen colour and depth target that is then shown.
+Vertex lighting, texture stages, alpha test and the transformed (`XYZRHW`) vertices are done in one shader,
+`gfx/shaders/screen.hlsl`; `tools/build_shaders.py` compiles it to DXIL, SPIR-V, MSL and WGSL, and the result is committed.
+(For MSL the entry point is `main0`; the MSL has never been compiled.) The backend allocates from the C runtime, not the
+game's heap.
+
+Differences from Direct3D 8 (last compared on Windows, Direct3D 12, 40 scenarios, at most 0.21% of a frame): mostly single
+edge pixels, probably because the drivers' fixed-function transforms round differently from our shader (not proven); cube maps
+are filtered across face edges. Full screen is a borderless window with the picture scaled, not a mode change. No 16-bit
+modes. The original's screen shot code writes rows without BMP padding, so a width that is not a multiple of 4 gives a broken
+file; kept. A lost device or a failed submit makes a new GPU device and uploads the textures again (`Recover`).
 
 ## Movies
 
@@ -201,8 +253,7 @@ with a car record (`m_Records[0..4]`). With other choices the boss scenarios' ti
 
 ### Results
 
-2026-12-22, both builds: state, draw calls and sound calls equal in every frame of all 40 scenarios, `boot` included
-([STATUS.md](STATUS.md)).
+The latest results of all scenarios: [STATUS.md](STATUS.md).
 
 x87 build (`--x87`), 2026-12-21:
 
@@ -251,7 +302,7 @@ the original's x87, the reference for porting bugs.
 - `(float) largeInt * c` rounds twice on SSE and once on x87. Above 2^24 write `(float) ((double) i * c)` (the clock in
   seconds: one ulp there made the loading screen present one frame less).
 
-Two traps that made SSE2 draws differ (queue 31), both because the game runs with the x87 at 24 bits, SSE2 build too:
+Two traps that made SSE2 draws differ, both because the game runs with the x87 at 24 bits, SSE2 build too:
 
 - clang converts an unsigned 64-bit integer to double with `fildll` + `fadds` on i386, and `fadds` rounds to a float.
   CORE-MATH's rarely taken accurate paths so returned float-precision doubles. Cast to `int64_t` first where it fits; look
@@ -340,7 +391,38 @@ git merge --no-ff upstream/main        # a real merge commit, so the next sync s
   multiplication and drifted race at frame 1212.
 - A new `D3D*` name from upstream does not compile until `gfx/D3D8Names.h` has it (value from `d3d8types.h` /
   `d3d8caps.h`); upstream's `#include <d3d8.h>` stays removed.
+- `CONTRIBUTING.md`: keep ours.
 - Renames: look in `tools/rename_applied.tsv`'s new lines and grep `hook/`, `platform/`, `gfx/` and `tools/port*.py` for old names.
+
+## 64-bit and other systems
+
+The x86_64 Windows build and the native Linux build ([LINUX.md](LINUX.md)) exist; 32-bit stays the default.
+
+    python tools/port.py --x64 build          # build-port-x64/, SDL GPU backend only
+    python tools/port.py build                # the x86 build it is compared with
+    python tools/port_replay.py menu race     # both run the same replay; the game state of every frame, bit for bit
+
+**Run a 64-bit exe only under a memory limit.** An early one reached 34 GB and took the machine down (pointer arrays cleared
+by `* 4` made a render list into a cycle). `port_replay.py` limits both exes and sets a timeout; for anything else use
+`python tools/memcap.py --timeout 300 -- <full path of the exe>`.
+
+The harness reads the original's addresses, so it cannot drive a 64-bit exe. `platform/Replay.h` is the check: `LR2_REPLAY`
+fixes the clock and keys, skips movies and writes each frame's state (`port/replay_state.cpp`). It does not compare the other
+game objects, pictures between the sampled frames, or what is heard.
+
+Rules when changing code:
+
+- `long` is 8 bytes on 64-bit Linux and macOS: use `LONG` / `DWORD` / `gfx::Long` for Windows' 32 bits.
+- `wchar_t` is 16 bits (`-fshort-wchar`) outside Windows; do not pass the game's text to the C library.
+- Pointers go in pointer-sized types; arrays of them are sized by `sizeof`. Sizes or offsets written as numbers fail only
+  when the code runs. The structs that read a class by hand-written views (`Anim Master.h`, `Weapon Oilslick.h`,
+  `Script Trigger.h`) are padded to the x86_64 layout by number: a field added behind one moves it silently (only
+  `Anim Master.cpp` checks).
+- Structs read from files that hold pointers are read field by field or converted (`Model File.h`, `Terrain File.h`,
+  `ConvertHullBlock`). `port_64bit.py` lists the records whose layout changes, `port_windows.py` the Windows names left.
+- The game calls the C library's `rand` and expects Microsoft's sequence; web and Linux replace it.
+- What macOS would take: a Mac or Apple's headers and ARM64; the calls, types and 16-bit characters are solved by the Linux
+  build's headers (`port/web/include`, `port/linux/linux_compat.cpp`).
 
 ## The PORT: list
 
@@ -351,7 +433,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | --- | --- |
 | `Engine/Core/Asm Memory.h` | copy / fill macros use memcpy / memset |
 | Inline asm outside `Engine/Direct3D` | C++: memcpy / memset, `lrintf`, plain float sums, `__builtin_debugtrap`; the x87 control word is GNU asm |
-| `Render/Model File.h`, `Terrain/Terrain File.h` | structs with pointers read from files field by field (PLATFORMS.md) |
+| `Render/Model File.h`, `Terrain/Terrain File.h` | structs with pointers read from files field by field ("64-bit and other systems") |
 | `scFile Read.cpp` (`ConvertHullBlock`) | collision blocks converted from the file's 32-bit layout |
 | Pointers kept in `int` | pointer-sized types (`intptr_t`), pointer arrays by `sizeof` |
 | `Core/Text Case.h` and its users | own stricmp / strupr / strlwr; `GlobalAlloc` is `malloc` / `calloc` |

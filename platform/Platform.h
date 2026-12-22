@@ -1,7 +1,7 @@
 #ifndef PLATFORM_LAYER_H
 #define PLATFORM_LAYER_H
 
-// The platform layer: everything the game asks of the operating system goes through this interface (PLAN.md, "Platform
+// The platform layer: everything the game asks of the operating system goes through this interface (PORTING.md, "The platform
 // layer"). No SDL and no Windows types here; PlatformSDL.cpp implements it with SDL3. What only exists on Windows, and
 // only until the renderer, input and sound have moved, is in PlatformWin32.h.
 //

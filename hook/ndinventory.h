@@ -1,4 +1,4 @@
-// State inventory of the null Direct3D 8 device (GRAPHICS.md section 1), included by nulld3d8.cpp only.
+// State inventory of the null Direct3D 8 device (PORTING.md "Graphics"), included by nulld3d8.cpp only.
 // LR2HOOK_INVENTORY=<file>: every distinct thing the game asks of the device becomes one line "<count> <key>";
 // the file is rewritten at each Present that added a key, and every 256 presents. tools/gfx_inventory.py runs the
 // scenarios and merges the files. No CRT calls (see nulld3d8.cpp).

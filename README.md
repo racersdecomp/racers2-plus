@@ -2,7 +2,7 @@
 
 A fork of the byte-matching decompilation of **LEGO Racers 2** (PC, Attention To Detail, 2001),
 [racersdecomp/racers2](https://github.com/racersdecomp/racers2), that builds with modern compilers and is being moved to
-a portable platform layer. Plan: [PLAN.md](PLAN.md).
+a portable platform layer. Scope and design: [PORTING.md](PORTING.md); what is checked and open: [STATUS.md](STATUS.md).
 
 No original game code or assets are included. You need your own copy of the game disc.
 
@@ -22,8 +22,9 @@ the names the PS2 release of the game carries.
 
 ## Status and building
 
-The game builds with llvm-mingw (32-bit) on Windows and is checked against the original exe. How to build, run and
-check it: [PORTING.md](PORTING.md). A native 64-bit Linux build (PC, Steam Deck): [LINUX.md](LINUX.md). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
+The game builds with llvm-mingw (32-bit) on Windows, or on Linux for Wine, and is checked against the original exe. How to
+build, run and check it: [PORTING.md](PORTING.md). A native 64-bit Linux build (PC, Steam Deck): [LINUX.md](LINUX.md).
+In a browser: [WEB.md](WEB.md). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
 
 ## Source layout
 
@@ -63,7 +64,7 @@ Every function carries `// FUNCTION: LEGORACERS2 0xADDR` (`// STUB:` for a place
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the workflow, conventions and matching notes.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to change the port.
 
 ## License
 

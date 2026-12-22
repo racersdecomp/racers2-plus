@@ -146,7 +146,7 @@ if(LR2_ASAN)
   target_link_options(lr2 PRIVATE ${SANITIZE})
 endif()
 
-# The rollback experiment (ROLLBACK.md, tools/rollback.py): off, nothing of it is compiled.
+# The rollback experiment (NETWORKING.md "Rollback", tools/rollback.py): off, nothing of it is compiled.
 option(LR2_ROLLBACK "snapshot / restore / re-run test of the simulation" OFF)
 if(LR2_ROLLBACK)
   target_sources(lr2 PRIVATE rollback_test.cpp)

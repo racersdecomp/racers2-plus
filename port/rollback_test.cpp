@@ -1,4 +1,4 @@
-// Rollback experiment (ROLLBACK.md): in a race, snapshot the simulation, let the game play n ticks, restore, run the
+// Rollback experiment (NETWORKING.md "Rollback"): in a race, snapshot the simulation, let the game play n ticks, restore, run the
 // same ticks twice more without rendering, and compare. Not a feature.
 //
 // LR2_ROLLBACK="n=30,every=300,cont=a,set=all,dir=DIR"

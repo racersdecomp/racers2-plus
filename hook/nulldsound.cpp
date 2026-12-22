@@ -1,4 +1,4 @@
-// Null DirectSound 8 for the runtime harness (queue 24): LR2HOOK_SOUNDLOG=<file>. Nothing is played; every call that
+// Null DirectSound 8 for the runtime harness: LR2HOOK_SOUNDLOG=<file>. Nothing is played; every call that
 // changes what would be heard is one line, "<frame> <op> #<buffer> ...", and play positions follow the harness clock (not
 // the audio device), so both exes get the same answers. #<buffer> counts buffers in creation order; `play` names the
 // sound by a hash of the samples it holds then. Floats are their bit patterns (tools/port.py prints them as numbers).

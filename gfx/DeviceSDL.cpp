@@ -1,4 +1,4 @@
-// gfx::Device on SDL3's GPU API (GRAPHICS.md 3, step 4). Chosen by LR2_GFX=sdl (gfx/Select.cpp).
+// gfx::Device on SDL3's GPU API (PORTING.md "Graphics"). Chosen by LR2_GFX=sdl (gfx/Select.cpp).
 //
 // The game's frame is recorded: each draw's vertices are converted into one layout and copied into a per-frame arena,
 // with the state they were drawn with. At present the arena is uploaded once and the list is replayed into an offscreen
@@ -621,7 +621,7 @@ public:
 		m_viewport = *p_viewport;
 		return 0;
 	}
-	// Render targets are never used at run time (GRAPHICS.md 1.6): these two are for the sizes.
+	// Render targets are never used at run time (PORTING.md "Graphics"): these two are for the sizes.
 	virtual Result GetRenderTarget(Surface** p_surface)
 	{
 		m_backBuffer.m_refs++;
