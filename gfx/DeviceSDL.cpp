@@ -327,7 +327,7 @@ typedef KeyMap<SDL_GPUSampler*> SamplerMap;
 class cSDLDevice : public Device, public CrtObject {
 public:
 	cSDLDevice()
-		: m_gpu(0), m_window(0), m_claimed(0), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
+		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
 		  m_draws(0)
 	{
@@ -531,16 +531,21 @@ public:
 		SDL_GPUTexture* screen = 0;
 		Uint32 width = 0, height = 0;
 		if (m_claimed && SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_window, &screen, &width, &height) && screen) {
+			Viewport shown = Placement(width, height);
 			SDL_GPUBlitInfo blit;
 			SDL_zero(blit);
 			blit.source.texture = m_colour;
 			blit.source.w = m_width;
 			blit.source.h = m_height;
 			blit.destination.texture = screen;
-			blit.destination.w = width;
-			blit.destination.h = height;
-			blit.load_op = SDL_GPU_LOADOP_DONT_CARE;
-			blit.filter = width == m_width && height == m_height ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
+			blit.destination.x = shown.X;
+			blit.destination.y = shown.Y;
+			blit.destination.w = shown.Width;
+			blit.destination.h = shown.Height;
+			// Black beside a full screen picture of another shape.
+			blit.load_op = shown.Width == width && shown.Height == height ? SDL_GPU_LOADOP_DONT_CARE : SDL_GPU_LOADOP_CLEAR;
+			blit.clear_color.a = 1.0f;
+			blit.filter = shown.Width == m_width && shown.Height == m_height ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
 			SDL_BlitGPUTexture(commands, &blit);
 		}
 		SDL_SubmitGPUCommandBuffer(commands);
@@ -894,27 +899,30 @@ public:
 		*p_surface = surface;
 		return 0;
 	}
-	// The screen as Direct3D's front buffer shows it: our picture at the window's place in it, black elsewhere.
+	// The screen as Direct3D's front buffer shows it: in a window, our picture stretched over the window's client area at
+	// its place, black elsewhere. In full screen Direct3D's front buffer has the back buffer's size: the picture at 0, 0.
 	virtual Result GetFrontBuffer(Surface* p_surface)
 	{
 		Bytes picture;
 		if (!ReadBack(picture)) {
 			return c_fail;
 		}
-		int x = 0, y = 0;
-		SDL_GetWindowPosition(m_window, &x, &y);
+		int x = 0, y = 0, width = m_width, height = m_height;
+		if (m_windowed) {
+			SDL_GetWindowPosition(m_window, &x, &y);
+			Platform::GetWindowSize(&width, &height);
+		}
 		Allocate(*p_surface);
 		memset(&p_surface->m_data[0], 0, p_surface->m_data.size());
-		for (int row = 0; row < (int) m_height; row++) {
+		for (int row = 0; row < height; row++) {
 			int to = y + row;
-			int left = x < 0 ? -x : 0;
-			int width = (int) m_width - left;
-			if (x + left + width > (int) p_surface->m_width) {
-				width = (int) p_surface->m_width - x - left;
+			if (to < 0 || to >= (int) p_surface->m_height) {
+				continue;
 			}
-			if (to >= 0 && to < (int) p_surface->m_height && width > 0) {
-				memcpy(&p_surface->m_data[(to * p_surface->m_width + x + left) * 4], &picture[(row * m_width + left) * 4],
-					width * 4);
+			const unsigned char* from = &picture[(size_t) (row * (int) m_height / height) * m_width * 4];
+			unsigned char* line = &p_surface->m_data[(size_t) to * p_surface->m_width * 4];
+			for (int column = x < 0 ? -x : 0; column < width && x + column < (int) p_surface->m_width; column++) {
+				memcpy(line + (x + column) * 4, from + column * (int) m_width / width * 4, 4);
 			}
 		}
 		return 0;
@@ -1074,6 +1082,7 @@ private:
 	{
 		m_width = p_params->BackBufferWidth;
 		m_height = p_params->BackBufferHeight;
+		m_windowed = p_params->Windowed;
 		if (!m_width || !m_height) {
 			int width, height;
 			Platform::GetWindowSize(&width, &height);
@@ -1264,6 +1273,24 @@ private:
 			}
 		}
 		return first;
+	}
+
+	// Where the picture goes on a screen of this size: a window is stretched over, as Direct3D 8's Present does; full
+	// screen keeps the picture's shape, centred.
+	Viewport Placement(unsigned int p_width, unsigned int p_height) const
+	{
+		Viewport shown = {0, 0, p_width, p_height, 0.0f, 1.0f};
+		if (!m_windowed) {
+			if ((unsigned long long) p_width * m_height > (unsigned long long) p_height * m_width) {
+				shown.Width = p_height * m_width / m_height;
+				shown.X = (p_width - shown.Width) / 2;
+			}
+			else {
+				shown.Height = p_width * m_height / m_width;
+				shown.Y = (p_height - shown.Height) / 2;
+			}
+		}
+		return shown;
 	}
 
 	Viewport ClampedViewport() const
@@ -1934,10 +1961,10 @@ private:
 		}
 	}
 
-	// The offscreen target's pixels, B8G8R8A8, top row first.
+	// The offscreen target's pixels, B8G8R8A8, top row first: what was presented last. What is recorded since is not
+	// replayed first (the game records the next frame's clear before it looks at the screen shot key).
 	int ReadBack(Bytes& p_out)
 	{
-		Flush();
 		SDL_GPUTransferBufferCreateInfo info;
 		SDL_zero(info);
 		info.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
@@ -2028,6 +2055,7 @@ private:
 	SDL_Window* m_window;
 	int m_claimed;
 	unsigned int m_width, m_height; // the back buffer's
+	int m_windowed;
 	SDL_GPUTexture* m_colour;
 	SDL_GPUTexture* m_depth;
 	SDL_GPUTextureFormat m_depthFormat;
