@@ -5,6 +5,8 @@
 #include <mmsystem.h>
 #include <dsound.h>
 
+#include "platform/Platform.h"
+
 // Vendored Xiph headers (third_party/xiph, libogg 1.0rc2 / libvorbis 1.0rc1).
 #include <ogg/ogg.h>
 #include <vorbis/codec.h>
@@ -36,7 +38,7 @@ public:
 	int m_ClipLength;             // 0x0c clip length in bytes (written only) UNSURE-NAME
 	LPDIRECTSOUNDBUFFER m_Buffer; // 0x10
 	int m_ClipActive;             // 0x14 the clip has not run out
-	HANDLE m_File;                // 0x18
+	Platform::sFile* m_File;      // 0x18
 	int m_FilePos;                // 0x1c offset of the next read
 	int m_EndReached;             // 0x20 silence has been written after the clip (written only) UNSURE-NAME
 	int m_unk0x24;                // 0x24

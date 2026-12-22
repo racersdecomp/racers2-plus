@@ -3372,13 +3372,20 @@ int PlatformGamepadCount()
 	return 0;
 }
 
+// My Documents: LR2HOOK_DOCS, as TapSHGetFolderPathA gives the original (InstallDocsTap).
+HRESULT WINAPI TapSHGetFolderPathA(HWND p_wnd, int p_csidl, HANDLE p_token, DWORD p_flags, LPSTR p_path);
+void PlatformUserPath(char* p_out, int p_size)
+{
+	TapSHGetFolderPathA(0, 5 /* CSIDL_PERSONAL */, 0, 0, p_out);
+}
+
 const int c_clockTaps = 7, c_inputTaps = 4;
-sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
+sPlatformTap g_platformTaps[c_clockTaps + c_inputTaps + 1] = {{"p_ms", 0, (void*) PlatformMs}, {"p_counter", 0, (void*) PlatformCounter},
 	{"p_frequency", 0, (void*) PlatformFrequency}, {"p_delay", 0, (void*) PlatformDelay},
 	{"p_addtimer", 0, (void*) PlatformAddTimer}, {"p_removetimer", 0, (void*) PlatformRemoveTimer},
 	{"p_visible", 0, (void*) PlatformWindowVisible}, {"p_keys", 0, (void*) PlatformReadKeyboard},
 	{"p_mouse", 0, (void*) PlatformReadMouse}, {"p_keyhit", 0, (void*) PlatformKeyHit},
-	{"p_padcount", 0, (void*) PlatformGamepadCount}};
+	{"p_padcount", 0, (void*) PlatformGamepadCount}, {"p_userpath", 0, (void*) PlatformUserPath}};
 bool g_platformClock = false;
 
 int InstallPlatformClock()
@@ -3407,6 +3414,16 @@ int InstallPlatformInput()
 	if (n)
 		Log("KEYS  platform layer: %d of 4 input functions replaced%s", n, n == c_inputTaps ? "" : ": WARNING");
 	return n;
+}
+
+// The portable build asks the layer for the documents directory: call after LR2HOOK_DOCS has been read.
+int InstallPlatformDocs()
+{
+	sPlatformTap* docs = &g_platformTaps[c_clockTaps + c_inputTaps];
+	if (!g_docsDir[0] || !docs->at || !WriteJmp(docs->at, (DWORD) docs->to))
+		return 0;
+	Log("DOCS  platform layer: UserPath replaced");
+	return 1;
 }
 
 // "8" -> 8000, "0.5" -> 500
@@ -3518,6 +3535,7 @@ void InstallTaps()
 		g_d3dTaps = true; // lay9: the dumps and watch counters are taken in the Present tap
 	n += PatchIat(g_base, "user32.dll", "MessageBoxA", (void*) TapMessageBoxA);
 	n += InstallShotTaps();
+	n += InstallPlatformDocs();
 	// AddVectoredExceptionHandler is XP+ and not in the VC6 headers.
 	tAddVeh add = (tAddVeh) GetProcAddress(GetModuleHandleA("kernel32.dll"), "AddVectoredExceptionHandler");
 	if (add)
@@ -3908,7 +3926,7 @@ void ApplyTap()
 		else if (StrEqI(key, "tscpush")) c_fixedAt[0] = v;
 		else if (StrEqI(key, "tscpop")) c_fixedAt[1] = v;
 		else if (StrEqI(key, "tscread")) c_fixedAt[2] = v;
-		for (int t = 0; t < c_clockTaps + c_inputTaps; t++)
+		for (int t = 0; t < c_clockTaps + c_inputTaps + 1; t++)
 			if (StrEqI(key, g_platformTaps[t].name)) g_platformTaps[t].at = v;
 	}
 	Log("lr2tap: syms %s%s: debugwrite %08x amsgexit %08x movieplay %08x tsc %08x %08x %08x", path,

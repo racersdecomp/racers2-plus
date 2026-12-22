@@ -15,7 +15,7 @@
 struct sAsyncRead {
 	int m_active;        // 0x00
 	int m_pending;       // 0x04 an overlapped read was issued
-	HANDLE m_file;       // 0x08
+	Platform::sFile* m_file; // 0x08
 	DWORD m_size;        // 0x0c bytes requested
 	DWORD m_done;        // 0x10 bytes transferred
 	char* m_buffer;      // 0x14
@@ -51,8 +51,8 @@ cCommentaryPlayer::cCommentaryPlayer(int p_file, LPDIRECTSOUND p_dsound, int p_r
 	m_EndReached = 0;
 	m_Playing = 0;
 	m_maxSamplesPerPass = 0x1000;
-	m_File = CreateFileA((LPCSTR) p_file, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0x8000080, NULL);
-	if (m_File == INVALID_HANDLE_VALUE) {
+	m_File = Platform::FileOpen((LPCSTR) p_file, Platform::eOpen_Read);
+	if (!m_File) {
 		__asm int 3
 		return;
 	}
@@ -91,7 +91,7 @@ cCommentaryPlayer::~cCommentaryPlayer()
 {
 	Stop();
 	m_Buffer->Release();
-	CloseHandle(m_File);
+	Platform::FileClose(m_File);
 }
 
 // FUNCTION: LEGORACERS2 0x4f2270
@@ -160,7 +160,7 @@ void cCommentaryPlayer::FillBuffer()
 void cCommentaryPlayer::Play(int p_offset, int p_length)
 {
 	if (p_length == -1) {
-		p_length = GetFileSize(m_File, NULL);
+		p_length = (int) Platform::FileSize(m_File);
 		if (p_length == -1) {
 			__asm int 3
 		}
@@ -170,7 +170,7 @@ void cCommentaryPlayer::Play(int p_offset, int p_length)
 	m_EndReached = 0;
 	m_ClipOffset = p_offset;
 	m_ClipLength = p_length;
-	SetFilePointer(m_File, p_offset, NULL, FILE_BEGIN);
+	Platform::FileSeek(m_File, p_offset, Platform::eSeek_Set);
 	m_FilePos = p_offset;
 	if (m_DecoderReady) {
 		ClearDecoder();
@@ -211,7 +211,7 @@ int cCommentaryPlayer::IsBusy()
 }
 
 // FUNCTION: LEGORACERS2 0x4f25a0
-int StartRead(HANDLE p_file, int p_unused, void* p_dest, DWORD p_size)
+int StartRead(Platform::sFile* p_file, int p_unused, void* p_dest, DWORD p_size)
 {
 	int i;
 	sAsyncRead* entry;
@@ -232,7 +232,9 @@ found:
 		entry->m_dest = entry->m_buffer;
 	}
 	entry->m_active = 1;
-	if (!ReadFile(p_file, entry->m_buffer, p_size, &entry->m_done, NULL)) {
+	int read = Platform::FileRead(p_file, entry->m_buffer, p_size);
+	entry->m_done = read > 0 ? read : 0;
+	if (read < 0) {
 		return -1;
 	}
 	return i;
@@ -247,12 +249,6 @@ int FinishRead(int p_index, DWORD* p_size)
 	}
 
 	sAsyncRead* entry = &g_asyncReadTable[p_index];
-	if (entry->m_pending == 1) {
-		if (!GetOverlappedResult(entry->m_file, &entry->m_overlapped, &entry->m_done, TRUE)) {
-			entry->m_active = 0;
-			return 0;
-		}
-	}
 	if (entry->m_dest != entry->m_buffer) {
 		CopyBytes(entry->m_dest, entry->m_buffer, entry->m_done);
 	}
@@ -281,16 +277,7 @@ int PollFinishedRead(int* p_index)
 	for (i = *p_index; i < 32; i++) {
 		entry = &g_asyncReadTable[i];
 		if (entry->m_active == 1) {
-			if (entry->m_pending != 1) {
-				goto found;
-			}
-			if (GetOverlappedResult(entry->m_file, &entry->m_overlapped, &entry->m_done, FALSE)) {
-				goto found;
-			}
-			if (GetLastError() != ERROR_IO_PENDING) {
-				entry->m_done = 0;
-				goto found;
-			}
+			goto found; // PORT: reads are never overlapped, so an active one is done
 		}
 	}
 	return 0;

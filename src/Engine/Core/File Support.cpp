@@ -25,44 +25,35 @@ BOOL cFile::OpenFileForReading(const char* p_name)
 		g_firstGameDataOpen = 0;
 	}
 
-	m_Handle = CreateFileA(name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Platform::Delay(500);
-		m_Handle = CreateFileA(p_name, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, NULL);
-	}
-
-	return m_Handle != INVALID_HANDLE_VALUE;
+	m_Handle = Platform::FileOpen(name, Platform::eOpen_Read);
+	return m_Handle != NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4620
 BOOL cFile::OpenFileForWriting(const char* p_name)
 {
-	m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Platform::Delay(500);
-		m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-	}
-
-	return m_Handle != INVALID_HANDLE_VALUE;
+	m_Handle = Platform::FileOpen(p_name, Platform::eOpen_Create);
+	return m_Handle != NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x4a46a0
 BOOL cFile::OpenFileForAll(const char* p_name)
 {
-	m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-	while (m_Handle == INVALID_HANDLE_VALUE && GetLastError() == ERROR_LOCK_VIOLATION) {
-		Platform::Delay(500);
-		m_Handle = CreateFileA(p_name, GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
-	}
+	m_Handle = Platform::FileOpen(p_name, Platform::eOpen_Update);
+	return m_Handle != NULL;
+}
 
-	return m_Handle != INVALID_HANDLE_VALUE;
+// What SetFilePointer gave: the new position, 0 on failure.
+static DWORD SeekTo(Platform::sFile* p_file, int p_offset, Platform::eSeek p_from)
+{
+	long long pos = Platform::FileSeek(p_file, p_offset, p_from);
+	return pos != -1 ? (DWORD) pos : 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4720
 DWORD cFile::GetToEndOfFile()
 {
-	DWORD pos = SetFilePointer(m_Handle, 0, NULL, FILE_END);
-	return pos != 0xffffffff ? pos : 0;
+	return SeekTo(m_Handle, 0, Platform::eSeek_End);
 }
 
 // FUNCTION: LEGORACERS2 0x4a4740
@@ -77,22 +68,13 @@ DWORD cFile::Seek(int p_offset)
 		p_offset = size;
 	}
 
-	DWORD pos;
-	if (p_offset >= 0) {
-		pos = SetFilePointer(m_Handle, p_offset, NULL, FILE_BEGIN);
-	}
-	else {
-		pos = SetFilePointer(m_Handle, p_offset, NULL, FILE_END);
-	}
-
-	return pos != 0xffffffff ? pos : 0;
+	return SeekTo(m_Handle, p_offset, p_offset >= 0 ? Platform::eSeek_Set : Platform::eSeek_End);
 }
 
 // FUNCTION: LEGORACERS2 0x4a4790
 DWORD cFile::InternalSeekCurrent(LONG p_offset)
 {
-	DWORD pos = SetFilePointer(m_Handle, p_offset, NULL, FILE_CURRENT);
-	return pos != 0xffffffff ? pos : 0;
+	return SeekTo(m_Handle, p_offset, Platform::eSeek_Current);
 }
 
 // FUNCTION: LEGORACERS2 0x4a47b0
@@ -237,57 +219,33 @@ BOOL cFile::InternalRead(void* p_buf, DWORD p_size, int p_offset, int p_unk)
 // FUNCTION: LEGORACERS2 0x4a4ac0
 BOOL cFile::ReadRaw(void* p_buf, DWORD p_size, int p_offset, int p_unk)
 {
-	DWORD read;
-
-	if (!ReadFile(m_Handle, p_buf, p_size, &read, NULL)) {
-		return FALSE;
-	}
-
-	return read == p_size;
+	return Platform::FileRead(m_Handle, p_buf, p_size) == (int) p_size;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4b00
 BOOL cFile::Write(const void* p_buf, int p_size)
 {
-	DWORD written;
-
-	if (!WriteFile(m_Handle, p_buf, (DWORD) p_size, &written, NULL)) {
-		return FALSE;
-	}
-
-	return written == (DWORD) p_size;
+	return Platform::FileWrite(m_Handle, p_buf, p_size) == p_size;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4b40
 DWORD cFile::InternalSize()
 {
-	DWORD size = GetFileSize(m_Handle, NULL);
-	if (size == 0xffffffff) {
-		size = 0;
-	}
-	return size;
+	long long size = Platform::FileSize(m_Handle);
+	return size != -1 ? (DWORD) size : 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4b60
 void cFile::InternalCloseFile()
 {
-	if (m_Handle != INVALID_HANDLE_VALUE) {
-		CloseHandle(m_Handle);
-	}
-	m_Handle = INVALID_HANDLE_VALUE;
+	Platform::FileClose(m_Handle);
+	m_Handle = NULL;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4b80
 int cFile::FindFileExists(const char* p_name)
 {
-	WIN32_FIND_DATAA data;
-	HANDLE find = FindFirstFileA(p_name, &data);
-	if (find == INVALID_HANDLE_VALUE) {
-		return 0;
-	}
-
-	FindClose(find);
-	return 1;
+	return Platform::PathExists(p_name);
 }
 
 // Drive type of the drive p_path starts with ("X:\").
@@ -313,18 +271,5 @@ int GetPathDriveType(const char* p_path)
 	}
 	root[3] = '\0';
 
-	switch (GetDriveTypeA(root)) {
-	case DRIVE_REMOVABLE:
-		return 0;
-	case DRIVE_FIXED:
-		return 1;
-	case DRIVE_REMOTE:
-		return 2;
-	case DRIVE_CDROM:
-		return 4;
-	case DRIVE_RAMDISK:
-		return 3;
-	default:
-		return 5;
-	}
+	return Platform::DriveType(root);
 }

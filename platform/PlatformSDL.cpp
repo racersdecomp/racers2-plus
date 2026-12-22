@@ -11,6 +11,8 @@
 #include "platform/PlatformWin32.h"
 
 #include <windows.h>
+#else
+#include <unistd.h>
 #endif
 
 static SDL_Window* s_window;
@@ -531,7 +533,7 @@ struct sLock {
 
 sLock* NewLock()
 {
-	sLock* lock = new sLock;
+	sLock* lock = (sLock*) SDL_malloc(sizeof(sLock)); // not new: the game's heap
 	lock->m_pMutex = SDL_CreateMutex();
 	return lock;
 }
@@ -591,6 +593,193 @@ void ReadGamepad(int p_pad, sGamepad* p_state)
 	sPad* pad = Pad(p_pad);
 	if (pad && SDL_JoystickConnected(pad->m_pJoystick)) {
 		*p_state = pad->m_State;
+	}
+}
+
+// --- Files
+
+struct sFile {
+	SDL_IOStream* m_pStream;
+};
+
+struct sNameSearch {
+	const char* m_Want;
+	char m_Found[256];
+};
+
+static SDL_EnumerationResult SDLCALL FindName(void* p_search, const char*, const char* p_name)
+{
+	sNameSearch* search = (sNameSearch*) p_search;
+	if (!SDL_strcasecmp(p_name, search->m_Want)) {
+		SDL_strlcpy(search->m_Found, p_name, sizeof(search->m_Found));
+		if (!strcmp(p_name, search->m_Want)) {
+			return SDL_ENUM_SUCCESS; // the very name: of two that differ in case only, it wins
+		}
+	}
+	return SDL_ENUM_CONTINUE;
+}
+
+// Part by part, each looked up without regard to case; a part that is not there stays as written.
+static void WalkPath(const char* p_path, char* p_out, size_t p_size)
+{
+	char built[1024] = "";
+	const char* part = p_path;
+	if (part[0] == '/' && part[1] == '/') {
+		SDL_strlcpy(p_out, p_path, p_size); // a network name
+		return;
+	}
+	if (part[0] == '/') {
+		SDL_strlcpy(built, "/", sizeof(built));
+		part++;
+	}
+	else if (part[0] && part[1] == ':' && part[2] == '/') {
+		SDL_strlcpy(built, p_path, 4);
+		part += 3;
+	}
+
+	while (*part) {
+		const char* end = strchr(part, '/');
+		size_t length = end ? (size_t) (end - part) : strlen(part);
+		char name[256];
+		SDL_strlcpy(name, part, SDL_min(length + 1, sizeof(name)));
+
+		sNameSearch search;
+		search.m_Want = name;
+		search.m_Found[0] = 0;
+		if (length && strcmp(name, ".") && strcmp(name, "..")) {
+			SDL_EnumerateDirectory(built[0] ? built : ".", FindName, &search);
+		}
+		SDL_strlcat(built, search.m_Found[0] ? search.m_Found : name, sizeof(built));
+		part += length;
+		if (*part) {
+			SDL_strlcat(built, "/", sizeof(built));
+			part++;
+		}
+	}
+	SDL_strlcpy(p_out, built, p_size);
+}
+
+void ResolvePath(const char* p_path, char* p_out, int p_size)
+{
+	char path[1024];
+	SDL_strlcpy(path, p_path, sizeof(path));
+	for (char* c = path; *c; c++) {
+		if (*c == '\\') {
+			*c = '/';
+		}
+	}
+	// A system that ignores case finds it as it is. (The hint is the test's.)
+	if (!SDL_GetHintBoolean("LR2_FILE_WALK", false) && SDL_GetPathInfo(path, NULL)) {
+		SDL_strlcpy(p_out, path, p_size);
+		return;
+	}
+	WalkPath(path, p_out, p_size);
+}
+
+sFile* FileOpen(const char* p_path, eOpenMode p_mode)
+{
+	char path[1024];
+	ResolvePath(p_path, path, sizeof(path));
+	SDL_IOStream* stream = SDL_IOFromFile(path, p_mode == eOpen_Create ? "w+b" : p_mode == eOpen_Update ? "r+b" : "rb");
+	if (!stream && p_mode == eOpen_Update && !SDL_GetPathInfo(path, NULL)) {
+		stream = SDL_IOFromFile(path, "w+b");
+	}
+	if (!stream) {
+		return NULL;
+	}
+	sFile* file = (sFile*) SDL_malloc(sizeof(sFile)); // not new: that is the game's heap in this program
+	file->m_pStream = stream;
+	return file;
+}
+
+void FileClose(sFile* p_file)
+{
+	if (p_file) {
+		SDL_CloseIO(p_file->m_pStream);
+		SDL_free(p_file);
+	}
+}
+
+int FileRead(sFile* p_file, void* p_buf, unsigned int p_size)
+{
+	if (!p_file) {
+		return -1;
+	}
+	unsigned int done = 0;
+	while (done < p_size) {
+		size_t read = SDL_ReadIO(p_file->m_pStream, (char*) p_buf + done, p_size - done);
+		if (!read) {
+			if (!done && SDL_GetIOStatus(p_file->m_pStream) == SDL_IO_STATUS_ERROR) {
+				return -1;
+			}
+			break;
+		}
+		done += (unsigned int) read;
+	}
+	return (int) done;
+}
+
+int FileWrite(sFile* p_file, const void* p_buf, unsigned int p_size)
+{
+	if (!p_file) {
+		return -1;
+	}
+	size_t written = SDL_WriteIO(p_file->m_pStream, p_buf, p_size);
+	return !written && p_size ? -1 : (int) written;
+}
+
+long long FileSeek(sFile* p_file, long long p_offset, eSeek p_from)
+{
+	if (!p_file) {
+		return -1;
+	}
+	return SDL_SeekIO(p_file->m_pStream, p_offset,
+					  p_from == eSeek_Set ? SDL_IO_SEEK_SET : p_from == eSeek_End ? SDL_IO_SEEK_END : SDL_IO_SEEK_CUR);
+}
+
+long long FileSize(sFile* p_file)
+{
+	return p_file ? SDL_GetIOSize(p_file->m_pStream) : -1;
+}
+
+int PathExists(const char* p_path)
+{
+	char path[1024];
+	ResolvePath(p_path, path, sizeof(path));
+	return SDL_GetPathInfo(path, NULL);
+}
+
+int MakeDirectory(const char* p_path)
+{
+	char path[1024];
+	ResolvePath(p_path, path, sizeof(path));
+	return SDL_CreateDirectory(path);
+}
+
+int ChangeDirectory(const char* p_path)
+{
+	char path[1024];
+	ResolvePath(p_path, path, sizeof(path));
+#ifdef _WIN32
+	return SetCurrentDirectoryA(path) != 0;
+#else
+	return chdir(path) == 0;
+#endif
+}
+
+void UserPath(char* p_out, int p_size)
+{
+#ifdef _WIN32
+	const char* folder = SDL_GetUserFolder(SDL_FOLDER_DOCUMENTS);
+	SDL_strlcpy(p_out, folder ? folder : ".", p_size);
+#else
+	char* folder = SDL_GetPrefPath("LEGO Media", "LEGO Racers 2");
+	SDL_strlcpy(p_out, folder ? folder : ".", p_size);
+	SDL_free(folder);
+#endif
+	size_t length = strlen(p_out);
+	if (length && (p_out[length - 1] == '/' || p_out[length - 1] == '\\')) {
+		p_out[length - 1] = 0;
 	}
 }
 
@@ -729,11 +918,84 @@ void SetNativeMessageHook(int (*p_hook)(unsigned int p_msg, unsigned int p_wPara
 	SDL_SetWindowsMessageHook(p_hook ? MessageHook : NULL, NULL);
 }
 
+int DriveType(const char* p_root)
+{
+	switch (GetDriveTypeA(p_root)) {
+	case DRIVE_REMOVABLE:
+		return 0;
+	case DRIVE_FIXED:
+		return 1;
+	case DRIVE_REMOTE:
+		return 2;
+	case DRIVE_CDROM:
+		return 4;
+	case DRIVE_RAMDISK:
+		return 3;
+	default:
+		return 5;
+	}
+}
+
+int UserSetting(const char* p_key, const char* p_name, int* p_value, int p_write)
+{
+	HKEY key = 0;
+	DWORD disposition = 0;
+	int ok = 0;
+
+	RegCreateKeyExA(HKEY_CURRENT_USER, p_key, 0, 0, 0, KEY_ALL_ACCESS, 0, &key, &disposition);
+	if (p_write) {
+		RegSetValueExA(key, p_name, 0, REG_DWORD, (BYTE*) p_value, 4);
+		ok = 1;
+	}
+	else if (disposition == REG_OPENED_EXISTING_KEY) {
+		DWORD size = 4;
+		int value;
+		if (RegQueryValueExA(key, p_name, 0, 0, (BYTE*) &value, &size) == 0) {
+			*p_value = value;
+			ok = 1;
+		}
+	}
+
+	RegCloseKey(key);
+	return ok;
+}
+
+int InstallSetting(const char* p_key, const char* p_name, char* p_out, int p_size)
+{
+	HKEY key = 0;
+	DWORD disposition = 0;
+	int ok = 0;
+
+	RegCreateKeyExA(HKEY_LOCAL_MACHINE, p_key, 0, 0, 0, KEY_ALL_ACCESS, 0, &key, &disposition);
+	if (disposition == REG_OPENED_EXISTING_KEY) {
+		DWORD size = p_size;
+		ok = RegQueryValueExA(key, p_name, 0, 0, (BYTE*) p_out, &size) == 0;
+	}
+
+	RegCloseKey(key);
+	return ok;
+}
+
 #else
 
 int ClaimSingleInstance(const char*)
 {
 	return 1;
+}
+
+int DriveType(const char*)
+{
+	return 1;
+}
+
+int UserSetting(const char*, const char*, int*, int)
+{
+	return 0;
+}
+
+int InstallSetting(const char*, const char*, char*, int)
+{
+	return 0;
 }
 
 #endif

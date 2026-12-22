@@ -66,10 +66,23 @@ TAPS = {"debugwrite": (0x4ab310, "__Z17WriteErrorMessagePKci"), "movieplay": (0x
         "p_addtimer": (None, "__ZN8Platform8AddTimerEjPFvPvES0_"), "p_removetimer": (None, "__ZN8Platform11RemoveTimerEi"),
         "p_visible": (None, "__ZN8Platform13WindowVisibleEv"),
         "p_keys": (None, "__ZN8Platform12ReadKeyboardEPh"), "p_mouse": (None, "__ZN8Platform9ReadMouseEPNS_6sMouseE"),
-        "p_keyhit": (None, "__ZN8Platform6KeyHitEi"), "p_padcount": (None, "__ZN8Platform12GamepadCountEv")}
+        "p_keyhit": (None, "__ZN8Platform6KeyHitEi"), "p_padcount": (None, "__ZN8Platform12GamepadCountEv"),
+        "p_userpath": (None, "__ZN8Platform8UserPathEPci")}
 # The original's window with frame is 640 x 480, which leaves this much for the picture (Windows 10 / 11, 100% frames);
 # ours makes the picture the size asked for, so ask for the same one.
 OUR_ARGS = ["/width", "630", "/height", "447"]
+FRAME = (10, 33)  # window size minus picture size, for the sizes the original takes from a saved LR2.cfg
+
+
+def our_args(saves):
+    """OUR_ARGS, or the picture of the window the save fixture's LR2.cfg (magic, width, height, depth) asks for."""
+    cfg = saves / "LR2.cfg" if saves else None
+    if not cfg or not cfg.exists():
+        return OUR_ARGS
+    _, w, h, _ = struct.unpack("<4I", cfg.read_bytes()[:16])
+    return ["/width", str(w - FRAME[0]), "/height", str(h - FRAME[1])]
+
+
 # Globals the state traces start from: the original's address, size, our symbol.
 GLOBALS = [(0x5543f8, 0x1000, "_gTheGameManager"), (0x53e3c0, 4, "_gpRaceData"),
            (0x679e94, 4, "__ZZN7cRandom16GetRandomWrapperEvE11pRandomWrap")]
@@ -296,7 +309,7 @@ class Run:
                                         + f";{syms['__ZN15cWeaponsManager19RacerDemandsAWeaponEP10cLegoRaceri']:#x}")
         cmd = [str(BUILD / "lr2launch.exe"), "--timeout", str(60 + self.frames // 10), "--result", str(self.dir / "result.txt"),
                "--lockwait", str(rt.SLOT_WAIT), "--slots", str(rt.SLOTS), "--cwd", str(Path(config()["game"]).parent),
-               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(OUR_ARGS if self.ours else [])]
+               "--dll", str(BUILD / "lr2tap.dll"), "--close", "10", self.exe, *self.args, *(our_args(self.saves) if self.ours else [])]
         self.t0 = time.time()
         self.p = subprocess.Popen(cmd, env=env, stdout=open(self.dir / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 

@@ -54,6 +54,8 @@ functions (`p_*` in `TAPS`, `InstallPlatformClock` in `hook/hookmain.cpp`). SDL 
   `/width 630 /height 447` (`OUR_ARGS`) to compare equal pictures. With other window frames that number changes: read
   "back buffer" in the original's `tap.log`.
 - A function added to the layer that depends on time, focus or the user needs a tap too.
+- Saves: the harness gives each run an empty documents directory (`LR2HOOK_DOCS`): `SHGetFolderPathA` in the original,
+  `Platform::UserPath` in ours. A save fixture's `LR2.cfg` sets the original's window size; ours is given the same picture.
 - Input: scripted and fixed-step runs replace `ReadKeyboard`, `ReadMouse`, `KeyHit` and `GamepadCount` with the script (no
   mouse, no controllers); the original gets the same through its DirectInput and `GetAsyncKeyState`, and enumerates no
   controllers. So the scenarios do not run the layer's own input code: `build-port/lr2platformtest.exe`
@@ -184,6 +186,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
 | `DirectShow Renderer.cpp` | class ids declared for mingw's `__uuidof` |
 | `Script Trigger.cpp` | call through a pointer |
+| `File Support.cpp`, `Commentary Player.cpp`, `Wav Stream.cpp`, `Game Control.cpp`, `Secondaries.cpp` and others | files, directories, drive type and registry through the platform layer |
 | `PC Inputs.cpp`, `Keyboard / Mouse / Joystick Device.cpp`, `Multimedia Timer.cpp` | input and the poll lock on the platform layer; DIEFFECT builders fill `Platform::sForce` |
 | `WinMain.cpp`, `Window Setup.cpp`, `Timing.cpp`, `Multimedia Timer.cpp` | on the platform layer; the editor's window, the window class and the clock and processor measurements are gone |
 | `D3D Rendering.cpp` | draws while the window is visible, not only with the focus |

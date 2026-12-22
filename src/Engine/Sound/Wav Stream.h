@@ -1,6 +1,7 @@
 #ifndef WAVSTREAM_H
 #define WAVSTREAM_H
 
+#include "platform/Platform.h"
 #include <windows.h>
 #include <dsound.h>
 
@@ -74,7 +75,7 @@ public:
 	int ReadBytes(void* p_buffer, DWORD p_size);                      // ReadFile wrapper
 	void SkipBytes(int p_count);                                      // skip bytes in the file
 
-	HANDLE m_File;                // 0x00
+	Platform::sFile* m_File;      // 0x00
 	HANDLE m_unk0x04;             // 0x04
 	int m_FilePos;                // 0x08
 	WORD m_FormatTag;             // 0x0c: ADPCMWAVEFORMAT (0x34 bytes) starts here

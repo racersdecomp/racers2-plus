@@ -28,6 +28,10 @@
   `GamepadCount`, `GetGamepadInfo`, `ReadGamepad`, `StartForce` / `StopForce`, `SetAutoCentre`, and `NewLock` / `TryLock`.
   Every pad reads as DirectInput shows an Xbox controller. Force effects carry the numbers the original gave DirectInput;
   wheels get them through SDL's haptics, rumble pads a motor mix (`UpdateRumble`: our choice, no DirectInput rule exists).
+- Files: `FileOpen` / `FileRead` / `FileWrite` / `FileSeek` / `FileSize` / `FileClose`, `PathExists`, `MakeDirectory`,
+  `ResolvePath` (either slash, any case: parts are matched against the directory when the system minds case), `UserPath`
+  (where saves go), and the two registry keys (`UserSetting`, `InstallSetting`). The layer allocates with SDL, never `new`:
+  in the game `new` is the game's own heap, which is not thread-safe.
 - Rules: plain functions, one window, polled; add a function only when game code needs it. Everything that reads the clock goes
   through the layer, because the harness replaces those functions in our exe (PORTING.md).
 - SDL3 comes as pinned source (3.4.22, SHA-256 in `tools/fetch_portable_toolchain.py`, unpacked in `toolchain/sdl3`).
@@ -39,8 +43,9 @@
 2. Done 12-21: input. DirectInput is gone; the harness feeds its script at the layer's functions in our exe and at
    DirectInput in the original, and neither sees a game controller. New against the original: rumble on pads (DirectInput
    shows no force feedback for an Xbox controller).
-3. Files. One place that opens files: case-insensitive, both slashes, a read-only game directory and a user directory for saves and
-   settings (`SDL_GetPrefPath`; today My Documents and the registry). The game's archive code stays above it.
+3. Done 12-21: files. The game's archive code (`cFileCat`) stays above the layer. Saves and settings stay in My Documents on
+   Windows, where the original's are (elsewhere `SDL_GetPrefPath`). Still on Windows calls: the `/options` dialog's registry
+   values, DirectShow (opens movies itself), MCI. Outside Windows the two registry keys read as absent.
 4. Audio. SDL audio stream and our own mixer behind the `cSound*` drivers; the harness logs the calls at that class boundary in our
    exe and DirectSound's in the original. CD music (MCI) becomes a stream; then `SetNativeMessageHook` goes. Also the stream
    thread's message loop in `Wav Stream.cpp`.

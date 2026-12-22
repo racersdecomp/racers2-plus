@@ -1,4 +1,4 @@
-// The platform layer's input, without hardware: SDL events put into the queue and a virtual gamepad, read back through
+// The platform layer's input and files, without hardware: SDL events put into the queue and a virtual gamepad, read back through
 // Platform.h. The harness replaces these functions in the game, so nothing else runs them. tools/port.py gate.
 #include "platform/Platform.h"
 
@@ -182,6 +182,64 @@ static void TestGamepad()
 	CHECK(state.m_Axes[0] == 0 && !state.m_Buttons[3]);
 }
 
+static void TestFiles()
+{
+	char* temp = SDL_GetCurrentDirectory();
+	char root[1024];
+	SDL_snprintf(root, sizeof(root), "%slr2-platform-test-%u", temp, (unsigned) SDL_GetTicksNS());
+	SDL_free(temp);
+	CHECK(Platform::MakeDirectory(root));
+	CHECK(Platform::MakeDirectory(root)); // there already
+
+	char path[1200];
+	SDL_snprintf(path, sizeof(path), "%s\\Game Data", root);
+	CHECK(Platform::MakeDirectory(path));
+	SDL_snprintf(path, sizeof(path), "%s\\Game Data\\Menu.Dat", root);
+	Platform::sFile* file = Platform::FileOpen(path, Platform::eOpen_Create);
+	CHECK(file != NULL);
+	CHECK(Platform::FileWrite(file, "0123456789", 10) == 10);
+	CHECK(Platform::FileSize(file) == 10);
+	Platform::FileClose(file);
+
+	// Another case and both slashes, with the parts looked up one by one (as on a system that minds case).
+	SDL_SetHint("LR2_FILE_WALK", "1");
+	SDL_snprintf(path, sizeof(path), "%s/GAME DATA\\menu.dat", root);
+	char resolved[1200];
+	Platform::ResolvePath(path, resolved, sizeof(resolved));
+	size_t length = strlen(resolved);
+	CHECK(length > 18 && !strcmp(resolved + length - 18, "Game Data/Menu.Dat"));
+	CHECK(Platform::PathExists(path));
+	file = Platform::FileOpen(path, Platform::eOpen_Read);
+	CHECK(file != NULL);
+	char buf[16] = {0};
+	CHECK(Platform::FileSeek(file, -4, Platform::eSeek_End) == 6);
+	CHECK(Platform::FileRead(file, buf, 16) == 4 && !memcmp(buf, "6789", 4));
+	CHECK(Platform::FileSeek(file, 2, Platform::eSeek_Set) == 2 && Platform::FileSeek(file, 1, Platform::eSeek_Current) == 3);
+	CHECK(Platform::FileWrite(file, "x", 1) == -1); // opened to read
+	Platform::FileClose(file);
+
+	// Update keeps what is there; a new name in a folder of another case lands in that folder.
+	file = Platform::FileOpen(path, Platform::eOpen_Update);
+	CHECK(file && Platform::FileSize(file) == 10);
+	Platform::FileClose(file);
+	SDL_snprintf(path, sizeof(path), "%s/game data/New.sav", root);
+	file = Platform::FileOpen(path, Platform::eOpen_Update);
+	CHECK(file != NULL);
+	Platform::FileClose(file);
+	SDL_snprintf(path, sizeof(path), "%s/Game Data/New.sav", root);
+	CHECK(SDL_GetPathInfo(path, NULL));
+	SDL_RemovePath(path);
+	SDL_snprintf(path, sizeof(path), "%s/none/such.dat", root);
+	CHECK(!Platform::FileOpen(path, Platform::eOpen_Read) && !Platform::PathExists(path));
+	SDL_SetHint("LR2_FILE_WALK", "0");
+
+	SDL_snprintf(path, sizeof(path), "%s/Game Data/Menu.Dat", root);
+	SDL_RemovePath(path);
+	SDL_snprintf(path, sizeof(path), "%s/Game Data", root);
+	SDL_RemovePath(path);
+	SDL_RemovePath(root);
+}
+
 int GameMain(char*)
 {
 	if (!Platform::Init()) {
@@ -191,6 +249,7 @@ int GameMain(char*)
 	TestKeyboard();
 	TestMouse();
 	TestGamepad();
+	TestFiles();
 	Platform::Quit();
 	printf("platform test: %d of %d checks passed\n", s_checks - s_failed, s_checks);
 	return s_failed ? 1 : 0;

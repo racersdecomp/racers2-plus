@@ -80,5 +80,7 @@ order of the tornado's racer distance, which was 6, 7 and 8).
 37. Input (son439), needs a person: play with the real keyboard (menus, name entry, key binding screen, F10, ESC in movies),
     a gamepad (steering, buttons, rumble, the binding screen; the d-pad does nothing, as in the original), two pads, a
     force-feedback wheel (the haptic path has never run), the mouse in full screen.
+38. `intro`: our exe's trace ends at frame 185 of 1650, every run (also at d734c13ba, before the input step); 27 names
+    another symptom (frame 141). Not looked at.
 36. `port.py check`: the 30 s hang limit also counts the wait for a game slot (8, shared by all worktrees), so two large checks at once
     can report "HANG ... frame -1", or "the ORIGINAL failed: ALIVE, last frame none". Start the limit at the launcher's "started pid".

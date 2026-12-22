@@ -95,6 +95,38 @@ struct sGamepad {
 };
 void ReadGamepad(int p_pad, sGamepad* p_state);
 
+// --- Files. The only way the game opens them. A path may use either slash and any case; a relative one starts at the
+// working directory, which is the game's (read only there; saves and settings go under UserPath()).
+struct sFile;
+enum eOpenMode {
+	eOpen_Read,
+	eOpen_Create, // a new or emptied file, to read and write
+	eOpen_Update  // keep what there is, make it if there is none; read and write
+};
+enum eSeek { eSeek_Set, eSeek_Current, eSeek_End };
+sFile* FileOpen(const char* p_path, eOpenMode p_mode); // 0 on failure
+void FileClose(sFile* p_file);                         // null does nothing
+int FileRead(sFile* p_file, void* p_buf, unsigned int p_size);        // bytes read, -1 on failure
+int FileWrite(sFile* p_file, const void* p_buf, unsigned int p_size); // bytes written, -1 on failure
+long long FileSeek(sFile* p_file, long long p_offset, eSeek p_from);  // the new position, -1 on failure
+long long FileSize(sFile* p_file);                                    // -1 on failure
+int PathExists(const char* p_path);                                   // a file or a directory
+int MakeDirectory(const char* p_path); // the last part of it; 1 also if it is there
+int ChangeDirectory(const char* p_path);
+// p_path as the system knows it: its slashes, and the case the parts that exist have on disk.
+void ResolvePath(const char* p_path, char* p_out, int p_size);
+// The directory the game makes its own folder in for saves and settings, without a slash at the end. Windows: My
+// Documents, as the original; elsewhere SDL's preferences directory. The harness replaces it.
+void UserPath(char* p_out, int p_size);
+// What drive p_root ("X:\"; null: the current one) is: 0 removable, 1 fixed, 2 network, 3 RAM, 4 CD, 5 other.
+int DriveType(const char* p_root);
+
+// --- The original's two registry keys (Windows; elsewhere nothing is there yet). Writing and reading both make the key.
+// 1: written, or read from a key that was there before.
+int UserSetting(const char* p_key, const char* p_name, int* p_value, int p_write);
+// A directory the installer recorded. 1 if read.
+int InstallSetting(const char* p_key, const char* p_name, char* p_out, int p_size);
+
 // --- Force feedback, in DirectInput's units. A pad has a few slots, each holding one effect. Devices with force feedback
 // (wheels) get the effects; rumble pads get a mix on their two motors (springs and friction cannot be felt there).
 enum eForceType { eForce_Constant, eForce_Spring, eForce_Friction, eForce_Sine };

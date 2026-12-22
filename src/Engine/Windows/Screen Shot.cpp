@@ -1,3 +1,4 @@
+#include "platform/Platform.h"
 #include "Engine/Windows/Screen Shot.h"
 
 #include "Engine/Direct3D/D3D Renderer Setup.h"
@@ -119,7 +120,7 @@ void TakeScreenShot()
 	infoHeader.biClrUsed = 0;
 	infoHeader.biClrImportant = 0;
 
-	CreateDirectoryA(g_screenShotDir.Name, NULL);
+	Platform::MakeDirectory(g_screenShotDir.Name);
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
 	int found = 0;

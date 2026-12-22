@@ -3,6 +3,8 @@
 
 #include <windows.h>
 
+#include "platform/Platform.h"
+
 // cFile access modes. UNSURE-NAME (enumerators)
 enum FileAccessType { tFileRead = 0, tFileWrite = 1, tFileAll = 2, tFileAppend = 3 }; // OpenFile dispatches on these
 
@@ -12,7 +14,7 @@ enum FileAccessType { tFileRead = 0, tFileWrite = 1, tFileAll = 2, tFileAppend =
 enum eFileSysMode { tFileSysModeCompressed = 2, tFileSysModeCD = 3 };
 
 // File handle (0x18 bytes). The open / read methods route through cFileCat (so a file can live inside
-// GAMEDATA.DAT); the Internal and raw methods talk to Win32 directly.
+// GAMEDATA.DAT); the Internal and raw methods talk to the platform layer (PORT: were Win32 calls).
 // SIZE 0x18
 class cFile {
 public:
@@ -55,7 +57,7 @@ public:
 
 	static int FindFileExists(const char* p_name); // FindFirstFileA test, outside the file cat. UNSURE-NAME
 
-	HANDLE m_Handle;   // 0x00
+	Platform::sFile* m_Handle; // 0x00 null when closed
 	int m_Size;        // 0x04 size inside the archive, -1 for a loose file
 	int m_Offset;      // 0x08 offset of the file inside the archive
 	int m_Pos;         // 0x0c read position relative to m_offset

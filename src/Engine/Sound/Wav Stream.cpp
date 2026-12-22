@@ -53,7 +53,7 @@ DWORD __stdcall WavStreamThreadLoop(cWavStream* p_stream, void* p_unused)
 
 // FUNCTION: LEGORACERS2 0x4f13e0
 cWavStream::cWavStream(const char* p_name, int p_loop, IDirectSound* p_ds)
-	: m_File((HANDLE) -1), m_unk0x04(0), m_pDecoder(0), m_ExtraBytes(0), m_pExtra(0), m_pDs(0), m_pBuffer(0), m_Event(0),
+	: m_File(0), m_unk0x04(0), m_pDecoder(0), m_ExtraBytes(0), m_pExtra(0), m_pDs(0), m_pBuffer(0), m_Event(0),
 	  m_Thread(0), m_Busy(1)
 {
 	m_Event = CreateEvent(0, FALSE, FALSE, 0);
@@ -90,8 +90,8 @@ int cWavStream::Open(const char* p_name, int p_loop, IDirectSound* p_ds)
 	DWORD chunkSize;
 	DWORD riffSize;
 
-	m_File = CreateFileA(p_name, GENERIC_READ, 0, 0, OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL, 0);
-	if (m_File == (HANDLE) -1) {
+	m_File = Platform::FileOpen(p_name, Platform::eOpen_Read);
+	if (!m_File) {
 		return 0;
 	}
 
@@ -237,10 +237,8 @@ int cWavStream::Close()
 		m_unk0x04 = 0;
 	}
 
-	if (m_File != (HANDLE) -1) {
-		CloseHandle(m_File);
-		m_File = (HANDLE) -1;
-	}
+	Platform::FileClose(m_File);
+	m_File = 0;
 
 	return 1;
 }
@@ -305,7 +303,7 @@ int cWavStream::Rewind()
 		m_pDecoder->m_SamplesDecoded = 0;
 
 		if (m_FilePos != m_DataStart) {
-			SetFilePointer(m_File, m_DataStart, 0, FILE_BEGIN);
+			Platform::FileSeek(m_File, m_DataStart, Platform::eSeek_Set);
 		}
 
 		return 1;
@@ -621,13 +619,9 @@ int cWavStream::ReadSamples(short* p_dst, int p_count)
 // FUNCTION: LEGORACERS2 0x4f2070
 int cWavStream::ReadBytes(void* p_buffer, DWORD p_size)
 {
-	DWORD read;
+	int read = Platform::FileRead(m_File, p_buffer, p_size);
 
-	if (!ReadFile(m_File, p_buffer, p_size, &read, 0)) {
-		return 0;
-	}
-
-	if (read != p_size) {
+	if (read != (int) p_size) {
 		return 0;
 	}
 
@@ -638,6 +632,6 @@ int cWavStream::ReadBytes(void* p_buffer, DWORD p_size)
 // FUNCTION: LEGORACERS2 0x4f20c0
 void cWavStream::SkipBytes(int p_count)
 {
-	SetFilePointer(m_File, p_count, 0, FILE_CURRENT);
+	Platform::FileSeek(m_File, p_count, Platform::eSeek_Current);
 	m_FilePos += p_count;
 }

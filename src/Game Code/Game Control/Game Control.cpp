@@ -1,3 +1,4 @@
+#include "platform/Platform.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/Description Init.h"
 #include "Game Code/Game Control/Race Start.h"
@@ -1474,31 +1475,22 @@ void cGameManager::PlayBootVideos()
 // FUNCTION: LEGORACERS2 0x40a540
 int cGameManager::LanguageSetting(int p_set, int* p_language)
 {
-	HKEY key = 0;
-	DWORD disposition = 0;
-	int value;
-	int ok = 0;
-
-	RegCreateKeyExA(HKEY_CURRENT_USER, g_regKeyUser, 0, 0, 0, KEY_ALL_ACCESS, 0, &key,
-					&disposition);
+	// PORT: the registry calls are the platform layer's.
 	if (p_set) {
 		if (*p_language >= 0 && *p_language < 9) {
-			RegSetValueExA(key, g_regValueLanguage, 0, REG_DWORD, (BYTE*) p_language, 4);
-			ok = 1;
+			return Platform::UserSetting(g_regKeyUser, g_regValueLanguage, p_language, 1);
 		}
-	}
-	else if (disposition == REG_OPENED_EXISTING_KEY) {
-		p_set = 4;
-		if (RegQueryValueExA(key, g_regValueLanguage, 0, 0, (BYTE*) &value, (DWORD*) &p_set) == 0) {
-			*p_language = value;
-			if (value >= 0 && value < 9) {
-				ok = 1;
-			}
-		}
+		return 0;
 	}
 
-	RegCloseKey(key);
-	return ok;
+	int value;
+	if (Platform::UserSetting(g_regKeyUser, g_regValueLanguage, &value, 0)) {
+		*p_language = value;
+		if (value >= 0 && value < 9) {
+			return 1;
+		}
+	}
+	return 0;
 }
 
 // FUNCTION: LEGORACERS2 0x40a600
@@ -1509,29 +1501,18 @@ int cGameManager::GetLR2DirectoryPath(char** p_path, int p_cd)
 		name = g_regValueMoviesPath;
 	}
 
-	HKEY key = 0;
-	DWORD disposition = 0;
-	int ok;
-
-	RegCreateKeyExA(HKEY_LOCAL_MACHINE, g_regKeyMachine, 0, 0, 0, KEY_ALL_ACCESS, 0, &key,
-					&disposition);
-	ok = 0;
-	if (disposition == REG_OPENED_EXISTING_KEY) {
-		DWORD size = 0x100;
-		if (RegQueryValueExA(key, name, 0, 0, (BYTE*) g_installFolder, &size) == 0) {
-			int length = strlen(g_installFolder);
-			if (length > 0 && g_installFolder[length - 1] != '\\') {
-				g_installFolder[length] = '\\';
-				g_installFolder[length + 1] = 0;
-			}
-
-			*p_path = g_installFolder;
-			ok = 1;
-		}
+	if (!Platform::InstallSetting(g_regKeyMachine, name, g_installFolder, 0x100)) {
+		return 0;
 	}
 
-	RegCloseKey(key);
-	return ok;
+	int length = strlen(g_installFolder);
+	if (length > 0 && g_installFolder[length - 1] != '\\') {
+		g_installFolder[length] = '\\';
+		g_installFolder[length + 1] = 0;
+	}
+
+	*p_path = g_installFolder;
+	return 1;
 }
 
 // FUNCTION: LEGORACERS2 0x40a6d0
@@ -1565,23 +1546,20 @@ void cGameManager::SetUpPhotoDirectory()
 	SetScreenShotDirectory(&path);
 }
 
-// The original imports SHGetFolderPathA from SHFOLDER.dll (the shfolder.h redistributable). VC98's headers
-// predate it, so it is declared here; the import library is built from cmake/shfolder/.
-
 // Writes "<My Documents>\Games\LEGO Racers 2" to p_path, creating the two directories when p_create
 // is set. 0x8005 is CSIDL_PERSONAL | CSIDL_FLAG_CREATE.
 // FUNCTION: LEGORACERS2 0x40a7d0
 void cGameManager::GetUserDataPath(char* p_path, int p_create)
 {
-	SHGetFolderPathA(0, 0x8005, 0, 0, p_path);
+	Platform::UserPath(p_path, 0x80); // PORT: was SHGetFolderPathA; callers pass an sFileName
 	strcat(p_path, "\\Games");
 	if (p_create) {
-		CreateDirectoryA(p_path, 0);
+		Platform::MakeDirectory(p_path);
 	}
 
 	strcat(p_path, "\\LEGO Racers 2");
 	if (p_create) {
-		CreateDirectoryA(p_path, 0);
+		Platform::MakeDirectory(p_path);
 	}
 }
 

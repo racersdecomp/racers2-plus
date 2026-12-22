@@ -1,3 +1,4 @@
+#include "platform/Platform.h"
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
 #include "Engine/Windows/Window Setup.h"
@@ -869,7 +870,7 @@ void cSecondaryManager::UpdateLoadSave(float p_time)
 			GfSave()->GetUserDataPath(path.Name, 0);
 			strcat(path.Name, "\\");
 			strcat(path.Name, g_savedGamesDir);
-			CreateDirectoryA(path.Name, 0);
+			Platform::MakeDirectory(path.Name);
 			strcat(path.Name, "\\");
 			strcat(path.Name, g_saveFileName);
 			cFile file(path.Name, tFileWrite, 0);
@@ -2215,7 +2216,7 @@ int cSecondaryManager::DoCDCheck(int p_a)
 // FUNCTION: LEGORACERS2 0x42af30
 int cSecondaryManager::CheckGameIsNotRunningStraightOffCDCosThatWouldBeVeryNaughtyAccordingToLego()
 {
-	if (GetDriveTypeA(0) == DRIVE_CDROM) {
+	if (Platform::DriveType(0) == 4) { // PORT: a CD drive
 		cSecondaryManager::RequestExitGame();
 		return 1;
 	}

@@ -5,6 +5,7 @@
 // 0x534ac8, strings from 0x549880 on): cLegoWorld, defined below in this unit. cLegoRacer2Application's slots 0, 1 and 33 (0x49b5d0, 0x49b780, 0x49b5a0)
 // sit after that class's code and the others it does not define here (0x479030, 0x486a70,
 // 0x493550) are further away, so they are left to the units they belong to.
+#include "platform/Platform.h"
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Load World.h"
 
@@ -615,7 +616,7 @@ void cLegoRacer2Application::SaveConfigFile()
 	gTheGameManager.GetUserDataPath(path.Name, 0);
 	strcat(path.Name, "\\");
 	strcat(path.Name, cLegoRacer2Application::m_pConfigFileDirName);
-	CreateDirectoryA(path.Name, NULL);
+	Platform::MakeDirectory(path.Name);
 	strcat(path.Name, "\\");
 	strcat(path.Name, cLegoRacer2Application::m_pConfigFileName);
 

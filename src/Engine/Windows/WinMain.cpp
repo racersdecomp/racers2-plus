@@ -69,7 +69,7 @@ int GameMain(char* p_cmdLine)
 	Platform::SetNativeMessageHook(OnNativeMessage);
 
 	if (HasCommandLineSwitch("/backlevel")) {
-		SetCurrentDirectoryA("..\\");
+		Platform::ChangeDirectory("..\\");
 	}
 
 	if (!InitialiseEngine()) {
