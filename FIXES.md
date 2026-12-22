@@ -93,6 +93,17 @@ Harness only (the game was right, the check was not)
 - DXT compression is our own, so compressed textures differ slightly in their texels.
 - Static constructors are forced into the original's order; files are found whatever their case or slash.
 - Full screen starts when Windows lists no 16-bit modes (32-bit is tried next); the original quits at once.
+- SCREEN RESOLUTION works in a window too: moving the slider and confirming resizes it (the original does nothing). The
+  colour depth stays the desktop's; the choice is saved as in full screen, when a game is saved. Scenario `resolutionw`
+  equals the original only up to the confirmation where the slider is shown (it needs more than one listed mode).
+- Linux: a player's device in a race is a gamepad when one is there at the start and nothing is saved; the original's is always
+  the keyboard, and a Steam Deck has none.
+- Linux: full screen leaves the desktop's mode alone. No disc check and no `/options` dialog. (Portable's first start takes a
+  4:3 size; here it is the desktop's, below.)
+- SDL GPU: with the window hidden or minimised the game waits for the graphics card after each frame. The frames piled up
+  before (more than 6 GB in a replay on software Vulkan).
+- The music stream's destructor reads its thread's state afresh each time (the compiler could keep it in a register and wait
+  for ever).
 - `LR2_USER_DIR` moves saves and `LR2.cfg`, for test runs.
 - Plus: without a chosen size, the desktop's resolution (640 x 480 x 16 in `LR2.cfg` counts as none); a resized window
   gets a back buffer of its size; other shapes than 4:3 see more (Hor+) instead of being stretched, with 2D and movies in a
@@ -122,6 +133,11 @@ Harness only (the game was right, the check was not)
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
 - A gamepad plugged in after the start is seen; the original looks for them once.
+- A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
+  that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held
+  up or left until the game was started again. Joysticks and wheels SDL does not know keep the original's guess.
+- A gamepad plugged in while the game uses the C heap (movies, sound changes) no longer crashes the game when it ends: a block
+  goes back to the heap it came from. (Ours only: the original has no late gamepads.)
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 - Plus: `/playas mech|berg` (PORTING.md) lets a player drive a boss walker. For such a driver only: held at the start and
   finish, own position updated (mech), pickups and firing, put back when off the world, the mech's shield in every race.
@@ -132,6 +148,9 @@ Harness only (the game was right, the check was not)
   whether drawn or not, drawing does not move the cosmetic random stream, and the tick settles what drawing writes into
   objects. The game then differs from the original in what follows from those. **Decided, review:** a command line switch,
   not the default, so that the comparison with the original stays; netplay will set it for all players.
+- A save holds no leftover memory. The original writes what follows a player name's end, the car records' unused bricks and,
+  in a save made outside an adventure, about 7.6 KB of the story block straight from uninitialised memory (in one of ours, part
+  of a folder path). Those bytes are zero, also when an older save is loaded and saved again.
 
 ## Original-game quirks kept (candidates for Plus)
 
@@ -141,7 +160,6 @@ Harness only (the game was right, the check was not)
 
 Player-visible
 
-- Screen resolution can only be changed in full screen; in a window the slider moves and nothing happens.
 - The chosen resolution is written to `LR2.cfg` only when a game is saved.
 - Sound quality HIGH makes much of the game quieter (steeper volume curve, every sound a 3D source).
 - At a HIGH race's start the engine loops are under 1 ms apart, so DirectSound's own loudness there differs by up to 4 dB

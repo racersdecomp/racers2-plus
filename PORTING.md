@@ -19,6 +19,8 @@ the three boot videos). No game data goes into the repository: the retail exe ta
 
 ## Linux (cross-build and check under Wine)
 
+The native Linux program is another build: [LINUX.md](LINUX.md).
+
 The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
 wine (32-bit) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
 
@@ -31,12 +33,17 @@ python3 tools/port.py setup --game "/a/COPY/of/the/game/LEGO Racers 2.exe"
 python3 tools/port.py gate
 ```
 
+`toolchain/local.json` is shared by all worktrees. To give one worktree its own game copy, set
+`LR2_CONFIG=/path/of/its/own/local.json` before `setup` and every later command.
+
 Once per prefix and checkout, besides:
 
 - The original's disc check: the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2` (`CDpath`, `moviespath`)
   and a Wine drive of type `cdrom` holding the disc, as an installed game has them.
 - The null Direct3D's capture, `build-hook/d3d8_capture.txt` in the shared directory: set `LR2HOOK_D3DCAPTURE` to a
   `Z:\...` path and run `port.py check menu --real-display` once (Wine's own Direct3D answers), then put the file there.
+
+`port_replay.py` runs here too (`--only x86`: the 64-bit exe needs a 64-bit Wine, as does running `port_asan.py`).
 
 What differs from Windows: one game at a time (side by side on one X display both exes ended early); the harness sets the
 prefix's caption height so that the window frame is Windows' 10 x 33 pixels; full screen does not work (the original
@@ -59,8 +66,10 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen. Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape"
-below. Look and listen for:
+Without `/windowed` it runs full screen. GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION changes the display mode there and
+the window's size in a window (the original: full screen only); the choice is written to `LR2.cfg` when a game is saved
+(the original's rule). Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape" below. Look and
+listen for:
 
 1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
    LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
@@ -145,8 +154,8 @@ The harness asks for `/stretch`: its picture, 630 x 447, is not 4:3, and it comp
 | `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
 | `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
 | `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
-| `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
-| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)) | 10-20 s each |
+| `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
+| `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ([PLATFORMS.md](PLATFORMS.md)); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
 | `python tools/rollback.py [NAME]` | the rollback experiment ([ROLLBACK.md](ROLLBACK.md)): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
@@ -233,6 +242,12 @@ and sound" below); what follows them is (`intro`). To decode every movie without
 
 Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
 `build-hook/rtsaves/continue1` of the shared checkout.
+It is a save (`GameSave`, `LR2.cfg`): local only, never committed. To make one without a player's save: under the
+harness with a documents directory of its own, start a new adventure, drive, and save from the pause menu. Then edit the
+file (both checksums are `cSecondaryManager::CalculateCheckSum`): in the settings block every arcade world unlocked in
+the order Sandy Bay, Dino, Mars, Arctic, Xalax; in the story block `m_StoryScript` 7, all race golden bricks, the three
+car upgrades (without them Xalax stays shut), all worlds, tracks and bonus games open in that order, every world visited
+with a car record (`m_Records[0..4]`). With other choices the boss scenarios' timed dialog keys miss.
 
 ### Results
 
@@ -402,6 +417,7 @@ original", "times the reciprocal", "rounded / not rounded, as in the original". 
 | `Network menu.cpp`, `hud.cpp` | `wchar_t` casts |
 | `cReverbArea.cpp` | for-scope |
 | `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
+| `Memory.cpp` | `GetMemorySys()` builds the application first: its constructor can ask for the heap again |
 | `Game Code/Movies/` | DirectShow replaced by pl_mpeg (`platform/Movie.h`) and a renderer on `gfx::Device` |
 | `Script Trigger.cpp` | call through a pointer |
 | `File Support.cpp`, `Commentary Player.cpp`, `Wav Stream.cpp`, `Game Control.cpp`, `Secondaries.cpp` and others | files, directories, drive type and registry through the platform layer |

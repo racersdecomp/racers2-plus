@@ -198,7 +198,7 @@ void Draw()
 	if (!s_showing) {
 		return;
 	}
-	unsigned int now = GetTickCount();
+	unsigned int now = Platform::Milliseconds();
 	if (!s_shownAt) {
 		s_shownAt = now ? now : 1; // timed from the first time it is seen, not from a save behind a loading screen
 	}

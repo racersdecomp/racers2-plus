@@ -21,7 +21,16 @@ enum StageState { c_stageStateForce = 0x7fffffff };
 enum SwapEffect { c_swapEffectForce = 0x7fffffff };
 enum TransformState { c_transformStateForce = 0x7fffffff };
 
-typedef long Result; // 0 is success
+// Direct3D's long and unsigned long: 32 bits everywhere.
+#ifdef __LP64__
+typedef int Long;
+typedef unsigned int ULong;
+#else
+typedef long Long;
+typedef unsigned long ULong;
+#endif
+
+typedef Long Result; // 0 is success
 
 #pragma pack(push, 4)
 
@@ -70,10 +79,10 @@ struct Material {
 };
 
 struct Viewport {
-	unsigned long X;
-	unsigned long Y;
-	unsigned long Width;
-	unsigned long Height;
+	ULong X;
+	ULong Y;
+	ULong Width;
+	ULong Height;
 	float MinZ;
 	float MaxZ;
 };
@@ -93,7 +102,7 @@ struct LockedRect {
 struct SurfaceDesc {
 	gfx::Format Format;
 	ResourceType Type;
-	unsigned long Usage;
+	ULong Usage;
 	gfx::Pool Pool;
 	unsigned int Size;
 	gfx::MultiSampleType MultiSampleType;
@@ -112,7 +121,7 @@ struct PresentParams {
 	int Windowed;
 	int EnableAutoDepthStencil;
 	Format AutoDepthStencilFormat;
-	unsigned long Flags;
+	ULong Flags;
 	unsigned int FullScreen_RefreshRateInHz;
 	unsigned int FullScreen_PresentationInterval;
 };
@@ -121,66 +130,66 @@ struct AdapterIdentifier {
 	char Driver[512];
 	char Description[512];
 	long long DriverVersion;
-	unsigned long VendorId;
-	unsigned long DeviceId;
-	unsigned long SubSysId;
-	unsigned long Revision;
+	ULong VendorId;
+	ULong DeviceId;
+	ULong SubSysId;
+	ULong Revision;
 	unsigned char DeviceIdentifier[16];
-	unsigned long WHQLLevel;
+	ULong WHQLLevel;
 };
 
 struct Caps {
 	gfx::DeviceType DeviceType;
 	unsigned int AdapterOrdinal;
-	unsigned long Caps1; // D3DCAPS8's "Caps"
-	unsigned long Caps2;
-	unsigned long Caps3;
-	unsigned long PresentationIntervals;
-	unsigned long CursorCaps;
-	unsigned long DevCaps;
-	unsigned long PrimitiveMiscCaps;
-	unsigned long RasterCaps;
-	unsigned long ZCmpCaps;
-	unsigned long SrcBlendCaps;
-	unsigned long DestBlendCaps;
-	unsigned long AlphaCmpCaps;
-	unsigned long ShadeCaps;
-	unsigned long TextureCaps;
-	unsigned long TextureFilterCaps;
-	unsigned long CubeTextureFilterCaps;
-	unsigned long VolumeTextureFilterCaps;
-	unsigned long TextureAddressCaps;
-	unsigned long VolumeTextureAddressCaps;
-	unsigned long LineCaps;
-	unsigned long MaxTextureWidth, MaxTextureHeight;
-	unsigned long MaxVolumeExtent;
-	unsigned long MaxTextureRepeat;
-	unsigned long MaxTextureAspectRatio;
-	unsigned long MaxAnisotropy;
+	ULong Caps1; // D3DCAPS8's "Caps"
+	ULong Caps2;
+	ULong Caps3;
+	ULong PresentationIntervals;
+	ULong CursorCaps;
+	ULong DevCaps;
+	ULong PrimitiveMiscCaps;
+	ULong RasterCaps;
+	ULong ZCmpCaps;
+	ULong SrcBlendCaps;
+	ULong DestBlendCaps;
+	ULong AlphaCmpCaps;
+	ULong ShadeCaps;
+	ULong TextureCaps;
+	ULong TextureFilterCaps;
+	ULong CubeTextureFilterCaps;
+	ULong VolumeTextureFilterCaps;
+	ULong TextureAddressCaps;
+	ULong VolumeTextureAddressCaps;
+	ULong LineCaps;
+	ULong MaxTextureWidth, MaxTextureHeight;
+	ULong MaxVolumeExtent;
+	ULong MaxTextureRepeat;
+	ULong MaxTextureAspectRatio;
+	ULong MaxAnisotropy;
 	float MaxVertexW;
 	float GuardBandLeft;
 	float GuardBandTop;
 	float GuardBandRight;
 	float GuardBandBottom;
 	float ExtentsAdjust;
-	unsigned long StencilCaps;
-	unsigned long FVFCaps;
-	unsigned long TextureOpCaps;
-	unsigned long MaxTextureBlendStages;
-	unsigned long MaxSimultaneousTextures;
-	unsigned long VertexProcessingCaps;
-	unsigned long MaxActiveLights;
-	unsigned long MaxUserClipPlanes;
-	unsigned long MaxVertexBlendMatrices;
-	unsigned long MaxVertexBlendMatrixIndex;
+	ULong StencilCaps;
+	ULong FVFCaps;
+	ULong TextureOpCaps;
+	ULong MaxTextureBlendStages;
+	ULong MaxSimultaneousTextures;
+	ULong VertexProcessingCaps;
+	ULong MaxActiveLights;
+	ULong MaxUserClipPlanes;
+	ULong MaxVertexBlendMatrices;
+	ULong MaxVertexBlendMatrixIndex;
 	float MaxPointSize;
-	unsigned long MaxPrimitiveCount;
-	unsigned long MaxVertexIndex;
-	unsigned long MaxStreams;
-	unsigned long MaxStreamStride;
-	unsigned long VertexShaderVersion;
-	unsigned long MaxVertexShaderConst;
-	unsigned long PixelShaderVersion;
+	ULong MaxPrimitiveCount;
+	ULong MaxVertexIndex;
+	ULong MaxStreams;
+	ULong MaxStreamStride;
+	ULong VertexShaderVersion;
+	ULong MaxVertexShaderConst;
+	ULong PixelShaderVersion;
 	float MaxPixelShaderValue;
 };
 

@@ -41,6 +41,13 @@ static void CloseApp()
 	Platform::CloseWindow();
 }
 
+// PORT: what the program ends with if it cannot start. Linux: port/linux/lr2.sh tells the player.
+#ifdef _WIN32
+enum { c_startFailed = 0 };
+#else
+enum { c_startFailed = 1 };
+#endif
+
 // FUNCTION: LEGORACERS2 0x4c3040
 void FollowWindowSize(); // PLUS: Secondaries.cpp
 
@@ -67,7 +74,7 @@ int GameMain(char* p_cmdLine)
 	}
 
 	if (!Platform::Init()) {
-		return 0;
+		return c_startFailed;
 	}
 
 	if (HasCommandLineSwitch("/backlevel")) {
@@ -75,7 +82,7 @@ int GameMain(char* p_cmdLine)
 	}
 
 	if (!InitialiseEngine()) {
-		return 0;
+		return c_startFailed;
 	}
 
 	cApplication::GetApp()->PerformPostEngineInit();

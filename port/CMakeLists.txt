@@ -1,5 +1,6 @@
 # Portable build: the game exe with clang (llvm-mingw), i686, x87. The only build
-# Driven by tools/port.py; see PORTING.md.
+# Driven by tools/port.py; see PORTING.md. Also the native Linux build (x86_64; tools/linux.py, LINUX.md): what differs is
+# under WIN32 / LINUX_BUILD.
 cmake_minimum_required(VERSION 3.25)
 project(lr2port LANGUAGES C CXX)
 
@@ -31,8 +32,19 @@ elseif(LR2_X87)
 else()
   set(FP_FLAGS -march=pentium4 -msse2 -mfpmath=sse)
 endif()
-set(PORT_FLAGS ${FP_FLAGS} -ffp-contract=off -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
-  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-math-errno -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> -fno-asynchronous-unwind-tables -w)
+set(LINUX_BUILD OFF)
+set(SYSTEM_FLAGS "")
+set(UNWIND_FLAGS -fno-asynchronous-unwind-tables)
+if(NOT WIN32)
+  set(LINUX_BUILD ON)
+  # -fshort-wchar: the game's text and its files are UTF-16. -fno-builtin-wcslen: clang turns the game's own length loops
+  # into calls of the C library's wcslen, which counts 4-byte characters.
+  # The unwind tables: for the crash log (linux/linux_compat.cpp).
+  set(SYSTEM_FLAGS -fshort-wchar -fno-builtin-wcslen)
+  set(UNWIND_FLAGS -fasynchronous-unwind-tables)
+endif()
+set(PORT_FLAGS ${FP_FLAGS} ${SYSTEM_FLAGS} -ffp-contract=off -mno-mmx -fms-extensions -fasm-blocks -fno-strict-aliasing -fwrapv
+  -ferror-limit=0 -Wno-address-of-temporary -fno-delete-null-pointer-checks -fno-exceptions -fno-math-errno -fno-threadsafe-statics $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti> ${UNWIND_FLAGS} -w)
 set(CMAKE_C_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 
@@ -40,6 +52,9 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g -DNDEBUG")
 include("${ROOT}/cmake/lr2_sources.cmake")
 lr2_glob_sources("${ROOT}/src" SOURCES)
 list(REMOVE_ITEM SOURCES "${ROOT}/src/stubs_auto.cpp")
+if(LINUX_BUILD) # no network play: web_network.cpp stands for the two DirectPlay units
+  list(REMOVE_ITEM SOURCES "${ROOT}/src/Engine/Networking/Network.cpp" "${ROOT}/src/Engine/Networking/PC Network.cpp")
+endif()
 lr2_order_sources("${ROOT}/src" SOURCES)
 
 if(LR2_X87)
@@ -76,7 +91,14 @@ else()
   set(D3D8_SOURCES "${ROOT}/gfx/DeviceD3D8.cpp" d3dx_port.cpp)
   set(D3D8_LIBS d3d8)
 endif()
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp netplay.cpp netplay_socket.cpp lobby.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp static_order.cpp)
+if(LINUX_BUILD) # its static constructors run in link order by themselves
+  set(SYSTEM_SOURCES web/web_compat.cpp web/web_network.cpp linux/linux_compat.cpp)
+  set(SYSTEM_LIBS m dl pthread)
+else()
+  set(SYSTEM_SOURCES static_order.cpp netplay.cpp netplay_socket.cpp lobby.cpp) # PLUS: Linux has no netplay yet (LINUX.md)
+  set(SYSTEM_LIBS dxguid winmm ole32 oleaut32 uuid user32 gdi32 advapi32 shfolder ws2_32)
+endif()
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 # The original's icons and dialog, which tools/port_resources.py takes from your copy of the game
 if(EXISTS "${CMAKE_BINARY_DIR}/lr2.res")
@@ -84,19 +106,29 @@ if(EXISTS "${CMAKE_BINARY_DIR}/lr2.res")
   set_property(TARGET lr2 APPEND PROPERTY LINK_DEPENDS "${CMAKE_BINARY_DIR}/lr2.res")
 endif()
 target_include_directories(lr2 PRIVATE "${ROOT}" "${ROOT}/src" "${CMAKE_CURRENT_SOURCE_DIR}/include")
+if(LINUX_BUILD)
+  target_include_directories(lr2 PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/web/include")
+  target_compile_options(lr2 PRIVATE "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/linux/include/linux_compat.h")
+endif()
 target_compile_options(lr2 PRIVATE ${PORT_FLAGS} -include "${CMAKE_CURRENT_SOURCE_DIR}/include/port_compat.h")
 target_compile_definitions(lr2 PRIVATE WIN32 _WINDOWS)
-target_link_libraries(lr2 PRIVATE SDL3::SDL3-static plmpeg xiph ${D3D8_LIBS} dxguid winmm ole32 oleaut32 uuid
-  user32 gdi32 advapi32 shfolder ws2_32)
+target_link_libraries(lr2 PRIVATE SDL3::SDL3-static plmpeg xiph ${D3D8_LIBS} ${SYSTEM_LIBS})
 # netplay (netplay.cpp) reads where the units' .data and .bss are: tools/port.py turns this map into netplay_ranges.txt
-target_link_options(lr2 PRIVATE "-Wl,--Xlink=-lldmap:${CMAKE_BINARY_DIR}/LEGORacers2.lldmap")
+if(NOT LINUX_BUILD)
+  target_link_options(lr2 PRIVATE "-Wl,--Xlink=-lldmap:${CMAKE_BINARY_DIR}/LEGORacers2.lldmap")
+endif()
 if(NOT LR2_X87)
   target_link_libraries(lr2 PRIVATE coremath)
 endif()
 # Subsystem 4.0 like the original: with a later one Windows gives the window wider frames, and the client area (the back
 # buffer in a window) comes out 10 pixels smaller.
 # Fixed base 0x400000 like the original (state traces read absolute addresses); static C++ runtime; an MSVC-style map.
-if(X64)
+if(LINUX_BUILD)
+  # The C++ library goes in: a system's may be older. Nothing is exported: the program's own operator new is the game's
+  # heap, which the graphics driver's C++ in this process must not get.
+  target_link_options(lr2 PRIVATE -static-libstdc++ -static-libgcc -Wl,--no-export-dynamic -Wl,--as-needed -Wl,--build-id
+    "-Wl,-Map=${CMAKE_BINARY_DIR}/LEGORacers2.map")
+elseif(X64)
   target_link_options(lr2 PRIVATE -static "-Wl,--Xlink=-map:${CMAKE_BINARY_DIR}/LEGORacers2.map")
 else()
   target_link_options(lr2 PRIVATE -static -Wl,--image-base,0x400000 -Wl,--disable-dynamicbase -Wl,--subsystem,windows:4.0
@@ -136,6 +168,15 @@ add_executable(lr2platformtest platform_test.cpp "${ROOT}/platform/PlatformSDL.c
   "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp")
 set_property(SOURCE platform_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 target_include_directories(lr2platformtest PRIVATE "${ROOT}")
+if(LINUX_BUILD)
+  target_sources(lr2platformtest PRIVATE web/web_compat.cpp linux/linux_compat.cpp)
+  target_include_directories(lr2platformtest PRIVATE web/include)
+  target_compile_options(lr2platformtest PRIVATE ${SYSTEM_FLAGS} -fms-extensions -w
+    "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/linux/include/linux_compat.h")
+  target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg)
+  target_link_options(lr2platformtest PRIVATE -static-libstdc++ -static-libgcc)
+  return() # what follows is Windows'
+endif()
 target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg dxguid)
 target_link_options(lr2platformtest PRIVATE -static)
 if(LR2_ASAN) # with the movie decoder

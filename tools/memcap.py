@@ -5,11 +5,18 @@ allocation fails instead, where it is made.
 
   python tools/memcap.py [--mb 2048] [--timeout 300] -- COMMAND ...
 
+Linux (the exes run under Wine) has no job object: the memory resident in the command's session is added up five times a
+second and the session is killed over the limit. A weaker cap: an allocation that is never touched does not count.
+
 The job ends with this process (kill on close), and only holds what it started. Exit: the command's; 124 on timeout."""
 import argparse
 import ctypes
+import os
+import signal
 import subprocess
 import sys
+import tempfile
+import time
 from ctypes import wintypes
 
 LIMIT_MB = 2048
@@ -36,6 +43,8 @@ CREATE_SUSPENDED = 0x4
 def run(cmd, timeout, mb=LIMIT_MB, **popen):
     """subprocess.run under the limits. Returns a CompletedProcess with .peak_mb (the largest process's commit) and
     .timed_out. Never runs the command uncapped: if the job cannot be made or joined, the process dies suspended."""
+    if os.name != "nt":
+        return run_polled(cmd, timeout, mb, **popen)
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateJobObjectW.restype = wintypes.HANDLE
     k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
@@ -80,6 +89,52 @@ def run(cmd, timeout, mb=LIMIT_MB, **popen):
         return done
     finally:
         k.CloseHandle(job)
+
+
+def session_rss_mb(session):
+    """Resident memory of the processes of a session: (the largest, the sum), in MB."""
+    sizes = []
+    for d in os.listdir("/proc"):
+        if not d.isdigit():
+            continue
+        try:
+            if os.getsid(int(d)) != session:
+                continue
+            with open(f"/proc/{d}/statm") as f:
+                sizes.append(int(f.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") >> 20)
+        except OSError:
+            pass  # it ended meanwhile
+    return max(sizes, default=0), sum(sizes)
+
+
+def run_polled(cmd, timeout, mb, **popen):
+    # Pipes go to files: a process Wine starts beside the command can keep a pipe open after it ends.
+    text = popen.pop("text", False)
+    errors = popen.pop("errors", "strict")
+    files = {k: tempfile.TemporaryFile() for k in ("stdout", "stderr") if popen.get(k) == subprocess.PIPE}
+    popen.update(files)
+    p = subprocess.Popen(cmd, start_new_session=True, **popen)
+    peak, timed_out, end = 0, False, time.time() + timeout
+    try:
+        while p.poll() is None:
+            largest, total = session_rss_mb(p.pid)
+            peak = max(peak, largest)
+            timed_out = time.time() > end
+            if timed_out or largest > mb or total > mb + mb // 2:
+                break
+            time.sleep(0.2)
+    finally:
+        if p.poll() is None:
+            os.killpg(p.pid, signal.SIGKILL)
+        p.wait()
+    out = {}
+    for k, f in files.items():
+        f.seek(0)
+        out[k] = f.read().decode(errors=errors) if text else f.read()
+        f.close()
+    done = subprocess.CompletedProcess(cmd, 124 if timed_out else p.returncode, out.get("stdout"), out.get("stderr"))
+    done.timed_out, done.peak_mb = timed_out, peak
+    return done
 
 
 def main():

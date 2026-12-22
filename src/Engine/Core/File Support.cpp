@@ -131,33 +131,54 @@ cCompressedChunkCache::~cCompressedChunkCache()
 	}
 }
 
+static bool s_chunkBad; // PORT: the cached chunk could not be had, and holds zeros
+
 // FUNCTION: LEGORACERS2 0x4a4930
 void cCompressedChunkCache::LoadChunk(int p_index)
 {
 	if (m_CurrentChunk != p_index) {
 		m_CurrentChunk = p_index;
 
+		// PORT: a damaged or cut off GameData.gtc / Compress.Inf gives zeros, not what the buffer held before
+		if (p_index < 0 || p_index >= m_numChunks || m_pChunks[p_index].m_PaddedSize < 0 ||
+			(m_pChunks[p_index].m_PaddedSize < 0x20000 &&
+			 (m_pChunks[p_index].m_CompSize < 0 || m_pChunks[p_index].m_CompSize > m_pChunks[p_index].m_PaddedSize))) {
+			memset(m_pBuffer, 0, 0x20000);
+			m_FilePos = -1;
+			s_chunkBad = true;
+			return;
+		}
+
 		if (m_FilePos != m_pChunks[p_index].m_Offset) {
 			cFileCat* cat = cFileCat::GetFileCat();
 			cat->m_DataFile.Seek(m_pChunks[p_index].m_Offset);
 		}
 
+		BOOL read; // PORT
 		if (m_pChunks[p_index].m_PaddedSize < 0x20000) {
 			cFileCat* cat = cFileCat::GetFileCat();
-			cat->m_DataFile.ReadRaw(
+			read = cat->m_DataFile.ReadRaw(
 				m_pBuffer + 0x20040 - m_pChunks[p_index].m_PaddedSize,
 				m_pChunks[p_index].m_PaddedSize,
 				m_pChunks[p_index].m_Offset,
 				1
 			);
-			Decompress(m_pBuffer + 0x20040 - m_pChunks[p_index].m_CompSize, m_pBuffer, 0);
+			if (read) { // PORT
+				Decompress(m_pBuffer + 0x20040 - m_pChunks[p_index].m_CompSize, m_pBuffer, 0);
+			}
 		}
 		else {
 			cFileCat* cat = cFileCat::GetFileCat();
-			cat->m_DataFile.ReadRaw(m_pBuffer, 0x20000, m_pChunks[p_index].m_Offset, 1);
+			read = cat->m_DataFile.ReadRaw(m_pBuffer, 0x20000, m_pChunks[p_index].m_Offset, 1);
 		}
 
 		m_FilePos = m_pChunks[p_index].m_PaddedSize + m_pChunks[p_index].m_Offset;
+
+		s_chunkBad = !read; // PORT
+		if (!read) {
+			memset(m_pBuffer, 0, 0x20000);
+			m_FilePos = -1;
+		}
 	}
 }
 
@@ -170,8 +191,12 @@ BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_mode)
 	int remaining = p_size;
 	unsigned char* dst = (unsigned char*) p_buf;
 
+	BOOL ok = TRUE; // PORT: as a loose file's read, false when the data was not all there
 	while (remaining > 0) {
 		g_chunkCache.LoadChunk(chunk);
+		if (s_chunkBad) {
+			ok = FALSE;
+		}
 
 		// The parameters are reused as the copy's count and source.
 		p_size = remaining < avail ? remaining : avail;
@@ -189,7 +214,7 @@ BOOL cFile::ReadCompressed(void* p_buf, int p_size, int p_offset, int p_mode)
 		chunkOffset = 0;
 	}
 
-	return TRUE;
+	return ok;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4a90
@@ -206,7 +231,12 @@ BOOL cFile::InternalRead(void* p_buf, DWORD p_size, int p_offset, int p_mode)
 // FUNCTION: LEGORACERS2 0x4a4ac0
 BOOL cFile::ReadRaw(void* p_buf, DWORD p_size, int p_offset, int p_mode)
 {
-	return Platform::FileRead(m_Handle, p_buf, p_size) == (int) p_size;
+	int done = Platform::FileRead(m_Handle, p_buf, p_size);
+	if (done != (int) p_size) {
+		// PORT: every reader gets zeros for what a short read did not fill, not what its buffer held before
+		memset((char*) p_buf + (done > 0 ? done : 0), 0, p_size - (done > 0 ? done : 0));
+	}
+	return done == (int) p_size;
 }
 
 // FUNCTION: LEGORACERS2 0x4a4b00

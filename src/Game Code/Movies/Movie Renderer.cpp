@@ -14,6 +14,7 @@
 #include "platform/Platform.h"
 #include "platform/Replay.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 // One corner of the picture's screen-space quad (FVF 0x1c4: XYZRHW | DIFFUSE | SPECULAR | TEX1).
@@ -22,8 +23,8 @@ struct sMovieVertex {
 	float m_Y;
 	float m_Z;
 	float m_Rhw;
-	unsigned long m_Diffuse;
-	unsigned long m_Specular;
+	unsigned int m_Diffuse;
+	unsigned int m_Specular;
 	float m_Tu;
 	float m_Tv;
 };
@@ -156,7 +157,8 @@ static void ShowPicture(sMovieScreen* p_screen, const Platform::sMovie* p_movie)
 
 int PlayMovieFile(const char* p_file, int p_skippable)
 {
-	if (Replay::Active()) { // PORT: a replay run skips movies, as the harness's fast start
+	// PORT: a replay run skips movies, as the harness's fast start, unless LR2_REPLAY_MOVIES is set (port_asan.py)
+	if (Replay::Active() && !getenv("LR2_REPLAY_MOVIES")) {
 		return 1;
 	}
 
@@ -174,6 +176,7 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 	sMovieScreen screen;
 	if (OpenScreen(&screen, width, height)) {
 		Platform::KeyHit(Platform::eKey_Escape); // forget an earlier press
+		Platform::PadHit();
 		unsigned int start = Platform::Milliseconds();
 		Platform::MoviePlay(movie);
 
@@ -186,7 +189,7 @@ int PlayMovieFile(const char* p_file, int p_skippable)
 				ShowPicture(&screen, movie);
 			}
 			// KeyHit takes the system's events too, so the window stays alive.
-			int escape = Platform::KeyHit(Platform::eKey_Escape);
+			int escape = Platform::KeyHit(Platform::eKey_Escape) | Platform::PadHit();
 			if ((p_skippable == 1 && escape) || Platform::CloseRequested()) {
 				break;
 			}

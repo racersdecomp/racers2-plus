@@ -7,7 +7,7 @@
 #include "Engine/Core/Memory.h"
 
 #include <string.h>
-#ifdef _WIN64 // PORT: the hand-written views in Anim Master.h against the real classes
+#if __SIZEOF_POINTER__ == 8 // PORT: the hand-written views in Anim Master.h against the real classes
 #include "Engine/Animation/skeleton.h"
 #include <stddef.h>
 #define SAME(a, am, b, bm) typedef char same_##a##_##am[offsetof(a, am) == offsetof(b, bm) ? 1 : -1]

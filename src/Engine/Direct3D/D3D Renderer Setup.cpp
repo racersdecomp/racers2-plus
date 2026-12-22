@@ -61,7 +61,7 @@ cDisplay g_display;
 // GLOBAL: LEGORACERS2 0x549dfc
 cRenderer* gpRenderer = &g_display;
 
-#ifndef _WIN64 // PORT: the sizes are the 32-bit ones
+#if __SIZEOF_POINTER__ != 8 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
 typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c ? 1 : -1];
@@ -582,13 +582,13 @@ int cDisplay::Init()
 	bpp = mode.m_Bpp;
 	hz = 0x3c;
 	m_Adapter = -1;
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 	memset(&status, 0, sizeof(status));
 #else
 	ZERO_MEMORY(&status, 0x20, zeroStatus);
 #endif
 	GlobalMemoryStatus(&status);
-	#ifdef _WIN64 // PORT: a 32-bit process is told at most 2 GB
+	#if __SIZEOF_POINTER__ == 8 // PORT: a 32-bit process is told at most 2 GB
 	m_TotalPhys = status.dwTotalPhys > 0x7fffffff ? 0x7fffffff : status.dwTotalPhys;
 #else
 	m_TotalPhys = status.dwTotalPhys;
@@ -741,7 +741,7 @@ int cDisplay::Init()
 			m_BehaviorFlags |= D3DCREATE_MULTITHREADED;
 		}
 
-#ifdef _WIN64 // PORT: larger with a 64-bit pointer or size
+#if __SIZEOF_POINTER__ == 8 // PORT: larger with a 64-bit pointer or size
 		memset(&m_PresentParams, 0, sizeof(m_PresentParams));
 #else
 		ZERO_MEMORY(&m_PresentParams, 0x34, zeroPresent);
@@ -1170,9 +1170,6 @@ void cDisplay::GetScreenResolution(UINT p_mode, int* p_width, int* p_height, int
 	*p_bpp = FormatToBpp(mode.Format);
 }
 
-// Changes the full-screen mode: finds the closest mode (retrying with any refresh rate), resets the
-// device to it and redraws the loading texture on four buffers. Only does anything when the
-// options say full screen. Returns 0 when the display asks to quit afterwards (0x7ec == 8).
 // PLUS: the back buffer of a window that has another size now; the reset is SetScreenResolution's, without its full-screen
 // choice of a mode.
 int cDisplay::ResizeBackBuffer(int p_width, int p_height)
@@ -1192,10 +1189,31 @@ int ResizeBackBuffer(int p_width, int p_height)
 	return g_display.ResizeBackBuffer(p_width, p_height);
 }
 
+// Changes the full-screen mode: finds the closest mode (retrying with any refresh rate), resets the
+// device to it and redraws the loading texture on four buffers. PORT: in a window it resizes the window
+// instead (the original does nothing there). Returns 0 when the display asks to quit afterwards (0x7ec == 8).
 // FUNCTION: LEGORACERS2 0x4ad640
 int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_refresh)
 {
-	if (gpDisplayChars->m_Fullscreen == 1 || p_refresh == -1) { // PLUS: -1: a window's reset, with no mode to choose
+	if (p_refresh == -1) {
+		// PLUS: ResizeBackBuffer has set the size: only the reset below
+	}
+	else if (gpDisplayChars->m_Fullscreen != 1) {
+		// PORT: a window takes the size asked for, or what the system allows of it; the depth stays the desktop's.
+		int width;
+		int height;
+		Platform::SetWindowSize(p_width, p_height);
+		Platform::GetWindowSize(&width, &height);
+		m_Mode.Width = width;
+		m_Mode.Height = height;
+		m_PresentParams.BackBufferWidth = width;
+		m_PresentParams.BackBufferHeight = height;
+		gpDisplayChars->SetMode(width, height, gpDisplayChars->m_Bpp, 0);
+
+		cRect rect(0, 0, width, height);
+		SetViewport(m_FullScreenViewport, rect);
+	}
+	else {
 		while (p_refresh != -1) {
 			if (FindMode(&p_width, &p_height, &p_bpp, &p_refresh) != 1) {
 				if (p_refresh == 0) {
@@ -1218,7 +1236,9 @@ int cDisplay::SetScreenResolution(int p_width, int p_height, int p_bpp, int p_re
 			SetViewport(m_FullScreenViewport, rect);
 			break;
 		}
+	}
 
+	{
 		ReleaseDeviceResources();
 		while (1) {
 			if (gfx::GetDevice()->TestCooperativeLevel() == D3DERR_DEVICELOST) {

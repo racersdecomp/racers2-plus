@@ -144,7 +144,7 @@ void MakeSinc()
 }
 
 // Millibels to amplitude.
-float Amplitude(long p_mb) { return p_mb <= -10000 ? 0.0f : powf(10.0f, p_mb / 2000.0f); }
+float Amplitude(LONG p_mb) { return p_mb <= -10000 ? 0.0f : powf(10.0f, p_mb / 2000.0f); }
 
 // The far ear against a source ahead, by the angle from ahead (0) to the side (90 degrees).
 float FarGain(float p_angle)

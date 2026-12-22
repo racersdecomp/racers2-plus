@@ -46,6 +46,13 @@ cMemorySystem* cMemorySystem::GetMemorySys()
 	if (pMemSys)
 		return pMemSys;
 
+	// PORT: the constructor calls GetApp(), which can come back here (LoadConfigFile reads LR2.cfg through cFileCat).
+	// Build the application first, so that the heap is built once, inside it: VC6 sets the guard before the
+	// constructor, clang after it.
+	cApplication::GetApp();
+	if (pMemSys)
+		return pMemSys;
+
 	static cMemorySystem MemSys;
 	pMemSys = &MemSys;
 	return pMemSys;
@@ -195,18 +202,12 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 // FUNCTION: LEGORACERS2 0x4a4150
 void cMemorySystem::FreeMemory(void* p_ptr)
 {
-#ifdef __EMSCRIPTEN__ // PORT: the WebGPU library's C++ allocates through the game's new too, at any time: a block goes back to
-	// the heap it came from, whatever m_UseCrt says now (movies set it while the library creates and frees)
+	// PORT: a block goes back to the heap it came from, whatever m_UseCrt says now (movies and sound set it for a while): the
+	// device of a pad plugged in later is malloc's, and on the web the WebGPU library's C++ uses the game's new at any time
 	if ((char*) p_ptr < (char*) m_pHeap || (char*) p_ptr >= m_pHeapEnd) {
 		free(p_ptr);
 		return;
 	}
-#else
-	if (USE_CRT) {
-		free(p_ptr);
-		return;
-	}
-#endif
 
 	EnterFunction();
 	InternalFree(p_ptr);

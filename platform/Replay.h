@@ -9,6 +9,8 @@
 //                          buffers' controls (platform/Sound.h SoundStateHash)
 //   LR2_REPLAY_KEYS=...    "6:ENTER/D,42:UP/D:20000": seconds : key [: hold ms]; /D keyboard state, /A key hits only
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
+//   LR2_REPLAY_SHOWN=1     the window is shown after all (port_replay.py under Wine)
+//   LR2_REPLAY_MOVIES=1    movies play (by the fake clock) instead of being skipped
 //   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)
 //   LR2_REPLAY_ACTIONS=<file> teleports and weapons, as LR2HOOK_ACTIONS (tools/steer/*_act.txt)
 

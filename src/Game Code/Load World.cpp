@@ -94,7 +94,7 @@ const char* cLegoRacer2Application::GetAppName() const
 // FUNCTION: LEGORACERS2 0x49a7e0
 int cLegoRacer2Application::memGetHeapSize() const
 {
-#ifdef _WIN64 // PORT: pointers and the structs that hold them are twice the size
+#if __SIZEOF_POINTER__ == 8 // PORT: pointers and the structs that hold them are twice the size
 	return 0x3200000;
 #else
 	return 0x1900000;
@@ -119,12 +119,12 @@ INT_PTR CALLBACK RenderingOptionsDialogProc(HWND p_hDlg, UINT p_msg, WPARAM p_wP
 // FUNCTION: LEGORACERS2 0x49a800
 void cLegoRacer2Application::RenderingOptions()
 {
-#ifndef __EMSCRIPTEN__ // PORT: the dialog is Windows'
+#ifdef _WIN32 // PORT: the dialog is Windows'
 	DialogBoxParamA(g_appState.m_HInstance, MAKEINTRESOURCE(102), NULL, RenderingOptionsDialogProc, 0);
 #endif
 }
 
-#ifndef __EMSCRIPTEN__
+#ifdef _WIN32
 
 // Rendering options dialog (resource 102).
 // UNSURE-NAME
