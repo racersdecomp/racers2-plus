@@ -102,14 +102,30 @@ headers. Read field by field: skin blend vertices, shadow data.
 This list comes from the read calls and the casts of loaded buffers that were looked at; a struct reached some other way
 would not show. Only a 64-bit build that loads every level proves it.
 
-## What a 64-bit build would take
+## The x86_64 Windows build (son460)
 
-1. The casts at the Direct3D interface above.
-2. A renderer without `Engine/Direct3D`'s asm and 32-bit assumptions (the graphics work). Windows x64 has Direct3D 9 and
-   later, no Direct3D 8 (not checked here: the toolchain's x86_64 libraries).
-3. The build: `port/toolchain.cmake` for `x86_64-w64-mingw32`, SDL3 built a second time for it, no `--image-base 0x400000`.
-4. A check: the harness reads the original's addresses and layouts, so a 64-bit exe cannot be traced by it as it is.
-   Comparing a 64-bit build with the 32-bit SSE2 one needs a state trace that does not depend on layout.
+    python tools/port.py --x64 build          # build-port-x64/, SDL GPU backend only
+    python tools/port.py build                # the x86 build it is compared with
+    python tools/port_replay.py menu race     # both run the same replay; the game state of every frame, bit for bit
+
+The 32-bit builds stay the default. `Engine/Direct3D`'s asm has C++ versions for x86_64.
+
+**Run the 64-bit exe only under a memory limit.** An early one reached 34 GB and took the machine down (a render list
+whose pointer arrays were cleared by `* 4` became a cycle). `port_replay.py` starts both exes in a job object limited to
+2 GB, with a timeout; for anything else use `python tools/memcap.py --timeout 300 -- <full path of the exe>`.
+
+The harness reads the original's addresses, so it cannot drive this exe. `platform/Replay.h` is the check: `LR2_REPLAY`
+fixes the clock and the keys, skips movies and writes each frame's state (`port/replay_state.cpp`).
+
+Equal to x86: the menu (600 frames) and a race (9000 frames), one track; the platform test passes (112 of 112).
+
+Not checked on x86_64: the builder, options and adventure screens, other tracks and race modes, draws and sound against
+x86, the `/options` dialog, the debug visualisation views, networking.
+
+Still true: the structs the engine reads by hand-written views (`Anim Master.h`, `Weapon Oilslick.h`, `Script Trigger.h`)
+are padded to the x86_64 layout by number. A field added to the class behind one of them moves it silently, except in
+`Anim Master.cpp`, which checks its offsets when compiled. Other places with a size or offset written as a number may
+remain: they show up only when the code runs.
 
 ## What Linux or macOS would take
 
