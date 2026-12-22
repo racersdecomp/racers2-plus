@@ -1,8 +1,9 @@
 # Portable graphics: Direct3D 8 inventory and SDL GPU design
 
-Status: steps 1 to 4 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
+Status: steps 1 to 6 of section 4 are done (2026-12-21): `gfx::Device` (`gfx/Device.h`) with the Direct3D 8 backend
 (`gfx/DeviceD3D8.cpp`, the default), no Direct3D header outside that backend, the spike (SPIKE_WEBGPU.md), and the SDL GPU
-backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`) as far as the screen-space draws: menus and movies. No 3D yet.
+backend (`gfx/DeviceSDL.cpp`, `LR2_GFX=sdl`): 2D, transforms, lighting, materials, texture stages and cube maps. Open
+from step 7 on: see "Steps 5 and 6" below.
 Sections 1 and 2 describe the code before step 1; section 3 is the design as written before the spike.
 Decided already: SDL3 GPU on every platform, including the browser (WebGPU); the D3D8 backend stays as the reference;
 compare against the original with the draw-call check and screenshots.
@@ -394,6 +395,48 @@ an RTX 4080 Laptop:
 | `options` | 1100 | 1, by 126: one text edge pixel (a rasteriser tie) |
 
 With `LR2_GFX=sdl`, `port.py check menu builder options race adventure` (game state against the original) passes.
+
+### Steps 5 and 6: what there is (2026-12-21)
+
+- One vertex layout (position, diffuse, specular, two UVs, normal) and one shader for all draws. A draw copies what it
+  reads into the frame's arena, from static and dynamic buffers alike, so a re-lock between two draws needs nothing more.
+  Static buffers kept on the GPU are not done (an optimisation; frame time is not measured).
+- Vertex shader: world x view x projection (made on the CPU), Direct3D 8's vertex lighting in camera space (directional,
+  point, spot; up to 8; the light of an index never set is Direct3D's white directional one), material sources, texture
+  coordinate generation (camera-space normal, position, reflection vector) and the two texture matrices.
+- Fragment shader: stage 0 and 1 take a 2D or a cube texture.
+- Culling and depth are pipeline state; transformed draws are clipped at the near and far planes; the viewport's depth
+  range applies to them.
+- `LR2_GFX_UNLIT=1`, in both backends: no lighting, specular or second stage, to compare geometry alone.
+
+SDL (Direct3D 12) against D3D8 with `tools/port.py frames`, RTX 4080 Laptop. "Large" is a difference of more than 8 of
+255 in some channel. Frames are 281,610 pixels, or 745,290 where marked *.
+
+| scenario | frames | pixels differing (large) |
+|---|---|---|
+| `builder`, unlit (step 5) | 300, 700, 1000, 1300, 1600, 1900 | 0 to 4 (0 to 4) |
+| `race`, unlit (step 5) | 900, 1200, 1500, 1800, 2000 | 2 to 20 (0 to 2) |
+| `menu` | 100, 300, 598 | 0 |
+| `builder` | 300, 1000, 1900 | 0, 12, 5 (0, 2, 3) |
+| `race` | 900, 1500, 2000, 2500, 3000, 3500 | 3 to 24 (0 to 2) |
+| `twoplayer` | 1500, 2500, 3000 | 29, 11, 16 (1, 0, 0) |
+| `adventure` | 2000, 4000, 6000, 7000 | 1, 2, 708, 4 (1, 1, 4, 0) |
+| `weapons` | 2000, 3000 | 18, 1 (0, 0) |
+| `race_mars` * | 1500, 2500 | 88, 1577 (6, 10) |
+| `race_arctic` * | 1500, 2500 | 213, 728 (11, 18) |
+| `race_dino` * | 1500, 2500 | 164, 260 (53, 29) |
+| `race_xalax` * | 1500, 2500 | 386, 353 (65, 147) |
+| `bossmars` * | 2000, 3000 | 631, 151 (7, 8) |
+
+The most is 0.21% of a frame. The large ones are single scattered pixels in the one frame looked at (`race_xalax` 2500);
+their cause is not looked into. On Vulkan: `builder` 1000, 1900: 10, 6; `race` 1500, 2500: 141, 143 (0, 1); `race_xalax`
+2500: 1422 (148). No threshold is agreed yet (step 6 of section 4); these would pass "under 0.5% of the pixels".
+
+With `LR2_GFX=sdl`, `port.py check menu builder options race adventure` passes, and the gate passes.
+
+Next (step 7): depth bias (`D3DRS_ZBIAS` is ignored); stencil shadows, the wireframe overlay and the skybox's no-clear
+are written but no frame was chosen to show them; `bossdino`, `bossarctic`, `bosscc`, `bonus`, `fullrace` and the other
+`race_*_t*` scenarios are not run.
 
 ## 5. Open questions for the owner
 
