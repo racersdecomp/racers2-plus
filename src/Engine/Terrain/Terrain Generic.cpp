@@ -1683,7 +1683,7 @@ void cTerrain2::GetTerrainHoles()
 // FUNCTION: LEGORACERS2 0x4cbf30
 void cTerrain2::WriteTerrainData()
 {
-	int levelData[4];
+	char* levelData[4]; // PORT: pointers, not int
 	sFileName path;
 	m_Dir.GetFileName(path, "TerrData.tdf");
 	cFile file(path.Name, tFileWrite, 0);
@@ -1700,18 +1700,18 @@ void cTerrain2::WriteTerrainData()
 	file.Write(&m_numEdgeMips, 4);
 
 	memset(levelData, 0, sizeof(levelData));
-	levelData[0] = (int) m_pMip0Data;
+	levelData[0] = (char*) m_pMip0Data;
 	file.Write(m_pMip0Data, ((m_Height / m_TilesY) + 1) * ((m_Width / m_TilesX) + 1) * m_TileCount * 8);
 
 	int i;
 	for (i = 1; i < m_numMips; i++) {
 		sMapGrid* prev = &m_pTiles->m_Mip[i - 1];
 		void* data = m_pTiles->m_Mip[i].m_pData;
-		levelData[i] = (int) data;
+		levelData[i] = (char*) data;
 		file.Write(data, (((prev->m_Height - 1) / 2 + 1) * ((prev->m_Width - 1) / 2 + 1)) * m_TileCount * 8);
 	}
 
-	int edgeData[4];
+	char* edgeData[4]; // PORT: pointers, not int
 	memset(edgeData, 0, sizeof(edgeData));
 	for (i = 0; i < 4; i++) {
 		if (i + 1 >= m_numLodLevels) {
@@ -1719,48 +1719,15 @@ void cTerrain2::WriteTerrainData()
 		}
 
 		sTerrainTile* tiles = m_pTiles;
-		edgeData[i] = (int) tiles->m_Mip[i].m_pEdges;
+		edgeData[i] = (char*) tiles->m_Mip[i].m_pEdges;
 		file.Write(tiles->m_Mip[i].m_pEdges, (tiles->m_Mip[i].m_Height + tiles->m_Mip[i].m_Width) * m_TileCount * 4);
 	}
 
+	// PORT: field by field in the file's layout (Terrain File.h); the original writes the structs raw
+	WriteTerrainTiles(&file, m_pTiles, m_TileCount, levelData, edgeData, m_numLodLevels);
+	WriteTerrainOrder(&file, m_ppTextureOrder, m_pTiles, m_TileCount);
+
 	int j;
-	int t;
-	for (j = 0; j < m_numLodLevels; j++) {
-		int edges = edgeData[j];
-		int data = levelData[j];
-		sTerrainTile* tiles = m_pTiles;
-		for (t = 0; t < m_TileCount; t++) {
-			sMapGrid& mip = tiles[t].m_Mip[j]; // UNSURE-REF: reference local reproduces original order; author intent unverified
-			*(int*) &mip.m_pData -= data;
-			*(int*) &mip.m_pEdges -= edges;
-		}
-	}
-
-	file.Write(m_pTiles, m_TileCount * 0x120);
-
-	for (j = 0; j < m_numLodLevels; j++) {
-		int edges = edgeData[j];
-		int data = levelData[j];
-		sTerrainTile* tiles = m_pTiles;
-		for (t = 0; t < m_TileCount; t++) {
-			sMapGrid& mip = tiles[t].m_Mip[j]; // UNSURE-REF: reference local reproduces original order; author intent unverified
-			*(int*) &mip.m_pData += data;
-			*(int*) &mip.m_pEdges += edges;
-		}
-	}
-
-	int base = (int) m_pTiles;
-	for (j = 0; j < m_TileCount; j++) {
-		((int*) m_ppTextureOrder)[j] -= base;
-	}
-
-	file.Write(m_ppTextureOrder, m_TileCount << 2);
-
-	base = (int) m_pTiles;
-	for (j = 0; j < m_TileCount; j++) {
-		((int*) m_ppTextureOrder)[j] += base;
-	}
-
 	sTerrainMeshSlot* slot = m_Meshes;
 	for (j = 0x100; j != 0; j--) {
 		cVertexBuffer* vb = slot->m_Mesh.pVertexBuffer;
