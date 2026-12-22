@@ -64,7 +64,7 @@ Connection design (agreed 2026-12-22):
 
 ## Also agreed (owner, 2026-12-22)
 - Online: each player gets a full screen of their own, not split screen.
-- No computer racers option online (dropped). Open: Rocket Racer is in today's two-player tour finale; keep him?
+- No computer racers online, Rocket Racer included: the multiplayer tour finale is players only, on his track.
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
 - First-run setup: point at a disc image or installed folder.
