@@ -13,7 +13,8 @@ python tools/port.py build                           # incremental; build-port/L
 python tools/port.py build --x87                     # the x87 build, build-port-x87/; --x87 works on check and calls too
 ```
 
-Run the exe with the installed game's directory as the current directory (`/windowed` for a window). No game data is copied.
+Run the exe with the installed game's directory as the current directory (`/windowed` for a window, `/skipintro` to start without
+the three boot videos). No game data is copied.
 
 ## Linux (cross-build and check under Wine)
 

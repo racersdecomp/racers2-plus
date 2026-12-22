@@ -1463,7 +1463,9 @@ void cGameManager::PlayBootVideos()
 	sFileName path;
 	int i;
 	const char** name;
-	for (i = 0, name = paths; i < 3; i++, name++) {
+	// PORT: "/skipintro" leaves the three boot videos out.
+	int count = HasCommandLineSwitch("/skipintro") ? 0 : 3;
+	for (i = 0, name = paths; i < count; i++, name++) {
 		sprintf(path.Name, "%s%s", base, *name);
 		player->PlayVideo(path.Name, i != 0);
 	}
