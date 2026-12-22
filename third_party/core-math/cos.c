@@ -735,7 +735,7 @@ static inline double u128_tod (u128 r, int s)
   b64u64_u v = {.f = Sgn[s]};
   v.u -= sh << 52; // scale by 2^-sh
   static const double Low[] = { 0x1.8p-2, 0x1.8p-1 };
-  double a = h * v.f, b = Low[rbit] * v.f;
+  double a = (int64_t) h * v.f, b = Low[rbit] * v.f; // LR2: h < 2^53; u64 to double goes through x87 on i386
   /* Assume sin(x) > 0, thus s=0. When rbit is 0, we have b < ulp(a)/2,
      and the result is rounded to a to nearest, which is what we want.
      When rbit is 1, we have b > ulp(a)/2, and the result is rounded to

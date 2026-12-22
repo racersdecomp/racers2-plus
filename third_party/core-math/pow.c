@@ -1504,7 +1504,7 @@ is_exact (double x, double y)
     // try to extract a square from m*2^e
     if (e&1) return 0;
     e = e / 2;
-    double dm = (double) m;
+    double dm = (double) (int64_t) m; // LR2: m < 2^53; u64 to double goes through x87 on i386
     double s = __builtin_round (__builtin_sqrt (dm));
     if (s * s != dm)
       return 0;
