@@ -94,6 +94,8 @@ Harness only (the game was right, the check was not)
 - A lost GPU device is made again by the SDL backend itself; the game is not told (the original has Direct3D 8's
   `TestCooperativeLevel` path, which the D3D8 backend keeps).
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
+- The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
+  original hangs.
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
 
 ## Original-game quirks kept (candidates for Plus)

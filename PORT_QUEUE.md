@@ -136,8 +136,8 @@ order of the tornado's racer distance, which was 6, 7 and 8).
     long paths are switched on.
 54. Gamepads are looked for once, at the first `GamepadCount`: one plugged in later is not seen.
 55. In a window or minimised nothing limits the frame rate (as the original): one core is always busy.
-56. `cWavStream`: the destructor waits for ever if `Open` failed part way (`m_Busy` stays 1), or if its thread has no message
-    queue yet when the quit message is posted (original's; the thread is still Win32).
+56. Done (son469): both waits end (FIXES.md). The failed `Open` was forced (the game hung at exit, now exits); the missing
+    message queue was not.
 57. Level files are trusted: the readers in `Model File.h` and `Terrain File.h` ignore a short read, and `ReadTerrainOrder` /
     `ReadTerrainTiles` offsets are not checked. Only matters for files that are not the game's own. The same for pl_mpeg.
 58. The SDL backend keeps a CPU copy of every texture and makes a pipeline at its first use (a possible stutter, not measured).

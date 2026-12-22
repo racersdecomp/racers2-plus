@@ -86,7 +86,9 @@ cWavStream::~cWavStream()
 
 #ifndef __EMSCRIPTEN__
 	if (m_Thread) {
-		PostThreadMessage(m_ThreadId, WM_QUIT, 0, 0);
+		// PORT: posting fails until the thread has a message queue (its first wait); the original then waited for ever.
+		while (!PostThreadMessage(m_ThreadId, WM_QUIT, 0, 0) && WaitForSingleObject(m_Thread, 1) == WAIT_TIMEOUT) {
+		}
 		WaitForSingleObject(m_Thread, INFINITE);
 		CloseHandle(m_Thread);
 		m_Thread = 0;
@@ -428,7 +430,8 @@ void cWavStream::ReleaseBuffer()
 {
 	StopAndRewind();
 
-	while (m_Busy == 1) {
+	// PORT: m_Busy stays 1 when the first Open failed: without a buffer there is no refill to wait for.
+	while (m_pBuffer && m_Busy == 1) {
 	}
 
 	if (m_pBuffer) {
