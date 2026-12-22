@@ -82,7 +82,9 @@
 - Device interface below cDisplay (option B). Keep DXT3, unpack only where BC2 is missing. Commit compiled shaders.
 - SDL: one pinned development commit for desktop and web (built from source) until a release has the web GPU backend;
   move the pin on purpose and run the gate; desktop may fall back to a release if the pin causes trouble.
-- Browser spike early (WGSL chain, Asyncify).
+- Browser spike done (SPIKE_WEBGPU.md). Web main loop (owner 12-21): Asyncify (JSPI where present) first; refactor the
+  loop to one frame per call later, with the simulation extraction for rollback. A game thread with a command list is a
+  shelved alternative.
 - A later step may rewrite rendering and the core loop if that ends up cleaner: the original is the oracle. A rewritten
   renderer is judged by game state and pictures, no longer by draw calls.
 
