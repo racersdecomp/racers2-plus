@@ -2700,7 +2700,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_phase = eSync;
 	s_loadedAt = s_progress = (unsigned int) Ms();
 	s_lastSent = 0;
-	Log("loaded: first tick %u, laps %d", s_first, gpRaceData->NumberOfLaps);
+	Log("loaded: first tick %u, laps %d, %d of %u objects", s_first, gpRaceData->NumberOfLaps, cObjectList::NumOfWorldObjects, cObjectList::MaxObjects);
 	if (NumActive() < 2 && Room::Count() < 2) {
 		Alone("THE OTHERS HAVE LEFT");
 	}

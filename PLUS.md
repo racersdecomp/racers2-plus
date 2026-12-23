@@ -110,13 +110,16 @@ engine sounds, so 12 were gone with six cars, and what came after was cut off fo
 
 ## The table of loaded sounds
 
-Every sound an object may ever play is loaded with it and keeps a place. The original has 512 places; eight special vehicles on Sandy Bay 4
-use 498. In plus there are 1024 (`c_soundSlots` in `PC Sound Engine.h`; netplay follows it).
+Every sound an object may ever play is loaded with it and keeps a place. The original has 512 places; eight red mechs on Sandy Bay 4
+use 506. In plus there are 1024 (`c_soundSlots` in `PC Sound Engine.h`; netplay follows it).
 - When all are in use, a further sound is left out and its owner gets a silent one that is never in use. In the original the
   owner gets no sound, and most callers do not look: a crash.
 - Samples (the files behind the sounds, shared) have 256 places, 144 at most were used. A sound without its sample is silent too.
 - `tools/netplay_test.py` and `tools/audio_test.py` fail when more than three quarters of either table is used or a sound was left out.
   `LR2_SOUND_SLOTS=300 python3 tools/netplay_test.py ...` tries out a full table.
+
+The list of all objects had the same trouble: 1500 places, not checked, and every brick of a car is an object. Eight brick-built vehicles on
+Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObjects`); `netplay_test.py` checks it too.
 
 ## The settings menu: decided, review
 

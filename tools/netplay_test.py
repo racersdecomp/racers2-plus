@@ -181,7 +181,7 @@ def start(index, a, rt, game_args):
 
 
 def check_sounds(runs):
-    """How full the tables of loaded sounds and samples got (LR2_SOUND_LOG); a browser does not tell. -> all right
+    """How full the tables of loaded sounds and samples (LR2_SOUND_LOG; a browser does not tell) and of objects got. -> all right
     A full table is right only if LR2_SOUND_SLOTS made it small to try that out; else a quarter must stay free."""
     good, small = True, "LR2_SOUND_SLOTS" in os.environ
     text = "".join((r.d / "sounds.log").read_text() for r in runs if (r.d / "sounds.log").exists())
@@ -193,6 +193,11 @@ def check_sounds(runs):
         ok = most <= of * 3 // 4 or (small and what == "sounds")
         good = good and ok
         print(f"{what} loaded at once: {most} of {of}: {'ok' if ok else 'TOO NEAR THE END'}")
+    objects = [(int(n), int(of)) for r in runs for n, of in re.findall(r" loaded: .* (\d+) of (\d+) objects", r.log())]
+    if objects:
+        most, of = max(objects)
+        good = good and most <= of * 3 // 4
+        print(f"objects after loading: {most} of {of}: {'ok' if most <= of * 3 // 4 else 'TOO NEAR THE END'}")
     if small or refused:
         print(f"sounds refused: {refused}: {'ok' if bool(refused) == small else 'WRONG'}")
     return good and bool(refused) == small

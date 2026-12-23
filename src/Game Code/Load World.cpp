@@ -82,7 +82,9 @@ int cLegoRacer2Application::memGetMaxMallocs() const
 // FUNCTION: LEGORACERS2 0x49a7c0
 int cLegoRacer2Application::GetMaxcObjects() const
 {
-	return 1500;
+	// PLUS: the original's 1500, which nothing checks (AddObjectToList), are too few for eight brick-built vehicles: every brick of a car
+	// is an object
+	return 4000;
 }
 
 // FUNCTION: LEGORACERS2 0x49a7d0
