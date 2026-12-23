@@ -207,12 +207,9 @@ public:
 	void UpdateShield();
 	void TriggerShield(float p_unused);
 	int CanHaveShield();
-	// PLUS: a human in the Mars boss mech or Berg (/playas); the original only has computer drivers in them
-	int IsPlayedWalker()
-	{
-		return m_ControlType == tRacerControlHuman
-			&& (m_RacerType == tRacerTypeMarsBoss || m_RacerType == tRacerTypeArcticBoss);
-	}
+	void RaiseShield(); // PLUS
+	// PLUS: a human in the Mars boss mech (/playas); the original only has computer drivers in it
+	int IsPlayedWalker() { return m_ControlType == tRacerControlHuman && m_RacerType == tRacerTypeMarsBoss; }
 	// PLUS: in the car (not on foot), or a played walker that is not in a cut scene
 	int IsDriving() { return m_Mode == tRacerModeDriving || (IsPlayedWalker() && m_Mode != tRacerModeCutScene); }
 	cControlData GetWalkerInput(); // PLUS: the frame's input of a walker, empty while a played one is held

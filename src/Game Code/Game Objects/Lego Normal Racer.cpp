@@ -4,7 +4,8 @@
 #include "Game Code/Weapons/Weapons Manager.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Lego Normal Racer.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 
 #include "Engine/Core/maths.h"
 
@@ -209,6 +210,7 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
 					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
+					PlusVehicle::Fire(this); // PLUS: Berg's ice spikes, likewise
 					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
@@ -268,6 +270,7 @@ void cLegoNormalRacer::SetModeOnFoot()
 		return;
 	}
 	m_pCar->DisableCar();
+	PlusVehicle::Wrecked(m_pCar); // PLUS
 	m_pMiniFig->ChangeMiniFigMode(2);
 	m_Mode = tRacerModeOnFoot;
 	ChangeCurrentMobile(m_pCurrentMobile, (cGeneralMobile*) m_pMiniFig->m_pBody);
@@ -434,7 +437,7 @@ void cLegoNormalRacer::HitThePits(float p_amount)
 // FUNCTION: LEGORACERS2 0x447c50
 void cLegoNormalRacer::StartWheelie(float p_a)
 {
-	if (PlusBrickWalker::Is(m_pCar)) {
+	if (PlusSpecial::Walks(m_pCar)) {
 		return; // PLUS: it has no front wheels to lift
 	}
 	m_WheelieTime = p_a;
@@ -443,7 +446,7 @@ void cLegoNormalRacer::StartWheelie(float p_a)
 // FUNCTION: LEGORACERS2 0x447c60
 void cLegoNormalRacer::DoWheelie(float p_a)
 {
-	if (PlusBrickWalker::Is(m_pCar)) {
+	if (PlusSpecial::Walks(m_pCar)) {
 		return; // PLUS
 	}
 	m_WheelieTime = p_a + m_WheelieTime;
@@ -495,6 +498,9 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 	if (m_HitTimer <= 0.0f && !HasLeftRace()) { // PLUS: gone
 		if (Tour::BlockHit(this)) {
 			return; // PLUS: the MARS SHIELD card
+		}
+		if (PlusVehicle::BlockHit(this, p_a)) {
+			return; // PLUS: Berg's shield
 		}
 		switch (p_a) {
 		case tWeaponTornado: {

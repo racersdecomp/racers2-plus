@@ -14,7 +14,7 @@
 #include "Engine/Core/Random.h"
 #include "Game Code/Effects/Flame Trail.h"
 #include "Game Code/Effects/Skidmark.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Terrain/Terrain.h"
 #include "Engine/Collision/scPartitionerStatic.h"
 
@@ -291,7 +291,7 @@ int cLegoWheel::UpdatePhysics()
 	int rear = IsRearWheel(m_WheelBit);
 	ApplyWheelForce(car, force, sideForce);
 
-	if (PlusBrickWalker::Is(car)) {
+	if (PlusSpecial::LeavesNoTracks(car)) {
 		m_TyreMarks.StopSkidding(); // PLUS: feet leave no tyre marks
 	}
 	else {
@@ -585,7 +585,7 @@ void cLegoTyreMarks::AddIceCracks(const Vector& p_pos, const Vector& p_dir)
 void cLegoWheel::CollisionEffectCallBack(cCollisionInfo* p_contact_arg)
 {
 	Vector vel;
-	if (IsRearWheel(m_WheelBit) && !PlusBrickWalker::Is((cLegoCar*) pParent)) { // PLUS: its steps raise the dust
+	if (IsRearWheel(m_WheelBit) && !PlusSpecial::LeavesNoTracks((cLegoCar*) pParent)) { // PLUS: its steps raise the dust
 		cCollisionInfo* contact = p_contact_arg;
 		cMobilePhysics* body = (cMobilePhysics*) contact->m_Objects[0];
 		Vector worldPos = contact->m_PointA;

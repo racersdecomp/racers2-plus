@@ -1,4 +1,5 @@
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -739,6 +740,7 @@ int cLegoCar::UpdateObject(float p_time)
 		m_pRacer->m_RacerFlags &= 0xfffffffb;
 	}
 	PlusBrickWalker::Update(this, p_time); // PLUS
+	PlusVehicle::Update(this, p_time); // PLUS
 	return changed;
 }
 
@@ -1506,7 +1508,7 @@ void cLegoCar::ProcessSounds()
 	}
 	m_Voices[0]->SetVol(engineVolume0, engineVolume0);
 	m_Voices[1]->SetVol(engineVolume1, engineVolume1);
-	if (PlusBrickWalker::Is(this)) {
+	if (PlusSpecial::Walks(this)) {
 		slip = 0.0f; // PLUS: no engine and no tyres; its steps are its own
 	}
 	else {

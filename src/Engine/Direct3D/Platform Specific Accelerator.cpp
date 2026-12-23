@@ -3,6 +3,7 @@
 #include "Engine/Direct3D/Platform Specific Accelerator.h"
 #include "Engine/Render/Models.h"
 #include "Engine/Animation/skeleton.h"
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 
 // Compilation unit 0x4f5d40 - 0x4f60d0. 0x4f5d40 (jmp thunk) / 0x4f5d50: compiler-generated
 // dynamic initialiser of this unit's copy of TWOPI, from maths.h. Not annotated.
@@ -217,6 +218,14 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 			}
 		}
 #endif
+	}
+
+	float size = PlusVehicle::Count ? PlusVehicle::SkinSize(p_skin->m_pSkeleton) : 1.0f; // PLUS: Berg shrinks
+	if (size != 1.0f) {
+		vertex = (sSkinVertex*) p_skin->m_pBlend;
+		for (int v = p_skin->m_numBlendVertices; v > 0; v--, vertex++) {
+			vertex->m_Out *= size;
+		}
 	}
 
 	sBlendVertex* list = p_skin->m_pVertices;

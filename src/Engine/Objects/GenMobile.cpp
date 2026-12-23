@@ -97,7 +97,7 @@ void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer* p_a)
 void cGeneralMobileFadable::Render()
 {
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
-		if (PlusVehicle::Car && PlusVehicle::Draw(this)) {
+		if (PlusVehicle::Count && PlusVehicle::Draw(this)) {
 			return; // PLUS
 		}
 		if (PlusBrickWalker::Count && PlusBrickWalker::Draw(this)) {

@@ -10,7 +10,7 @@
 #include "Game Code/Bricks/LegoBrick Utils.h"
 #include "Engine/Core/Memory.h"
 #include "Game Code/Game Objects/Lego Car.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 
 // Static initialisers (not reproduced): 0x46a240/0x46a250 (2 pi, from maths.h), 0x46a260/0x46a270
 // (a "noname" String24 global at 0x571628), 0x46a280 - 0x46a2c0 (float globals computed at start-up,
@@ -22,7 +22,7 @@
 // PLUS: was 36; a walker has more. The original's mode has no walkers and keeps the original's count.
 static int DisplayBricks()
 {
-	return PlusBrickWalker::Kinds() ? 60 : 36;
+	return PlusSpecial::Kinds() ? 60 : 36;
 }
 
 // FUNCTION: LEGORACERS2 0x46a2e0
@@ -95,17 +95,18 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 	}
 
 	int i;
-	int walker = PlusBrickWalker::KindOf(*p_data); // PLUS: standing on p_pos
+	int walker = PlusSpecial::KindOf(*p_data); // PLUS: standing on p_pos
 	if (walker >= 0) {
 		cLegoUniqueBlocks* bricks = (cLegoUniqueBlocks*) m_pUniqueBricks;
 		int id;
+		cModel* model;
 		Vector place;
 		Quaternion turn;
 		Matrix matrix;
 		matrix = p_rot;
-		for (i = 0; i < DisplayBricks() && PlusBrickWalker::Standing(walker, i, bricks, id, place, turn); i++) {
+		for (i = 0; i < DisplayBricks() && PlusSpecial::Standing(walker, i, bricks, id, model, place, turn); i++) {
 			cCarBrick* brick = (cCarBrick*) m_ppBricks[i];
-			brick->ChangeBrickModel(id, 0, bricks->GetUniqueModel(id, 0));
+			brick->ChangeBrickModel(id, 0, model);
 			place *= matrix;
 			place += p_pos;
 			place.y -= 0.4f; // the middle of the view

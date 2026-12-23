@@ -3,7 +3,8 @@
 
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Bricks/Brick Collision.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Engine/Core/File Support.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Engine/Core/maths.h"
@@ -43,7 +44,10 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 	}
 	SetUniqueBlockMask(m_GenericList, BlockMask, -1);
 	SetUniqueBlockMask(m_WorldList, BlockMask, -1);
-	PlusBrickWalker::MarkBricks(BlockMask, m_Count, m_ppCars, m_numCars, m_numGarageCars > 0); // PLUS
+	PlusSpecial::MarkBricks(BlockMask, m_Count, m_ppCars, m_numCars, m_numGarageCars > 0); // PLUS
+	if (m_numGarageCars > 0 && PlusSpecial::Kinds()) { // the front end
+		PlusVehicle::HoldPictures(); // PLUS
+	}
 
 	int i;
 	if (m_numGarageCars + m_numCars != 0) {
@@ -124,6 +128,9 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 // FUNCTION: LEGORACERS2 0x404e00
 void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
 {
+	if (m_numGarageCars > 0 && PlusSpecial::Kinds()) {
+		PlusVehicle::ReleasePictures(); // PLUS
+	}
 	for (int i = m_Count - 1; i >= 0; i--) {
 		sUniqueBlockData* brick = &m_Bricks[i];
 		for (int variant = 3; variant >= 0; variant--) {

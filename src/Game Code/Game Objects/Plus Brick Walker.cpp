@@ -22,9 +22,12 @@
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Game Objects/Lego Wheel.h"
 #include "Game Code/Game Objects/Minifigs.h"
+#include "Game Code/Game Objects/Plus Maths.h"
 
 #include <math.h>
 #include <string.h>
+
+using namespace PlusMaths;
 
 int PlusBrickWalker::Count = 0;
 
@@ -72,64 +75,6 @@ struct sWalker {
 
 sWalker s_Walkers[c_walkers];
 sBrickCreationWrapper s_Sets[c_kinds];
-
-float Clamp(float p_value, float p_min, float p_max)
-{
-	return p_value < p_min ? p_min : p_value > p_max ? p_max : p_value;
-}
-
-float Towards(float p_from, float p_to, float p_part)
-{
-	return p_from + (p_to - p_from) * (p_part < 1.0f ? p_part : 1.0f);
-}
-
-void Turn(Vector& p_v, const Quaternion& p_q)
-{
-	Matrix m;
-	m = p_q;
-	p_v *= m;
-}
-
-Vector Mix(const Vector& p_a, const Vector& p_b, float p_t)
-{
-	Vector v = p_a;
-	v *= 1.0f - p_t;
-	v.AddScaled(p_b, p_t);
-	return v;
-}
-
-// p_v without what it has along p_axis (a unit vector), of length 1; p_else if nothing is left.
-Vector Across(const Vector& p_v, const Vector& p_axis, const Vector& p_else)
-{
-	Vector v = p_v;
-	v.AddScaled(p_axis, -p_v.Dot(p_axis));
-	float length = v.GetLength();
-	if (length < 0.0001f) {
-		return p_else;
-	}
-	v *= 1.0f / length;
-	return v;
-}
-
-Quaternion Axes(const Vector& p_x, const Vector& p_y) // both of length 1 and square to each other
-{
-	Vector z;
-	z.Cross(p_x, p_y);
-	Matrix m;
-	m.SetColumn(0, p_x);
-	m.SetColumn(1, p_y);
-	m.SetColumn(2, z);
-	Quaternion q;
-	q = m;
-	return q;
-}
-
-Quaternion Upright(const Vector& p_up, const Vector& p_ahead)
-{
-	Vector side;
-	side.Cross(p_up, Across(p_ahead, p_up, Vector(0.0f, 0.0f, 1.0f)));
-	return Axes(side, p_up);
-}
 
 Quaternion Pitch(float p_angle)
 {
@@ -587,18 +532,9 @@ const char* PlusBrickWalker::Title(int p_kind)
 	return s_Layouts[p_kind].m_Title;
 }
 
-int PlusBrickWalker::Switch()
+const char* PlusBrickWalker::Name(int p_kind)
 {
-	char name[8];
-	if (!Offered() || !HasCommandLineSwitch("/playas") || !GetCommandLineSwitchString("/playas", name, sizeof(name))) {
-		return -1;
-	}
-	for (int i = 0; i < c_kinds; i++) {
-		if (StrCompareNoCase(name, s_Layouts[i].m_Name) == 0) {
-			return i;
-		}
-	}
-	return -1;
+	return s_Layouts[p_kind].m_Name;
 }
 
 sBrickCreationWrapper* PlusBrickWalker::Set(int p_kind)

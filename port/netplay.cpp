@@ -15,7 +15,7 @@
 //   /netmap w t           the first choice when leading: world 0-4 and track 1-4, default 0 1
 //   /netlaps n            laps, default the track's
 //   /netfinish n          seconds the others have once the first has finished, default 30; 0: no limit
-//   /netcar n             own car at the start (index of the game's prebuilt cars; 100: the red mech); default: any
+//   /netcar n             own car at the start (index of the game's prebuilt cars; 100: the red mech, 101 Berg, 102 the blimp, 103 the shuttle); default: any
 //   /netmode n            0 a race, 1 a league, 2 the tour
 //   /netauto              ready without a key press, and back to the lobby by itself after a race
 //   /netplayers n         with /netauto: start when so many are there, default 2

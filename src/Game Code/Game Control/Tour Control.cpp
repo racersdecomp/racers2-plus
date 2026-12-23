@@ -14,6 +14,7 @@
 #include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Game Objects/Lego Wheel.h"
+#include "Game Code/Game Objects/Plus Vehicle.h"
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Weapons/Weapons Manager.h"
 
@@ -303,7 +304,8 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 // fails on them.
 int Tour::GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal)
 {
-	if (!Active() || p_racer->m_ControlType != tRacerControlHuman || p_racer->m_RacerType != tRacerTypeNormal) {
+	if ((!Active() && !PlusVehicle::IsBerg(p_racer)) || p_racer->m_ControlType != tRacerControlHuman
+		|| p_racer->m_RacerType != tRacerTypeNormal) {
 		return 0;
 	}
 	cLegoCar* car = ((cLegoNormalRacer*) p_racer)->m_pCar;

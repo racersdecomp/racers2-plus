@@ -80,7 +80,7 @@ int Valid(const sLoadout& p_loadout);
 int ValidSeries(const sSeries& p_series);
 void TakeSeries(const sSeries& p_series); // the leader's
 int FrontEnd(); // the front end is up
-// The loadout of a player who chose nothing; p_car: a prebuilt car's number, 100 and up: a brick-built walker, -1: one by
+// The loadout of a player who chose nothing; p_car: a prebuilt car's number, 100 and up: a special vehicle, -1: one by
 // p_random.
 void Default(sLoadout& p_loadout, int p_car, unsigned int p_random);
 // The leader: the races of a new series from the choice, unless one is running.

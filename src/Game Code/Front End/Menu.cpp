@@ -45,7 +45,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 #include "Game Code/Front End/Menu Screens.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Front End/Menu Box.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Core/Vec2.h"
 
@@ -2039,8 +2039,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 						total++;
 					}
 				}
-				for (i = 0; i < PlusBrickWalker::Kinds(); i++) { // PLUS: last, so one step left of the first car
-					blob->AddCar(PlusBrickWalker::Set(i));
+				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS: last, so one step left of the first car
+					blob->AddCar(PlusSpecial::Set(i));
 					total++;
 				}
 			}

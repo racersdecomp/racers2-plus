@@ -15,6 +15,7 @@
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
@@ -118,6 +119,7 @@ cLegoRacer* cLegoRacer::CreateARacer(int p_player)
 	desc->m_WheelUpgrade = slot->WheelUpgrade;
 	desc->m_ShieldUpgrade = slot->ShieldUpgrade;
 	desc->m_EngineUpgrade = slot->EngineUpgrade;
+	PlusVehicle::NewRacer(p_player); // PLUS
 	cLegoRacer* object;
 	switch (desc->m_RacerType) {
 	case tRacerTypeNormal:
@@ -956,7 +958,7 @@ void cLegoRacer::UpdatePlayedWalker()
 		}
 	}
 
-	// The fire button: the weapon from a pickup; with none, Berg drops an ice spike (once a second at most).
+	// The fire button: the weapon from a pickup.
 	if (m_RacerControl != tRacerControlHuman || (m_RacerFlags & 0x201) != 0
 		|| !(GetEdgeControlData(0)->EdgeButtons & 8)) {
 		return;
@@ -964,14 +966,6 @@ void cLegoRacer::UpdatePlayedWalker()
 	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
 	if (weapons->DoesRacerHaveAWeapon(this)) {
 		weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
-	}
-	else if (m_RacerType == tRacerTypeArcticBoss && m_WeaponFiredTimer <= 0.0f) {
-		sAIEventData data;
-		data.m_pRacer = this;
-		data.m_WeaponType = tWeaponIceCrystal;
-		weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
-		weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
-		m_WeaponFiredTimer = 1.0f;
 	}
 }
 
@@ -1328,6 +1322,10 @@ void cLegoRacer::TriggerShield(float p_unused)
 {
 	// PLUS: the mech's shield also outside adventure when a human drives it
 	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
+	// PLUS: Berg's goes up for a weapon's hit only (PlusVehicle::BlockHit), not for a bump: while it is up it blocks
+	if (PlusVehicle::IsBerg(this) && !(Tour::Active() && Tour::Blocking(this))) {
+		return;
+	}
 	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker()
 			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking(this))))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
@@ -1336,18 +1334,24 @@ void cLegoRacer::TriggerShield(float p_unused)
 				return;
 			}
 		}
-		if (m_ShieldTime <= 0.0f) {
-			cTextureBlend record;
-			record.TextureIndex = (short) m_ShieldTexture;
-			record.Effect = 1;
-			record.CoordIndex = 0;
-			record.TilingInfo = 0;
-			SetForcedTexture(&record);
-			SetForcedMaterial(m_ShieldMaterial);
-			UpdateShield();
-			m_ShieldTime = 2.5f;
-			m_ShieldDuration = 2.5f;
-		}
+		RaiseShield();
+	}
+}
+
+// PLUS: taken out of TriggerShield, for Berg's own
+void cLegoRacer::RaiseShield()
+{
+	if (m_ShieldTime <= 0.0f) {
+		cTextureBlend record;
+		record.TextureIndex = (short) m_ShieldTexture;
+		record.Effect = 1;
+		record.CoordIndex = 0;
+		record.TilingInfo = 0;
+		SetForcedTexture(&record);
+		SetForcedMaterial(m_ShieldMaterial);
+		UpdateShield();
+		m_ShieldTime = 2.5f;
+		m_ShieldDuration = 2.5f;
 	}
 }
 
@@ -1359,8 +1363,8 @@ int cLegoRacer::CanHaveShield()
 	if (m_ControlType == tRacerControlHuman && Tour::Active()) {
 		return 1;
 	}
-	// PLUS: the played mech has its ability in every race
-	if (m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) {
+	// PLUS: the played mech and Berg have their ability in every race
+	if ((m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) || PlusVehicle::IsBerg(this)) {
 		return 1;
 	}
 	if (gpRaceData->AdventureMode != 0) {
