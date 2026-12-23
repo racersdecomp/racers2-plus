@@ -60,26 +60,27 @@ def configure(src, out, env, *defs):
          f"-DCMAKE_MAKE_PROGRAM={Path(NINJA).as_posix()}", *defs], env)
 
 
-# Faults of the pinned SDL's WebGPU backend, fixed in a copy of its source (WEB.md): (old, new)
-SDL_FIXES = [
-    # the depth test was off unless depth writes were on too: the sea was drawn over the cars
-    ("enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write ? SDLToWebGPU_CompareFunc",
-     "enable_depth_test ? SDLToWebGPU_CompareFunc"),
-    (".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_write,",
-     ".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write,"),
-    # the bias is signed
-    (".depthBias = (Uint32)", ".depthBias = (Sint32)"),
-    # with the most frames under way it asked again after a timer (4 ms and more, away from the screen's refresh): at the next refresh
-    ("""    while (*swapchain_texture == NULL) {
+# Faults of the pinned SDL in the browser, fixed in a copy of its source (WEB.md): file -> (old, new)
+SDL_FIXES = {
+    "src/gpu/webgpu/SDL_gpu_webgpu.c": [
+        # the depth test was off unless depth writes were on too: the sea was drawn over the cars
+        ("enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write ? SDLToWebGPU_CompareFunc",
+         "enable_depth_test ? SDLToWebGPU_CompareFunc"),
+        (".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_write,",
+         ".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write,"),
+        # the bias is signed
+        (".depthBias = (Uint32)", ".depthBias = (Sint32)"),
+        # with the most frames under way it asked again after a timer (4 ms and more, away from the screen's refresh): at the next refresh
+        ("""    while (*swapchain_texture == NULL) {
         WEBGPU_INTERNAL_Spin();
 """, """    while (*swapchain_texture == NULL) {
         WebNextRefresh();
 """),
-    ("static bool WEBGPU_WaitAndAcquireSwapchainTexture(", """EM_ASYNC_JS(void, WebNextRefresh, (void), { await new Promise(resolve => requestAnimationFrame(resolve)); });
+        ("static bool WEBGPU_WaitAndAcquireSwapchainTexture(", """EM_ASYNC_JS(void, WebNextRefresh, (void), { await new Promise(resolve => requestAnimationFrame(resolve)); });
 
 static bool WEBGPU_WaitAndAcquireSwapchainTexture("""),
-    # one write for each uniform buffer, not one for each of the frame's few hundred settings
-    ("""    for (int i = 0; i < cmdBuf->numQueuedUniformUploads; i++) {
+        # one write for each uniform buffer, not one for each of the frame's few hundred settings
+        ("""    for (int i = 0; i < cmdBuf->numQueuedUniformUploads; i++) {
         WebGPUQueuedUniformDataUpload upload = cmdBuf->queuedUniformUploads[i];
 
         wgpuQueueWriteBuffer(cmdBuf->queue, cmdBuf->renderer->uniformBuffers[upload.slot]->activeBuffer->buffer, upload.offset, upload.data, upload.length);
@@ -107,7 +108,23 @@ static bool WEBGPU_WaitAndAcquireSwapchainTexture("""),
         SDL_free(cmdBuf->queuedUniformUploads[i].data);
     }
 """),
-]
+    ],
+    "src/video/emscripten/SDL_emscriptenvideo.c": [
+        # a new window that is not full screen ended the page's own full screen
+        ("if ((fullscreen == SDL_FULLSCREEN_OP_ENTER) == fsevent.isFullscreen) {",
+         "if ((fullscreen == SDL_FULLSCREEN_OP_ENTER) == fsevent.isFullscreen || (!fullscreen && !(window->flags & SDL_WINDOW_FULLSCREEN))) {"),
+    ],
+    "src/video/emscripten/SDL_emscriptenevents.c": [
+        # F11 is the browser's: its full screen
+        ("    return prevent_default;\n}\n\nstatic EM_BOOL Emscripten_HandleKeyPress(",
+         "    return prevent_default && scancode != SDL_SCANCODE_F11;\n}\n\nstatic EM_BOOL Emscripten_HandleKeyPress("),
+    ],
+    "src/audio/emscripten/SDL_emscriptenaudio.c": [
+        # an event still waiting when the device was closed ran on the freed device once another was open
+        ("SDL3.audio_playback.scriptProcessorNode.disconnect();",
+         "SDL3.audio_playback.scriptProcessorNode['onaudioprocess'] = null; SDL3.audio_playback.scriptProcessorNode.disconnect();"),
+    ],
+}
 
 
 def sdl(env):
@@ -121,13 +138,14 @@ def sdl(env):
     print("building SDL3 for the browser (once) ...", flush=True)
     tmp = TOOLS / f".sdl3-web-{key}-{os.getpid()}"
     shutil.copytree(TOOLS / tc.SDL, tmp / "src")
-    source = tmp / "src/src/gpu/webgpu/SDL_gpu_webgpu.c"
-    text = source.read_bytes()
-    for old, new in SDL_FIXES:
-        if text.count(old.encode()) != 1:
-            port.die(f"SDL fix does not apply: {old}")
-        text = text.replace(old.encode(), new.encode())
-    source.write_bytes(text)
+    for name, fixes in SDL_FIXES.items():
+        source = tmp / "src" / name
+        text = source.read_bytes()
+        for old, new in fixes:
+            if text.count(old.encode()) != 1:
+                port.die(f"SDL fix does not apply: {old}")
+            text = text.replace(old.encode(), new.encode())
+        source.write_bytes(text)
     configure(tmp / "src", tmp / "build", env, *defs, f"-DCMAKE_INSTALL_PREFIX={(tmp / 'out').as_posix()}")
     run([NINJA, "-C", tmp / "build", f"-j{JOBS}", "install"], env)
     try:
