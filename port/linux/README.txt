@@ -53,12 +53,12 @@ are kept as soon as they are changed.
 
 Switches (in Steam: the game's Properties > Launch Options): /windowed (with /width 1024 /height 768), /skipintro,
 /tour (a series of races with upgrade cards, in Arcade's place in the menu).
-Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/
+Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/ (a deleted save is moved to "Old saves" beside the others)
 
 Playing with others (two to eight)
 ----------------------------------
 MULTIPLAYER in the main menu has the split screen and ONLINE. There one player opens a room and tells the others its code of
-six letters; they type it, or set it with left and right, and join. All need the same version of this program. The room server is
+six letters (C, or a click on it, copies it); they type it, or set it with left and right, and join. All need the same version of this program. The room server is
 rooms.goldenbrick.racing; launcher.sh > "Online play" checks whether it answers and can name another one.
 To see how to connect, players' programs tell each other their internet addresses. The room server passes that on and
 keeps none of it. Some networks let no connection through; then the two play through a third player, if there is one.

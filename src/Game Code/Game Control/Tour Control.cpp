@@ -25,18 +25,18 @@ namespace
 {
 struct sTourCardInfo {
 	const char* m_Name;
-	const char* m_Text;
+	const char* m_Text; // how it is used, where the player has to do something
 	int m_Max;
 };
 
 const sTourCardInfo s_Cards[tTourCardCount] = {
-	{"ENGINE", "Stronger acceleration", 5},
-	{"GRIP TYRES", "Holds the road better in corners", 4},
-	{"ARMOUR", "Crashes knock far fewer bricks off", 3},
-	{"TURBO", "Your boost meter fills by itself", 3},
-	{"OIL SLICK", "Fire with no weapon to drop oil", 3},
-	{"ICE SPIKES", "Fire with no weapon to raise ice", 3},
-	{"MARS SHIELD", "Blocks a weapon hit, then recharges", 2},
+	{"ENGINE", "", 5},
+	{"GRIP TYRES", "", 4},
+	{"ARMOUR", "", 3},
+	{"TURBO", "", 3},
+	{"OIL SLICK", "Fire with no weapon", 3},
+	{"ICE SPIKES", "Fire with no weapon", 3},
+	{"MARS SHIELD", "", 2},
 };
 
 int s_Active;

@@ -300,6 +300,7 @@ void cMenuBox::Update(float p_time)
 	float dt;
 	float step;
 	int page;
+	int follow = 0; // PLUS: a menu page that changes its size while it is up
 	sPoint pos;
 	sPoint size;
 	sPoint curPos;
@@ -315,8 +316,11 @@ void cMenuBox::Update(float p_time)
 			m_Timer = g_tipBoxOverallTime;
 			SetUpShrinkGrow(tMenuBoxFadeModeShrinkTab);
 		}
+		follow = (page == tMenuPlusLobby || page == tMenuPlusSwitches || page == tMenuPlusUnlock) && page == m_CurrMenuType &&
+			(m_FadeMode == tMenuBoxFadeModeOff || m_FadeMode == tMenuBoxFadeModeGrowBox) &&
+			((cMenuManager*) m_pBoxedThing)->GetMenuBounds(pos, size);
 	}
-	else if ((kind == tMenuBoxModeMessageBox || kind == tMenuBoxModeYesNoSubMenu) && ((cMessageBox*) m_pBoxedThing)->m_Texts[0] != 0) {
+	if (follow || ((kind == tMenuBoxModeMessageBox || kind == tMenuBoxModeYesNoSubMenu) && ((cMessageBox*) m_pBoxedThing)->m_Texts[0] != 0)) {
 		GetMenuBoxPosAndSize(m_NextMenuBoxType, pos, size, m_NextTabPos, m_NextTabSize, m_NextMenuTrans);
 		if (m_FadeMode == tMenuBoxFadeModeOff) {
 			curPos = m_CurrMenuBoxPos;
