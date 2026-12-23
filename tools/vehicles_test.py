@@ -8,9 +8,9 @@
       grid   online races of eight: all of them in turn, then eight of each walker (tools/netplay_test.py)
 
 New blocks of the game's heap are filled with a byte (LR2_HEAP_FILL), so that a value read before it is set is a huge number every
-time and not what happened to lie there: 127 is 3.4e38 in every float, 79 is 3.5e9. Online races clear the heap themselves. Drawing is
-at the farthest distance. It fails on a crash, a race that is not reached, a table more than three quarters full, or
-anything refused. Linux build (tools/linux.py build), the game's folder in build-game/, saves as for tools/port_replay.py."""
+time and not what happened to lie there: 127 is 3.4e38 in every float, 79 is 3.5e9. Online races clear the heap themselves. All but
+those are drawn at the farthest distance and the best quality, with shadow volumes. It fails on a crash, a race that is not reached, a
+table more than three quarters full, or anything refused. Linux build (tools/linux.py build), the game's folder in build-game/, saves as for tools/port_replay.py."""
 import argparse
 import os
 import re
@@ -64,7 +64,7 @@ def play(title, keys, frames, switches, fill, races):
     user = Path(tempfile.mkdtemp(prefix="lr2veh"))
     try:
         shutil.copytree(Path(port.config()["shared"]) / "build-hook/rtsaves/continue1", user / "Games/LEGO Racers 2/Saved Games")
-        (user / "Games/LEGO Racers 2/plus.cfg").write_text("drawdistance 8142\n")
+        (user / "Games/LEGO Racers 2/plus.cfg").write_text("drawdistance 3\ndetail 10\nquality 10\n")
         env = dict(os.environ, LR2_REPLAY=str(user / "state.txt"), LR2_REPLAY_KEYS=keys, LR2_REPLAY_FRAMES=str(frames), LR2_USER_DIR=str(user),
                    LR2_GFX="sdl", LR2_GFX_NOPRESENT="1", SDL_AUDIO_DRIVER="dummy", LP_NUM_THREADS="2", LR2_LIMITS_LOG=str(user / "limits.log"),
                    LR2_HEAP_FILL=str(fill))
