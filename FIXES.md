@@ -50,6 +50,10 @@ Where the original reads what its stack or heap happened to hold, ours has a set
   carried items go out to the edge (they followed the map).
 - Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
+- Plus: the frame of a chopped vehicle was drawn with a distance that nothing had set. It is now each piece's own. Where the leftover bytes
+  made a huge number the game crashed: in the browser at each CHANGE CAR to the four-legged walker in Sandy Bay. Pieces out of view are left out.
+- Plus: room for 250 materials (125; eight different vehicles come to 105) and 1024 pools of vertices (128; the original takes the memory
+  behind the table when they are all in use). How full each table gets: `tools/vehicles_test.py`.
 - Plus: room for 1600 textures and 9000 buffer objects (800 and 5000): every vehicle is loaded in the menus, which takes about 810 textures. One that finds
   no place is drawn white; a run by script (`LR2_REPLAY`) stops there with "no texture slot is free".
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL

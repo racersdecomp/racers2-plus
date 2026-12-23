@@ -185,7 +185,7 @@ Every sound an object may ever play keeps a place. The original has 512; eight r
   its sample (256 places, at most 144 seen in use) is silent too.
 - `netplay_test.py` and `audio_test.py` fail when more than three quarters of either table is used or a sound was left out.
   `LR2_SOUND_SLOTS=300` tries out a full table.
-- The list of all objects had 1500 places, unchecked; eight brick-built vehicles on Sandy Bay 4 make 1526. Now 4000 (`GetMaxcObjects`).
+- The list of all objects had 1500 places, unchecked; eight brick-built vehicles on Sandy Bay 4 make 1526. Now 4000 (`GetMaxcObjects`), and it grows when full.
 
 ## Car shadows end at the ground (review)
 

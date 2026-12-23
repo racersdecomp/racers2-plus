@@ -17,6 +17,7 @@
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/File Support.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Render/Camera.h"
 #include "Engine/Render/Models.h"
 #include "Engine/Render/Primitive Buffer.h"
 #include "Engine/Render/Render Object.h"
@@ -1436,6 +1437,10 @@ cModel* MakeModel(const sSource& p_source, const sChunk& p_chunk, float p_scale)
 		group.NumFaces = (unsigned short) (mesh.m_numIndices / 3);
 		int flags = like.pVertexBuffer->GetFlags(), sets = like.pVertexBuffer->GetNumTextureCoords();
 		cVertexBuffer* buffer = group.pVertexBuffer = gpRenderer->CreateVertexBuffer(flags, mesh.m_numPoints, sets, 1);
+		if (!buffer) { // no room for more buffers: a part is missing
+			model->pDetailLevels[0].NumRenderGroups = m;
+			break;
+		}
 		if (buffer->Open(0, mesh.m_numPoints, 1, 0) == 1) {
 			for (int v = 0; v < mesh.m_numPoints; v++) {
 				const sPoint& point = mesh.m_pPoints[v];
@@ -1455,6 +1460,10 @@ cModel* MakeModel(const sSource& p_source, const sChunk& p_chunk, float p_scale)
 			buffer->Close(1);
 		}
 		cPrimitiveBuffer* indices = group.pPrimitiveBuffer = gpRenderer->CreatePrimitiveBuffer(tTriangleListPrimitive, mesh.m_numIndices);
+		if (!indices) {
+			model->pDetailLevels[0].NumRenderGroups = m;
+			break;
+		}
 		if (indices->Open(0, mesh.m_numIndices, 1) == 1) {
 			indices->AddIndices(mesh.m_pIndices, mesh.m_numIndices);
 			indices->Close(1, 1);
@@ -1560,7 +1569,7 @@ void Resize(sVehicle& p_vehicle)
 		const sChunk& chunk = source.m_Chunks[c];
 		cModel* model = p_vehicle.m_pModels[c];
 		SetBounds(*model, chunk, scale);
-		for (int m = 0; m < chunk.m_numMeshes; m++) {
+		for (int m = 0; m < model->pDetailLevels[0].NumRenderGroups; m++) {
 			const sMesh& mesh = chunk.m_pMeshes[m];
 			cVertexBuffer* buffer = model->pDetailLevels[0].pRenderGroups[m].pVertexBuffer;
 			if (buffer->Open(0, mesh.m_numPoints, 1, 0) == 1) {
@@ -1971,7 +1980,7 @@ void DrawFrame(sVehicle& p_vehicle)
 	shadow->pModel->pShadowFaceInfo->Length = giant.m_ShadowLength * p_vehicle.m_Size;
 	shadow->SetPosition(body->Pos);
 	shadow->SetOrientation(body->Rot);
-	shadow->Dist = body->Dist;
+	shadow->Dist = gpCurrentCamera->GetZOrder(&body->Pos); // not body->Dist: that is set when an object is drawn, and the car is not
 	shadow->RenderShadow();
 	if (car->m_FadeValue >= 1.0f) {
 		return;
@@ -1985,8 +1994,14 @@ void DrawFrame(sVehicle& p_vehicle)
 		piece->TextureBlend = body->TextureBlend;
 		piece->RenderProperties = body->RenderProperties;
 		piece->OverrideType = body->OverrideType;
-		piece->Dist = body->Dist;
-		piece->SetFade(car->m_FadeValue > 0.0f ? car->m_FadeValue : 0.0f);
+		// As cObject::IsVisible does it for a brick. Nothing has asked it about the car.
+		float radius = piece->pModel->Radius, dist = gpCurrentCamera->GetZOrder(&piece->Pos), front = dist - radius;
+		if (dist + radius <= 0.1f || !(front < piece->GetFadeBack()) || !gpCurrentCamera->IsSphereVisible(&piece->Pos, radius)) {
+			continue;
+		}
+		piece->Dist = dist;
+		float fade = front > piece->GetFadeFront() ? (front - piece->Near) * piece->GetFadeScalar() : 0.0f;
+		piece->SetFade(car->m_FadeValue > 0.0f ? car->m_FadeValue : fade);
 		piece->Render();
 	}
 }

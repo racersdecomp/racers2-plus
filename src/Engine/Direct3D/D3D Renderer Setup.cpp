@@ -66,7 +66,8 @@ cRenderer* gpRenderer = &g_display;
 #if __SIZEOF_POINTER__ != 8 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
-const int c_moreBuffers = (cDisplay::c_buffers - 5000) * (sizeof(cD3DVertexBuffer) + sizeof(cD3DPrimitiveBuffer)); // PLUS
+const int c_moreBuffers = (cDisplay::c_buffers - 5000) * (sizeof(cD3DVertexBuffer) + sizeof(cD3DPrimitiveBuffer))
+	+ (cDisplay::c_pools - 0x80) * sizeof(sD3DVertexBuffer); // PLUS
 const int c_moreTextures = (cRenderer::c_textures - 800) * (sizeof(cTexture) + sizeof(int)); // PLUS
 typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c + c_moreTextures + c_moreBuffers ? 1 : -1];
 typedef char cDisplayMaterialListCheck[offsetof(cDisplay, m_MaterialList) == 0x25148 + c_moreTextures ? 1 : -1];

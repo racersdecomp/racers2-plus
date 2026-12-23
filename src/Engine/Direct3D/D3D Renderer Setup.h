@@ -656,8 +656,9 @@ public:
 	cDisplayCounters m_Counters;                       // 0x245e8
 	cMaterialList m_MaterialList;                 // 0x25148
 	enum { c_buffers = 9000 }; // PLUS: 5000 in the original; the front end shows every special vehicle
+	enum { c_pools = 1024 };   // PLUS: 0x80 in the original; of 64 KB or more, so the heap is full first
 	cD3DVertexBuffer m_VertexBufferObjects[c_buffers];    // 0x28768
-	sD3DVertexBuffer m_VertexBuffers[0x80];       // 0x8a1e8
+	sD3DVertexBuffer m_VertexBuffers[c_pools];      // 0x8a1e8
 	cD3DPrimitiveBuffer m_IndexBuffers[c_buffers];         // 0x8b3e8
 	sD3DAlloc m_Allocs[0x40];                     // 0xc5d68
 	unsigned int m_SkyBoxClearsZBuffer;           // 0xc6268

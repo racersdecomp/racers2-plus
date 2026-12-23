@@ -2,6 +2,7 @@
 #include "Engine/Core/Engine Linking.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
 #include "Engine/Render/Sub Frame.h" // PLUS
+#include "Engine/Render/Limits.h" // PLUS
 
 // Unit 0x4bd250 - 0x4bd5cc. Compiler-generated: the maths.h 2 pi initialiser (0x4bd250/0x4bd260,
 // TWOPI at 0x67a3c4) and gParticleManager's constructor / atexit thunks (0x4bd270, 0x4bd280,
@@ -89,6 +90,10 @@ void cParticleManager::Render()
 // FUNCTION: LEGORACERS2 0x4bd480
 void cParticleManager::RegisterRenderer(cEffectRenderer* p_client)
 {
+	if (!Limits::Room(Limits::eTable_ParticleClients, m_Count, sizeof(m_Clients) / sizeof(m_Clients[0]))) { // PLUS: the original does not check
+		return;
+	}
+
 	m_Clients[m_Count] = p_client;
 	m_Count++;
 }

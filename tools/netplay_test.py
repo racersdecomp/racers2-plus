@@ -128,7 +128,7 @@ def start(index, a, rt, game_args):
             shutil.copyfile(file, saved / "GameSave")
     if index in getattr(a, "rating", {}):
         (docs / "Games/LEGO Racers 2/plus.cfg").write_text(f"elo {a.rating[index]}\n")
-    env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"))
+    env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"), LR2_LIMITS_LOG=path(d / "limits.log"))
     if windows:
         syms = port.our_symbols()
         (d / "taps.txt").write_text("".join(f"{t} {syms[port.TAPS[t][1]]:08x}\n" for t in TAPS))
