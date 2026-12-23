@@ -477,6 +477,11 @@ void cLegoCar::ShutDownObject()
 	int i;
 	for (i = 3; i >= 0; i--) {
 		cLegoWheel* wheel = m_Wheels[i];
+		if (m_HasWheelSpheres) { // PORT: the original does this after the wheels are gone, in deleted memory
+			cCollisionShell* shell = wheel->pCollObject->m_pModel;
+			shell->m_Shape.m_pSpheres = 0;
+			shell->m_Shape.m_numSpheres = 0;
+		}
 		if (m_pRacer->CanHaveShield() == 1) {
 			gTheGameManager.RemoveFromShieldAnimator(wheel->pRenderObject);
 		}
@@ -508,9 +513,6 @@ void cLegoCar::ShutDownObject()
 	for (i = 3; i >= 0; i--) {
 		if (m_HasWheelSpheres) {
 			delete m_WheelSpheres[i];
-			cCollisionShell* shell = m_Wheels[i]->pCollObject->m_pModel;
-			shell->m_Shape.m_pSpheres = 0;
-			shell->m_Shape.m_numSpheres = 0;
 		}
 		if (m_Wheels[i]) {
 			delete m_Wheels[i];

@@ -1651,6 +1651,12 @@ _SCENARIO_ENV["demoweapons"] = {"LR2HOOK_ACTIONS": str(Path(__file__).resolve().
 _SCENARIO_ENV["fullrace_end"] = dict(_SCENARIO_ENV["fullrace"])  # (cov2)
 _SCENARIO_ENV["cheats"] = {"LR2_SAVES": "continue1"}  # (cov2)
 _SCENARIO_ENV["advcheats"] = {"LR2_SAVES": "continue1", "LR2HOOK_FIXEDSTEP": "33333"}
+# Each boss race left by the pause menu's last entry, back into the world. Xalax's starts later, after its introduction.
+for _n, _t in (("bossmars", 135), ("bossarctic", 135), ("bossdino", 135), ("bosscc", 185)):
+    _keys = ("ESC", "DOWN", "DOWN", "DOWN", "DOWN", "ENTER", "LEFT", "ENTER")
+    SCENARIOS[f"{_n}_quit"] = ("/windowed", SCENARIOS[_n][1].split(",102:")[0] + "".join(
+        f",{_t + 2 * _i}:{_k}/D" for _i, _k in enumerate(_keys)), _t + 40, SCENARIOS[_n][3] + ", then quit", True)
+    _SCENARIO_ENV[f"{_n}_quit"] = _SCENARIO_ENV[_n]
 # (cov1) the same with the track list moved down: race_<world>_t<k> = the k-th track below the first (snow, night sky ...)
 for _n, _w in ((1, "dino"), (2, "mars"), (3, "arctic"), (4, "xalax")):
     for _k in (1, 2):
