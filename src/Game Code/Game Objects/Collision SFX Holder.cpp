@@ -4,7 +4,10 @@
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Engine/Sound/PC Sound Engine.h"
 
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
+
 #include <stdio.h>
+#include <string.h>
 
 // Static initialisers: 0x43c930/0x43c940 (2 pi, maths.h), 0x43c950/0x43c960, 0x43c970/0x43c980,
 // 0x43c9a0/0x43c9b0 (Game Statics.h).
@@ -18,6 +21,7 @@ const float g_maxImpactSpeed = 40.0f;
 // FUNCTION: LEGORACERS2 0x43c9d0
 cCollisionSFXManager::cCollisionSFXManager(sInitCObject* p_desc) : cObject(tGeneral, p_desc, 0), m_Count(0)
 {
+	memset(m_More, 0, sizeof(m_More)); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x43ca10
@@ -44,6 +48,17 @@ void cCollisionSFXManager::InitialiseObject()
 			m_Voices[i]->SetVol(0.9f, 0.9f);
 			m_Voices[i]->SetPitch(1.0f);
 			m_Voices[i]->SetFlags(0x1c0);
+
+			for (int k = 0; k < c_more && !PlusSettings::Original(); k++) { // PLUS
+				name[5] = 'b' + k;
+				String24 moreName(name);
+				sInitSoundEffect more(moreName, file, GetName());
+				sound->SfxAddSound(&more, this, 0);
+				m_More[k][i] = sound->SfxGetSound(this, &moreName);
+				if (m_More[k][i]) { // the table of sounds can be full
+					m_More[k][i]->SetFlags(0x1c0);
+				}
+			}
 		}
 	}
 
@@ -82,6 +97,10 @@ void cCollisionSFXManager::ShutDownObject()
 	cSoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	for (int i = m_Count - 1; i >= 0; i--) {
 		sound->SfxRemoveSound(m_Voices[i]);
+		for (int k = 0; k < c_more; k++) { // PLUS
+			sound->SfxRemoveSound(m_More[k][i]);
+			m_More[k][i] = 0;
+		}
 	}
 }
 
@@ -92,16 +111,21 @@ int cCollisionSFXManager::UpdateObject(float p_time)
 }
 
 // FUNCTION: LEGORACERS2 0x43ccc0
-void cCollisionSFXManager::StartCollSFX(int p_index, Vector* p_pos, float p_speed)
+void cCollisionSFXManager::StartCollSFX(int p_index, Vector* p_pos, float p_speed, int p_racer)
 {
 	if (p_index > 0 && p_index <= m_Count) {
 		float volume = CalculateImpactVolume(p_speed);
 		if (volume >= 0.001f) {
 			p_index--;
 			cSoundInterface::GetSoundSystem(1);
-			m_Voices[p_index]->SetPosition(p_pos->x, p_pos->y, p_pos->z);
-			m_Voices[p_index]->SetVol(volume, volume);
-			m_Voices[p_index]->StartSound();
+			cSoundVoice* voice = m_Voices[p_index];
+			int copy = p_racer & c_more; // PLUS
+			if (copy && m_More[copy - 1][p_index]) {
+				voice = m_More[copy - 1][p_index];
+			}
+			voice->SetPosition(p_pos->x, p_pos->y, p_pos->z);
+			voice->SetVol(volume, volume);
+			voice->StartSound();
 		}
 	}
 }

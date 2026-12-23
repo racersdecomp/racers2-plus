@@ -25,7 +25,10 @@ public:
 	void ShutDown();
 	void BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d);
 	void DestroyCar();
-	void SetNewCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d);
+	// PLUS: p_from: where this car was at the last tick; 0: another car was here, or none
+	void SetNewCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d, const Vector* p_from = 0);
+
+	void Blend(const Vector& p_pos, const Vector* p_from); // PLUS
 
 	cObject** m_ppBricks; // 0x00 heap block of 36 pointers
 	char* m_pUniqueBricks;    // 0x04 the unique-brick table (brick * 0x13c + rot * 0x28 + 0x2a4 is a position). UNSURE-NAME

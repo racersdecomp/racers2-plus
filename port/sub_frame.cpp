@@ -22,7 +22,7 @@ const int c_texts = 200;
 const float c_particleJump = 6.0f; // in a tick; the snow's box is 50 across, a car at full speed does less than 3
 const float c_overlayJump = 0.3f;  // of the picture
 
-enum eKind { eKind_Linear, eKind_Rotation, eKind_Set, eKind_Bits };
+enum eKind { eKind_Linear, eKind_Rotation, eKind_Set, eKind_Bits, eKind_Still };
 
 // A run of values of one object. Its values before the tick, after it, and as drawn are in the tables below from m_first on.
 struct sBlock {
@@ -230,7 +230,7 @@ void PutBlock(sBlock& p_block, float p_dt)
 	for (int i = 0; i < p_block.m_count; i++) {
 		drawn[i] = to[i];
 	}
-	if (!(p_dt > 0.0f)) {
+	if (!(p_dt > 0.0f) || p_block.m_kind == eKind_Still) {
 		return;
 	}
 	if (p_block.m_kind == eKind_Rotation) {
@@ -432,6 +432,56 @@ void TrackRotation(float* p_quaternion)
 	if (block) {
 		memcpy(s_old + block->m_first, p_quaternion, 4 * sizeof(float));
 	}
+}
+
+void CameFrom(float* p_values, const float* p_from, int p_count)
+{
+	if (!s_ticked) {
+		return;
+	}
+	sBlock* block = 0;
+	for (int i = s_numBlocks - 1; i >= 0 && !block; i--) { // mostly one of the last few
+		if (s_blocks[i].m_p == p_values) {
+			block = &s_blocks[i];
+		}
+	}
+	if (!block) {
+		block = NewBlock(p_values, p_count, 1, eKind_Still, 0.0f);
+	}
+	if (block) {
+		block->m_kind = p_from ? eKind_Linear : eKind_Still;
+		block->m_maxStep = 1e6f;
+		if (p_from) {
+			memcpy(s_old + block->m_first, p_from, p_count * sizeof(float));
+		}
+	}
+}
+
+void CameFrom(const cOverlay* p_overlay, const sOverlayProps& p_from)
+{
+	if (!s_ticked || !On()) {
+		return;
+	}
+	cOverlay& overlay = gOverlayManager.Overlays[p_overlay - gOverlayManager.Overlays];
+	sSlot& slot = s_overlays[p_overlay - gOverlayManager.Overlays];
+	sOverlayProps now = overlay.Desc;
+	overlay.Desc = p_from;
+	Read(overlay, slot.m_old);
+	overlay.Desc = now;
+	slot.m_known = s_tick;
+}
+
+void CameFrom(const cTextString* p_text, const sPoint& p_from)
+{
+	if (!s_ticked || !On()) {
+		return;
+	}
+	cTextString& text = gOverlayManager.TextStrings[p_text - gOverlayManager.TextStrings];
+	sSlot& slot = s_texts[p_text - gOverlayManager.TextStrings];
+	Read(text, slot.m_old);
+	slot.m_old.m_f[0] = p_from.m_X;
+	slot.m_old.m_f[1] = p_from.m_Y;
+	slot.m_known = s_tick;
 }
 
 void Touch(int* p_flag, int p_value)

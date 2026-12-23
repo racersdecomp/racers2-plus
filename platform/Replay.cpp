@@ -218,11 +218,15 @@ void RunTimers()
 enum { c_mixed = 1470 }; // a step at 44100 Hz
 
 FILE* s_audio;
+FILE* s_voices; // PLUS
 
 void Hear(int p_frames)
 {
 	static float s_mix[c_mixed * 2];
 	Platform::SoundRender(s_mix, p_frames, 44100);
+	if (s_voices) {
+		fprintf(s_voices, "%d\n", Platform::SoundPlaying());
+	}
 	if (s_audio) {
 		fwrite(s_mix, 2 * sizeof(float), p_frames, s_audio);
 	}
@@ -291,6 +295,10 @@ void Start()
 	const char* audio = getenv("LR2_REPLAY_AUDIO");
 	if (audio) {
 		s_audio = fopen(audio, "wb");
+	}
+	const char* voices = getenv("LR2_REPLAY_VOICES");
+	if (voices) {
+		s_voices = fopen(voices, "w");
 	}
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
 	ParsePads(getenv("LR2_REPLAY_PADS"), getenv("LR2_REPLAY_PAD"));
@@ -520,6 +528,9 @@ void Frame()
 	if (s_stop && s_frames >= s_stop) {
 		fprintf(s_file, "end %u\n", s_frames);
 		fclose(s_file);
+		if (s_voices) {
+			fclose(s_voices);
+		}
 		if (s_audio) {
 			fclose(s_audio);
 		}

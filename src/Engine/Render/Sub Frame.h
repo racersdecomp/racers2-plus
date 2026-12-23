@@ -12,6 +12,11 @@
 //
 // Particles, overlays and texts are found by themselves. A class with other drawn values names them with Track, before it
 // changes them in a tick (the first call in a tick counts). Off in the original's mode ("/stretch").
+class cOverlay;
+class cTextString;
+struct sPoint;
+struct sOverlayProps;
+
 namespace SubFrame
 {
 int On();
@@ -31,6 +36,12 @@ void TrackRotation(float* p_quaternion); // x, y, z, w
 // Set for every frame until the next tick, so that what is built from the values is built again: the whole of it, or bits.
 void Touch(int* p_flag, int p_value);
 void TouchBits(unsigned int* p_flags, unsigned int p_bits);
+
+// A menu's objects are given to other things as it moves: where the thing now in p_values was at the last tick (0: it was not
+// there, so it is not blended). After the values are set.
+void CameFrom(float* p_values, const float* p_from, int p_count);
+void CameFrom(const cOverlay* p_overlay, const sOverlayProps& p_from);
+void CameFrom(const cTextString* p_text, const sPoint& p_from); // from its place at the last tick
 
 void Fresh(const void* p_item); // a particle, overlay or text given out anew: it did not come from where the slot was
 void Forget(const void* p_block, size_t p_size); // freed memory

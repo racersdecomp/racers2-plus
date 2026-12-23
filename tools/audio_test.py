@@ -4,8 +4,9 @@
 
 The exe: the Linux build by default; a Windows exe runs under Wine (WINEPREFIX and DISPLAY as PORTING.md "Linux"). The music
 is turned down (plus.cfg), so what is left is the effects. Checked, in dB of the loudest tenth of a second:
-- a menu move and a race's engines are as loud as they should be, on MEDIUM and on HIGH sound quality;
+- a menu move and a race's engines are as loud as they should be, on MEDIUM and, a little less, on HIGH sound quality;
 - the volume kept in plus.cfg holds from the first sound on;
+- more sounds play at once at a race's start than the original's 12, which "/stretch" keeps (PLUS.md "More sounds at once");
 - a loaded save with HIGH in it (made from --save, default the shared fixture; left out if there is none).
 A few seconds in all. Exit 0: all right, 1: a level is wrong, 2: could not run."""
 import argparse
@@ -31,17 +32,21 @@ LOAD = "6:ENTER/D,9:ENTER/D,12:DOWN/D,14:ENTER/D,17:LEFT/D,19:ENTER/D"
 RATE = 44100
 
 # name: keys, seconds, sfxvolume, save's sound quality, [(what, from, to, dB at least, at most)]
-# The levels are those of MEDIUM at the default volume, which equal the original's (PORTING.md "Pictures and sound").
-MENU, ENGINE = -21.5, -5.0
+# The levels are those of MEDIUM at the default volume; they equal the original's (PORTING.md "Pictures and sound"). HIGH is
+# 6.5 dB under MEDIUM in the menu (Sound 3D.cpp c_plusCentre), less where cars are near.
+MENU, ENGINE, HIGH = -21.5, -5.0, -28.5
 RUNS = {
     "medium": (rt.SCENARIOS["race"][1], 46, None, None, [("race start", 33, 38, ENGINE - 4, ENGINE + 4)]),
     "menu": (MOVE, 10, None, None, [("menu move", 5.9, 9, MENU - 3, MENU + 3)]),
-    "high": (TO_HIGH, 66, None, None, [("menu move", 27.9, 31, MENU - 3, MENU + 3), ("race start", 57, 64, ENGINE - 6, ENGINE + 6)]),
+    "high": (TO_HIGH, 66, None, None, [("menu move", 27.9, 31, HIGH - 3, HIGH + 3), ("race start", 57, 64, ENGINE - 6, ENGINE + 2)]),
     # VolumeToDb: 40 (log10(10 v) - 1) dB: 0.3 is 17 dB under 0.8
     "kept volume": (MOVE, 10, 300, None, [("menu move", 5.9, 9, MENU - 20, MENU - 14)]),
+    "/stretch": (rt.SCENARIOS["race"][1], 38, None, None, []),
     "save with MEDIUM": (LOAD, 40, None, 1, [("in the world", 25, 39, -24, -14)]),
-    "save with HIGH": (LOAD, 40, None, 2, [("in the world", 25, 39, -28, -10)]),
+    "save with HIGH": (LOAD, 40, None, 2, [("in the world", 25, 39, -28, -21)]),
 }
+# The most sounds that play at once: name: from, to (seconds), at least, at most. Six cars' engines alone are 12.
+VOICES = {"medium": (33, 36, 15, 40), "high": (57, 60, 15, 40), "/stretch": (33, 36, 10, 12)}
 
 
 def with_quality(save, quality):
@@ -68,10 +73,10 @@ def run(a, name):
         path = port.win if windows else str
         raw = user / "audio.raw"
         env = dict(os.environ, LR2_REPLAY=path(user / "state.txt"), LR2_REPLAY_KEYS=keys, LR2_REPLAY_FRAMES=str(seconds * 30),
-                   LR2_REPLAY_AUDIO=path(raw), LR2_USER_DIR=path(user), LR2_GFX="sdl", LR2_GFX_NOPRESENT="1", LP_NUM_THREADS="2",
+                   LR2_REPLAY_AUDIO=path(raw), LR2_REPLAY_VOICES=path(user / "voices.txt"), LR2_USER_DIR=path(user), LR2_GFX="sdl", LR2_GFX_NOPRESENT="1", LP_NUM_THREADS="2",
                    SDL_AUDIO_DRIVER="dummy")
         argv = port.windows_command([str(a.exe)]) if windows else [str(a.exe)]
-        p = subprocess.run([*argv, "/windowed", "/noautosave"], cwd=a.game, env=env, capture_output=True, timeout=120)
+        p = subprocess.run([*argv, "/windowed", "/noautosave", *([name] if name[0] == "/" else [])], cwd=a.game, env=env, capture_output=True, timeout=120)
         sound = array.array("f")
         if raw.exists():
             sound.frombytes(raw.read_bytes())
@@ -86,6 +91,11 @@ def run(a, name):
             ok = low <= level <= high
             good = good and ok
             out.append(f"{name}: {what} {level:.1f} dB ({low:g} to {high:g}): {'ok' if ok else 'WRONG'}")
+        if name in VOICES:
+            start, end, low, high = VOICES[name]
+            most = max(map(int, (user / "voices.txt").read_text().split()[start * 30:end * 30]))
+            good = good and low <= most <= high
+            out.append(f"{name}: race start {most} sounds at once ({low} to {high}): {'ok' if low <= most <= high else 'WRONG'}")
         return good, out
     finally:
         shutil.rmtree(user, ignore_errors=True)

@@ -12,6 +12,7 @@
 #include "Engine/Sound/Sound Stereo.h"
 #include "Engine/Sound/Wav Stream.h"
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "platform/Sound.h" // PLUS
 
 #include <math.h>
 #include <stdlib.h>
@@ -22,6 +23,8 @@
 
 // 0x653120: nothing refers to it on PC (PS2 Sound Engine.cpp uses it).
 int cPS2SoundInterface::FirstTime = 0;
+
+enum { c_plusVoices = 64 }; // PLUS: more than a race of eight wants (PLUS.md "More sounds at once")
 
 // GLOBAL: LEGORACERS2 0x653124
 cSoundDevice* g_soundDriver = 0;
@@ -107,7 +110,11 @@ cPS2SoundInterface::~cPS2SoundInterface()
 // FUNCTION: LEGORACERS2 0x4af4e0
 void cPS2SoundInterface::Initialise()
 {
-	m_maxVoices = 12;
+	// PLUS: the original's 12 are six cars' engines, and the rest is cut off
+	m_maxVoices = PlusSettings::Original() ? 12 : c_plusVoices;
+	// PLUS: at a race's start more sounds add up to peaks of 2.8. Held at 1.6 it is as loud as with twelve, and about as much of it is
+	// above full scale
+	Platform::SoundLimit(PlusSettings::Original() ? 0.0f : 1.6f);
 	m_CommentaryRunning = 0;
 	m_UseMusicFiles = 0;
 	m_MusicPlaying = 0;

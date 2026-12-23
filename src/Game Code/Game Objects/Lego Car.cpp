@@ -1788,7 +1788,7 @@ void cLegoCar::SetFeedback(float p_feedback)
 				unsigned int last = m_LastImpactSoundFrame;
 				if (cAtomPhysics::UniqueFrameID - last > 3) {
 					float size = m_SfxImpact;
-					gTheGameManager.pCollSFXManager->StartCollSFX(m_ImpactSfx, &Pos, size);
+					gTheGameManager.pCollSFXManager->StartCollSFX(m_ImpactSfx, &Pos, size, m_pRacer->m_RacerID);
 					last = cAtomPhysics::UniqueFrameID;
 				}
 				m_LastImpactSoundFrame = last;

@@ -32,7 +32,9 @@ enum { c_deviceRate = 48000, c_block = 480, c_notifies = 16 };
 SDL_Mutex* s_lock;
 SDL_AudioStream* s_stream;
 int s_useDevice = 1;
-float s_centre = c_centre; // PLUS: Sound3DFullVolume
+float s_centre = c_centre; // PLUS: Sound3DCentre
+float s_limit;             // PLUS: SoundLimit
+float s_limitGain = 1;
 int s_focus = 1;
 
 struct sLocked {
@@ -889,6 +891,31 @@ int OpenOutput()
 	return 1;
 }
 
+// PLUS: a peak limiter over a block of at most c_block frames: down within 1 ms, back up over about a fifth of a second.
+void Limit(float* p_out, int p_frames, int p_rate)
+{
+	float peak = 0;
+	for (int i = 0; i < p_frames * 2; i++) {
+		peak = fabsf(p_out[i]) > peak ? fabsf(p_out[i]) : peak;
+	}
+	float most = peak > s_limit ? s_limit / peak : 1.0f;
+	float target = s_limitGain + (1 - s_limitGain) * (1 - expf(-5.0f * p_frames / p_rate));
+	int ramp = p_frames;
+	if (target > most) {
+		target = most;
+		if (target < s_limitGain) {
+			ramp = SDL_min(p_rate / 1000, p_frames);
+		}
+	}
+	float step = (target - s_limitGain) / ramp;
+	for (int i = 0; i < p_frames; i++) {
+		s_limitGain = i < ramp ? s_limitGain + step : target;
+		p_out[i * 2] *= s_limitGain;
+		p_out[i * 2 + 1] *= s_limitGain;
+	}
+	s_limitGain = target;
+}
+
 void MixStream(float* p_out, int p_frames, int p_rate)
 {
 	sStream& s = s_source;
@@ -952,9 +979,9 @@ void StreamStop(void* p_user)
 	CloseOutput(); // not under the lock: it waits for the mixer's thread
 }
 
-void Sound3DFullVolume(int p_full)
+void Sound3DCentre(float p_db)
 {
-	s_centre = p_full ? 0.0f : c_centre;
+	s_centre = p_db;
 }
 
 void SoundUseDevice(int p_use)
@@ -1015,6 +1042,24 @@ unsigned int SoundStateHash()
 	return hash;
 }
 
+void SoundLimit(float p_peak)
+{
+	s_limit = p_peak;
+}
+
+int SoundPlaying()
+{
+	if (!s_lock) {
+		return 0;
+	}
+	sLocked locked;
+	int count = 0;
+	for (Buffer* b = s_buffers; b; b = b->m_Link) {
+		count += b->m_Playing && !b->m_NotifyCount;
+	}
+	return count;
+}
+
 void SoundRender(float* p_out, int p_frames, int p_rate)
 {
 	memset(p_out, 0, p_frames * 2 * sizeof(float));
@@ -1032,6 +1077,9 @@ void SoundRender(float* p_out, int p_frames, int p_rate)
 		}
 		if (s_source.m_Read) {
 			MixStream(p_out + done * 2, frames, p_rate);
+		}
+		if (s_limit) {
+			Limit(p_out + done * 2, frames, p_rate);
 		}
 	}
 	// Not clipped: a loud sum goes to the system above full scale, and Windows' limiter holds it down there, as it does
