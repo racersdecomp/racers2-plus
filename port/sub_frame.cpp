@@ -532,4 +532,10 @@ void Forget(const void* p_block, size_t p_size)
 	}
 }
 
+float& Kept(int p_index)
+{
+	static float s_kept[8];
+	return s_kept[p_index & 7];
+}
+
 } // namespace SubFrame

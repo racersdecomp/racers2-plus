@@ -2,15 +2,24 @@
 
 #include "Game Code/Game Objects/Plus Special.h"
 
+#include "Engine/Collision/scPartitionerStatic.h"
+#include "Engine/Collision/scInterface Implementation.h"
+#include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Text Case.h"
+#include "Engine/Render/Render Object.h"
+#include "Engine/Objects/Object Control.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Bricks/Unique Blocks.h"
+#include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Objects/Plus Brick Walker.h"
+#include "Game Code/Game Objects/Plus Chop.h"
 #include "Game Code/Game Objects/Plus Vehicle.h"
 
+#include <string.h>
+
 // In the order of the menus and of "/netcar 100" and up. New ones go last.
-enum { c_brick = 100 };
+enum { c_brick = 100, c_chop = 200 };
 static const int s_Order[] = {
 	c_brick + 0, // the red mech
 	PlusVehicle::Berg,
@@ -21,12 +30,20 @@ static const int s_Order[] = {
 	PlusVehicle::Triceratops,
 	PlusVehicle::Pteranodon,
 	c_brick + 2, // the sea plane
+	c_chop + 0, // the three-wheeler
+	c_chop + 1, // the red walker
+	c_chop + 2, // the walker on four legs
 };
 static const int c_kinds = sizeof(s_Order) / sizeof(s_Order[0]);
 
 static int Brick(int p_kind) // which brick-built one, -1: one of PlusVehicle's
 {
-	return s_Order[p_kind] - c_brick < 0 ? -1 : s_Order[p_kind] - c_brick;
+	return s_Order[p_kind] < c_brick || s_Order[p_kind] >= c_chop ? -1 : s_Order[p_kind] - c_brick;
+}
+
+static int Chop(int p_kind) // which chopped one, -1: one of the others
+{
+	return s_Order[p_kind] < c_chop ? -1 : s_Order[p_kind] - c_chop;
 }
 
 static int Kind(int p_which)
@@ -50,11 +67,17 @@ int PlusSpecial::Kinds()
 
 const char* PlusSpecial::Title(int p_kind)
 {
+	if (Chop(p_kind) >= 0) {
+		return PlusChop::Title(Chop(p_kind));
+	}
 	return Brick(p_kind) >= 0 ? PlusBrickWalker::Title(Brick(p_kind)) : PlusVehicle::Title(s_Order[p_kind]);
 }
 
 sBrickCreationWrapper* PlusSpecial::Set(int p_kind)
 {
+	if (Chop(p_kind) >= 0) {
+		return PlusChop::Set(Chop(p_kind));
+	}
 	return Brick(p_kind) >= 0 ? PlusBrickWalker::Set(Brick(p_kind)) : PlusVehicle::Set(s_Order[p_kind]);
 }
 
@@ -63,6 +86,10 @@ int PlusSpecial::KindOf(const sBrickCreationWrapper& p_set)
 	int kind = PlusBrickWalker::KindOf(p_set);
 	if (kind >= 0) {
 		return Kind(c_brick + kind);
+	}
+	kind = PlusChop::KindOf(p_set);
+	if (kind >= 0) {
+		return Kind(c_chop + kind);
 	}
 	kind = PlusVehicle::KindOf(p_set);
 	return kind < 0 ? -1 : Kind(kind);
@@ -75,7 +102,9 @@ int PlusSpecial::Switch()
 		return -1;
 	}
 	for (int i = 0; i < Kinds(); i++) {
-		if (StrCompareNoCase(name, Brick(i) >= 0 ? PlusBrickWalker::Name(Brick(i)) : PlusVehicle::Name(s_Order[i])) == 0) {
+		const char* own = Chop(i) >= 0 ? PlusChop::Name(Chop(i)) :
+			Brick(i) >= 0 ? PlusBrickWalker::Name(Brick(i)) : PlusVehicle::Name(s_Order[i]);
+		if (StrCompareNoCase(name, own) == 0) {
 			return i;
 		}
 	}
@@ -98,6 +127,10 @@ void PlusSpecial::MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p
 int PlusSpecial::Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, int& p_brick, cModel*& p_model, Vector& p_pos,
 	Quaternion& p_rot)
 {
+	if (Chop(p_kind) >= 0) {
+		p_brick = 0;
+		return PlusChop::Picture(Chop(p_kind), p_index, p_model, p_pos, p_rot);
+	}
 	if (Brick(p_kind) < 0) {
 		p_brick = 0;
 		return PlusVehicle::Picture(s_Order[p_kind], p_index, p_model, p_pos, p_rot);
@@ -111,17 +144,168 @@ int PlusSpecial::Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, 
 
 int PlusSpecial::LeavesNoTracks(const cLegoCar* p_car)
 {
-	return PlusBrickWalker::Is(p_car) || PlusVehicle::KindOf(p_car) >= 0;
+	return PlusBrickWalker::Is(p_car) || PlusVehicle::KindOf(p_car) >= 0 || PlusChop::KindOf(p_car) >= 0;
 }
 
 int PlusSpecial::Walks(const cLegoCar* p_car)
 {
-	return PlusBrickWalker::Is(p_car) || PlusVehicle::IsBeast(p_car);
+	return PlusBrickWalker::Is(p_car) || PlusVehicle::IsBeast(p_car) || PlusChop::Walks(p_car);
 }
 
-void PlusSpecial::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
+float PlusSpecial::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
 {
 	p_lookUp = p_eyeUp = 0.0f;
 	PlusBrickWalker::Camera(p_car, p_lookUp, p_eyeUp);
 	PlusVehicle::Camera(p_car, p_lookUp, p_eyeUp);
+	return PlusChop::Camera(p_car, p_lookUp, p_eyeUp);
+}
+
+int PlusSpecial::TallGate()
+{
+	if (gpRaceData->WorldID == tWorldMars && gpRaceData->TrackID == 5) {
+		return 0; // the boss race has them already
+	}
+	for (int i = 0; Kinds() && i < gpRaceData->NumberOfRacers; i++) {
+		if (PlusChop::Tall(gpRaceData->RacerData[i].Bricks)) {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+static struct sRaised {
+	const cObject* m_pObject;
+	float m_Y;
+} s_Raised[96];
+static int s_numRaised;
+
+static void Raise(cObject* p_object)
+{
+	Vector at = *p_object->pPhysicsObject->GetPosition();
+	int i = 0;
+	while (i < s_numRaised && s_Raised[i].m_pObject != p_object) {
+		i++;
+	}
+	if (i == sizeof(s_Raised) / sizeof(s_Raised[0]) || (i < s_numRaised && s_Raised[i].m_Y == at.y)) {
+		return; // it is up there
+	}
+	at.y += PlusSpecial::c_gateRise;
+	p_object->pPhysicsObject->SetPosition(at);
+	s_Raised[i].m_pObject = p_object;
+	s_Raised[i].m_Y = at.y;
+	s_numRaised = i < s_numRaised ? s_numRaised : i + 1;
+}
+
+static int IsRaised(const cObject* p_object)
+{
+	int i = 0;
+	while (i < s_numRaised && s_Raised[i].m_pObject != p_object) {
+		i++;
+	}
+	return i < s_numRaised;
+}
+
+// A banner that hovers over the road, with nothing over it.
+static int IsBanner(cObject* p_object)
+{
+	if (!p_object->pRenderObject) {
+		return 0;
+	}
+	const char* name = strrchr(p_object->pRenderObject->Name.Name, '\\');
+	if (!name || (StrCompareNoCase(name + 1, "cpfloater.md2") != 0 && StrCompareNoCase(name + 1, "pit_banner.md2") != 0)) {
+		return 0;
+	}
+	Vector from = *p_object->pPhysicsObject->GetPosition();
+	from.y += 4.0f;
+	Vector to = from;
+	to.x += 0.02f; // the collision grid is walked along a line, not a point
+	to.y += PlusSpecial::c_gateRise;
+	to.z += 0.01f;
+	cCollisionInfo hit;
+	return !pCollisionSystem->RayIntersect(from, to, hit);
+}
+
+void PlusSpecial::RaiseGates(const cObject* p_start, int p_first)
+{
+	if (p_first) {
+		s_numRaised = 0;
+	}
+	if (!TallGate()) {
+		return;
+	}
+	int i;
+	for (i = 0; i < cObjectList::NumOfWorldObjects; i++) {
+		cObject* object = cObjectList::ppMainpObjectList[i];
+		if (object->pPhysicsObject && (IsRaised(object) || (p_first && IsBanner(object)))) {
+			Raise(object);
+		}
+	}
+	for (i = 0; i < cObjectList::NumOfWorldObjects; i++) { // their rotors
+		cObject* object = cObjectList::ppMainpObjectList[i];
+		if (object->pPhysicsObject && object->pParent && (object->pParent == p_start || IsRaised(object->pParent))) {
+			Raise(object);
+		}
+	}
+}
+
+void PlusSpecial::Load(cLegoCar* p_car)
+{
+	PlusVehicle::Load(p_car);
+	PlusBrickWalker::Load(p_car);
+	PlusChop::Load(p_car);
+}
+
+void PlusSpecial::Unload(cLegoCar* p_car)
+{
+	PlusVehicle::Unload(p_car);
+	PlusBrickWalker::Unload(p_car);
+	PlusChop::Unload(p_car);
+}
+
+void PlusSpecial::Update(cLegoCar* p_car, float p_time)
+{
+	PlusBrickWalker::Update(p_car, p_time);
+	PlusVehicle::Update(p_car, p_time);
+	PlusChop::Update(p_car, p_time);
+}
+
+int PlusSpecial::Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot)
+{
+	return (PlusBrickWalker::Count && PlusBrickWalker::Place(p_brick, p_pos, p_rot))
+		|| (PlusChop::Count && PlusChop::Place(p_brick, p_pos, p_rot));
+}
+
+int PlusSpecial::Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn)
+{
+	return PlusBrickWalker::Seat(p_racer, p_pos, p_turn) || PlusChop::Seat(p_racer, p_pos, p_turn);
+}
+
+void PlusSpecial::HitFrom(cLegoCar* p_car, const Vector& p_direction)
+{
+	PlusBrickWalker::HitFrom(p_car, p_direction);
+	PlusChop::HitFrom(p_car, p_direction);
+}
+
+void PlusSpecial::HitAt(const Vector& p_pos)
+{
+	PlusBrickWalker::HitAt(p_pos);
+	PlusChop::HitAt(p_pos);
+}
+
+int PlusSpecial::NextOff(const cLegoCar* p_car)
+{
+	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOff(p_car) : -1;
+	return next < 0 && PlusChop::Count ? PlusChop::NextOff(p_car) : next;
+}
+
+int PlusSpecial::NextOn(const cLegoCar* p_car)
+{
+	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOn(p_car) : -1;
+	return next < 0 && PlusChop::Count ? PlusChop::NextOn(p_car) : next;
+}
+
+int PlusSpecial::Draw(cObject* p_object)
+{
+	return (PlusVehicle::Count && PlusVehicle::Draw(p_object)) || (PlusBrickWalker::Count && PlusBrickWalker::Draw(p_object))
+		|| (PlusChop::Count && PlusChop::Draw(p_object));
 }

@@ -192,7 +192,7 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - The owner's other wishes after playing (2026-12-22), all built: the shuttle of real bricks, with all its fins and rocket sounds;
   a higher camera for the red mech and Berg.
 - Built: the red mech ("Brick-built walkers"), the shuttle ("The shuttle"), Berg and the blimp ("Berg and the blimp"), the plane
-  and the dinosaurs ("Dino Island plane and dinosaurs").
+  and the dinosaurs ("Dino Island plane and dinosaurs"), the Mars 3-wheeler and the two big walkers ("Chopped vehicles").
 - Mechs are built from real bricks and lose them like cars (owner likes the look). Next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
   minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
 
@@ -229,7 +229,7 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 
 ## Berg and the blimp: decided, review
 
-- In car select, LEFT of the first car: sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
+- In car select, LEFT of the first car: four-legged walker, red walker, 3-wheeler, sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
   `/playas berg|blimp` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102` in a room.
   Everywhere a car can be chosen, split screen and online included.
 - Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
@@ -412,8 +412,8 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 Asked by the owner 2026-12-22: picked in car select and the lobby like the other special vehicles, drive like a car, no engine
 sound, online and split screen. Shrinking like Berg and the plane of bricks were proposals, not confirmed.
 
-- Five: T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. In car select the
-  first five steps LEFT of the first car, the plane first; in the lobby "CAR: T-REX" and so on. `/playas trex|stegosaurus|triceratops|pteranodon|plane`,
+- Five: T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. In car select five
+  steps LEFT of the first car, after the chopped vehicles, the plane first; in the lobby "CAR: T-REX" and so on. `/playas trex|stegosaurus|triceratops|pteranodon|plane`,
   `/netcar 104` to `108` in that order. All players need this version.
 - Left out: the three still dinosaurs that stand in Dino Island's foyer (the same animals, without bones to move), and the
   planes and the helicopter of the Arctic (not Dino Island).
@@ -433,18 +433,28 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 - Cameras stand higher than a car's, so that the road shows over their backs.
 - Car select had room for 80 cars and could be given 82 (all prebuilt, 40 own, two unlocked, the special ones); now 128.
 
-## Mars 3-wheeler drivable (owner, 2026-12-22), to build after the plane and dinosaurs
-- The 3-wheeled vehicle next to the crashed shuttle on Mars. Built of parts if possible; loses them like a car.
-- Owner's idea if stock pieces cannot make it: split the original model into pieces that act as new bricks (cut at run
-  time from the game's own model; no game geometry in the repo).
+## Chopped vehicles (the Mars 3-wheeler, the big red walker, the four-legged walker): decided, review
 
-## Giant four-legged Mars walker drivable (owner, 2026-12-22), with the 3-wheeler
-- Taken to be the beige beast (/playas beast, now at 0.28): ORIGINAL SIZE. Janky and weird is wanted.
-- It must still get through start gates and count checkpoints (at full size it stuck at the gate). Selectable like the others.
-- Brick-built like the red mech if that works at this size.
-- Owner, later the same day: try the tall checkpoint gates the Mars boss race uses. Include the red walker too (taken:
-  big like the beast; the small brick red mech stays as it is). Where tracks assume car height (tunnels, arches,
-  gates), shrinking walkers to fit is fine. Goal: all of them brick-built, using the chop-into-new-bricks system if it works.
+Asked by the owner 2026-12-22: drivable like the other special vehicles; the walkers big, "janky and kinda weird"; brick-built by
+chopping the game's own models into new bricks, if that works. It does, and all three are made that way: none has a stock piece.
+
+- In car select the first three steps LEFT of the first car: MARS CRAWLER (four legs), RED WALKER, 3-WHEELER. In the lobby "CAR: RED WALKER" and
+  so on. `/playas fourlegs|redwalker|3wheeler`, `/netcar 111|110|109`. All players need this version. The small brick red mech and
+  `/playas redmech|beast` are unchanged.
+- **Chopping**: when the vehicle is loaded, the game's model is sorted into what hangs together in it, large parts are cut at planes, and
+  every chunk becomes a model of its own. The repository only has the numbers of the parts and the planes (`Plus Chop Table.h`).
+- Chunks fall off, lie on the road and come back in the repair lane like bricks: 30 of the 3-wheeler, 34 of the red walker, 35 of the
+  four-legged one (35 is the most the brick format takes), the outermost of a limb first and near the hit first. The rest never comes off:
+  it goes on that until its health is gone, then the driver is on foot. A chunk is bigger than a brick, and hollow.
+- Underneath each is an ordinary car: speed, steering, weapons, collision box. So the walkers' legs go through things that a car passes.
+- **Size**: the 3-wheeler 0.85 of its model, about a car; the walkers as big as they stand on Mars.
+- **Low ceilings**: a walker shrinks while something is over it, ahead of it or between it and its camera, down to 0.27, and grows again after.
+- **Gates**: in the Mars boss race only the start lights are tall; its checkpoints are the usual posts. When a walker races, every track
+  gets those start lights, and the banners over the road hover 16.6 higher where there is room above them. Checkpoints count as for a car.
+- The walkers move as their clips do; the four-legged one's clip is a slow walk, played faster and with a longer swing.
+- Sounds: the 3-wheeler has a car's engine, the walkers have the Martian mechs' steps and no engine.
+- Cameras stand further back and higher with the walkers' size. Known: scenery without collision (a blue pipe on Mars) is not seen by them,
+  so the camera can pass through it.
 
 ## Mars boulder playable (owner, 2026-12-22), to build after the walkers and 3-wheeler
 - One of the boulders from the water cave on Mars. The minifig runs on top, logrolling: kicks backwards to roll it

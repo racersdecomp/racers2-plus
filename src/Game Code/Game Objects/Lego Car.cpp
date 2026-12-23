@@ -1,4 +1,3 @@
-#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
@@ -466,15 +465,13 @@ void cLegoCar::InitialiseObject()
 	if (m_CamScale < 1.0f) {
 		m_CamScale = 1.0f;
 	}
-	PlusVehicle::Load(this); // PLUS
-	PlusBrickWalker::Load(this); // PLUS
+	PlusSpecial::Load(this); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x4425a0
 void cLegoCar::ShutDownObject()
 {
-	PlusVehicle::Unload(this); // PLUS
-	PlusBrickWalker::Unload(this); // PLUS
+	PlusSpecial::Unload(this); // PLUS
 	ManageTextureAnimation(0, pRenderObject);
 	int i;
 	for (i = 3; i >= 0; i--) {
@@ -739,8 +736,7 @@ int cLegoCar::UpdateObject(float p_time)
 		params->m_MagnaTrack.Reset();
 		m_pRacer->m_RacerFlags &= 0xfffffffb;
 	}
-	PlusBrickWalker::Update(this, p_time); // PLUS
-	PlusVehicle::Update(this, p_time); // PLUS
+	PlusSpecial::Update(this, p_time); // PLUS
 	return changed;
 }
 
@@ -986,8 +982,8 @@ int cLegoCar::SpecialCameraControl(cCamera* p_camera, int& p_result)
 		}
 	}
 	float lookUp, eyeUp; // PLUS: over a walker's back
-	PlusSpecial::Camera(this, lookUp, eyeUp);
-	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance, scale, lookUp, eyeUp);
+	float size = PlusSpecial::Camera(this, lookUp, eyeUp);
+	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance * size, scale * size, lookUp, eyeUp);
 	return 1;
 }
 
@@ -1428,11 +1424,11 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 					m_HitStrength = f;
 					m_HitCooldown = 0.2f;
 					m_CollisionNormal = p_info->m_Normal;
-					if (PlusBrickWalker::Count) { // PLUS: which side it was
+					{ // PLUS: which side it was
 						Vector side = p_info->m_PointA;
 						side += *p_info->m_Objects[0]->GetPosition();
 						side -= *GetPosition();
-						PlusBrickWalker::HitFrom(this, side);
+						PlusSpecial::HitFrom(this, side);
 					}
 				}
 			}

@@ -2,12 +2,15 @@
 #define PLUS_SPECIAL_H
 
 // PLUS: the special vehicles to choose in car select and the lobby (PLUS.md "Special vehicles"): the brick-built red mech
-// and the brick-built shuttle and sea plane (Plus Brick Walker.h), Berg, the dinosaurs and the blimp (Plus Vehicle.h). Each is a
-// brick set of its own on an ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
+// and the brick-built shuttle and sea plane (Plus Brick Walker.h), Berg, the dinosaurs and the blimp (Plus Vehicle.h), and the
+// ones cut out of the game's models (Plus Chop.h). Each is a brick set of its own on an ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
 
 class cLegoCar;
+class cLegoCarBrick;
+class cLegoRacer;
 class cLegoUniqueBlocks;
 class cModel;
+class cObject;
 class Quaternion;
 struct sBrickCreationWrapper;
 struct Vector;
@@ -27,7 +30,22 @@ int Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, int& p_brick,
 
 int LeavesNoTracks(const cLegoCar* p_car); // it walks, hovers or flies: no tyre marks, no dust from wheels
 int Walks(const cLegoCar* p_car);          // no engine, no start wheelie
-void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // how much higher than a car's it looks and stands
+float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // how much higher than a car's it looks and stands, -> closer
+int TallGate(); // one of the race's cars does not fit under the usual start lights and banners
+const float c_gateRise = 16.6f; // how much higher the tall one's are
+void RaiseGates(const cObject* p_start, int p_first); // the banners, their rotors and those of the start lights; again after a restart
+
+// The race, for those whose bricks are not where a car's are (the others: nothing, 0 or -1).
+void Load(cLegoCar* p_car);
+void Unload(cLegoCar* p_car);
+void Update(cLegoCar* p_car, float p_time);
+int Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot);
+int Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn);
+void HitFrom(cLegoCar* p_car, const Vector& p_direction);
+void HitAt(const Vector& p_pos);
+int NextOff(const cLegoCar* p_car);
+int NextOn(const cLegoCar* p_car);
+int Draw(cObject* p_object);
 } // namespace PlusSpecial
 
 #endif // PLUS_SPECIAL_H

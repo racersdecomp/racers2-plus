@@ -1,4 +1,6 @@
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Engine/Core/Text Case.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/GenMobile.h"
@@ -68,9 +70,16 @@ cCheckPoint::cCheckPoint(sInitCheckPoint& p_desc)
 	m_pSupervisor->RegisterCheckPoint(this);
 }
 
+static const char c_startGate[] = "game data\\common\\models\\start lights\\start_lights.md2"; // PLUS
+static const char c_tallStartGate[] = "game data\\common\\models\\start lights\\start_lights_mech.md2";
+
 // FUNCTION: LEGORACERS2 0x4bbb10
 void cCheckPoint::InitialiseObject()
 {
+	sFileName& name = pRenderObject->Name;
+	if (StrCompareNoCase(name.Name, c_startGate) == 0 && PlusSpecial::TallGate()) {
+		name = sFileName(c_tallStartGate); // PLUS: the boss race's on Mars, for a big walker to go under
+	}
 	cGeneralStatic::InitialiseObject();
 	GetControl().SetAIData(tAIDataCheckpoint);
 	cModel* model = pRenderObject->pModel;

@@ -9,7 +9,7 @@
 #include <string.h>
 
 #include "Game Code/Game Objects/Lego Car.h"
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Render/Camera.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Engine/Core/Memory.h"
@@ -364,7 +364,7 @@ void cCarBrickManager::DetatchAllBricks(float p_a)
 // FUNCTION: LEGORACERS2 0x43f4e0
 int cCarBrickManager::DetatchNextBrick(float p_a)
 {
-	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOff(m_pCar) : -1; // PLUS
+	int next = PlusSpecial::NextOff(m_pCar); // PLUS
 	if (next >= 0) {
 		DetatchBrickFromCar(next, p_a);
 		return 1;
@@ -381,7 +381,7 @@ int cCarBrickManager::DetatchNextBrick(float p_a)
 // FUNCTION: LEGORACERS2 0x43f520
 int cCarBrickManager::AttatchNextBrick(float p_a)
 {
-	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOn(m_pCar) : -1; // PLUS
+	int next = PlusSpecial::NextOn(m_pCar); // PLUS
 	if (next >= 0) {
 		AttatchBrickToCar(next, p_a);
 		return 1;
@@ -595,9 +595,7 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		if (m_pInitPosition->UniqueRotation != 0) {
 			rot *= BrickRots[m_pInitPosition->UniqueRotation];
 		}
-		if (PlusBrickWalker::Count) {
-			PlusBrickWalker::Place(this, pos, rot); // PLUS
-		}
+		PlusSpecial::Place(this, pos, rot); // PLUS
 		if (m_State & 1) {
 			SetPosition(pos);
 			SetOrientation(rot);
