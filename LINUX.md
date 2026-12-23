@@ -23,31 +23,47 @@ SDL3 are linked in; X11, Wayland, PipeWire, PulseAudio, ALSA, udev and Vulkan ar
 ## Play
 
 `port/linux/README.txt` goes into the package and says it for players, the Steam Deck included. In short: the installed
-game's files are asked for at the first start ("First start" below), then `lr2.sh` starts the game. Saves, `LR2.cfg` and `settings.txt` (what Windows keeps in the
+game's files are asked for at the first start ("The launcher" below), then `lr2.sh` starts the game. Saves, `LR2.cfg` and `settings.txt` (what Windows keeps in the
 registry) are in `~/.local/share/LEGO Media/LEGO Racers 2/`; `LR2_USER_DIR` moves them. `lr2.log` beside the script has the
 driver, the exit code and the addresses of a crash.
 
-## First start (Windows too)
+## The launcher (Windows too)
 
-`port/setup.cpp` (the screen) and `platform/GameFiles.cpp` (looking, reading, copying). The program uses, in this order: the
-working directory if it has `GAMEDATA.GTC` (as ever; the harness), `LR2_GAME_DIR`, the program's own folder, `game` beside it,
-the folder set up before. With none of them, or with `/setup`, it asks, by pad, keyboard or mouse:
+`port/setup.cpp` (the pages), `platform/GameFiles.cpp` (looking, reading, copying) and `platform/Cabinet.cpp` (the installer's
+archives). By pad, keyboard or mouse. It is part of the program and comes:
 
-- It looks through Downloads, Desktop, Documents, home, `/run/media`, Wine, Proton and Bottles prefixes (Windows: the
+- at the first start: there are no game files yet, or nothing was ever chosen (no `plus.cfg`) and no switch is given;
+- with `/setup`, at any time. `launcher.sh` in the Linux package and `Launcher.cmd` beside the Windows program do that.
+
+Every other start goes straight into the game. The program uses, in this order: the working directory if it has
+`GAMEDATA.GTC` (as ever; the harness), `LR2_GAME_DIR`, the folder chosen in the launcher, the program's own folder, `game` beside it.
+PLAY starts the program again in that folder, because the game's static objects read its files before `main`.
+
+**The game's files**
+- It looks through Downloads, Desktop, Documents, home, discs in drives, `/run/media`, Wine, Proton and Bottles prefixes (Windows: the
   installer's registry values, Program Files, the user's folder, all drives), and lists what is a copy of the game. The
   player can also go through the folders.
-- Images: ISO 9660 with Joliet names, in 2048-byte or raw sectors (`.iso`, `.bin`, `.img`, `.mdf`, `.nrg`). The files are found by name,
+- Images: ISO 9660 with Joliet names, in 2048-byte or raw sectors (`.iso`, `.bin`, `.img`, `.mdf`, `.nrg`). On Linux a disc that no
+  folder shows (`/dev/sr0`; Game Mode does not mount discs) is read the same way. The files are found by name,
   wherever they lie on the disc: `GAMEDATA.GTC`, `FILELIST.INF`, `COMPRESS.INF`, `movies/*.mpg`, `music/*.1` to `.5`.
-  Files packed for InstallShield (`data1.cab`) are not unpacked; the screen says to install the game first.
+- **The retail disc** (the owner's, USA, 2001): all of these lie loose under `install/`. Its InstallShield 6 archive (`data1.hdr`,
+  `data1.cab`, `data2.cab`, together under 600 KB) has only the installer's own parts; it lists the game's files as lying outside.
+- Should another edition have them inside, they are unpacked (InstallShield 5 to 9; the original's installer is not run). What is
+  loose comes first, the archives fill in the rest.
 - A disc or image is copied; an installed folder is used where it is or copied. The copy goes to `game` in the saves'
   folder (Windows: `%LOCALAPPDATA%\LEGO Racers 2 plus`), first as `game.new`. `gamefolder.txt` there holds the chosen
   folder. A source is never changed.
-- The game's static objects read its files before `main`, so the program then starts itself again in the chosen folder.
 - Windows, in a folder set up this way: no check for the disc, and movies and music come from that folder and not from
   where the installer's registry values say. Started in the installed folder itself, everything is as before.
 
-`python3 tools/setup_test.py` makes images from a game folder (`--game`), goes through the screen with a scripted pad and compares the
-copy. **No image of the real disc was at hand**: how its files lie is a guess from what is known of it.
+**Settings**: display, picture size, frame rate limit, draw distance, renderer (32-bit Windows), volumes, language. They are the ones
+of the game's own menus in the same place (`plus.cfg`; the language where the original keeps it).
+
+**Online play**: the room service's address, typed or put together with a pad, a way back to the usual one, and a check. The
+check opens the service's `/v1/check`, which it refuses with a "no": that proves who it is and opens no room.
+
+`python3 tools/setup_test.py --game DIR [--disc IMAGE]` goes through all of it by scripted pad, with images and archives it makes itself
+(`tools/make_cabinet.py`). A script's run never asks a room service that is not on this computer (`Net::MayAskRooms`).
 
 ## What differs from the Windows build
 

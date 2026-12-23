@@ -82,6 +82,16 @@ cTransport* RtcTransport();
 int CanPlayByCode(); // the library is there and a room service is known
 } // namespace Net
 
+namespace Net
+{
+// The room service's address, without a slash at its end; "" if there is none. In this order.
+enum eRooms { eRooms_Switch, eRooms_Environment, eRooms_Player /* the launcher, plus.cfg */, eRooms_BuiltIn };
+const char* RoomService(eRooms* p_from = 0);
+// 0: this is a script's run (a replay, the test harness, "/netkeys", "/netauto", "/netbot") and the room service is not on this
+// computer. Tests must never reach the real one, whatever they press.
+int MayAskRooms();
+} // namespace Net
+
 // What netplay asks of the system besides.
 namespace NetSystem
 {

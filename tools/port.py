@@ -252,6 +252,7 @@ def build(args=()):
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1
     netplay_build.write_header(BUILD)
+    shutil.copyfile(ROOT / "port/windows/Launcher.cmd", BUILD / "Launcher.cmd")
     p = subprocess.run([native("ninja/ninja"), "-C", str(BUILD), *jobs(args), *args], capture_output=True, text=True,
                        errors="replace")
     if p.returncode:

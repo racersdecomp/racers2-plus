@@ -2,7 +2,7 @@
 #define PLUSSETTINGS_H
 
 // PLUS: what the player sets in the menus and the original does not keep, or keeps only in a save. In plus.cfg in the user's
-// folder, a line "name number" each, written as soon as something is changed (the save's format stays the game's). Under
+// folder, a line "name number" each (the room service's address: "rooms ADDRESS"), written as soon as something is changed (the save's format stays the game's). Under
 // "/stretch" (the original's picture and menus, as the test harness asks for) only the UI offset is read.
 namespace PlusSettings
 {
@@ -17,6 +17,7 @@ enum eSetting {
 	eWindowed,           // 1: start in a window ("/windowed" does so whatever this says)
 	eNetName,            // online: the name's two words (port/lobby.cpp)
 	eSlot,               // the save slot last loaded or written, from 1 (Save Slots.h)
+	eLauncher,           // 1: PLAY was chosen in the launcher (port/setup.cpp), which then no longer comes by itself
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };
@@ -28,6 +29,17 @@ int WantsWindow(); // at the start: "/windowed", or the player's choice
 int Original(); // "/stretch"
 int Get(eSetting p_setting); // c_unset if the player never chose
 void Set(eSetting p_setting, int p_value);
+
+int Exists(); // plus.cfg is there: something was chosen before
+
+// Where the room service is, if the player has set another than the built-in one; else "". Net::RoomService has the order.
+enum { c_roomsLength = 200 };
+const char* Rooms();
+void SetRooms(const char* p_address);
+
+// The game's language (eLanguageType). Not in plus.cfg: the original keeps it by itself, and reads it at the start.
+int Language();
+void SetLanguage(int p_language);
 
 // The volumes and the three sliders are in a save too: the player's last choice counts, not the save's.
 void ApplyToGame();

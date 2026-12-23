@@ -5,12 +5,14 @@
 //   /netroom host | CODE   open a room with a code, or join one (port/netplay.cpp)
 //   /roomserver URL          the room service, ws:// or wss://
 //   /netblock n            testing: no direct connection with the player who has this number in the room service
-//   environment: LR2_ROOMS as /roomserver; LR2_RELAY one more STUN or TURN server, "URL USER PASSWORD"
+//   environment: LR2_ROOMS as /roomserver (then the launcher's address in plus.cfg, then online/server.h's); LR2_RELAY one more STUN or TURN server, "URL USER PASSWORD"
 //
 // Every message on a channel starts with a byte that says what it is (eKind). Nothing here is from new: that is the game's heap.
 #include "netplay_transport.h"
 #include "online/online.h"
 #include "online/server.h"
+#include "platform/Replay.h"
+#include "Game Code/Game Control/Plus Settings.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,20 +53,6 @@ enum {
 };
 
 unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
-
-const char* Service()
-{
-	static char s_url[256];
-	const char* environment = getenv("LR2_ROOMS");
-	if (!GetCommandLineSwitchString("/roomserver", s_url, sizeof(s_url))) {
-		snprintf(s_url, sizeof(s_url), "%s", environment && *environment ? environment : NETPLAY_ROOMS);
-	}
-	int length = (int) strlen(s_url);
-	while (length && s_url[length - 1] == '/') {
-		s_url[--length] = 0;
-	}
-	return s_url;
-}
 
 void Put16(unsigned char* p_out, unsigned int p_value)
 {
@@ -358,8 +346,12 @@ private:
 			Log("the library for online play is not there");
 			return 0;
 		}
-		if (!*Service()) {
+		if (!*RoomService()) {
 			Log("no room service is set");
+			return 0;
+		}
+		if (!MayAskRooms()) {
+			Log("a script's run does not ask %s", RoomService());
 			return 0;
 		}
 		m_join = *p_code != 0;
@@ -379,13 +371,13 @@ private:
 		static char s_authorities[1024];
 		char url[512];
 		if (m_welcome) {
-			snprintf(url, sizeof(url), "%s/v1/room/%s?id=%d&key=%s", Service(), m_code, m_id, m_key);
+			snprintf(url, sizeof(url), "%s/v1/room/%s?id=%d&key=%s", RoomService(), m_code, m_id, m_key);
 		}
 		else if (m_join) {
-			snprintf(url, sizeof(url), "%s/v1/room/%s", Service(), m_code);
+			snprintf(url, sizeof(url), "%s/v1/room/%s", RoomService(), m_code);
 		}
 		else {
-			snprintf(url, sizeof(url), "%s/v1/new", Service());
+			snprintf(url, sizeof(url), "%s/v1/new", RoomService());
 		}
 		NetSystem::BesideProgram(s_authorities, sizeof(s_authorities), "cacert.pem");
 		m_socket = 1;
@@ -844,8 +836,46 @@ cTransport* RtcTransport()
 	return &s_rtc;
 }
 
+const char* RoomService(eRooms* p_from)
+{
+	static char s_url[256];
+	const char* environment = getenv("LR2_ROOMS");
+	eRooms from = eRooms_Switch;
+	if (!GetCommandLineSwitchString("/roomserver", s_url, sizeof(s_url))) {
+		from = environment && *environment ? eRooms_Environment : *PlusSettings::Rooms() ? eRooms_Player : eRooms_BuiltIn;
+		snprintf(s_url, sizeof(s_url), "%s", from == eRooms_Environment ? environment : from == eRooms_Player ? PlusSettings::Rooms() : NETPLAY_ROOMS);
+	}
+	int length = (int) strlen(s_url);
+	while (length && s_url[length - 1] == '/') {
+		s_url[--length] = 0;
+	}
+	if (p_from) {
+		*p_from = from;
+	}
+	return s_url;
+}
+
+int MayAskRooms()
+{
+#ifndef __EMSCRIPTEN__ // the page gives it its address, in tests too
+	static const char* const c_local[] = {"ws://127.0.0.1", "ws://localhost"};
+	if (Replay::Active() || getenv("LR2HOOK_LOG") || getenv("LR2HOOK_DOCS") || HasCommandLineSwitch("/netkeys") ||
+		HasCommandLineSwitch("/netauto") || HasCommandLineSwitch("/netbot")) {
+		const char* rooms = RoomService();
+		for (int i = 0; i < 2; i++) {
+			size_t length = strlen(c_local[i]);
+			if (!strncmp(rooms, c_local[i], length) && (rooms[length] == ':' || !rooms[length])) {
+				return 1;
+			}
+		}
+		return 0;
+	}
+#endif
+	return 1;
+}
+
 int CanPlayByCode()
 {
-	return *Service() && Online::Get();
+	return *RoomService() && Online::Get();
 }
 } // namespace Net

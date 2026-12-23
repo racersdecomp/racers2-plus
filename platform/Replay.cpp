@@ -61,7 +61,7 @@ const char* const c_padButtons[Platform::ePad_Count] = {"A", "B", "X", "Y", "LB"
 	"UP", "DOWN", "LEFT", "RIGHT", "LT", "RT", "P1", "P2", "P3", "P4"};
 const char* const c_padAxes[5] = {"LX", "LY", "", "RX", "RY"};
 const char* const c_padKinds[5] = {"joystick", "xbox", "playstation", "switch", "deck"};
-sPadKey s_padKeys[128];
+sPadKey s_padKeys[512];
 int s_numPadKeys;
 struct sClick {
 	unsigned int m_at, m_until;
@@ -141,7 +141,7 @@ void ParsePads(const char* p_kinds, const char* p_script)
 		s_padKind[s_numPads] = kind;
 		p_kinds += n + (p_kinds[n] == ',');
 	}
-	while (p_script && *p_script && s_numPadKeys < 128) {
+	while (p_script && *p_script && s_numPadKeys < 512) {
 		char item[64];
 		size_t n = strcspn(p_script, ",");
 		SDL_strlcpy(item, p_script, SDL_min(n + 1, sizeof(item)));
