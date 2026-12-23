@@ -46,6 +46,7 @@ float s_drawn[c_values];
 struct sLook {
 	float m_f[12];
 	unsigned char m_colour[4];
+	cTextureRect m_texture; // overlays only
 };
 struct sSlot {
 	unsigned int m_known; // s_tick: in use, and the same thing, since before the tick
@@ -127,6 +128,18 @@ template <class T> void Read(T& p_item, sLook& p_look)
 	memcpy(p_look.m_colour, fields.m_colour, 4);
 }
 
+void Read(cOverlay& p_overlay, sLook& p_look)
+{
+	Read<cOverlay>(p_overlay, p_look);
+	p_look.m_texture = p_overlay.Desc.Texture;
+}
+
+// The menus' backgrounds take another picture and its colour in one tick: the old picture's alpha is not the new one's.
+inline int SamePicture(const sSlot& p_slot)
+{
+	return !memcmp(&p_slot.m_old.m_texture, &p_slot.m_new.m_texture, sizeof(cTextureRect));
+}
+
 // p_moving: the first values are a place, and a jump of one of them by more than p_jump means the thing was put elsewhere.
 template <class T> void Put(T& p_item, sSlot& p_slot, int p_moving, float p_jump, float p_dt)
 {
@@ -145,7 +158,7 @@ template <class T> void Put(T& p_item, sSlot& p_slot, int p_moving, float p_jump
 		}
 	}
 	memcpy(p_slot.m_put.m_colour, p_slot.m_new.m_colour, 4);
-	if (!memcmp(fields.m_colour, p_slot.m_new.m_colour, 4)) {
+	if (SamePicture(p_slot) && !memcmp(fields.m_colour, p_slot.m_new.m_colour, 4)) {
 		for (int i = 0; i < 4; i++) {
 			int to = p_slot.m_new.m_colour[i];
 			p_slot.m_put.m_colour[i] = (unsigned char) (to + (int) lroundf((float) (p_slot.m_old.m_colour[i] - to) * p_dt));
