@@ -7,12 +7,14 @@ is turned down (plus.cfg), so what is left is the effects. Checked, in dB of the
 - a menu move and a race's engines are as loud as they should be, on MEDIUM and, a little less, on HIGH sound quality;
 - the volume kept in plus.cfg holds from the first sound on;
 - more sounds play at once at a race's start than the original's 12, which "/stretch" keeps (PLUS.md "More sounds at once");
+- the table of loaded sounds and that of samples keep a quarter free (LR2_SOUND_LOG);
 - a loaded save with HIGH in it (made from --save, default the shared fixture; left out if there is none).
 A few seconds in all. Exit 0: all right, 1: a level is wrong, 2: could not run."""
 import argparse
 import array
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -73,7 +75,8 @@ def run(a, name):
         path = port.win if windows else str
         raw = user / "audio.raw"
         env = dict(os.environ, LR2_REPLAY=path(user / "state.txt"), LR2_REPLAY_KEYS=keys, LR2_REPLAY_FRAMES=str(seconds * 30),
-                   LR2_REPLAY_AUDIO=path(raw), LR2_REPLAY_VOICES=path(user / "voices.txt"), LR2_USER_DIR=path(user), LR2_GFX="sdl", LR2_GFX_NOPRESENT="1", LP_NUM_THREADS="2",
+                   LR2_REPLAY_AUDIO=path(raw), LR2_REPLAY_VOICES=path(user / "voices.txt"),
+                   LR2_SOUND_LOG=path(user / "sounds.log"), LR2_USER_DIR=path(user), LR2_GFX="sdl", LR2_GFX_NOPRESENT="1", LP_NUM_THREADS="2",
                    SDL_AUDIO_DRIVER="dummy")
         argv = port.windows_command([str(a.exe)]) if windows else [str(a.exe)]
         p = subprocess.run([*argv, "/windowed", "/noautosave", *([name] if name[0] == "/" else [])], cwd=a.game, env=env, capture_output=True, timeout=120)
@@ -96,6 +99,12 @@ def run(a, name):
             most = max(map(int, (user / "voices.txt").read_text().split()[start * 30:end * 30]))
             good = good and low <= most <= high
             out.append(f"{name}: race start {most} sounds at once ({low} to {high}): {'ok' if low <= most <= high else 'WRONG'}")
+        tables = [(bool(l[0]), *map(int, l[1:])) for l in re.findall(
+            r"(refused )?sounds (\d+) of (\d+) samples (\d+) of (\d+)", (user / "sounds.log").read_text() if (user / "sounds.log").exists() else "")]
+        ok = bool(tables) and all(not r and s <= n * 3 // 4 and p <= m * 3 // 4 for r, s, n, p, m in tables)
+        good = good and ok
+        out.append(f"{name}: loaded at once: " + ("sounds {1} of {2}, samples {3} of {4}".format(*max(tables, key=lambda t: t[1])) if tables else "no log")
+                   + f": {'ok' if ok else 'WRONG'}")
         return good, out
     finally:
         shutil.rmtree(user, ignore_errors=True)

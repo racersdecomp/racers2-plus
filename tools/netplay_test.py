@@ -107,7 +107,7 @@ def start(index, a, rt, game_args):
     d.mkdir(parents=True)
     docs = port.REF / "d" / f"net{role}{os.getpid()}"
     (docs / "Games/LEGO Racers 2/Saved Games").mkdir(parents=True)
-    env = dict(os.environ, LR2_USER_DIR=path(docs))
+    env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"))
     if windows:
         syms = port.our_symbols()
         (d / "taps.txt").write_text("".join(f"{t} {syms[port.TAPS[t][1]]:08x}\n" for t in TAPS))
@@ -178,6 +178,24 @@ def start(index, a, rt, game_args):
     p = subprocess.Popen(cmd, env=env, stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT, cwd=None if windows else cwd)
     p.limit = time.time() + timeout + 30
     return Run(p, d, docs, side)
+
+
+def check_sounds(runs):
+    """How full the tables of loaded sounds and samples got (LR2_SOUND_LOG); a browser does not tell. -> all right
+    A full table is right only if LR2_SOUND_SLOTS made it small to try that out; else a quarter must stay free."""
+    good, small = True, "LR2_SOUND_SLOTS" in os.environ
+    text = "".join((r.d / "sounds.log").read_text() for r in runs if (r.d / "sounds.log").exists())
+    lines = re.findall(r"(refused )?sounds (\d+) of (\d+) samples (\d+) of (\d+)", text)
+    if not lines:
+        return all(r.side == "web" for r in runs)
+    refused = sum(bool(l[0]) for l in lines)
+    for what, most, of in (("sounds", *max((int(l[1]), int(l[2])) for l in lines)), ("samples", *max((int(l[3]), int(l[4])) for l in lines))):
+        ok = most <= of * 3 // 4 or (small and what == "sounds")
+        good = good and ok
+        print(f"{what} loaded at once: {most} of {of}: {'ok' if ok else 'TOO NEAR THE END'}")
+    if small or refused:
+        print(f"sounds refused: {refused}: {'ok' if bool(refused) == small else 'WRONG'}")
+    return good and bool(refused) == small
 
 
 def compare_states(runs, gone=()):
@@ -305,6 +323,7 @@ def main():
                                                  [runs[i] for i in gone])
     print(f"{ticks} ticks compared ({everybody} on all sides): " + (f"first difference in race and tick {different}" if different else "all equal"))
     ok = ok and ticks > 0 and not different
+    ok = check_sounds(runs) and ok
     print("PASS" if ok else "FAIL")
     return 0 if ok else 1
 

@@ -15,6 +15,7 @@
 #include "platform/Sound.h" // PLUS
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "Engine/Windows/Window Setup.h"
@@ -267,7 +268,7 @@ void cPS2SoundInterface::UpdateSoundSystem(int p_time)
 void cPS2SoundInterface::StopInaudibleVoices()
 {
 	cSoundVoice* voice = m_Voices;
-	for (int i = 0; i < 0x200; i++, voice++) {
+	for (int i = 0; i < c_soundSlots; i++, voice++) {
 		if (voice->m_Active && !voice->m_Audible && (!voice->m_Finished || !voice->m_PlayPending)) {
 			unsigned int loop = (voice->m_Flags >> 10) & 1;
 			g_soundDriver->StopBuffer(voice->m_Buffer);
@@ -313,7 +314,7 @@ void cPS2SoundInterface::UpdateVoices()
 	m_pList = NULL;
 
 	cSoundVoice* voice = m_Voices;
-	for (int i = 0x200; i != 0; i--, voice++) {
+	for (int i = c_soundSlots; i != 0; i--, voice++) {
 		voice->m_pNext = NULL;
 		voice->m_Audible = 0;
 
@@ -412,6 +413,10 @@ void cPS2SoundInterface::UpdateVoices()
 			continue;
 		}
 
+		if (!voice->m_Buffer) { // PLUS: no place among the samples, or no such file
+			continue;
+		}
+
 		if (m_Paused && !(voice->m_Flags & 0x4000)) {
 			continue;
 		}
@@ -486,10 +491,27 @@ void cPS2SoundInterface::UpdateVoices()
 	}
 }
 
+// PLUS: how full the tables are, for tools/netplay_test.py and tools/audio_test.py: a line for every new most and every refusal
+void cPS2SoundInterface::LogTable(const char* p_what, sInitSoundEffect* p_desc)
+{
+	const char* path = getenv("LR2_SOUND_LOG");
+	FILE* file = path ? fopen(path, "a") : NULL;
+	if (file) {
+		fprintf(file, "%ssounds %d of %d samples %d of 256: %s, %s\n", p_what, m_MostSounds, m_SlotLimit, m_MostSamples,
+			p_desc->m_OwnerName.Name, p_desc->m_Name.Name);
+		fclose(file);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4aff40
 void cPS2SoundInterface::SfxAddSound(sInitSoundEffect* p_desc, void* p_owner, unsigned int p_unused)
 {
+	int most = m_MostSounds;
 	cSoundVoice* voice = FindFreeVoice();
+	m_Refused += !voice; // PLUS
+	if (!voice || m_MostSounds > most) {
+		LogTable(voice ? "" : "refused ", p_desc);
+	}
 	if (!voice) {
 		return;
 	}
@@ -582,7 +604,7 @@ void cPS2SoundInterface::SfxRemoveSound(cSoundVoice* p_voice)
 void cPS2SoundInterface::SfxRemoveAllFromObj(cObject* p_owner)
 {
 	if (p_owner) {
-		for (int i = 0; i < 0x200; i++) {
+		for (int i = 0; i < c_soundSlots; i++) {
 			if (m_Voices[i].m_pOwner == p_owner) {
 				m_Voices[i].Release();
 			}
@@ -594,12 +616,17 @@ void cPS2SoundInterface::SfxRemoveAllFromObj(cObject* p_owner)
 cSoundVoice* cPS2SoundInterface::SfxGetSound(cObject* p_owner, const String24* p_name)
 {
 	if (p_owner) {
-		for (int i = 0; i < 0x200; i++) {
+		for (int i = 0; i < c_soundSlots; i++) {
 			cSoundVoice* voice = &m_Voices[i];
 			if (voice->m_Active && voice->m_pOwner == p_owner && voice->m_Name == *p_name) {
 				return voice;
 			}
 		}
+	}
+
+	// PLUS: most callers use what they get without looking. A sound that had no place is this one: silent, and never in use.
+	if (m_Refused) {
+		return &m_Voices[c_soundSlots];
 	}
 
 	return NULL;
@@ -615,6 +642,9 @@ void cPS2SoundInterface::FlushCache(int)
 int cPS2SoundInterface::GetSoundStatus(int p_index)
 {
 	DWORD status;
+	if (!m_Voices[p_index].m_Buffer) { // PLUS: a sound without a place or without its file
+		return 0;
+	}
 	if (m_Voices[p_index].m_Buffer->GetStatus(&status)) {
 		Fatal("Invalid Parameter");
 	}
@@ -626,17 +656,23 @@ int cPS2SoundInterface::GetSoundStatus(int p_index)
 // FUNCTION: LEGORACERS2 0x4b02d0
 void cPS2SoundInterface::InitVoices()
 {
-	for (int i = 0; i < 0x200; i++) {
+	for (int i = 0; i <= c_soundSlots; i++) {
 		cSoundVoice* voice = &m_Voices[i];
 		voice->Reset();
 		voice->m_Index = i;
 	}
+	const char* limit = getenv("LR2_SOUND_SLOTS"); // PLUS: from here on
+	m_SlotLimit = limit ? atoi(limit) : c_soundSlots;
+	m_SlotLimit = m_SlotLimit < 0 ? 0 : m_SlotLimit > c_soundSlots ? c_soundSlots : m_SlotLimit;
+	m_MostSounds = 0;
+	m_MostSamples = 0;
+	m_Refused = 0;
 }
 
 // FUNCTION: LEGORACERS2 0x4b0300
 void cPS2SoundInterface::ReleaseVoices()
 {
-	for (int i = 0; i < 0x200; i++) {
+	for (int i = 0; i < c_soundSlots; i++) {
 		m_Voices[i].Release();
 	}
 }
@@ -644,9 +680,12 @@ void cPS2SoundInterface::ReleaseVoices()
 // FUNCTION: LEGORACERS2 0x4b0320
 cSoundVoice* cPS2SoundInterface::FindFreeVoice()
 {
-	for (int i = 0; i < 0x200; i++) {
+	for (int i = 0; i < m_SlotLimit; i++) {
 		cSoundVoice* voice = &m_Voices[i];
 		if (!voice->m_Active) {
+			if (m_MostSounds <= i) { // PLUS: all before it are in use
+				m_MostSounds = i + 1;
+			}
 			return voice;
 		}
 	}
@@ -919,6 +958,9 @@ cSoundSample* cPS2SoundInterface::FindFreeSample()
 	cSoundSample* sample = m_Samples;
 	for (; i < 0x100; i++, sample++) {
 		if (sample->m_InUse == 0) {
+			if (m_MostSamples <= i) { // PLUS
+				m_MostSamples = i + 1;
+			}
 			return sample;
 		}
 	}
@@ -1275,7 +1317,7 @@ void cPS2SoundInterface::Suspend()
 		}
 
 		int i;
-		for (i = 0; i < 0x200; i++) {
+		for (i = 0; i < c_soundSlots; i++) {
 			if (m_Voices[i].m_Active != 0) {
 				g_soundDriver->ReleaseSound(&m_Voices[i]);
 			}
@@ -1287,7 +1329,7 @@ void cPS2SoundInterface::Suspend()
 			}
 		}
 
-		for (i = 0; i < 0x200; i++) {
+		for (i = 0; i < c_soundSlots; i++) {
 			if (m_Voices[i].m_pBuffer3D != 0 || m_Voices[i].m_Buffer != 0) {
 				MyPrintf("Monkeys on fire: %s", m_Voices[i].m_OwnerName.Name);
 			}
@@ -1365,7 +1407,7 @@ void cPS2SoundInterface::Restore()
 			}
 		}
 
-		for (i = 0; i < 0x200; i++) {
+		for (i = 0; i < c_soundSlots; i++) {
 			if (m_Voices[i].m_pSample != 0) {
 				m_Voices[i].m_Buffer = g_soundDriver->DuplicateBuffer(m_Voices[i].m_pSample->m_pBuffer);
 			}

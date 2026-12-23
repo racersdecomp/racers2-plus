@@ -82,7 +82,11 @@ public:
 	virtual void AllowReverb(int p_flag) = 0;
 };
 
-// One of the 0x200 voices in cPS2SoundInterface.
+// PLUS: how many sounds can be loaded at once, playing or not. The original has 0x200, and a race of eight comes near that (PLUS.md "The table
+// of sounds"). netplay.cpp keeps as many.
+enum { c_soundSlots = 0x400 };
+
+// One of the c_soundSlots voices in cPS2SoundInterface.
 // VTABLE: LEGORACERS2 0x535b4c
 // SIZE 0xd8
 class cSoundVoice : public cSoundVoiceBase {
@@ -326,6 +330,7 @@ public:
 	void InitVoices();
 	void ReleaseVoices();
 	cSoundVoice* FindFreeVoice(); // free voice
+	void LogTable(const char* p_what, sInitSoundEffect* p_desc); // PLUS
 	void InitSamples();
 	void ReleaseSamples();
 	cSoundSample* FindSample(const char* p_name); // the loaded sample of that file name
@@ -363,7 +368,11 @@ public:
 	float m_ReverbTime;                  // 0x30 UNSURE-NAME
 	int m_ReverbChanged;                    // 0x34. UNSURE-NAME
 	int m_Paused;                    // 0x38
-	cSoundVoice m_Voices[0x200];      // 0x3c
+	cSoundVoice m_Voices[c_soundSlots + 1]; // 0x3c PLUS: 0x200; the last is never used, see SfxGetSound
+	int m_SlotLimit;                 // PLUS: c_soundSlots, or less to try out a full table (LR2_SOUND_SLOTS)
+	int m_MostSounds;                // PLUS: loaded at once so far
+	int m_MostSamples;               // PLUS: of 0x100
+	int m_Refused;                   // PLUS: sounds there was no place for
 	cSoundSample m_Samples[0x100]; // 0x1b03c
 	char m_SamplePadding[0x10];          // 0x2483c UNSURE-NAME
 	MCI_OPEN_PARMS m_MciOpen;         // 0x2484c

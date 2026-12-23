@@ -20,6 +20,8 @@
 //                          the file can be compared with one made at another K. LR2_FRAMEDUMP counts presented frames.
 //   LR2_REPLAY_AUDIO=<file>  what the mixer makes of it, by the fake clock: stereo floats at 44100 Hz (tools/audio_test.py)
 //   LR2_REPLAY_VOICES=<file> PLUS: how many sounds play, a line for each time the mixer runs
+//   LR2_SOUND_LOG=<file>    PLUS, without a replay too: how full the table of loaded sounds is, a line for each new most and each refused
+//   LR2_SOUND_SLOTS=<n>     PLUS, without a replay too: makes that table smaller, to try out a full one
 //   LR2_REPLAY_SHOWN=1     the window is shown after all (port_replay.py under Wine)
 //   LR2_REPLAY_MOVIES=1    movies play (by the fake clock) instead of being skipped
 //   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)

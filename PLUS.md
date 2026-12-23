@@ -106,9 +106,17 @@ Up to 64 sounds play at once, not 12 (`c_plusVoices`; `/stretch`: 12). A race of
 engine sounds, so 12 were gone with six cars, and what came after was cut off for good (impacts, shots) or stuttered (engines).
 - An impact sound was one for all cars, and one car's cut off another's. There are four of each now, chosen by the car.
 - At a race's start more sounds add up to more; the mixer turns itself down there (`Platform::SoundLimit`), so it is as loud as before.
-- The table of loaded sounds has 512 places; a race of eight uses up to 468 of them. A car with many more sounds needs a bigger table
-  (`cPS2SoundInterface::m_Voices`, `c_voices` in `port/netplay.cpp`).
 - `tools/audio_test.py` counts the sounds at a race's start.
+
+## The table of loaded sounds
+
+Every sound an object may ever play is loaded with it and keeps a place. The original has 512 places; eight special vehicles on Sandy Bay 4
+use 498. In plus there are 1024 (`c_soundSlots` in `PC Sound Engine.h`; netplay follows it).
+- When all are in use, a further sound is left out and its owner gets a silent one that is never in use. In the original the
+  owner gets no sound, and most callers do not look: a crash.
+- Samples (the files behind the sounds, shared) have 256 places, 144 at most were used. A sound without its sample is silent too.
+- `tools/netplay_test.py` and `tools/audio_test.py` fail when more than three quarters of either table is used or a sound was left out.
+  `LR2_SOUND_SLOTS=300 python3 tools/netplay_test.py ...` tries out a full table.
 
 ## The settings menu: decided, review
 

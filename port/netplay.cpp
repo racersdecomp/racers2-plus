@@ -102,7 +102,7 @@ enum {
 	c_slots = 5,        // one to go back to for the first unsure tick, and the later ones: c_window / c_apart + 2, rounded up
 	c_ring = 512,       // ticks of controls and hashes kept
 	c_run = 64,         // controls of one player in one datagram
-	c_voices = 0x200,
+	c_voices = c_soundSlots,
 	c_held = 16384,
 	c_ranges = 4096,
 	c_hashes = 4,
