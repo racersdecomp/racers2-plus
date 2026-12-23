@@ -220,7 +220,7 @@ int cPCPlatformSpecificAccelerator::SkeletalPreRender(cRenderSkin* p_skin)
 #endif
 	}
 
-	float size = PlusVehicle::Count ? PlusVehicle::SkinSize(p_skin->m_pSkeleton) : 1.0f; // PLUS: Berg shrinks
+	float size = PlusVehicle::Figures ? PlusVehicle::SkinSize(p_skin->m_pSkeleton) : 1.0f; // PLUS: Berg and the dinosaurs shrink
 	if (size != 1.0f) {
 		vertex = (sSkinVertex*) p_skin->m_pBlend;
 		for (int v = p_skin->m_numBlendVertices; v > 0; v--, vertex++) {

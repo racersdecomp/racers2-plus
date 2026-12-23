@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Minifigs.h"
@@ -798,8 +799,17 @@ void cLegoMiniFig::ModeCarBuilder(float p_time)
 	GetSecondaryManager()->pCarBuilder->GetDriverPos(driverPos);
 	driverPos += Vector(0.0f, 0.16f, 0.0f);
 	driverPos.z -= 0.1f;
+	Vector was = *m_pBody->GetPosition(); // PLUS
 	m_pBody->SetPosition(driverPos);
 	PositionFigHead();
+	if (SubFrame::On() && (was.x != driverPos.x || was.y != driverPos.y || was.z != driverPos.z)) { // PLUS: in the new car at once
+		if (m_pBody->pPhysicsObject) {
+			m_pBody->pPhysicsObject->StoreOldPQ();
+		}
+		if (m_pHead->pPhysicsObject) {
+			m_pHead->pPhysicsObject->StoreOldPQ();
+		}
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x450500

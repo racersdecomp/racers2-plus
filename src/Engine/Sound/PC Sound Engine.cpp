@@ -11,6 +11,7 @@
 #include "Engine/Sound/Sound Mono.h"
 #include "Engine/Sound/Sound Stereo.h"
 #include "Engine/Sound/Wav Stream.h"
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
 
 #include <math.h>
 #include <stdlib.h>
@@ -444,6 +445,11 @@ void cPS2SoundInterface::UpdateVoices()
 			if (voice->m_maxDistance + 50.0f < voice->m_Distance) {
 				continue;
 			}
+		}
+		else if (!PlusSettings::Original()) {
+			// PLUS: not in the world, so no distance. The original leaves what an earlier sound in this slot (an engine of the last
+			// race) had, and then a dozen cars nearby take all the voices: the checkpoint sound was missing in a crowd.
+			voice->m_Distance = 0.0f;
 		}
 
 		cSoundVoice** link = &m_pList;

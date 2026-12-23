@@ -160,6 +160,7 @@ public:
 	int m_PegTexture;                  // 0x279c blue peg tile, the menu background. UNSURE-NAME
 	int m_Handles2[2];                 // 0x27a0
 	cCamera* m_Ptrs2[2];               // 0x27a8
+	sBrickCreationWrapper* m_pFramedCar; // PLUS: what the cameras were last put before
 	float m_OrbitAngle;                // 0x27b0 UNSURE-NAME
 	float m_OrbitSpeed;                // 0x27b4 UNSURE-NAME
 	cAmbientLight* m_pAmbientLight;     // 0x27b8 UNSURE-NAME

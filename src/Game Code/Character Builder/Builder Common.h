@@ -295,6 +295,20 @@ public:
 	void InitIconObjects();
 	void InitIconCarDisplays();
 	void SetTierIconPositions(int p_row, sMenuItemInternal* p_item, float p_x, float p_y);
+	// PLUS: what the last Update showed and where. The sprites, objects and car displays go to the items in the order they
+	// are drawn, so one shows another item as the row moves on, and must be blended from that item's place, not its own.
+	struct sShownItem {
+		sMenuItemInternal* m_pItem;
+		float m_X;
+		float m_Y;
+		Vector m_Place;        // a model's or car's
+		sOverlayProps m_Look;  // a sprite's
+	};
+	sShownItem m_Shown[2][0x40]; // the last Update's and this one's
+	int m_numShown[2];
+	void ShownBegin();
+	const sShownItem* ShownBefore(sMenuItemInternal* p_item, float p_x);
+	sShownItem* ShownNow(sMenuItemInternal* p_item, float p_x, float p_y);
 	void DoMoveLeft();
 	void DoMoveRight();
 	void DoMoveUp();

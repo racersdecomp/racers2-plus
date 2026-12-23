@@ -16,11 +16,34 @@ const sBrick s_BlimpBricks[] = {
 	{78, 0, Vector(0.0f, 0.5f, -1.2f)}, // 2x1 grey grooved
 };
 
+#define VOICES "game data\\sounds\\voices\\ingame char spots\\berg\\"
+#define DINOS "game data\\sounds\\adventure\\"
+#define FOOT "game data\\sounds\\mars\\bluemech\\foot.vag" // what the game's own T-Rex and stegosaurus tread with
+
+const sBeast s_Berg = {"theberg\\theberg", "IDLE_LOOP", "RUN_LOOP", 1.0f, 1.0f, 1.85f, 0.0f, Vector(1.35f, 1.5f, 1.2f), 18.0f, 0.4f,
+	4.0f, 0.0f, 5.0f, 0, 1.0f, 0.0f, 0, 1.2f, 1.8f, 1.0f, 0xffffffff,
+	{"game data\\sounds\\footstep\\grass07.vag", VOICES "berg_ow.vag", VOICES "bergwoah.vag", 0}};
+
+// Dino Island's. The T-Rex runs as its clip does. The clips of the two on four legs are a slow walk: they are played
+// faster, with a longer stride. The pteranodon's run is its flight.
+const sBeast s_TRex = {"t-rex\\t-rex", "IDLE_LOOP", "RUN_LOOP", 0.48f, 0.4f, 5.0f, -1.6f, Vector(1.2f, 1.5f, 1.9f), 11.3f, 0.4f, 4.5f,
+	3.0f, 17.0f, 0, 1.0f, 0.0f, 0, 2.0f, 1.8f, 1.0f, 0xff7a8a50, {FOOT, DINOS "bigroar.vag", DINOS "bigroar.vag", DINOS "bigroar.vag"}};
+const sBeast s_Stegosaurus = {"stegosaurus\\steg1", 0, "RUN_LOOP", 0.55f, 0.46f, 5.3f, 0.5f, Vector(1.2f, 1.45f, 1.9f), 3.3f, 0.4f, 7.0f,
+	0.0f, 15.0f, 12, 1.8f, 0.35f, 0, 1.6f, 1.6f, 0.75f, 0xff7a5a38, {FOOT, DINOS "triroar.vag", DINOS "triroar.vag", DINOS "triroar.vag"}};
+const sBeast s_Triceratops = {"triceratops\\triceratops", 0, "RUN_LOOP", 0.55f, 0.46f, 5.0f, 0.5f, Vector(1.2f, 1.4f, 1.9f), 3.3f, 0.4f, 7.0f,
+	0.0f, 30.0f, 12, 1.8f, 0.35f, 0, 1.4f, 1.6f, 1.0f, 0xff606468, {FOOT, DINOS "triroar.vag", DINOS "triroar.vag", DINOS "triroar.vag"}};
+const sBeast s_Pteranodon = {"ptera\\ptera", 0, "RUN_LOOP", 0.8f, 0.75f, 3.1f, 0.0f, Vector(1.2f, 1.45f, 1.6f), 25.0f, 0.7f, 1.8f,
+	0.0f, 5.0f, 0, 1.0f, 0.0f, 1, 1.2f, 1.6f, 1.0f, 0xff7a5a38, {0, DINOS "bigbird1.vag", DINOS "bigbird3.vag", DINOS "bigbird2.vag"}};
+
 const sInfo s_Infos[c_kinds] = {
-	{"berg", "BERG", 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"berg", "BERG", &s_Berg, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 	// Sandy Bay's Adventurers airship, its two propellers as SANDY.WRL places and turns them.
-	{"blimp", "BLIMP", 9, 9, s_BlimpBricks, 12, 11.0f, 8.0f, 6.0f, 0.35f, 3,
+	{"blimp", "BLIMP", 0, 9, 9, s_BlimpBricks, 12, 11.0f, 8.0f, 6.0f, 0.35f, 3,
 		{{"game data\\sandy island\\objects\\models\\air_ship.md2", Vector(0.0f, 0.0f, 0.0f), 0.0f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(-2.416f, -3.012f, -7.005f), 13.09f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(2.296f, -3.005f, -7.006f), 13.09f}}},
+	{"trex", "T-REX", &s_TRex, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"stegosaurus", "STEGOSAURUS", &s_Stegosaurus, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"triceratops", "TRICERATOPS", &s_Triceratops, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"pteranodon", "PTERANODON", &s_Pteranodon, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 };

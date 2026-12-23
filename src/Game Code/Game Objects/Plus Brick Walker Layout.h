@@ -1,4 +1,4 @@
-// The brick walkers and the shuttle (included by Plus Brick Walker.cpp only). Another walker is another table here and a line in s_Layouts.
+// The brick walkers, the shuttle and the sea plane (included by Plus Brick Walker.cpp only). Another walker is another table here and a line in s_Layouts.
 //
 // Brick numbers are the game's own, as in a saved car; places are ours. A stud is 0.4, a brick 0.48 high, a plate 0.16.
 // A place is the piece's middle, from its joint, with the walker in the pose of its joints below; +z ahead, +x left, y up.
@@ -10,7 +10,7 @@
 enum eJoint {
 	Hips,
 	Body,
-	ArmR, // x < 0
+	ArmR, // x < 0; the plane's: propellers
 	ArmL,
 	Leg // four for each leg: thigh, shin, ankle, foot
 };
@@ -46,7 +46,7 @@ struct sLayout {
 	int m_numFrame;
 	Vector m_Body, m_ArmR, m_ArmL; // from the hips
 	const sLeg* m_pLegs;
-	int m_numLegs; // 0: it hovers, on rockets
+	int m_numLegs; // 0: it hovers
 	Vector m_Knee, m_Ankle, m_Foot; // from the hip, in the pose that the pieces' places are for
 	float m_FootHeight;  // the foot's joint over the ground
 	float m_StandHeight; // the hips over the foot's joint
@@ -56,7 +56,9 @@ struct sLayout {
 	float m_CamLength;   // of a car for which the camera would stand right
 	float m_LookUp, m_EyeUp; // how much higher the camera looks and stands than a car's
 	float m_ShadowWidth, m_ShadowLength; // half of its shadow, 0: the chassis's
-	const char* m_Sounds[c_sounds]; // a foot comes down (two, in turn), one is lifted, it starts to walk; or: the rockets' loop, they start
+	const char* m_Sounds[c_sounds]; // a foot comes down (two, in turn), one is lifted, it starts to walk; or: the engine's loop, it starts
+	float m_Loudness; // of the engine's loop
+	float m_Props;    // turns a second of the arms at full speed, 0: arms
 };
 
 #define RLEG(p_part) (Leg + p_part)
@@ -176,6 +178,74 @@ const sPiece s_ShuttleFrame[] = {
 	{60, Body, Vector(0.0f, 0.88f, -0.8f), 0, 0},
 };
 
+// --- Dino Island's sea plane, after LARGE_SEA_PLANE: shorter, its wings narrower. It hovers on its floats; the arms are its
+// propellers.
+
+const sPiece s_PlanePieces[] = {
+	{229, Body, Vector(0.0f, 2.64f, -3.2f), 0, 0, LimbHips, 5}, // tail fin
+	{271, Body, Vector(1.2f, 2.0f, -3.4f), 3, 0, LimbHips, 4}, // left tailplane
+	{271, Body, Vector(-1.2f, 2.0f, -3.4f), 3, 0, LimbHips, 4}, // right tailplane
+	{67, Body, Vector(-0.6f, 1.52f, 0.0f), 0, 0, LimbTop, 3}, // right cabin, upper
+	{154, Body, Vector(2.0f, 2.16f, -1.0f), 2, 0, LimbLegL, 3}, // left engine, back
+	{154, Body, Vector(-2.0f, 2.16f, -1.0f), 2, 0, LimbLegR, 3}, // right engine, back
+	{311, Body, Vector(0.0f, 1.565f, 1.9f), 0, 0, LimbNose, 3}, // windscreen
+	{154, Body, Vector(0.0f, 1.52f, -2.8f), 2, 0, LimbHips, 3, 180}, // tail end
+	{67, Body, Vector(0.6f, 1.52f, 0.0f), 0, 0, LimbSide, 3}, // left cabin, upper
+	{128, Body, Vector(0.0f, 1.84f, -2.8f), 1, 0, LimbHips, 3}, // grey deck
+	{57, Body, Vector(-0.6f, 1.04f, 1.4f), 0, 0, LimbTop, 2}, // right of the cockpit
+	{72, Body, Vector(-2.0f, 2.16f, 0.2f), 0, 0, LimbLegR, 2}, // right engine
+	{68, Body, Vector(2.4f, 0.4f, 0.2f), 0, 0, LimbArmL, 2}, // left float
+	{67, Body, Vector(0.6f, 1.04f, 0.0f), 0, 0, LimbSide, 2}, // left cabin, lower
+	{169, Body, Vector(0.0f, 1.04f, -1.4f), 2, 0, LimbHips, 2, 180}, // tail, sweeping up
+	{68, Body, Vector(-2.4f, 0.4f, 0.2f), 0, 0, LimbArmR, 2}, // right float
+	{179, Body, Vector(0.4f, 1.04f, 2.6f), 0, 0, LimbNose, 2}, // red nose
+	{67, Body, Vector(-0.6f, 1.04f, 0.0f), 0, 0, LimbTop, 2}, // right cabin, lower
+	{72, Body, Vector(0.0f, 1.52f, -1.6f), 0, 0, LimbHips, 2}, // tail
+	{271, Body, Vector(3.9f, 1.68f, -0.2f), 3, 0, LimbArmL, 2}, // left wing tip
+	{174, Body, Vector(-0.4f, 1.04f, 2.6f), 0, 0, LimbNose, 2}, // red nose
+	{271, Body, Vector(-3.9f, 1.68f, -0.2f), 3, 0, LimbArmR, 2}, // right wing tip
+	{57, Body, Vector(0.6f, 1.04f, 1.4f), 0, 0, LimbSide, 2}, // left of the cockpit
+	{72, Body, Vector(2.0f, 2.16f, 0.2f), 0, 0, LimbLegL, 2}, // left engine
+	{180, Body, Vector(0.4f, 0.4f, 2.6f), 0, 0, LimbNose, 1}, // white bow
+	{68, Body, Vector(-0.6f, 0.4f, -0.4f), 0, 0, LimbTop, 1}, // right hull
+	{128, Body, Vector(2.4f, 1.84f, 0.4f), 0, 0, LimbArmL, 1}, // left wing, front
+	{175, Body, Vector(-0.4f, 0.4f, 2.6f), 0, 0, LimbNose, 1}, // white bow
+	{185, Body, Vector(0.0f, 0.4f, -1.8f), 2, 0, LimbHips, 1}, // white stern
+	{128, Body, Vector(-2.4f, 1.84f, 0.4f), 0, 0, LimbArmR, 1}, // right wing, front
+	{68, Body, Vector(0.6f, 0.4f, 1.2f), 0, 0, LimbSide, 1}, // left hull
+	{68, Body, Vector(-0.6f, 0.4f, 1.2f), 0, 0, LimbTop, 1}, // right hull
+	{257, Body, Vector(2.0f, 2.3f, 1.3f), 0, 0, LimbLegL, 1}, // left engine, front
+	{68, Body, Vector(0.6f, 0.4f, -0.4f), 0, 0, LimbSide, 1}, // left hull
+	{257, Body, Vector(-2.0f, 2.3f, 1.3f), 0, 0, LimbLegR, 1}, // right engine, front
+};
+
+const sPiece s_PlaneFrame[] = {
+	{103, Body, Vector(0.0f, 0.08f, 1.2f), 1, 0}, // keel
+	{103, Body, Vector(0.0f, 0.08f, -1.0f), 1, 0}, // keel
+	{60, Body, Vector(0.0f, 0.4f, 1.4f), 0, 0}, // core
+	{60, Body, Vector(0.0f, 0.4f, 0.2f), 0, 0}, // core
+	{60, Body, Vector(0.0f, 0.4f, -0.8f), 0, 0}, // core
+	{103, Body, Vector(0.4f, 0.72f, 1.2f), 1, 0}, // black line round the hull
+	{103, Body, Vector(-0.4f, 0.72f, 1.2f), 1, 0}, // black line round the hull
+	{103, Body, Vector(0.4f, 0.72f, -1.2f), 1, 0}, // black line round the hull
+	{103, Body, Vector(-0.4f, 0.72f, -1.2f), 1, 0}, // black line round the hull
+	{115, Body, Vector(0.0f, 0.72f, 2.8f), 0, 0}, // the same, nose
+	{60, Body, Vector(0.0f, 1.04f, 1.0f), 0, 0}, // cabin
+	{60, Body, Vector(0.0f, 1.04f, -0.2f), 0, 0}, // cabin
+	{60, Body, Vector(0.0f, 1.52f, -0.4f), 0, 0}, // under the wing
+	{129, Body, Vector(0.0f, 1.84f, -0.4f), 0, 0}, // wing, middle
+	{128, Body, Vector(2.4f, 1.84f, -0.4f), 0, 0}, // left wing, back
+	{128, Body, Vector(-2.4f, 1.84f, -0.4f), 0, 0}, // right wing, back
+	{109, ArmL, Vector(0.0f, 0.62f, 0.0f), 1, 90}, // propeller
+	{109, ArmL, Vector(-0.537f, -0.31f, 0.0f), 1, 90, 0, 0, 120}, // propeller
+	{109, ArmL, Vector(0.537f, -0.31f, 0.0f), 1, 90, 0, 0, 240}, // propeller
+	{109, ArmR, Vector(0.0f, 0.62f, 0.0f), 1, 90}, // propeller
+	{109, ArmR, Vector(0.537f, -0.31f, 0.0f), 1, 90, 0, 0, 120}, // propeller
+	{109, ArmR, Vector(-0.537f, -0.31f, 0.0f), 1, 90, 0, 0, 240}, // propeller
+	{331, Body, Vector(2.4f, 1.15f, 0.2f), 1, 0}, // left strut
+	{331, Body, Vector(-2.4f, 1.15f, 0.2f), 1, 0}, // right strut
+};
+
 #define MARS "game data\\sounds\\mars\\bluemech\\"
 
 const sLayout s_Layouts[] = {
@@ -183,11 +253,17 @@ const sLayout s_Layouts[] = {
 		sizeof(s_RedMechFrame) / sizeof(sPiece), Vector(0.0f, 0.41f, 0.18f), Vector(-0.9f, 1.11f, 0.12f),
 		Vector(0.9f, 1.11f, 0.12f), s_RedMechLegs, 2, Vector(0.0f, -0.05f, 0.67f), Vector(0.0f, -1.29f, 0.67f),
 		Vector(0.0f, -2.06f, 1.5f), 0.2f, 2.0f, 2.3f, 2.0f, Vector(0.0f, 1.02f, -0.1f), 9.0f, 2.2f, 1.8f, 0.0f, 0.0f,
-		{MARS "foot.vag", MARS "foot.vag", MARS "pressure.vag", MARS "turner.vag"}},
+		{MARS "foot.vag", MARS "foot.vag", MARS "pressure.vag", MARS "turner.vag"}, 0.0f, 0.0f},
 	// Its sounds are those of its own launch at Sandy Bay's rocket jump.
 	{"shuttle", "SHUTTLE", 28, s_ShuttlePieces, sizeof(s_ShuttlePieces) / sizeof(sPiece), s_ShuttleFrame,
 		sizeof(s_ShuttleFrame) / sizeof(sPiece), Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 0.0f, 0.0f), 0, 0,
 		Vector(0.0f, -1.0f, 0.0f), Vector(0.0f, -2.0f, 0.0f), Vector(0.0f, -3.0f, 0.0f), 0.0f, 0.45f, 1.0f, 0.0f,
 		Vector(0.0f, 0.0f, 0.6f), 9.0f, 0.0f, 0.0f, 1.6f, 3.4f,
-		{"game data\\sounds\\engines\\looped\\rageloop.vag", "game data\\sounds\\engines\\rageboom.vag", 0, 0}},
+		{"game data\\sounds\\engines\\looped\\rageloop.vag", "game data\\sounds\\engines\\rageboom.vag", 0, 0}, 1.0f, 0.0f},
+	// Its engine is the one that the plane at Dino Island has.
+	{"plane", "SEA PLANE", 28, s_PlanePieces, sizeof(s_PlanePieces) / sizeof(sPiece), s_PlaneFrame,
+		sizeof(s_PlaneFrame) / sizeof(sPiece), Vector(0.0f, 0.0f, 0.0f), Vector(-2.0f, 2.3f, 1.7f), Vector(2.0f, 2.3f, 1.7f), 0, 0,
+		Vector(0.0f, -1.0f, 0.0f), Vector(0.0f, -2.0f, 0.0f), Vector(0.0f, -3.0f, 0.0f), 0.0f, 0.35f, 1.0f, 0.0f,
+		Vector(0.0f, 0.0f, 1.0f), 11.0f, 1.0f, 0.8f, 3.6f, 3.4f,
+		{"game data\\sounds\\engines\\looped\\planeidl.vag", 0, 0, 0}, 1.4f, 4.0f},
 };

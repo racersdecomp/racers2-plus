@@ -7,6 +7,8 @@
 #include "Game Code/Bricks/Unique Blocks.h"
 #include "Engine/Core/File Support.h"
 #include "Engine/Render/Camera.h"
+#include "Engine/Render/Render Object.h" // PLUS
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include "Game Code/Bricks/LegoBrick Utils.h"
 #include "Engine/Core/Memory.h"
 #include "Game Code/Game Objects/Lego Car.h"
@@ -242,13 +244,42 @@ void cCarDisplay::DestroyCar()
 	m_pNewCar = 0;
 }
 
+// PLUS: a brick object had another car's brick a tick ago. The pictures between the ticks must not move the one to the other's
+// place: the bricks jumped up and down whenever the car changed (PLUS.md "High refresh rate").
+static void BlendPart(cObject* p_part, const Vector& p_pos, const Vector* p_from)
+{
+	cRenderObject* part = p_part->pRenderObject;
+	Vector from = part->Pos;
+	if (p_from) {
+		from += *p_from;
+		from -= p_pos;
+	}
+	SubFrame::CameFrom(&part->Pos.x, p_from ? &from.x : 0, 3);
+	SubFrame::CameFrom(&part->Rot.V.x, 0, 4);
+}
+
+void cCarDisplay::Blend(const Vector& p_pos, const Vector* p_from)
+{
+	if (!SubFrame::On()) {
+		return;
+	}
+	int i;
+	for (i = 0; i < m_Count; i++) {
+		BlendPart(m_ppBricks[i], p_pos, p_from);
+	}
+	for (i = 0; i < 36; i++) {
+		BlendPart(m_Objs[i / 4][i % 4], p_pos, p_from);
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x46a8e0
-void cCarDisplay::SetNewCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d)
+void cCarDisplay::SetNewCar(sBrickCreationWrapper* p_data, const Vector& p_pos, const Quaternion& p_rot, int p_d, const Vector* p_from)
 {
 	if (m_Count > 0) {
 		DestroyCar();
 	}
 
 	BuildCar(p_data, p_pos, p_rot, p_d);
+	Blend(p_pos, p_from);
 	m_pNewCar = p_data;
 }
