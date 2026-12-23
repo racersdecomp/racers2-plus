@@ -1,5 +1,7 @@
 # The game in a browser
 
+The public site (Classic and Plus, download, offline play, Cloudflare) is in [site/](site/README.md). This is about the build itself.
+
 A first build. Chrome and Edge on Windows 11 play the intro movies, the menus, a whole arcade race (Sandy Bay) to its
 results, and the start of the adventure; a game saves and loads across a reload. 32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify.
 
@@ -40,6 +42,10 @@ The player brings their own; nothing of the game is in the page or in git. The d
 the installed game that `toolchain/local.json` names (about 430 MB, all read into memory before the game starts,
 because its static constructors already read them). Without the server, or with `?pick`, the page asks for the
 installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB.
+
+**Movies on demand.** A page need not have the movies at the start: with an empty file in the place of each, the game calls
+`Module.bringMovie(path)`, if the page defines it, and waits for its promise before it opens that movie. A file that is still
+empty then is a movie that is skipped. `shell.html` does not use it; the public site does.
 
 Query parameters: `?asyncify`, `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
@@ -86,8 +92,7 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
   movies' sound.
 - Network play is by room code only ([NETWORKING.md](NETWORKING.md) "Playing by room code"); `web_network.cpp` stands in for the
   DirectPlay units. Tried in headless Chrome only.
-- For a public page: the 430 MB load should become files read on demand and cached, and the main loop should return
-  to the browser each frame instead of relying on JSPI / Asyncify.
+- The main loop should return to the browser each frame instead of relying on JSPI / Asyncify.
 
 ## Differences from the native build
 
