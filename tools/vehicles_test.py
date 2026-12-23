@@ -94,7 +94,9 @@ def limits(text):
 def grid(title, cars, world, track, number):
     """An online race of eight -> as play()"""
     each = [x for i, c in enumerate(cars) for x in ("--each", str(i + 1), f"/netcar {100 + NAMES.index(c)}")]
-    name = f"veh{number}"
+    name = f"veh{number:02}"
+    for old in (ROOT / "build-port/runs").glob(f"*{name}*/limits.log"):
+        old.unlink()
     p = subprocess.run([sys.executable, str(ROOT / "tools/netplay_test.py"), "--players", "8", "--sides", "linux", "--ticks", "300", "--speed", "3", "--timeout", "100",
                         "--seed", "7", "--port", str(47700 + number * 10), "--map", str(world), str(track), "--name", name, *each],
                        capture_output=True, text=True, cwd=ROOT, env=dict(os.environ, LP_NUM_THREADS="1"))
