@@ -239,7 +239,7 @@ struct cMaterialProps {
 	tMaterialCallback m_pCallback;   // 0x54 callback
 };
 
-// PS2 cMaterial: a material slot of the renderer (0x7d of them at cRenderer::m_pMaterials).
+// PS2 cMaterial: a material slot of the renderer (c_materials of them at cRenderer::m_pMaterials).
 // SIZE 0x5c
 class cMaterial : public cMaterialProps {
 public:
@@ -486,6 +486,7 @@ public:
 	void SetOptions(int p_level, int p_quality, int p_compression); // 0x4bec30 (Renderer.cpp): detail / quality / compression levels
 
 	enum { c_textures = 1600 }; // PLUS: 800 in the original; the front end shows every special vehicle
+	enum { c_materials = 250 }; // PLUS: 0x7d in the original; eight different vehicles come to 105
 
 	cSortedRenderCache SortedCache;     // 0x04 PS2 SortedCache
 	cGroupedRenderCache GroupedCache;     // 0x2c PS2 GroupedCache

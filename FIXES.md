@@ -50,6 +50,10 @@ Where the original reads what its stack or heap happened to hold, ours has a set
   carried items go out to the edge (they followed the map).
 - Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
+- Plus: the frame of a chopped vehicle was drawn with a distance that nothing had set. It is now each piece's own. Where the leftover bytes
+  made a huge number the game crashed: in the browser at each CHANGE CAR to the four-legged walker in Sandy Bay. Pieces out of view are left out.
+- Plus: room for 250 materials (125; eight different vehicles come to 105) and 1024 pools of vertices (128; the original takes the memory
+  behind the table when they are all in use). How full each table gets: `tools/vehicles_test.py`.
 - Plus: room for 1600 textures and 9000 buffer objects (800 and 5000): every vehicle is loaded in the menus, which takes about 810 textures. One that finds
   no place is drawn white; a run by script (`LR2_REPLAY`) stops there with "no texture slot is free".
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL
@@ -76,6 +80,10 @@ Where the original reads what its stack or heap happened to hold, ours has a set
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
+- Tables of fixed size that the original writes past when they are full: the render lists, the list of all objects (it now grows), the
+  grounds that take shadows, particle clients, animated materials and textures. What finds no place in the others is not drawn.
+- The marker of Sandy Bay's bonus game went into a render list with its distance (up to 8192) for a key; the list has 801. Far away it was
+  written behind the table.
 - A gamepad plugged in after the start is seen; the original looks for them once.
 - A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
   that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held

@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "Engine/Render/Sub Frame.h" // PLUS
+#include "Engine/Render/Limits.h" // PLUS
 
 // Free list, sorted by address.
 // GLOBAL: LEGORACERS2 0x578c58
@@ -162,6 +163,9 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 	else if (g_netZeroHeap) {
 		memset(ptr, 0, size); // PLUS
 	}
+	else if (Limits::HeapFill() >= 0) {
+		memset(ptr, Limits::HeapFill(), size); // PLUS: tests
+	}
 
 	ExitFunction();
 #ifdef LR2_ROLLBACK_TEST
@@ -195,6 +199,9 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 	}
 	else if (g_netZeroHeap) {
 		memset(ptr, 0, size); // PLUS
+	}
+	else if (Limits::HeapFill() >= 0) {
+		memset(ptr, Limits::HeapFill(), size); // PLUS: tests
 	}
 
 	ExitFunction();

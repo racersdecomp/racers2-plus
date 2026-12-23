@@ -21,7 +21,7 @@ public:
 	// FUNCTION: LEGORACERS2 0x4c8e90
 	cRenderObject(cObject* p_owner, const sFileName& p_name, const Vector* p_pos, const Quaternion* p_rot, int p_flag)
 		: pOwner(p_owner), pModel(0), Name(p_name), Rot(*p_rot), Pos(*p_pos), MaterialIndex(-1),
-		  Bit0(p_flag), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Fade(0.0f),
+		  Bit0(p_flag), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Dist(0.0f), Fade(0.0f), // PLUS: Dist, which IsVisible sets
 		  FadeScalar(1.0f / (DefaultFadeBack - DefaultFadeFront)), Near(DefaultFadeFront), Far(DefaultFadeBack), pBounds(0)
 	{
 	}
@@ -29,7 +29,7 @@ public:
 	// goldenbrick expands the same sFileName(const char*) form).
 	cRenderObject(cObject* p_owner, const char* p_name)
 		: pOwner(p_owner), pModel(0), Name(p_name), Rot(Vector(0.0f, 0.0f, 0.0f), 1.0f), Pos(0.0f, 0.0f, 0.0f),
-		  MaterialIndex(-1), Bit0(0), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Fade(0.0f),
+		  MaterialIndex(-1), Bit0(0), Bit1(0), Bit2(0), Bit3(1), RenderProperties(0), OverrideType(0), Dist(0.0f), Fade(0.0f), // PLUS: Dist, which IsVisible sets
 		  FadeScalar(1.0f / (DefaultFadeBack - DefaultFadeFront)), Near(DefaultFadeFront), Far(DefaultFadeBack), pBounds(0)
 	{
 	}

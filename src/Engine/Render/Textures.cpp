@@ -15,6 +15,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "Engine/Render/Limits.h" // PLUS
 
 // The mip file extension: a const array of this unit (.rdata, after its maths constants), read by all
 // four users below. The pooled ".MIP" literal belongs to TGA Reader.cpp.
@@ -93,6 +94,7 @@ cBaseTexture* cRenderer::CreateTGATexture(const char* p_name, eMapType p_type, i
 		if (slot->m_inUse == 0) {
 			item = GetTexture(i);
 			item->m_inUse = 1;
+			Limits::Used(Limits::eTable_Textures, i + 1, c_textures); // PLUS
 			item->m_delayed = 1;
 			item->Initialise(p_name, p_type, p_mode);
 			item->m_Id = i;
@@ -104,6 +106,7 @@ cBaseTexture* cRenderer::CreateTGATexture(const char* p_name, eMapType p_type, i
 			return 0;
 		}
 	}
+	Limits::Refused(Limits::eTable_Textures); // PLUS
 	// PLUS: without a place a picture is a white square, the last ones loaded first: the ring's EXIT
 	if (Replay::Active()) {
 		Replay::Fail("no texture slot is free");
@@ -437,7 +440,7 @@ cMaterial* cRenderer::GetMaterial(unsigned char* p_name)
 	int i = 0;
 	char* name = pMaterials->m_AnimName;
 	intptr_t inUse = &pMaterials->InUse - pMaterials->m_AnimName; // PORT: was 0xc, and the stride 0x5c
-	for (; i < 0x7d; i++, name += sizeof(cMaterial)) {
+	for (; i < c_materials; i++, name += sizeof(cMaterial)) {
 		if (name[inUse] != 0) {
 			if (strcmp(name, (char*) p_name) == 0) {
 				goto found;
@@ -450,7 +453,7 @@ found:
 }
 
 // Returns the id of the new (or, with p_shared == 1, an identical shared) material; 0 when all
-// 0x7d slots are in use.
+// c_materials slots are in use.
 
 // FUNCTION: LEGORACERS2 0x4c0770
 int cRenderer::LoadMaterial(const cMaterialProps& p_desc, int p_shared)
@@ -458,20 +461,23 @@ int cRenderer::LoadMaterial(const cMaterialProps& p_desc, int p_shared)
 	int i;
 	int j;
 	if (p_shared == 1) {
-		for (i = 0; i < 0x7d; i++) {
+		for (i = 0; i < c_materials; i++) {
 			if (pMaterials[i].IsMaterialTheSame(&p_desc) != 0) {
 				pMaterials[i].AddRef();
 				return i;
 			}
 		}
 	}
-	for (i = 0; i < 0x7d; i++) {
+	for (i = 0; i < c_materials; i++) {
 		if (pMaterials[i].InUse == 0) {
 			pMaterials[i].Allocate(&p_desc, p_shared);
+			Limits::Used(Limits::eTable_Materials, i + 1, c_materials); // PLUS
 			pMaterials[i].AddRef();
 			if (p_desc.m_AnimName[0] != 0) {
-				pAnimatedMaterials[NumAnimatedMaterials] = &pMaterials[i];
-				NumAnimatedMaterials++;
+				if (Limits::Room(Limits::eTable_AnimatedMaterials, NumAnimatedMaterials, 0x20)) { // PLUS: the original does not check
+					pAnimatedMaterials[NumAnimatedMaterials] = &pMaterials[i];
+					NumAnimatedMaterials++;
+				}
 				for (j = 0; j < NumMaterialAnimators; j++) {
 					if (strcmp(pMaterialAnimators[j].m_Name, pMaterials[i].m_AnimName) == 0) {
 						pMaterials[i].SetUpdateCallback(pMaterialAnimators[j].m_Callback);
@@ -561,8 +567,10 @@ int cRenderer::GetTextureIndex(cBaseTexture* p_object, short p_flags)
 		entry->m_Refs = 0;
 		entry->m_Flags = p_flags;
 		if (p_object->IsAnimated() != 0) {
-			pAnimatedTextures[NumAnimatedTextures] = entry;
-			NumAnimatedTextures++;
+			if (Limits::Room(Limits::eTable_AnimatedTextures, NumAnimatedTextures, 0x20)) { // PLUS: the original does not check
+				pAnimatedTextures[NumAnimatedTextures] = entry;
+				NumAnimatedTextures++;
+			}
 		}
 	}
 	entry->m_Refs++;

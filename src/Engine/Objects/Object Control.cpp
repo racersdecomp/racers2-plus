@@ -21,6 +21,7 @@
 #include "Engine/Core/Net Sim.h" // PLUS
 #include "Engine/Core/Net Play.h" // PLUS
 #include "Engine/Core/Random.h" // PLUS
+#include "Engine/Render/Limits.h" // PLUS
 #include "Engine/Render/Sub Frame.h" // PLUS
 
 extern cRandom* g_pRandomMade; // Random.cpp
@@ -288,10 +289,9 @@ void cObjectList::AddObjectToList(const cObject* p_object)
 	}
 
 	if (NumOfWorldObjects >= MaxObjects) {
-		if (cApplication::GetApp()->AllowListRealloc()) {
-			ReallocList(MaxObjects + 0x100);
-		}
+		ReallocList(MaxObjects + 0x100); // PLUS: only if AllowListRealloc() in the original, which is 0, and then it writes past the end
 	}
+	Limits::Used(Limits::eTable_Objects, NumOfWorldObjects + 1, MaxObjects); // PLUS
 
 	int i;
 	for (i = 0; i < NumOfWorldObjects; i++) {

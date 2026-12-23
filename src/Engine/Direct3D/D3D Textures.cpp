@@ -1818,7 +1818,7 @@ void cDisplay::ReleaseDeviceResources()
 			m_Textures[i].ReleaseSystemCopy();
 		}
 	}
-	for (i = 0; i < 0x80; i++) {
+	for (i = 0; i < c_pools; i++) { // PLUS: was 0x80
 		if (m_VertexBuffers[i].m_FlagsRaw & 1) {
 			m_VertexBuffers[i].ReleaseDeviceBuffer();
 		}
@@ -2038,7 +2038,7 @@ int cDisplay::RestoreDeviceResources()
 			}
 		}
 	}
-	for (i = 0; i < 0x80; i++) {
+	for (i = 0; i < c_pools; i++) { // PLUS: was 0x80
 		if ((m_VertexBuffers[i].m_FlagsRaw & 1) && (m_VertexBuffers[i].m_FlagsRaw & 2) == 2) {
 			if (!m_VertexBuffers[i].CreateDeviceBuffer()) {
 				return 0;
@@ -2065,7 +2065,7 @@ int cDisplay::RestoreDeviceResources()
 			m_Textures[i].UpdateVideoTexture();
 		}
 	}
-	for (i = 0; i < 0x80; i++) {
+	for (i = 0; i < c_pools; i++) { // PLUS: was 0x80
 		if ((m_VertexBuffers[i].m_FlagsRaw & 1) && !(m_VertexBuffers[i].m_FlagsRaw & 2)) {
 			if (!m_VertexBuffers[i].CreateDeviceBuffer()) {
 				return 0;
@@ -2084,7 +2084,7 @@ int cDisplay::RestoreDeviceResources()
 			restoredIndexBuffers++;
 		}
 	}
-	for (i = 0; i < 0x7d; i++) {
+	for (i = 0; i < c_materials; i++) {
 		GetMaterial(i);
 	}
 	for (i = 0; i < cDisplay::c_buffers; i++) {

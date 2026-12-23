@@ -9,6 +9,7 @@
 #include "Engine/Core/Memory Operations.h"
 #include "Engine/Render/Models.h"
 #include "Engine/Render/Textures.h"
+#include "Engine/Render/Limits.h" // PLUS
 #include <string.h>
 
 // The thunk at 0x4e9400 and the 2 pi initialiser at 0x4e9410 are compiler-generated.
@@ -26,7 +27,7 @@ int cDisplay::ReuseVertexBuffer(int p_flags, int p_count, int p_texCount, int p_
 	int size = g_display.GetFVFVertexSize(fvf) * p_count;
 	sD3DVertexBuffer* entry;
 
-	for (i = 0, entry = m_VertexBuffers; i < 0x80; i++, entry++) {
+	for (i = 0, entry = m_VertexBuffers; i < c_pools; i++, entry++) { // PLUS: was 0x80
 		if (entry->m_Flags.m_Used && entry->m_Remaining >= size && p_dynamic == entry->m_Flags.m_Dynamic && fvf == entry->m_Fvf) {
 			p_vertexBuffer->CreateInBuffer(entry, p_flags, p_count, p_texCount, p_dynamic);
 			return 1;
@@ -46,9 +47,12 @@ cVertexBuffer* cDisplay::CreateVertexBuffer(int p_flags, int p_count, int p_texC
 	for (int i = 0; i < cDisplay::c_buffers; i++) {
 		if (!m_VertexBufferObjects[i].m_pEntry) {
 			cD3DVertexBuffer* vertexBuffer = &m_VertexBufferObjects[i];
+			Limits::Used(Limits::eTable_VertexBuffers, i + 1, cDisplay::c_buffers); // PLUS
 
 			if (!ReuseVertexBuffer(p_flags, p_count, p_texCount, p_dynamic, vertexBuffer)) {
-				vertexBuffer->Create(p_flags, p_count, p_texCount, p_dynamic);
+				if (!vertexBuffer->Create(p_flags, p_count, p_texCount, p_dynamic)) { // PLUS: the original does not check
+					return 0;
+				}
 			}
 
 			return vertexBuffer;
@@ -107,6 +111,10 @@ int cD3DVertexBuffer::Create(int p_flags, int p_count, int p_texCount, int p_dyn
 	m_Stride = (m_Stride + 3) & ~3;
 	Modifiable = p_dynamic;
 	m_pEntry = g_display.AllocateVertexBuffer(p_flags, p_count, p_texCount, p_dynamic);
+	if (!m_pEntry) { // PLUS
+		return 0;
+	}
+
 	m_pEntry->ReserveVertices(p_count, &m_EntryFirst, (void**) &m_pData);
 	m_UploadCount = 0;
 	SetDirectAccess(0);
@@ -118,10 +126,15 @@ sD3DVertexBuffer* cDisplay::AllocateVertexBuffer(int p_flags, int p_count, int p
 {
 	sD3DVertexBuffer* entry = m_VertexBuffers;
 
-	for (int i = 0; i < 0x80; i++, entry++) {
+	int i;
+	for (i = 0; i < c_pools; i++, entry++) { // PLUS: was 0x80
 		if ((~entry->m_FlagsRaw & 1) == 1) {
 			break;
 		}
+	}
+
+	if (!Limits::Room(Limits::eTable_VertexPools, i, c_pools)) { // PLUS: the original takes what lies after the table
+		return 0;
 	}
 
 	entry->Initialise(p_flags, p_count, p_texCount, p_dynamic);
@@ -407,6 +420,7 @@ cPrimitiveBuffer* cDisplay::CreatePrimitiveBuffer(ePrimitiveType p_type, int p_c
 	for (; i < cDisplay::c_buffers; i++, slot++) {
 		if ((~slot->m_FlagsRaw & 1) == 1) {
 			cD3DPrimitiveBuffer* buffer = slot;
+			Limits::Used(Limits::eTable_IndexBuffers, i + 1, cDisplay::c_buffers); // PLUS
 			slot->SetIndexData(p_type, p_count, (unsigned short*) allocation);
 			buffer->m_pBuffer = 0;
 			buffer->m_pAlloc = alloc;
