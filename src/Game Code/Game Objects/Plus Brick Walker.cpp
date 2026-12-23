@@ -38,7 +38,6 @@ namespace
 const int c_kinds = sizeof(s_Layouts) / sizeof(s_Layouts[0]);
 const int c_walkers = 8;
 const int c_chassisBrick = 24; // of a set: never seen, but its seat and its wheels' places are used
-const int c_chassisIndex = 24;
 const float c_groundY = -0.45f; // the road, from the car's body
 const float c_tick = 1.0f / 30.0f;
 
@@ -69,6 +68,7 @@ struct sWalker {
 	Vector m_Pos, m_Vel; // the car's, a tick ago
 	float m_Phase, m_Lean, m_Roll, m_Crouch, m_Air, m_Time;
 	int m_Still;
+	float m_Rocket; // how loud the rockets are
 	Vector m_Hit;   // in the car's frame, from the body's middle towards the last hit
 	float m_HitAge;
 };
@@ -79,6 +79,11 @@ sBrickCreationWrapper s_Sets[c_kinds];
 Quaternion Pitch(float p_angle)
 {
 	return Quaternion(Vector(sinf(p_angle * 0.5f), 0.0f, 0.0f), cosf(p_angle * 0.5f));
+}
+
+Quaternion Roll(float p_angle)
+{
+	return Quaternion(Vector(0.0f, 0.0f, sinf(p_angle * 0.5f)), cosf(p_angle * 0.5f));
 }
 
 sPlace OnJoint(const sPlace& p_joint, const sPlace& p_at)
@@ -94,7 +99,8 @@ sPlace OnJoint(const sPlace& p_joint, const sPlace& p_at)
 sPlace FromJoint(const sPiece& p_piece, cLegoUniqueBlocks* p_bricks)
 {
 	sPlace place;
-	place.m_Rot = Pitch(p_piece.m_Pitch * g_pi / 180.0f);
+	place.m_Rot = Roll(p_piece.m_Roll * g_pi / 180.0f);
+	place.m_Rot *= Pitch(p_piece.m_Pitch * g_pi / 180.0f);
 	float yaw = p_piece.m_Quarter * g_pi / 4.0f;
 	place.m_Rot *= Quaternion(Vector(0.0f, sinf(yaw), 0.0f), cosf(yaw));
 	// Some models have their origin in the middle, some at the top.
@@ -310,6 +316,7 @@ void Reset(sWalker& p_walker)
 	p_walker.m_Phase = p_walker.m_Lean = p_walker.m_Roll = p_walker.m_Crouch = p_walker.m_Air = 0.0f;
 	p_walker.m_Time = 0.0f;
 	p_walker.m_Still = 1;
+	p_walker.m_Rocket = 0.0f;
 	p_walker.m_HitAge = 10.0f;
 	p_walker.m_Hit = Vector(0.0f, 0.0f, 0.0f);
 	Matrix* m = car->GetRotationMat();
@@ -326,6 +333,20 @@ void Reset(sWalker& p_walker)
 		step.m_From += p_walker.m_Pos;
 		step.m_Up = up;
 	}
+}
+
+// The shuttle: over the road at its height, nose up as it gains speed, over to the side in turns.
+void Hover(sWalker& p_walker, float p_time, float p_forward, float p_gain, float p_turn)
+{
+	const sLayout& layout = *p_walker.m_pLayout;
+	Quaternion level(Vector(0.0f, 0.0f, 0.0f), 1.0f), arms[2] = {level, level};
+	p_walker.m_Lean = Towards(p_walker.m_Lean, Clamp(p_gain * 0.006f, -0.1f, 0.14f), p_time * 4.0f);
+	p_walker.m_Roll = Towards(p_walker.m_Roll, Clamp(p_turn * p_forward * 0.006f, -0.35f, 0.35f), p_time * 4.0f);
+	sPlace& hips = p_walker.m_Joints[Hips];
+	hips.m_Pos = Vector(0.0f, c_groundY + layout.m_FootHeight + layout.m_StandHeight + sinf(p_walker.m_Time * 2.5f) * 0.05f, 0.0f);
+	hips.m_Rot = Roll(-p_walker.m_Roll);
+	hips.m_Rot *= Pitch(-p_walker.m_Lean);
+	Upper(layout, p_walker.m_Joints, hips.m_Rot, arms);
 }
 
 void Pose(sWalker& p_walker, float p_time)
@@ -358,6 +379,10 @@ void Pose(sWalker& p_walker, float p_time)
 	float gain = (forward - p_walker.m_Vel.Dot(ahead)) / (p_time > 0.001f ? p_time : c_tick);
 	float fell = -p_walker.m_Vel.Dot(up);
 	p_walker.m_Vel = vel;
+	if (!layout.m_numLegs) {
+		Hover(p_walker, p_time, forward, gain, car->GetMobilePhysics()->w.Dot(up));
+		return;
+	}
 
 	// The stride: a foot is down for the part `down` of it, while at most m_Reach of ground passes; so it need not slide.
 	float down = speed < 4.0f ? 0.62f - speed * 0.005f : speed < 12.0f ? 0.6f - (speed - 4.0f) * 0.03125f :
@@ -520,6 +545,7 @@ void Pose(sWalker& p_walker, float p_time)
 }
 
 const char* const c_soundNames[c_sounds] = {"MechStep", "MechStep2", "MechLift", "MechStart"};
+const char* const c_rocketNames[c_sounds] = {"Rocket", "RocketStart", "", ""};
 } // namespace
 
 int PlusBrickWalker::Kinds()
@@ -547,7 +573,7 @@ sBrickCreationWrapper* PlusBrickWalker::Set(int p_kind)
 	memset((void*) set, 0, sizeof(*set));
 	set->ActiveBricks = layout.m_numPieces + 1;
 	set->VersionNumber = 0x13;
-	set->ChassisIndex = c_chassisIndex;
+	set->ChassisIndex = layout.m_Chassis;
 	set->CarMinBound = Vector(-1.6f, 0.0f, layout.m_CamLength * -0.5f);
 	set->CarMaxBound = Vector(1.6f, 4.0f, layout.m_CamLength * 0.5f);
 	for (int i = 0; i < layout.m_numPieces; i++) {
@@ -562,7 +588,7 @@ int PlusBrickWalker::KindOf(const sBrickCreationWrapper& p_set)
 {
 	for (int k = 0; k < c_kinds; k++) {
 		const sLayout& layout = s_Layouts[k];
-		if (p_set.ActiveBricks != layout.m_numPieces + 1 || p_set.ChassisIndex != c_chassisIndex
+		if (p_set.ActiveBricks != layout.m_numPieces + 1 || p_set.ChassisIndex != layout.m_Chassis
 			|| p_set.BrickData[layout.m_numPieces].UniqueID != c_chassisBrick) {
 			continue;
 		}
@@ -652,14 +678,15 @@ void PlusBrickWalker::Load(cLegoCar* p_car)
 		walker->m_pFrame[j]->pModel = bricks->GetUniqueModel(layout.m_pFrame[j].m_Brick, 0);
 	}
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
-	for (j = 0; j < c_sounds; j++) {
-		String24 name(c_soundNames[j]);
+	for (j = 0; j < c_sounds && layout.m_Sounds[j]; j++) {
+		int loop = !layout.m_numLegs && j == 0;
+		String24 name(layout.m_numLegs ? c_soundNames[j] : c_rocketNames[j]);
 		sInitSoundEffect desc(name, sFileName(layout.m_Sounds[j]), p_car->GetName());
 		sound->SfxAddSound(&desc, p_car, 0);
 		walker->m_pSounds[j] = sound->SfxGetSound(p_car, &name);
 		walker->m_pSounds[j]->SetVol(0.5f, 0.5f);
 		walker->m_pSounds[j]->SetPitch(1.0f);
-		walker->m_pSounds[j]->SetFlags(0x180);
+		walker->m_pSounds[j]->SetFlags(loop ? 0x5c0 : 0x180);
 		walker->m_pSounds[j]->StopSound();
 	}
 	Reset(*walker);
@@ -683,7 +710,9 @@ void PlusBrickWalker::Unload(cLegoCar* p_car)
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	int i;
 	for (i = c_sounds - 1; i >= 0; i--) {
-		sound->SfxRemoveSound(walker->m_pSounds[i]);
+		if (walker->m_pSounds[i]) {
+			sound->SfxRemoveSound(walker->m_pSounds[i]);
+		}
 	}
 	for (i = 0; i < walker->m_pLayout->m_numFrame; i++) {
 		walker->m_pFrame[i]->pModel = 0; // the brick list's
@@ -711,6 +740,44 @@ void PlusBrickWalker::Update(cLegoCar* p_car, float p_time)
 		SubFrame::TrackRotation(&place.m_Rot.V.x);
 		place = OnJoint(walker->m_Joints[walker->m_pLayout->m_pFrame[i].m_Joint], walker->m_FramePieces[i]);
 		InWorld(p_car, place);
+	}
+}
+
+// In place of the engine's sounds; from cLegoCar::ProcessSounds, so silent when a car would be.
+void PlusBrickWalker::EngineSounds(cLegoCar* p_car, float p_speed)
+{
+	sWalker* walker = Find(p_car);
+	if (!walker || walker->m_pLayout->m_numLegs) {
+		return; // its steps are its own
+	}
+	float speed = p_speed < 0.0f ? -p_speed : p_speed;
+	if (walker->m_Still && speed > 6.0f) {
+		walker->m_Still = 0;
+		Sound(*walker, 1, 0.5f);
+	}
+	else if (speed < 0.5f) {
+		walker->m_Still = 1;
+	}
+	walker->m_Rocket = Towards(walker->m_Rocket, Clamp(0.15f + speed * 0.006f, 0.0f, 0.5f), 0.1f);
+	walker->m_pSounds[0]->SetPitch(0.7f + Clamp(speed * 0.006f, 0.0f, 0.5f));
+	Sound(*walker, 0, walker->m_Rocket);
+}
+
+void PlusBrickWalker::StopSounds(cLegoCar* p_car)
+{
+	sWalker* walker = Find(p_car);
+	if (walker && !walker->m_pLayout->m_numLegs) {
+		walker->m_pSounds[0]->StopSound();
+		walker->m_Rocket = 0.0f;
+	}
+}
+
+void PlusBrickWalker::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
+{
+	sWalker* walker = Find(p_car);
+	if (walker) {
+		p_lookUp = walker->m_pLayout->m_LookUp;
+		p_eyeUp = walker->m_pLayout->m_EyeUp;
 	}
 }
 
@@ -852,7 +919,16 @@ int PlusBrickWalker::Draw(cObject* p_object)
 			return 0;
 		}
 		cRenderObject* body = car->pRenderObject;
+		const sLayout& layout = *walker.m_pLayout;
+		sShadowInfo* shadow = body->pModel->pShadowFaceInfo;
+		float width = shadow->Width, length = shadow->Length;
+		if (layout.m_ShadowWidth > 0.0f) {
+			shadow->Width = layout.m_ShadowWidth;
+			shadow->Length = layout.m_ShadowLength;
+		}
 		body->RenderShadow(); // the car's own
+		shadow->Width = width; // the model is the brick list's
+		shadow->Length = length;
 		for (int j = 0; j < walker.m_pLayout->m_numFrame; j++) {
 			cRenderObject* piece = walker.m_pFrame[j];
 			piece->SetPosition(walker.m_FramePlaces[j].m_Pos);

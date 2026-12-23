@@ -1,12 +1,13 @@
 #ifndef PLUS_BRICK_WALKER_H
 #define PLUS_BRICK_WALKER_H
 
-// PLUS: walkers built of the car builder's bricks (PLUS.md "Brick-built walkers"). Underneath each is an ordinary car: its
+// PLUS: walkers, and the shuttle, built of the car builder's bricks (PLUS.md "Brick-built walkers" and "The shuttle"). Underneath each is an ordinary car: its
 // physics, health, brick manager, repair lane, weapons and wreck are the car's own. What differs:
 // - The brick set is ours. A racer whose set is one of ours (KindOf) drives that walker; so car select, the lobby, split
 //   screen and netplay carry it as they carry any car.
 // - Every brick is carried by a joint of the walker, and the joints are moved by our own legs: a foot on the ground stays
 //   where it was put down.
+// - The shuttle is one without legs: it hovers, and has rocket sounds for an engine's.
 // - Black bricks that cannot come off (the frame) are drawn in place of the chassis and wheels.
 // The walkers themselves are data: Plus Brick Walker Layout.h.
 // All state is per car, in this unit's statics, so netplay's snapshots have it. It is made in ticks only.
@@ -40,6 +41,10 @@ void Load(cLegoCar* p_car);   // at the end of a car's InitialiseObject
 void Unload(cLegoCar* p_car); // at the start of its ShutDownObject
 int Is(const cLegoCar* p_car);
 void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own and before its bricks'
+
+void EngineSounds(cLegoCar* p_car, float p_speed);
+void StopSounds(cLegoCar* p_car);
+void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // unchanged if it is not one of ours
 
 // Where a brick on the car (or coming back to it) belongs. 0: not one of ours, the car's own place stands.
 int Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot);

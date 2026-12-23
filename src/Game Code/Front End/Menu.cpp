@@ -1,4 +1,5 @@
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "Game Code/Game Control/Save Slots.h" // PLUS
 #include "port/input.h" // PLUS
 #include "port/plus_text.h" // PLUS
 #include "Engine/Windows/Window Setup.h" // PLUS
@@ -277,6 +278,8 @@ void cMenuManager::DestroyMenuItems(eMenuMode p_flag)
 	DestroyUbiquitousMenuItems();
 }
 
+static int s_slotShown = -1; // PLUS: the slot on the slots page; -1: the one in play
+
 // FUNCTION: LEGORACERS2 0x41c750
 void cMenuManager::CreateUbiquitousMenuItems()
 {
@@ -481,6 +484,14 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 				} else {
 					result = tMenuReturnNoAction;
 				}
+				break;
+			case tYesNoSubMenuTaskDeleteSlot: // PLUS
+				if (m_LastYesNoMenuResult != 0) {
+					LayoutSlots(s_slotShown, SaveSlots::Delete(s_slotShown) ? "DELETED. THE FILE IS IN 'OLD SAVES'" : "COULD NOT DELETE IT");
+				} else {
+					LayoutSlots(s_slotShown, 0);
+				}
+				result = tMenuReturnNoAction;
 				break;
 			default:
 				result = tMenuReturnFinished;
@@ -1294,6 +1305,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		SetActivePlayers(3);
 		break;
 	case tMenuMainMenu:
+		SaveSlots::CancelNewGame(); // PLUS
 		MenuTransparent = 1;
 		style = 0;
 		pStrings[6]->SetText(0x8c, 0, 0);
@@ -1382,6 +1394,22 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[6]->SetText(0x66, 0, 0);
 		pStrings[0]->SetText(0x83, 0, 0);
 		pStrings[1]->SetText(0x19, 0, 0);
+		pStrings[5]->SetText(6, 0, 0);
+		pStrings[8]->SetText(0xa8, 0, 0);
+		break;
+	case tMenuPlusSlots: // PLUS
+		SaveSlots::CancelNewGame();
+		SaveSlots::LoadNext(-1);
+		gpRaceData->AdventureMode = 0;
+		gpRaceData->GameType = tGameTypeInvalid;
+		SetActivePlayers(3);
+		style = 0;
+		pStrings[6]->SetText(0x66, 0, 0);
+		pStrings[0]->SetText(PlusText::eSlot, 0, 0);
+		pStrings[1]->SetText(0x83, 0, 0);
+		pStrings[2]->SetText(0x19, 0, 0);
+		pStrings[3]->SetText(PlusText::eCopy, 0, 0);
+		pStrings[4]->SetText(PlusText::eDelete, 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		break;
@@ -1759,6 +1787,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		SetActivePlayers(3);
 		break;
 	case tMenuAdventure:
+		SaveSlots::CancelNewGame(); // PLUS
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 0;
 		pStrings[6]->SetText(0x67, 0, 0);
@@ -1768,6 +1797,15 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[8]->SetText(0xa8, 0, 0);
 		if (gTheGameManager.pStoryManager->m_Backup.m_Valid != 1) {
 			GreyedOutOptions[1] = 1;
+		}
+		if (!SaveSlots::CanStartNew()) { // PLUS
+			GreyedOutOptions[0] = 1;
+			pStrings[7]->SetText((unsigned char*) "ALL SLOTS ARE IN USE: LOAD / SAVE CAN DELETE ONE", 0, 0);
+		}
+		else if (SaveSlots::Active() && !GreyedOutOptions[1]) {
+			char line[16];
+			snprintf(line, sizeof(line), "SLOT %d", SaveSlots::InPlay() + 1);
+			pStrings[7]->SetText((unsigned char*) line, 0, 0);
 		}
 		break;
 	case tMenuLeague: {
@@ -2440,6 +2478,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		LayoutTourCards(); // PLUS
 		return;
 	}
+	if (p_screen == tMenuPlusSlots) {
+		LayoutSlots(s_slotShown >= 0 ? s_slotShown : SaveSlots::InPlay(), 0); // PLUS
+		return;
+	}
 	if (p_screen == tMenuPlusLobby) {
 		if (gpNetplay) {
 			gpNetplay->MenuLayout(this); // PLUS
@@ -2485,6 +2527,93 @@ void cMenuManager::LayoutTourCards()
 		MenuBoundMax.m_X = high.m_X > MenuBoundMax.m_X ? high.m_X : MenuBoundMax.m_X;
 		MenuBoundMax.m_Y = high.m_Y > MenuBoundMax.m_Y ? high.m_Y : MenuBoundMax.m_Y;
 	}
+}
+
+// PLUS: the slots page: rows on the left, on the right who drives in the slot shown and how far he has come. Called again when
+// another slot is chosen or its file has changed.
+void cMenuManager::LayoutSlots(int p_slot, const char* p_note)
+{
+	int i;
+	static SaveSlots::sInfo s_info; // of the slot shown
+	s_slotShown = p_slot;
+	SaveSlots::GetInfo(p_slot, s_info);
+	int empty = s_info.m_State == SaveSlots::eEmpty;
+	int inPlay = p_slot == SaveSlots::InPlay();
+
+	pStrings[1]->SetText(empty ? 0xac : 0x83, 0, 0);
+	GreyedOutOptions[1] = s_info.m_State == SaveSlots::eDamaged;
+	GreyedOutOptions[2] = !inPlay;
+	GreyedOutOptions[3] = s_info.m_State != SaveSlots::eGood || SaveSlots::FirstEmpty() < 0;
+	GreyedOutOptions[4] = empty;
+	for (i = 0; i < 5; i++) {
+		pStrings[i]->SetColour(GreyedOutOptions[i] ? GreyedOutColour : cBGRA(0xffffffffu));
+	}
+	if (!IsOptionValid(Selected(MenuDepth))) {
+		HighlightItem(Selected(MenuDepth), 0);
+		pStrings[Selected(MenuDepth)]->SetColour(GreyedOutColour);
+		Selected(MenuDepth) = 0;
+	}
+	HighlightItem(Selected(MenuDepth), 1);
+
+	const float left = 0.3f;
+	const float right = 0.68f;
+	pStrings[6]->SetPosition(sPoint(0.5f, 0.2f), 1);
+	for (i = 0; i < 6; i++) {
+		pStrings[i]->SetPosition(sPoint(i ? left : left - 0.09f, 0.31f + 0.075f * (float) i), 1);
+	}
+	cStringSelect* list = (cStringSelect*) pMenuItems[9];
+	if (!list->Active) {
+		int labels[SaveSlots::c_count];
+		for (i = 0; i < SaveSlots::c_count; i++) {
+			char number[8];
+			snprintf(number, sizeof(number), "%d / %d", i + 1, SaveSlots::c_count);
+			PlusText::SetOwn(i, number);
+			labels[i] = PlusText::eOwn + i;
+		}
+		list->Begin(0, sPoint(left + 0.07f, 0.31f), labels, SaveSlots::c_count, p_slot, 0, 1, 1.0f, 0.12f, 1);
+	}
+	else if (list->m_Selected != p_slot) {
+		list->m_Selected = p_slot;
+		list->SetText(p_slot);
+	}
+
+	cMiniFigSelect* driver = (cMiniFigSelect*) pMenuItems[10];
+	driver->End();
+	if (s_info.m_HasDriver) {
+		driver->Begin(-1, sPoint(right, 0.26f), 0.7f, 1, 1, 0);
+		driver->AddMiniFig(s_info.m_Driver);
+		driver->SetCurrMiniFig(0);
+	}
+
+	static const int c_worlds[5] = {0x84, 0x85, 0x86, 0x87, 0x88}; // by eWorldType
+	char line[64] = "";
+	pStrings[9]->SetText(s_info.m_Name, 0, 0);
+	if (empty) {
+		snprintf(line, sizeof(line), "EMPTY");
+	}
+	else if (s_info.m_State == SaveSlots::eDamaged) {
+		snprintf(line, sizeof(line), "THIS FILE IS DAMAGED");
+	}
+	else if (!s_info.m_Adventure) {
+		snprintf(line, sizeof(line), "NO ADVENTURE YET");
+	}
+	else {
+		snprintf(line, sizeof(line), "%d OF 35 GOLDEN BRICKS", s_info.m_Bricks);
+	}
+	pStrings[10]->SetText((unsigned char*) line, 0, 0);
+	pStrings[11]->SetText(s_info.m_Adventure && s_info.m_World >= 0 && s_info.m_World < 5 ? c_worlds[s_info.m_World] : -1, 0, 0);
+	snprintf(line, sizeof(line), "%s%s", s_info.m_Date, inPlay ? (empty ? "IN PLAY" : "  IN PLAY") : "");
+	pStrings[12]->SetText((unsigned char*) line, 0, 0);
+	pStrings[7]->SetText((unsigned char*) (p_note ? p_note : ""), 0, 0);
+	pStrings[7]->SetScale(0.6f);
+	pStrings[7]->SetPosition(sPoint(0.5f, 0.79f), 1);
+	for (i = 9; i <= 12; i++) {
+		pStrings[i]->SetScale(i == 9 ? 0.8f : 0.6f);
+		pStrings[i]->SetPosition(sPoint(right, i == 9 ? 0.6f : 0.62f + 0.04f * (float) (i - 9)), 1);
+	}
+	MenuBoundMin = sPoint(0.1f, 0.18f); // the same box for every slot
+	MenuBoundMax = sPoint(0.9f, 0.82f);
+	pStrings[8]->SetPosition(DefaultHelpTextOutMenuPos, 1);
 }
 
 // FUNCTION: LEGORACERS2 0x420be0
@@ -2653,7 +2782,8 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuGameOptions, tMenuControlSameAsParent, 0);
 			break;
 		case eMainMenuItem_LoadSave:
-			PushMenu(tMenuLoadSave, tMenuControlSameAsParent, 0);
+			s_slotShown = -1; // PLUS
+			PushMenu(SaveSlots::Active() ? tMenuPlusSlots : tMenuLoadSave, tMenuControlSameAsParent, 0); // PLUS
 			break;
 		case eMainMenuItem_QuitGame:
 			m_YesNoSubMenuCurrTask = tYesNoSubMenuTaskQuitGame;
@@ -2780,6 +2910,52 @@ int cMenuManager::SelectMenuItem()
 			break;
 		}
 		break;
+	case tMenuPlusSlots: { // PLUS
+		int slot = ((cStringSelect*) pMenuItems[9])->m_Selected;
+		switch (item) {
+		case 1:
+			if (GreyedOutOptions[4]) { // empty: a new adventure in it
+				if (!SaveSlots::NewGame(slot)) {
+					result = 0;
+					break;
+				}
+				gpRaceData->AdventureMode = 1;
+				gpRaceData->GameType = tGameTypeOnePlayer;
+				gpRaceData->RaceType = tRaceTypeInvalid;
+				gTheGameManager.pStoryManager->ResetStoryData();
+				NextActivePlayers = 1;
+				PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
+				break;
+			}
+			SaveSlots::LoadNext(slot);
+			m_LoadSaveState = tMenuLoadSaveLoadingOptions;
+			PushMenu(tMenuLoadSaveYesNo, tMenuControlSameAsParent, 0);
+			break;
+		case 2:
+			m_LoadSaveState = tMenuLoadSaveSavingOptions;
+			PushMenu(tMenuLoadSaveYesNo, tMenuControlSameAsParent, 0);
+			break;
+		case 3: {
+			int to = SaveSlots::Copy(slot);
+			char note[32];
+			snprintf(note, sizeof(note), "COPIED FROM SLOT %d", slot + 1);
+			LayoutSlots(to < 0 ? slot : to, to < 0 ? "COULD NOT COPY IT" : note);
+			break;
+		}
+		case 4:
+			pMenuItems[10]->End(); // the driver would stand in front of the question
+			m_YesNoSubMenuCurrTask = tYesNoSubMenuTaskDeleteSlot;
+			StartYesNoSubMenu(sPoint(0.5f, 0.5f), 0, -1, -1, PlusText::eDeleteSure, 0x1b);
+			break;
+		case 5:
+			PopMenu(1, 1);
+			break;
+		default:
+			result = 0;
+			break;
+		}
+		break;
+	}
 	case tMenuChooseMCSlot:
 		switch (item) {
 		case 0:
@@ -3061,6 +3237,10 @@ int cMenuManager::SelectMenuItem()
 	case tMenuAdventure:
 		switch (item) {
 		case eAdventureItem_NewGame:
+			if (!SaveSlots::NewGame(-1)) { // PLUS
+				result = 0;
+				break;
+			}
 			gTheGameManager.pStoryManager->ResetStoryData();
 			PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
 			break;
@@ -3971,6 +4151,13 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData& p_input)
 			}
 			break;
 		}
+		case tMenuPlusSlots: { // PLUS
+			int slot = ((cStringSelect*) pMenuItems[9])->m_Selected;
+			if (slot != s_slotShown) {
+				LayoutSlots(slot, 0);
+			}
+			break;
+		}
 		case tMenuChooseSession:
 			SetUpNetworkSessionsMenu();
 			break;
@@ -4389,7 +4576,10 @@ void cMenuManager::StartYesNoSubMenu(const sPoint& p_a, int p_b, int p_c, int p_
 void cMenuManager::SetMenuClipWindow(const sPoint& p_min, const sPoint& p_max)
 {
 	int i;
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < (CurrMenuType == tMenuPlusSlots ? 13 : 8); i++) { // PLUS: 8
+		if (i == 8) {
+			continue; // the help text outside the box
+		}
 		pStrings[i]->SetClipWindow(p_min, p_max);
 	}
 	for (i = 0; i < c_items; i++) {

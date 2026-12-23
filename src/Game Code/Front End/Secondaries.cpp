@@ -7,6 +7,7 @@
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Control/Auto Save.h" // PLUS
+#include "Game Code/Game Control/Save Slots.h" // PLUS
 #include "Engine/Render/Display Options.h"
 #include "Engine/Render/Renderer.h"
 #include "Engine/Windows/Window Setup.h"
@@ -290,6 +291,7 @@ void cSecondaryManager::InitialiseObject()
 
 	m_pCheatDetector = new cLegoCheatDetector;
 	m_pCheatDetector->Initialise();
+	SaveSlots::Start(); // PLUS
 	ReadSaveGameFile();
 }
 
@@ -495,6 +497,7 @@ int cSecondaryManager::UpdateObject(float p_time)
 		}
 		else {
 			StartFrontEnd(-1);
+			SaveSlots::LeaveNewGame(); // PLUS
 			if (gTheGameManager.pNetControl->m_Mode != eNetControlModeNone) {
 				RestartMenu();
 			}
@@ -567,6 +570,7 @@ int cSecondaryManager::UpdateObject(float p_time)
 					}
 				}
 				else {
+					SaveSlots::BeginNewGame(); // PLUS
 					gTheGameManager.pStoryManager->NotifySecondariesHaveFinished();
 					menu->ClearMenuStack();
 					FinishFrontEnd(1);
@@ -882,15 +886,8 @@ void cSecondaryManager::UpdateLoadSave(float p_time)
 		}
 		else {
 			CopyDataToSaveToBuffer();
-			char path[1024];
-			GfSave()->GetUserDataPath(path, 0, sizeof(path));
-			strcat(path, "\\");
-			strcat(path, g_savedGamesDir);
-			Platform::MakeDirectory(path);
-			strcat(path, "\\");
-			strcat(path, g_saveFileName);
 			// PORT: was written over the old save, which a crash or a full disk then lost too.
-			m_LoadSaveSuccess = Platform::SaveFile(path, &LoadSaveDataBuffer, 0x9df0);
+			m_LoadSaveSuccess = SaveSlots::Write(0); // PLUS: to the slot in play
 			cApplication::GetApp()->SetGraphicsSettings(cApplication::GetApp()->GetGraphicsSettings(), 1);
 			LoadSaveState = tSecLSFinish;
 			message = m_LoadSaveSuccess ? 0x118 : 0x119;
@@ -1616,6 +1613,14 @@ void cSecondaryManager::SetMemoryCardSlot(int p_slot)
 int cSecondaryManager::ReadSaveGameFile()
 {
 	int result = 0;
+	if (SaveSlots::Active()) { // PLUS
+		result = SaveSlots::Load();
+		if (result) {
+			SetUpStuffAfterLoadingGameData();
+		}
+		return result;
+	}
+
 	cFileCat::GetFileCat()->SetFlags(1, 1);
 
 	char path[1024];

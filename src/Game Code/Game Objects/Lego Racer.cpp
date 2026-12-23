@@ -15,7 +15,6 @@
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
-#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
@@ -119,7 +118,6 @@ cLegoRacer* cLegoRacer::CreateARacer(int p_player)
 	desc->m_WheelUpgrade = slot->WheelUpgrade;
 	desc->m_ShieldUpgrade = slot->ShieldUpgrade;
 	desc->m_EngineUpgrade = slot->EngineUpgrade;
-	PlusVehicle::NewRacer(p_player); // PLUS
 	cLegoRacer* object;
 	switch (desc->m_RacerType) {
 	case tRacerTypeNormal:
@@ -612,7 +610,7 @@ void cLegoRacer::StartSequenceInitiated()
 }
 
 // FUNCTION: LEGORACERS2 0x449750
-int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height)
+int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height, float p_lookUp, float p_eyeUp)
 {
 	if (cCinematicDirector::Instance()->GetViewportState(NetLocalRacer() < 0 ? m_RacerID : 0) == tViewportDirected) {
 		return 0;
@@ -746,6 +744,10 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	Vector* prev = &m_FollowCamera.m_Eye;
 	int snap = m_SnapCamera;
 	Vector current = *prev;
+	if (p_lookUp != 0.0f || p_eyeUp != 0.0f) { // PLUS: the eye follows as a car's, then goes up
+		pos.AddScaled(lift, p_lookUp);
+		current.AddScaled(lift, -p_eyeUp);
+	}
 	raise = (p_distance * p_height) * 0.5f;
 	Vector want;
 	want.SetScaled(forward, -p_distance);
@@ -781,6 +783,9 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 		current += rel;
 	}
 	want = current;
+	if (p_eyeUp != 0.0f) {
+		want.AddScaled(lift, p_eyeUp); // PLUS
+	}
 	p_camera->PointAtThereFromHere(want, pos, lift);
 	*prev = *p_camera->GetPosition();
 	if ((m_RacerFlags & 0x100) != 0) {
@@ -1322,10 +1327,6 @@ void cLegoRacer::TriggerShield(float p_unused)
 {
 	// PLUS: the mech's shield also outside adventure when a human drives it
 	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
-	// PLUS: Berg's goes up for a weapon's hit only (PlusVehicle::BlockHit), not for a bump: while it is up it blocks
-	if (PlusVehicle::IsBerg(this) && !(Tour::Active() && Tour::Blocking(this))) {
-		return;
-	}
 	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker()
 			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking(this))))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
@@ -1334,24 +1335,18 @@ void cLegoRacer::TriggerShield(float p_unused)
 				return;
 			}
 		}
-		RaiseShield();
-	}
-}
-
-// PLUS: taken out of TriggerShield, for Berg's own
-void cLegoRacer::RaiseShield()
-{
-	if (m_ShieldTime <= 0.0f) {
-		cTextureBlend record;
-		record.TextureIndex = (short) m_ShieldTexture;
-		record.Effect = 1;
-		record.CoordIndex = 0;
-		record.TilingInfo = 0;
-		SetForcedTexture(&record);
-		SetForcedMaterial(m_ShieldMaterial);
-		UpdateShield();
-		m_ShieldTime = 2.5f;
-		m_ShieldDuration = 2.5f;
+		if (m_ShieldTime <= 0.0f) {
+			cTextureBlend record;
+			record.TextureIndex = (short) m_ShieldTexture;
+			record.Effect = 1;
+			record.CoordIndex = 0;
+			record.TilingInfo = 0;
+			SetForcedTexture(&record);
+			SetForcedMaterial(m_ShieldMaterial);
+			UpdateShield();
+			m_ShieldTime = 2.5f;
+			m_ShieldDuration = 2.5f;
+		}
 	}
 }
 
@@ -1363,8 +1358,8 @@ int cLegoRacer::CanHaveShield()
 	if (m_ControlType == tRacerControlHuman && Tour::Active()) {
 		return 1;
 	}
-	// PLUS: the played mech and Berg have their ability in every race
-	if ((m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) || PlusVehicle::IsBerg(this)) {
+	// PLUS: the played mech has its ability in every race
+	if (m_RacerType == tRacerTypeMarsBoss && m_ControlType == tRacerControlHuman) {
 		return 1;
 	}
 	if (gpRaceData->AdventureMode != 0) {

@@ -1,4 +1,4 @@
-// PLUS: Berg, the blimp and the shuttle as cars (Plus Vehicle.h).
+// PLUS: Berg and the blimp as cars (Plus Vehicle.h).
 
 #include "Game Code/Game Objects/Plus Vehicle.h"
 
@@ -21,12 +21,9 @@
 #include "Game Code/Game Objects/Lego Berg Racer.h"
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Game Objects/Lego Normal Racer.h"
-#include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Game Code/Game Objects/Lego Wheel.h"
 #include "Game Code/Game Objects/Minifigs.h"
 #include "Game Code/Game Objects/Plus Maths.h"
-#include "Game Code/Weapons/Lego Weapons.h"
-#include "Game Code/Weapons/Weapons Manager.h"
 
 #include <math.h>
 #include <string.h>
@@ -76,6 +73,7 @@ const float c_smallest = 0.4f;
 const Vector c_bergBox(1.35f, 1.5f, 1.2f); // half of his collision box at full size: within what a car's may be
 const float c_strideSpeed = 18.0f; // how fast he goes at full size when the run is played at its own pace
 const float c_step = 5.0f;         // frames of the run from one foot to the other
+const float c_lookUp = 1.2f, c_eyeUp = 1.8f; // the camera, higher than a car's: it sees the road over him
 const float c_hips = 1.85f;        // the figure's origin over its soles
 
 enum eSound { StepSound, HurtSound, PopSound, c_sounds };
@@ -96,7 +94,6 @@ struct sBerg {
 	float m_HurtWait;
 	float m_Speed, m_Air; // m_Air: seconds off the ground
 	Quaternion m_Turn; // from the car's
-	float m_IceWait;
 };
 
 struct sVehicle {
@@ -110,7 +107,6 @@ struct sVehicle {
 
 sVehicle s_Vehicles[c_vehicles];
 sBrickCreationWrapper s_Sets[c_kinds];
-int s_IsBerg[c_vehicles]; // by racer: known before the car is made and until the last of it is gone
 
 struct sPicture {
 	cSkeleton* m_pFigure;
@@ -247,7 +243,7 @@ void ResetBerg(cLegoCar* p_car, sBerg& p_berg)
 {
 	p_berg.m_Size = SizeFor(p_car);
 	p_berg.m_Running = p_berg.m_Frame = p_berg.m_Lean = p_berg.m_Roll = 0.0f;
-	p_berg.m_HurtWait = p_berg.m_Speed = p_berg.m_Air = p_berg.m_IceWait = 0.0f;
+	p_berg.m_HurtWait = p_berg.m_Speed = p_berg.m_Air = 0.0f;
 	p_berg.m_Turn = c_level;
 	cAnimMaster* anim = p_berg.m_pFigure->m_pAnimMaster;
 	anim->ResetAnimations();
@@ -313,9 +309,6 @@ void UpdateBerg(cLegoCar* p_car, sBerg& p_berg, float p_time)
 	Vector up, ahead, vel = p_car->GetVel();
 	m.Column(1, up);
 	m.Column(2, ahead);
-	if (p_berg.m_IceWait > 0.0f) {
-		p_berg.m_IceWait -= p_time;
-	}
 
 	// His size follows his health within a few ticks.
 	SubFrame::Track(&p_berg.m_Size, 1);
@@ -565,18 +558,6 @@ void PlusVehicle::ReleasePictures()
 	}
 }
 
-void PlusVehicle::NewRacer(int p_racer)
-{
-	if (p_racer >= 0 && p_racer < c_vehicles) {
-		s_IsBerg[p_racer] = KindOf(gpRaceData->RacerData[p_racer].Bricks) == Berg;
-	}
-}
-
-int PlusVehicle::IsBerg(const cLegoRacer* p_racer)
-{
-	return p_racer->m_RacerID >= 0 && p_racer->m_RacerID < c_vehicles && s_IsBerg[p_racer->m_RacerID];
-}
-
 void PlusVehicle::Load(cLegoCar* p_car)
 {
 	sVehicle* vehicle = Find(p_car);
@@ -640,6 +621,14 @@ void PlusVehicle::Update(cLegoCar* p_car, float p_time)
 	}
 }
 
+void PlusVehicle::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
+{
+	if (KindOf(p_car) == Berg) {
+		p_lookUp = c_lookUp;
+		p_eyeUp = c_eyeUp;
+	}
+}
+
 float PlusVehicle::SkinSize(const cSkeleton* p_skeleton)
 {
 	for (int i = 0; Count && i < c_vehicles; i++) {
@@ -648,40 +637,6 @@ float PlusVehicle::SkinSize(const cSkeleton* p_skeleton)
 		}
 	}
 	return 1.0f;
-}
-
-int PlusVehicle::BlockHit(cLegoRacer* p_racer, int p_weapon)
-{
-	if (!Count || !IsBerg(p_racer) || p_racer->m_Mode == tRacerModeOnFoot) {
-		return 0;
-	}
-	if (p_racer->m_ShieldTime > 0.0f) {
-		return 1;
-	}
-	if (p_weapon != tWeaponTornado) { // it throws him about for a while and takes nothing off him
-		p_racer->RaiseShield();
-	}
-	return 0;
-}
-
-void PlusVehicle::Fire(cLegoRacer* p_racer)
-{
-	sVehicle* vehicle = Count && IsBerg(p_racer) ? Find(((cLegoNormalRacer*) p_racer)->m_pCar) : 0;
-	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
-	if (!vehicle || vehicle->m_Berg.m_IceWait > 0.0f || p_racer->m_ControlType != tRacerControlHuman
-		|| vehicle->m_pCar->m_WheelsOnGround == 0 || weapons->DoesRacerHaveAWeapon(p_racer)) {
-		return;
-	}
-	sAIEventData data;
-	data.m_pRacer = p_racer;
-	data.m_WeaponType = tWeaponIceCrystal;
-	weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
-	weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, p_racer);
-	int humans = 0;
-	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
-		humans += gpRaceData->RacerData[i].ControlType == tRacerControlHuman;
-	}
-	vehicle->m_Berg.m_IceWait = humans > 1 ? 4.0f : 1.0f;
 }
 
 void PlusVehicle::Wrecked(cLegoCar* p_car)

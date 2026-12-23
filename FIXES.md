@@ -127,6 +127,9 @@ Harness only (the game was right, the check was not)
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
 - Plus: the adventure autosaves after races and bonus games and whenever progress changes, with a brick icon; the
   replaced save is kept as `GameSave.bak` once a run (`/noautosave` turns it off).
+- Plus: eight save slots, with copy and delete; a new adventure no longer replaces the old one. Loading a save clears the
+  adventure in memory first (the original kept parts of the one before). [PLUS.md](PLUS.md), "Save slots".
+- Plus: the mouse works in the menus (the original has the code and never switches it on).
 - Plus: leaving the GRAPHICS page without moving SCREEN RESOLUTION keeps the full screen's size. The page lists 4:3 sizes
   and 1280 x 1024 only, so it took one of those instead of the desktop's.
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL
@@ -173,7 +176,7 @@ Harness only (the game was right, the check was not)
   Changed lines are marked `PLUS:`.
 - Plus: after a window resize the menus' model windows (driver and car select, the builders) are placed again, and
   rain and snow take the new viewport's shape.
-- Plus: `/netsim` (for rollback netplay, [ROLLBACK.md](ROLLBACK.md); off otherwise): skeletons are posed and water stepped
+- Plus: `/netsim` (for rollback netplay, [NETWORKING.md](NETWORKING.md) "Rollback"; off otherwise): skeletons are posed and water stepped
   whether drawn or not, drawing does not move the cosmetic random stream, and the tick settles what drawing writes into
   objects. The game then differs from the original in what follows from those. **Decided, review:** a command line switch,
   not the default, so that the comparison with the original stays; netplay will set it for all players.

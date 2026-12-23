@@ -116,7 +116,7 @@ void cLegoNormalRacer::ShutDownObject()
 	}
 #ifdef LR2_ASAN
 	// PORT: when a world is left, the camera goes on reading the deleted car, and where it then moves depends on it: kept
-	// (PORT_QUEUE.md 61), but cut here so that the sanitizer sees what comes after
+	// (STATUS.md), but cut here so that the sanitizer sees what comes after
 	if (m_pCamera && (m_pCamera->pTarget == m_pCar || m_pCamera->pTarget == m_pMiniFig)) {
 		m_pCamera->pTarget = 0;
 	}
@@ -210,7 +210,6 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
 					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
-					PlusVehicle::Fire(this); // PLUS: Berg's ice spikes, likewise
 					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
@@ -498,9 +497,6 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 	if (m_HitTimer <= 0.0f && !HasLeftRace()) { // PLUS: gone
 		if (Tour::BlockHit(this)) {
 			return; // PLUS: the MARS SHIELD card
-		}
-		if (PlusVehicle::BlockHit(this, p_a)) {
-			return; // PLUS: Berg's shield
 		}
 		switch (p_a) {
 		case tWeaponTornado: {

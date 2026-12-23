@@ -78,7 +78,7 @@ export DISPLAY=:86 WINEPREFIX=...                                          # POR
 python3 tools/port_replay.py --sides x86,linux --shot 300,800,1100,1700,2500,4000 menu race
 ```
 
-Both run the same scripted replay (PLATFORMS.md). On 2026-12-22 38 of the 40 scenarios were equal: mode, random generators,
+Both run the same scripted replay (PORTING.md "64-bit and other systems"). On 2026-12-22 38 of the 40 scenarios were equal: mode, random generators,
 racers, sound controls in every frame, and every dumped picture pixel for pixel. The other two, `resolution` and
 `resolutionw`, cannot be compared here: under Wine on Xvfb there is one screen mode and so no SCREEN RESOLUTION row, the
 Linux build lists several, and the scripted keys land on other rows.
