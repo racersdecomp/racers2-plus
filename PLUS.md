@@ -405,3 +405,8 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 - The 3-wheeled vehicle next to the crashed shuttle on Mars. Built of parts if possible; loses them like a car.
 - Owner's idea if stock pieces cannot make it: split the original model into pieces that act as new bricks (cut at run
   time from the game's own model; no game geometry in the repo).
+
+## Giant four-legged Mars walker drivable (owner, 2026-12-22), with the 3-wheeler
+- Taken to be the beige beast (/playas beast, now at 0.28): ORIGINAL SIZE. Janky and weird is wanted.
+- It must still get through start gates and count checkpoints (at full size it stuck at the gate). Selectable like the others.
+- Brick-built like the red mech if that works at this size.
