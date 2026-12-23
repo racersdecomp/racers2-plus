@@ -1,3 +1,4 @@
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -166,6 +167,10 @@ void cStartLights::SetupLights()
 	sRaceData* game = gpRaceData;
 	if (game->WorldID == tWorldMars && game->TrackID == 5) {
 		ofs = Vector(0.0f, 2.4f, -1.3f);
+	}
+	else if (PlusSpecial::TallGate()) { // PLUS: its lamps
+		ofs.y += PlusSpecial::c_gateRise;
+		ofs.z -= 0.2f;
 	}
 
 	cCheckPoint* checkPoint = m_pOwner->m_pStartCheckPoint;
@@ -343,6 +348,10 @@ void cStartLightsManager::Begin(int p_a)
 			offset.x = offset.x + gateCentre->x;
 			offset.y = offset.y + gateCentre->y;
 			offset.z = offset.z + gateCentre->z;
+			if (PlusSpecial::TallGate()) { // PLUS
+				offset.y += PlusSpecial::c_gateRise;
+			}
+			PlusSpecial::RaiseGates(m_pStartCheckPoint, 0); // PLUS: again, for a restart
 			m_pLightSource->m_Position = offset;
 			m_pLightSource->SetLightInfo();
 
@@ -386,6 +395,7 @@ int cStartLightsManager::UpdateObject(float p_time)
 		SetLightColour(0, tStartLightsColourOff);
 		SetLightColour(1, tStartLightsColourOff);
 		SetLightColour(2, tStartLightsColourOff);
+		PlusSpecial::RaiseGates(m_pStartCheckPoint, 1); // PLUS
 		m_IsSetUp = 1;
 	}
 

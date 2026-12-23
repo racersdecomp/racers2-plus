@@ -1,5 +1,4 @@
-#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
-#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/GenMobile.h"
 #include "Engine/Terrain/Terrain Oclusion.h"
@@ -97,10 +96,7 @@ void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer* p_a)
 void cGeneralMobileFadable::Render()
 {
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
-		if (PlusVehicle::Count && PlusVehicle::Draw(this)) {
-			return; // PLUS
-		}
-		if (PlusBrickWalker::Count && PlusBrickWalker::Draw(this)) {
+		if (PlusSpecial::Draw(this)) {
 			return; // PLUS
 		}
 

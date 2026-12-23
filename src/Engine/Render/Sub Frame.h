@@ -34,6 +34,9 @@ void TouchBits(unsigned int* p_flags, unsigned int p_bits);
 
 void Fresh(const void* p_item); // a particle, overlay or text given out anew: it did not come from where the slot was
 void Forget(const void* p_block, size_t p_size); // freed memory
+
+// A number (p_index 0 to 7, one for each car) that a rollback leaves alone: what the device's buffers were filled with last.
+float& Kept(int p_index);
 } // namespace SubFrame
 
 #endif // SUBFRAME_H

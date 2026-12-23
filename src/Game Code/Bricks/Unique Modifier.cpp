@@ -4,6 +4,7 @@
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Bricks/Brick Collision.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Game Code/Game Objects/Plus Chop.h"
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Engine/Core/File Support.h"
 #include "Game Code/Game Control/Game Data.h"
@@ -47,6 +48,7 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 	PlusSpecial::MarkBricks(BlockMask, m_Count, m_ppCars, m_numCars, m_numGarageCars > 0); // PLUS
 	if (m_numGarageCars > 0 && PlusSpecial::Kinds()) { // the front end
 		PlusVehicle::HoldPictures(); // PLUS
+		PlusChop::HoldPictures();
 	}
 
 	int i;
@@ -129,7 +131,8 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 void cLegoUniqueBlocks::ShutDownUniqueModelBlocks()
 {
 	if (m_numGarageCars > 0 && PlusSpecial::Kinds()) {
-		PlusVehicle::ReleasePictures(); // PLUS
+		PlusChop::ReleasePictures(); // PLUS
+		PlusVehicle::ReleasePictures();
 	}
 	for (int i = m_Count - 1; i >= 0; i--) {
 		sUniqueBlockData* brick = &m_Bricks[i];
