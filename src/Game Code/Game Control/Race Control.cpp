@@ -195,11 +195,11 @@ int cRaceManager::UpdateObject(float p_time)
 		sRaceData* gs = gpRaceData;
 		if (gs->RaceType == tRaceTypeTimeAttack && (GetRaceState(0)->GetStateFlags() & 4) != 0) {
 			float time = GetRaceTime(0);
-			sBestTime* entry = gpGameData->m_BestTimes.GetBestLapTime(gs->WorldID, gs->TrackID);
+			sBestTime* entry = gpGameData->m_BestTimes.GetBestLapTime(gs->WorldID, gs->TrackID, cBestTimes::Apart()); // PLUS: Apart
 			float best = entry->Time;
 			if (best < 0.0f || time < best) {
 				sBestTime copy(gpGameData->m_PlayerName[0], time);
-				gpGameData->m_BestTimes.SetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID, copy);
+				gpGameData->m_BestTimes.SetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID, copy, cBestTimes::Apart());
 			}
 		}
 

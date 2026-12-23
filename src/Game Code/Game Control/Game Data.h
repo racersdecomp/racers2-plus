@@ -162,16 +162,17 @@ typedef sLegoControllerMappings::sMapping sMapping; // file-scope spelling for t
 // SIZE 0x708
 class cBestTimes {
 public:
-	void SetBestLapTime(int p_world, int p_track, const sBestTime& p_entry);
+	void SetBestLapTime(int p_world, int p_track, const sBestTime& p_entry, int p_apart = 0); // PLUS: p_apart
 	void SetBestRaceTime(int p_world, int p_track, const sBestTime& p_entry); // PS2, dead-stripped; STAND-IN body
-	void SetBestBonusTime(int p_world, int p_difficulty, const sBestTime& p_entry);
-	sBestTime* GetBestLapTime(int p_world, int p_track);
-	sBestTime* GetBestBonusTime(int p_world, int p_difficulty);
+	void SetBestBonusTime(int p_world, int p_difficulty, const sBestTime& p_entry, int p_apart = 0);
+	sBestTime* GetBestLapTime(int p_world, int p_track, int p_apart = 0);
+	sBestTime* GetBestBonusTime(int p_world, int p_difficulty, int p_apart = 0);
 
 	sBestTime BestLapTimes[25];   // 0x000
 	sBestTime BestRaceTimes[25];  // 0x258
 	sBestTime BestBonusTimes[25]; // 0x4b0
 public: // PS2-DECL block: PS2 method names; return types unknown (void placeholder)
+	static int Apart(); // PLUS: the first player's car has records of its own
 	void GetBestRaceTime(int, int); // cBestTimes::GetBestRaceTime(int,int): absent from PS2 function list, no PC body
 };
 

@@ -19,7 +19,7 @@ struct Vector;
 
 namespace PlusVehicle
 {
-enum eKind { Berg, Blimp, TRex, Stegosaurus, Triceratops, Pteranodon, c_kinds };
+enum eKind { Berg, Blimp, TRex, Stegosaurus, Triceratops, Pteranodon, PolarBear, Albatross, TyreMan, c_kinds };
 
 // The choice.
 const char* Name(int p_kind); // /playas

@@ -50,6 +50,9 @@ const int c_loose = 35;  // what a saved car can hold besides its chassis
 const int c_joints = 32;
 const int c_chunks = c_loose + c_joints;
 const int c_feet = 4;
+const int c_rotors = 3;
+const int c_groups = 128;
+const int c_ruled = 30;  // loose chunks of a machine
 const int c_soles = 4;   // points under a foot
 const int c_rays = 5;
 const int c_corners = 32; // of a boulder
@@ -115,11 +118,41 @@ struct sGiant {
 	const char* m_Sounds[c_sounds]; // 0: none. Of a boulder: rolling (a loop) and knocking
 	const short* m_pChips; // of a boulder: the chip of each face; 0: it is none
 	float m_Core;       // the size of what is under the chips
+	const struct sMachine* m_pMachine; // 0: cut as the lists above say, or by rule if there are none
+	int m_Hops;         // it leaves the ground as its clip does
+	int m_SeatTurned;   // the model faces backwards in its file, but not in its clip
+};
+
+struct sRotor {
+	const char* m_Model;
+	Vector m_At;        // where its model is in the vehicle's
+	Vector m_Hub;       // what it turns about, in its own model
+	int m_Axis;         // that it turns about: 0 x, 1 y, 2 z, of the car
+};
+
+// A stiff model of a size that a car could be: cut by rule (CutByRule), its wheels found by their shape.
+struct sMachine {
+	const char* m_Name;
+	const char* m_Title;
+	const char* m_Model;
+	int m_Front;        // where its front is in the model: 0 +z, 1 -z, 2 +x, 3 -x
+	float m_Scale;
+	int m_numWheels;    // 0: it hovers
+	float m_Hover;      // how high
+	float m_Wide, m_Long; // on the road
+	Vector m_Seat;      // from the middle of the model turned to the front, at the model's size
+	int m_Engine;       // cLegoCar::eEngineSound
+	const sRotor* m_pRotors;
+	int m_numRotors;
+	const short* m_pGone;
+	int m_numGone;
 };
 
 #include "Game Code/Game Objects/Plus Chop Table.h"
 
-const int c_kinds = sizeof(s_Giants) / sizeof(s_Giants[0]);
+const int c_giants = sizeof(s_Giants) / sizeof(s_Giants[0]);
+const int c_machines = sizeof(s_Machines) / sizeof(s_Machines[0]);
+const int c_kinds = c_giants + c_machines;
 const char* const c_soundNames[c_sounds] = {"ChopStep", "ChopLift"};
 const char* const c_rockNames[c_sounds] = {"RockRoll", "RockKnock"};
 const float c_sizes[] = {1.0f, 0.85f, 0.72f, 0.6f, 0.5f, 0.42f, 0.34f, 0.27f};
@@ -158,6 +191,12 @@ struct sChunk {
 struct sSource {
 	int m_Users;
 	cModel* m_pModel;
+	cModel* m_pRotors[c_rotors];
+	const cRenderGroup* m_pGroups[c_groups]; // of all of these
+	int m_numGroups;
+	sLoose m_Loose[c_loose];
+	unsigned int m_Steers;     // a bit per joint: a wheel that steers
+	int m_Axes[c_joints];      // of a rotor; -1: none
 	int m_numJoints, m_numChunks; // the loose ones first
 	short m_Parents[c_joints];
 	Vector m_Offsets[c_joints];
@@ -192,6 +231,7 @@ struct sVehicle {
 	int m_Down[c_feet];
 	Quaternion m_Rolled; // a boulder's turn, in the car's frame
 	float m_Under, m_Over; // its middle over the road; its top over its middle, where the driver stands
+	float m_Rotors, m_Hang; // the rotors' turn; where it is in its bobbing
 	float m_Knock, m_Rumble, m_Hips, m_Pace, m_Flail, m_Facing;
 	Vector m_Stand; // which way up the driver is, in the car's frame
 	Vector m_Hit;   // in the car's frame, from the body's middle towards the last hit
@@ -199,12 +239,44 @@ struct sVehicle {
 };
 
 
-sSource s_Sources[c_kinds];
+sSource* s_pSources[c_kinds];
+sSource* s_pWhole[c_kinds]; // uncut machines, for the pictures
 sVehicle s_Vehicles[c_vehicles];
 cModel* s_pPictures[c_kinds]; // for the menus: each vehicle in one
 Vector s_PictureMiddles[c_kinds]; // over the ground
-sBrickCreationWrapper s_Sets[c_kinds];
+sBrickCreationWrapper* s_pSets[c_kinds];
 int s_Holders = 0;
+
+const sGiant& Giant(int p_kind)
+{
+	static const sGiant* s_pMade; // of the machines; not the game's memory, and it does not change
+	if (p_kind < c_giants) {
+		return s_Giants[p_kind];
+	}
+	if (!s_pMade) {
+		sGiant* made = (sGiant*) calloc(c_machines, sizeof(sGiant));
+		for (int i = 0; i < c_machines; i++) {
+			const sMachine& machine = s_Machines[i];
+			sGiant& giant = made[i];
+			giant.m_Name = machine.m_Name;
+			giant.m_Title = machine.m_Title;
+			giant.m_Model = machine.m_Model;
+			giant.m_Scale = machine.m_Scale;
+			float size = machine.m_Long > machine.m_Wide ? machine.m_Long : machine.m_Wide;
+			giant.m_MenuScale = machine.m_Scale * (size > 4.6f ? 4.6f / size : 1.0f);
+			giant.m_numLoose = c_ruled;
+			giant.m_pGone = machine.m_pGone;
+			giant.m_numGone = machine.m_numGone;
+			giant.m_Seat = machine.m_Seat;
+			giant.m_CamLength = 3.5f + size * 0.75f;
+			giant.m_ShadowWidth = machine.m_Wide;
+			giant.m_ShadowLength = machine.m_Long;
+			giant.m_pMachine = &machine;
+		}
+		s_pMade = made;
+	}
+	return s_pMade[p_kind - c_giants];
+}
 
 sVehicle* Find(const cLegoCar* p_car)
 {
@@ -297,12 +369,17 @@ void ReadPoint(cVertexBuffer* p_buffer, int p_index, sPoint& p_point)
 	}
 }
 
-void ReadFaces(cModel* p_model, sCutter& p_cutter)
+void ReadFaces(cModel* p_model, sCutter& p_cutter, sSource& p_source)
 {
 	const cRenderSkin* skin = p_model->pRenderSkin;
 	const sModelGroup& level = p_model->pDetailLevels[0];
 	for (int g = 0; g < level.NumRenderGroups; g++) {
 		const cRenderGroup& group = level.pRenderGroups[g];
+		if (p_source.m_numGroups == c_groups) {
+			return;
+		}
+		int number = p_source.m_numGroups++;
+		p_source.m_pGroups[number] = &group;
 		cVertexBuffer* buffer = group.pVertexBuffer;
 		const cPrimitiveBuffer* indices = group.pPrimitiveBuffer;
 		int strip = indices->m_PrimitiveType == tTriangleStripPrimitive;
@@ -314,7 +391,7 @@ void ReadFaces(cModel* p_model, sCutter& p_cutter)
 			int odd = strip ? i & 1 : 0;
 			int corners[3] = {i, i + 1 + odd, i + 2 - odd};
 			sFace* face = AddFace(p_cutter);
-			face->m_Group = g;
+			face->m_Group = number;
 			for (int k = 0; k < 3; k++) {
 				int index = indices->m_pVertexIndices[corners[k]];
 				ReadPoint(buffer, index, face->m_Points[k]);
@@ -495,6 +572,7 @@ void Allot(const sGiant& p_giant, sCutter& p_cutter, sSource& p_source)
 		first[i] = loose ? p_giant.m_pLoose[i].m_Part : p_giant.m_pFrame[i - p_giant.m_numLoose];
 		sPart& part = parts[first[i]];
 		if (loose) {
+			p_source.m_Loose[i] = p_giant.m_pLoose[i];
 			part.m_Owner = i;
 			p_source.m_Chunks[i].m_Joint = part.m_Bone;
 			continue;
@@ -586,14 +664,14 @@ void AddPoint(sMesh& p_mesh, const sPoint& p_point)
 }
 
 // The points of every chunk, in its joint's frame and around its middle.
-void FillChunks(const cModel& p_model, const sCutter& p_cutter, sSource& p_source)
+void FillChunks(const sCutter& p_cutter, sSource& p_source)
 {
-	const cRenderGroup* groups = p_model.pDetailLevels[0].pRenderGroups;
-	int numGroups = p_model.pDetailLevels[0].NumRenderGroups, f, k;
+	const cRenderGroup** groups = p_source.m_pGroups;
+	int numGroups = p_source.m_numGroups, f, k;
 	int* like = (int*) malloc(numGroups * sizeof(int));
 	int* counts = (int*) malloc(numGroups * sizeof(int));
 	for (int g = 0; g < numGroups; g++) {
-		for (like[g] = 0; like[g] < g && !DrawnAlike(groups[like[g]], groups[g]); like[g]++) {
+		for (like[g] = 0; like[g] < g && !DrawnAlike(*groups[like[g]], *groups[g]); like[g]++) {
 		}
 	}
 	for (int c = 0; c < p_source.m_numChunks; c++) {
@@ -629,7 +707,7 @@ void FillChunks(const cModel& p_model, const sCutter& p_cutter, sSource& p_sourc
 				continue;
 			}
 			sMesh& mesh = chunk.m_pMeshes[chunk.m_numMeshes++];
-			mesh.m_pLike = &groups[g];
+			mesh.m_pLike = groups[g];
 			mesh.m_pPoints = (sPoint*) malloc(counts[g] * sizeof(sPoint));
 			mesh.m_pIndices = (unsigned short*) malloc(counts[g] * sizeof(unsigned short));
 			mesh.m_numPoints = mesh.m_numIndices = 0;
@@ -778,6 +856,7 @@ void LoadBones(const sGiant& p_giant, sSource& p_source)
 void MarkWheels(const sGiant& p_giant, sCutter& p_cutter, sSource& p_source)
 {
 	p_source.m_numJoints = 1 + p_giant.m_numWheels;
+	p_source.m_Steers = 6;
 	p_source.m_Binds[0].m_Pos = Vector(0.0f, 0.0f, 0.0f);
 	p_source.m_Binds[0].m_Rot = c_level;
 	for (int w = 0; w < p_giant.m_numWheels; w++) {
@@ -853,7 +932,7 @@ void FindSoles(const sGiant& p_giant, const sCutter& p_cutter, sSource& p_source
 
 int IsBoulder(int p_kind)
 {
-	return s_Giants[p_kind].m_pChips != 0;
+	return Giant(p_kind).m_pChips != 0;
 }
 
 Vector Wall(const Vector& p_a, const Vector& p_b, const Vector& p_c) // across a face, of length 1
@@ -963,44 +1042,347 @@ void MakeChips(const sGiant& p_giant, sCutter& p_cutter, sSource& p_source)
 	free((void*) faces);
 }
 
-sSource& HoldSource(int p_kind)
+// --- the machines
+
+void TurnToFront(const sMachine& p_machine, Vector& p_v)
 {
-	const sGiant& giant = s_Giants[p_kind];
-	sSource& source = s_Sources[p_kind];
+	float x = p_v.x, z = p_v.z;
+	switch (p_machine.m_Front) {
+	case 1:
+		p_v.x = -x;
+		p_v.z = -z;
+		break;
+	case 2:
+		p_v.x = -z;
+		p_v.z = x;
+		break;
+	case 3:
+		p_v.x = z;
+		p_v.z = -x;
+		break;
+	}
+}
+
+// A machine's faces, turned to the front, and those of its rotors, each with its number as its bone.
+void ReadMachine(const sMachine& p_machine, sCutter& p_cutter, sSource& p_source)
+{
+	int ends[1 + c_rotors], m, f, k;
+	ends[0] = p_cutter.m_numFaces;
+	for (m = 0; m < p_machine.m_numRotors; m++) {
+		p_source.m_pRotors[m] = cModel::Read(p_machine.m_pRotors[m].m_Model, 0, 1, 0);
+		ReadFaces(p_source.m_pRotors[m], p_cutter, p_source);
+		ends[m + 1] = p_cutter.m_numFaces;
+	}
+	for (f = 0, m = 0; f < p_cutter.m_numFaces; f++) {
+		while (f == ends[m]) {
+			m++;
+		}
+		sFace& face = p_cutter.m_pFaces[f];
+		for (k = 0; k < 3; k++) {
+			face.m_Bones[k] = m;
+			Vector *at = &face.m_Points[k].m_Pos, *normal = &face.m_Points[k].m_Normal;
+			if (m) {
+				*at += p_machine.m_pRotors[m - 1].m_At;
+			}
+			TurnToFront(p_machine, *at);
+			TurnToFront(p_machine, *normal);
+		}
+	}
+}
+
+struct sExtent {
+	Vector m_Min, m_Max;
+	float m_Area;
+	int m_Count, m_Bone;
+
+	float Size(int p_axis) const { return Part(m_Max, p_axis) - Part(m_Min, p_axis); }
+	float Middle(int p_axis) const { return (Part(m_Max, p_axis) + Part(m_Min, p_axis)) * 0.5f; }
+};
+
+void Measure(const sCutter& p_cutter, int p_part, sExtent& p_extent)
+{
+	memset((void*) &p_extent, 0, sizeof(p_extent));
+	for (int f = 0; f < p_cutter.m_numFaces; f++) {
+		const sFace& face = p_cutter.m_pFaces[f];
+		if (face.m_Part != p_part) {
+			continue;
+		}
+		if (!p_extent.m_Count++) {
+			p_extent.m_Min = p_extent.m_Max = face.m_Points[0].m_Pos;
+			p_extent.m_Bone = face.m_Bones[0];
+		}
+		for (int k = 0; k < 3; k++) {
+			p_extent.m_Min.Min(face.m_Points[k].m_Pos);
+			p_extent.m_Max.Max(face.m_Points[k].m_Pos);
+		}
+		Vector u = face.m_Points[1].m_Pos, v = face.m_Points[2].m_Pos, across;
+		u -= face.m_Points[0].m_Pos;
+		v -= face.m_Points[0].m_Pos;
+		across.Cross(u, v);
+		p_extent.m_Area += across.GetLength();
+	}
+}
+
+const int c_maxRuled = 224; // parts of a machine
+
+void SetBone(sCutter& p_cutter, int p_part, int p_bone)
+{
+	for (int f = 0; f < p_cutter.m_numFaces; f++) {
+		if (p_cutter.m_pFaces[f].m_Part == p_part) {
+			p_cutter.m_pFaces[f].m_Bones[0] = p_cutter.m_pFaces[f].m_Bones[1] = p_cutter.m_pFaces[f].m_Bones[2] = p_bone;
+		}
+	}
+}
+
+// The joints: the body, the wheels (round from the side, no wider than high, on the ground) and the rotors.
+void FindJoints(const sMachine& p_machine, sCutter& p_cutter, sSource& p_source, sExtent* p_parts)
+{
+	int count = p_cutter.m_numParts, i, k, w, wheels[16], numWheels = 0;
+	float bottom = 1000.0f, front = -1000.0f, back = 1000.0f;
+	for (i = 0; i < count; i++) {
+		if (p_parts[i].m_Count && !p_parts[i].m_Bone && p_parts[i].m_Min.y < bottom) {
+			bottom = p_parts[i].m_Min.y;
+		}
+	}
+	p_source.m_Bottom = bottom;
+	p_source.m_WheelRadius = 0.5f;
+	for (i = 0; i < c_joints; i++) {
+		p_source.m_Binds[i].m_Pos = Vector(0.0f, 0.0f, 0.0f);
+		p_source.m_Binds[i].m_Rot = c_level;
+	}
+	for (i = 0; p_machine.m_numWheels && i < count && numWheels < 16; i++) {
+		const sExtent& part = p_parts[i];
+		float high = part.Size(1), odd = high - part.Size(2);
+		if (!part.m_Bone && part.m_Count >= 16 && part.m_Min.y < bottom + 0.25f && high > 0.5f && odd < 0.12f * high && odd > -0.12f * high
+			&& part.Size(0) < 1.1f * high) {
+			wheels[numWheels++] = i;
+			front = part.Middle(2) > front ? part.Middle(2) : front;
+			back = part.Middle(2) < back ? part.Middle(2) : back;
+		}
+	}
+	for (i = 0; i < count; i++) { // the rotors go behind the wheels
+		if (p_parts[i].m_Bone) {
+			SetBone(p_cutter, i, p_parts[i].m_Bone + numWheels);
+			p_parts[i].m_Bone += numWheels;
+		}
+	}
+	for (w = 0; w < numWheels; w++) {
+		sExtent wheel = p_parts[wheels[w]];
+		p_source.m_Binds[w + 1].m_Pos = Mix(wheel.m_Min, wheel.m_Max, 0.5f);
+		p_source.m_WheelRadius = wheel.Size(1) * 0.5f;
+		if (front - back > 1.0f && wheel.Middle(2) > (front + back) * 0.5f) {
+			p_source.m_Steers |= 1u << (w + 1);
+		}
+		for (i = 0; i < count; i++) { // with what is on it
+			const sExtent& part = p_parts[i];
+			int on = part.m_Count && !part.m_Bone;
+			for (k = 0; k < numWheels; k++) {
+				on = on && (i != wheels[k] || k == w);
+			}
+			for (k = 0; k < 3 && on; k++) {
+				float over = k ? 0.12f : 0.3f;
+				on = Part(part.m_Min, k) >= Part(wheel.m_Min, k) - over && Part(part.m_Max, k) <= Part(wheel.m_Max, k) + over;
+			}
+			if (on) {
+				SetBone(p_cutter, i, w + 1);
+				p_parts[i].m_Bone = w + 1;
+			}
+		}
+	}
+	for (i = 0; i < p_machine.m_numRotors; i++) {
+		int joint = 1 + numWheels + i;
+		Vector hub = p_machine.m_pRotors[i].m_Hub;
+		hub += p_machine.m_pRotors[i].m_At;
+		TurnToFront(p_machine, hub);
+		p_source.m_Binds[joint].m_Pos = hub;
+		p_source.m_Axes[joint] = p_machine.m_pRotors[i].m_Axis;
+	}
+	p_source.m_numJoints = 1 + numWheels + p_machine.m_numRotors;
+}
+
+// The body in c_ruled loose chunks and a frame: the parts with the most surface, the biggest of them halved until there are
+// enough; the frame is what is low and in the middle and what the driver sits on. In each quarter of each side the highest and
+// outermost goes first.
+// A walker is cut on all its bones, the limbs are its bones, and the frame has the biggest part of each.
+void CutByRule(const sGiant& p_giant, sCutter& p_cutter, sSource& p_source, sLoose* p_loose, short* p_frame, int& p_numFrame)
+{
+	const int c_most = 14, c_seeds = c_ruled + c_most, walks = !p_giant.m_pMachine;
+	const int numFrame = walks ? c_most : 8, numSeeds = c_ruled + numFrame;
+	sExtent* parts = (sExtent*) calloc(c_maxRuled, sizeof(sExtent));
+	int i, k, seeds[c_seeds];
+	for (i = 0; i < p_cutter.m_numParts && i < c_maxRuled; i++) {
+		Measure(p_cutter, i, parts[i]);
+	}
+	if (!walks) {
+		FindJoints(*p_giant.m_pMachine, p_cutter, p_source, parts);
+	}
+	for (i = 0; i < p_giant.m_numGone; i++) {
+		parts[p_giant.m_pGone[i]].m_Count = 0;
+	}
+	float total = 0.0f;
+	Vector min = Vector(1000.0f, 1000.0f, 1000.0f), max = Vector(-1000.0f, -1000.0f, -1000.0f);
+	for (i = 0; i < p_cutter.m_numParts; i++) {
+		if (parts[i].m_Count && (walks || !parts[i].m_Bone)) {
+			total += parts[i].m_Area;
+			min.Min(parts[i].m_Min);
+			max.Max(parts[i].m_Max);
+		}
+	}
+	while (p_cutter.m_numParts < c_maxRuled) {
+		int enough = 0, biggest = -1, axis = 0;
+		float most = 0.0f;
+		for (i = 0; i < p_cutter.m_numParts; i++) {
+			const sExtent& part = parts[i];
+			if (!part.m_Count || (!walks && part.m_Bone)) {
+				continue;
+			}
+			enough += part.m_Area > total * 0.008f;
+			for (k = 0; k < 3; k++) {
+				if (part.m_Area * part.Size(k) > most) {
+					most = part.m_Area * part.Size(k);
+					biggest = i;
+					axis = k;
+				}
+			}
+		}
+		if (enough >= numSeeds || biggest < 0) {
+			break;
+		}
+		sCut cut = {(short) biggest, (short) axis, parts[biggest].Middle(axis)};
+		Divide(p_cutter, cut);
+		Measure(p_cutter, biggest, parts[biggest]);
+		Measure(p_cutter, p_cutter.m_numParts - 1, parts[p_cutter.m_numParts - 1]);
+	}
+	float keys[c_seeds], sizes[3] = {(max.x - min.x) * 0.5f, max.y - min.y, (max.z - min.z) * 0.5f};
+	int taken[c_maxRuled];
+	memset(taken, 0, sizeof(taken));
+	for (k = 0; k < numSeeds; k++) {
+		int next = -1;
+		for (i = 0; i < p_cutter.m_numParts; i++) {
+			if (parts[i].m_Count && (walks || !parts[i].m_Bone) && !taken[i] && (next < 0 || parts[i].m_Area > parts[next].m_Area)) {
+				next = i;
+			}
+		}
+		taken[next] = 1;
+		seeds[k] = next;
+		float x = parts[next].Middle(0) - (min.x + max.x) * 0.5f, z = parts[next].Middle(2) - (min.z + max.z) * 0.5f;
+		keys[k] = (parts[next].Middle(1) - min.y) / sizes[1] + fabsf(x) / sizes[0] + fabsf(z) / sizes[2];
+	}
+	int under = -1; // the driver
+	Vector seat = p_giant.m_Seat;
+	for (k = 0; k < numSeeds; k++) {
+		const sExtent& part = parts[seeds[k]];
+		if (part.m_Min.x <= seat.x && part.m_Max.x >= seat.x && part.m_Min.z <= seat.z && part.m_Max.z >= seat.z && part.m_Min.y < seat.y
+			&& (under < 0 || part.m_Max.y > parts[seeds[under]].m_Max.y) && part.Middle(1) < seat.y) {
+			under = k;
+		}
+	}
+	if (under >= 0) {
+		keys[under] = -1.0f;
+	}
+	int framed[c_seeds], numLoose = 0;
+	memset(framed, 0, sizeof(framed));
+	for (k = 0; walks && k < numSeeds; k++) { // they are in the order of their size
+		int first = 1;
+		for (i = 0; i < k; i++) {
+			first = first && parts[seeds[i]].m_Bone != parts[seeds[k]].m_Bone;
+		}
+		keys[k] -= first ? 10.0f : 0.0f;
+	}
+	for (p_numFrame = 0; p_numFrame < numFrame; p_numFrame++) {
+		int next = -1;
+		for (k = 0; k < numSeeds; k++) {
+			if (!framed[k] && (next < 0 || keys[k] < keys[next])) {
+				next = k;
+			}
+		}
+		framed[next] = 1;
+		p_frame[p_numFrame] = (short) seeds[next];
+	}
+	for (k = 0; k < numSeeds; k++) {
+		if (framed[k]) {
+			continue;
+		}
+		const sExtent& part = parts[seeds[k]];
+		int quarter = (int) ((part.Middle(2) - min.z) / (max.z - min.z) * 3.999f), side = part.Middle(0) > (min.x + max.x) * 0.5f;
+		sLoose& loose = p_loose[numLoose++];
+		loose.m_Part = (short) seeds[k];
+		loose.m_Limb = (char) ('A' + (walks ? part.m_Bone : quarter * 2 + side));
+		loose.m_Tier = 1;
+		for (i = 0; i < numSeeds; i++) {
+			const sExtent& other = parts[seeds[i]];
+			int its = (int) ((other.Middle(2) - min.z) / (max.z - min.z) * 3.999f) * 2 + (other.Middle(0) > (min.x + max.x) * 0.5f);
+			loose.m_Tier += !framed[i] && (walks ? other.m_Bone == part.m_Bone : its == quarter * 2 + side) && (keys[i] < keys[k] || (keys[i] == keys[k] && i < k));
+		}
+	}
+	free((void*) parts);
+}
+
+// p_whole: a machine in one piece, for its picture.
+sSource& HoldSource(int p_kind, int p_whole)
+{
+	const sGiant& giant = Giant(p_kind);
+	sSource*& held = p_whole ? s_pWhole[p_kind] : s_pSources[p_kind];
+	if (!held) {
+		held = (sSource*) calloc(1, sizeof(sSource));
+	}
+	sSource& source = *held;
 	if (source.m_Users++) {
 		return source;
+	}
+	int i;
+	for (i = 0; i < c_joints; i++) {
+		source.m_Axes[i] = -1;
 	}
 	source.m_pModel = cModel::Read(giant.m_Model, 0, 1, 0);
 	sCutter cutter;
 	memset((void*) &cutter, 0, sizeof(cutter));
-	ReadFaces(source.m_pModel, cutter);
+	ReadFaces(source.m_pModel, cutter, source);
+	sGiant ruled = giant;
+	sLoose loose[c_ruled];
+	short frame[c_ruled];
 	if (giant.m_pChips) {
 		MakeChips(giant, cutter, source);
 	}
 	else {
+		if (giant.m_pMachine) {
+			ReadMachine(*giant.m_pMachine, cutter, source);
+		}
 		FindParts(cutter);
 	}
 	if (giant.m_Bones) {
 		LoadBones(giant, source);
 		FindSoles(giant, cutter, source);
 	}
-	for (int i = 0; i < giant.m_numCuts; i++) {
+	for (i = 0; i < giant.m_numCuts; i++) {
 		Divide(cutter, giant.m_pCuts[i]);
 	}
 	if (giant.m_pWheels) {
 		MarkWheels(giant, cutter, source);
 	}
+	if (!giant.m_pLoose) {
+		CutByRule(giant, cutter, source, loose, frame, ruled.m_numFrame);
+		ruled.m_pLoose = loose;
+		ruled.m_pFrame = frame;
+	}
 	MeasureParts(cutter);
-	Allot(giant, cutter, source);
-	FillChunks(*source.m_pModel, cutter, source);
+	Allot(ruled, cutter, source);
+	if (p_whole) { // one chunk
+		for (i = 0; i < cutter.m_numParts; i++) {
+			cutter.m_pParts[i].m_Owner = cutter.m_pParts[i].m_Owner == c_gone ? c_gone : 0;
+		}
+		source.m_numChunks = source.m_numJoints = 1;
+		source.m_Chunks[0].m_Joint = 0;
+	}
+	FillChunks(cutter, source);
 	free((void*) cutter.m_pParts);
 	free((void*) cutter.m_pFaces);
 	return source;
 }
 
-void DropSource(int p_kind)
+void DropSource(int p_kind, int p_whole)
 {
-	sSource& source = s_Sources[p_kind];
+	sSource& source = *(p_whole ? s_pWhole : s_pSources)[p_kind];
 	if (--source.m_Users) {
 		return;
 	}
@@ -1012,6 +1394,9 @@ void DropSource(int p_kind)
 		free((void*) source.m_Chunks[c].m_pMeshes);
 	}
 	free(source.m_pClip);
+	for (int r = c_rotors - 1; r >= 0; r--) {
+		delete source.m_pRotors[r];
+	}
 	delete source.m_pModel;
 	memset((void*) &source, 0, sizeof(source));
 }
@@ -1156,6 +1541,11 @@ void FreeModels(const sSource& p_source, cModel** p_models)
 	}
 }
 
+int Hangs(const sGiant& p_giant)
+{
+	return p_giant.m_pMachine && !p_giant.m_pMachine->m_numWheels;
+}
+
 // The size at which the buffers were filled last is no part of a snapshot, as they are none.
 void Resize(sVehicle& p_vehicle)
 {
@@ -1164,8 +1554,8 @@ void Resize(sVehicle& p_vehicle)
 		return;
 	}
 	filled = p_vehicle.m_Size;
-	const sSource& source = s_Sources[p_vehicle.m_Kind];
-	float scale = s_Giants[p_vehicle.m_Kind].m_Scale * p_vehicle.m_Size;
+	const sSource& source = *s_pSources[p_vehicle.m_Kind];
+	float scale = Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size;
 	for (int c = 0; c < source.m_numChunks; c++) {
 		const sChunk& chunk = source.m_Chunks[c];
 		cModel* model = p_vehicle.m_pModels[c];
@@ -1249,6 +1639,9 @@ void Walk(const sGiant& p_giant, const sSource& p_source, float p_frame, float p
 		}
 		lowest = !f || p_feet[f] < lowest ? p_feet[f] : lowest;
 	}
+	if (p_giant.m_Hops) {
+		lowest -= Clamp(Bend(here.y, there.y, part) * p_swing, 0.0f, 10.0f) * p_scale;
+	}
 	for (f = 0; f < p_source.m_numFeet; f++) {
 		p_feet[f] -= lowest;
 	}
@@ -1258,15 +1651,20 @@ void Walk(const sGiant& p_giant, const sSource& p_source, float p_frame, float p
 }
 
 // On wheels: they turn, and the two in front steer.
-void Roll(const sSource& p_source, float p_spin, float p_steer, float p_scale, sPlace* p_joints)
+void Roll(const sSource& p_source, float p_spin, float p_steer, float p_rotors, float p_scale, sPlace* p_joints)
 {
 	for (int j = 0; j < p_source.m_numJoints; j++) {
 		p_joints[j].m_Pos = p_source.m_Binds[j].m_Pos;
 		p_joints[j].m_Pos.y -= p_source.m_Bottom;
 		p_joints[j].m_Pos *= p_scale;
 		p_joints[j].m_Rot = c_level;
-		if (j) {
-			float steer = j < 3 ? p_steer * 0.5f : 0.0f;
+		if (p_source.m_Axes[j] >= 0) {
+			float half = sinf(p_rotors * 0.5f);
+			p_joints[j].m_Rot = Quaternion(Vector(p_source.m_Axes[j] == 0 ? half : 0.0f, p_source.m_Axes[j] == 1 ? half : 0.0f,
+				p_source.m_Axes[j] == 2 ? half : 0.0f), cosf(p_rotors * 0.5f));
+		}
+		else if (j) {
+			float steer = p_source.m_Steers >> j & 1 ? p_steer * 0.5f : 0.0f;
 			p_joints[j].m_Rot = Quaternion(Vector(0.0f, sinf(steer), 0.0f), cosf(steer));
 			p_joints[j].m_Rot *= Quaternion(Vector(sinf(p_spin * 0.5f), 0.0f, 0.0f), cosf(p_spin * 0.5f));
 		}
@@ -1276,9 +1674,9 @@ void Roll(const sSource& p_source, float p_spin, float p_steer, float p_scale, s
 // Every chunk of the frame to its place in the world.
 void PlaceFrame(sVehicle& p_vehicle, int p_track)
 {
-	const sSource& source = s_Sources[p_vehicle.m_Kind];
-	int loose = s_Giants[p_vehicle.m_Kind].m_numLoose;
-	float scale = s_Giants[p_vehicle.m_Kind].m_Scale * p_vehicle.m_Size;
+	const sSource& source = *s_pSources[p_vehicle.m_Kind];
+	int loose = Giant(p_vehicle.m_Kind).m_numLoose;
+	float scale = Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size;
 	for (int i = 0; i + loose < source.m_numChunks; i++) {
 		sPlace& place = p_vehicle.m_FramePlaces[i];
 		if (p_track) {
@@ -1344,8 +1742,8 @@ float Surface(const sGiant& p_giant, const sSource& p_source, const Vector& p_wa
 // Its middle's height, its top and its driver's, for the turn that it has.
 void SetOnGround(sVehicle& p_vehicle, float p_smooth, float p_part)
 {
-	const sGiant& giant = s_Giants[p_vehicle.m_Kind];
-	const sSource& source = s_Sources[p_vehicle.m_Kind];
+	const sGiant& giant = Giant(p_vehicle.m_Kind);
+	const sSource& source = *s_pSources[p_vehicle.m_Kind];
 	cLegoCarBrick** bricks = p_vehicle.m_pCar->m_pBrickManager->m_ppBricks;
 	unsigned int chips = 0;
 	float left = 0.0f;
@@ -1366,7 +1764,7 @@ void SetOnGround(sVehicle& p_vehicle, float p_smooth, float p_part)
 void Tumble(sVehicle& p_vehicle, int p_ground, float p_time)
 {
 	cLegoCar* car = p_vehicle.m_pCar;
-	const sSource& source = s_Sources[p_vehicle.m_Kind];
+	const sSource& source = *s_pSources[p_vehicle.m_Kind];
 	Vector vel = car->GetVel(), up;
 	const Matrix& m = *car->GetRotationMat();
 	m.Column(1, up);
@@ -1375,7 +1773,7 @@ void Tumble(sVehicle& p_vehicle, int p_ground, float p_time)
 	float speed = sqrtf(vel.x * vel.x + vel.z * vel.z), forward = vel.z, fast = Clamp(speed / 22.0f, 0.0f, 1.0f);
 
 	// It rolls the way it goes, whichever that is.
-	float angle = speed * p_time / (source.m_Bottom * s_Giants[p_vehicle.m_Kind].m_Scale);
+	float angle = speed * p_time / (source.m_Bottom * Giant(p_vehicle.m_Kind).m_Scale);
 	if (angle > 0.0001f) {
 		float part = sinf(angle * 0.5f) / speed;
 		Quaternion turned(Vector(vel.z * part, 0.0f, -vel.x * part), cosf(angle * 0.5f));
@@ -1427,8 +1825,8 @@ void Tumble(sVehicle& p_vehicle, int p_ground, float p_time)
 
 void Pose(sVehicle& p_vehicle, const Quaternion& p_turn, float* p_feet)
 {
-	const sGiant& giant = s_Giants[p_vehicle.m_Kind];
-	const sSource& source = s_Sources[p_vehicle.m_Kind];
+	const sGiant& giant = Giant(p_vehicle.m_Kind);
+	const sSource& source = *s_pSources[p_vehicle.m_Kind];
 	float scale = giant.m_Scale * p_vehicle.m_Size;
 	if (giant.m_pChips) {
 		p_vehicle.m_Joints[0].m_Pos = Vector(0.0f, p_vehicle.m_Under, 0.0f);
@@ -1438,9 +1836,12 @@ void Pose(sVehicle& p_vehicle, const Quaternion& p_turn, float* p_feet)
 		Walk(giant, source, p_vehicle.m_Frame, p_vehicle.m_Swing, scale, p_vehicle.m_Joints, p_feet);
 	}
 	else {
-		Roll(source, p_vehicle.m_Spin, p_vehicle.m_Steer, scale, p_vehicle.m_Joints);
+		Roll(source, p_vehicle.m_Spin, p_vehicle.m_Steer, p_vehicle.m_Rotors, scale, p_vehicle.m_Joints);
 	}
 	Vector base(0.0f, c_groundY, giant.m_Ahead * p_vehicle.m_Size);
+	if (Hangs(giant)) {
+		base.y += giant.m_pMachine->m_Hover + sinf(p_vehicle.m_Hang) * 0.06f;
+	}
 	for (int j = 0; j < source.m_numJoints; j++) {
 		sPlace& joint = p_vehicle.m_Joints[j];
 		Turn(joint.m_Pos, p_turn);
@@ -1461,7 +1862,7 @@ void Reset(sVehicle& p_vehicle)
 		p_vehicle.m_Fits[i] = 1.0f;
 	}
 	p_vehicle.m_Frame = p_vehicle.m_Running = p_vehicle.m_Swing = p_vehicle.m_Lean = p_vehicle.m_Roll = p_vehicle.m_Speed = 0.0f;
-	p_vehicle.m_Air = p_vehicle.m_Spin = p_vehicle.m_Steer = 0.0f;
+	p_vehicle.m_Rotors = p_vehicle.m_Hang = p_vehicle.m_Air = p_vehicle.m_Spin = p_vehicle.m_Steer = 0.0f;
 	p_vehicle.m_HitAge = 100.0f;
 	p_vehicle.m_Rolled = c_level;
 	p_vehicle.m_Stand = Vector(0.0f, 1.0f, 0.0f);
@@ -1521,7 +1922,7 @@ float FitCamera(const sGiant& p_giant, const Vector& p_at, const Vector& p_ahead
 // One ray a tick: up over the middle, ahead, and to both sides, and back to the camera.
 void Fit(sVehicle& p_vehicle, float p_forward, float p_time)
 {
-	const sGiant& giant = s_Giants[p_vehicle.m_Kind];
+	const sGiant& giant = Giant(p_vehicle.m_Kind);
 	if (giant.m_Top <= 0.0f) {
 		return;
 	}
@@ -1564,7 +1965,7 @@ void DrawFrame(sVehicle& p_vehicle)
 {
 	cLegoCar* car = p_vehicle.m_pCar;
 	cRenderObject* body = car->pRenderObject;
-	const sGiant& giant = s_Giants[p_vehicle.m_Kind];
+	const sGiant& giant = Giant(p_vehicle.m_Kind);
 	cRenderObject* shadow = p_vehicle.m_pShadow;
 	shadow->pModel->pShadowFaceInfo->Width = giant.m_ShadowWidth * p_vehicle.m_Size;
 	shadow->pModel->pShadowFaceInfo->Length = giant.m_ShadowLength * p_vehicle.m_Size;
@@ -1575,7 +1976,7 @@ void DrawFrame(sVehicle& p_vehicle)
 	if (car->m_FadeValue >= 1.0f) {
 		return;
 	}
-	for (int i = 0; i + giant.m_numLoose < s_Sources[p_vehicle.m_Kind].m_numChunks; i++) {
+	for (int i = 0; i + giant.m_numLoose < s_pSources[p_vehicle.m_Kind]->m_numChunks; i++) {
 		cRenderObject* piece = p_vehicle.m_pFrame[i];
 		piece->SetPosition(p_vehicle.m_FramePlaces[i].m_Pos);
 		piece->SetOrientation(p_vehicle.m_FramePlaces[i].m_Rot);
@@ -1597,11 +1998,11 @@ void LiftLoose(sVehicle& p_vehicle, int p_index, cLegoCarBrick* p_brick)
 	if (drawn->Pos.y == p_vehicle.m_Lifts[p_index]) {
 		return; // of the other half of a split screen
 	}
-	const sChunk& chunk = s_Sources[p_vehicle.m_Kind].m_Chunks[p_index];
+	const sChunk& chunk = s_pSources[p_vehicle.m_Kind]->m_Chunks[p_index];
 	Matrix m;
 	m = drawn->Rot;
 	float half = fabsf(m.m[1][0]) * chunk.m_Half.x + fabsf(m.m[1][1]) * chunk.m_Half.y + fabsf(m.m[1][2]) * chunk.m_Half.z;
-	half = half * s_Giants[p_vehicle.m_Kind].m_Scale * p_vehicle.m_Size - 0.25f;
+	half = half * Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size - 0.25f;
 	if (half > 0.0f) {
 		drawn->Pos.y += half * Clamp(p_brick->m_LooseTime * 1.5f, 0.0f, 1.0f);
 	}
@@ -1611,22 +2012,21 @@ void LiftLoose(sVehicle& p_vehicle, int p_index, cLegoCarBrick* p_brick)
 
 const char* PlusChop::Name(int p_kind)
 {
-	return s_Giants[p_kind].m_Name;
+	return Giant(p_kind).m_Name;
 }
 
 const char* PlusChop::Title(int p_kind)
 {
-	return s_Giants[p_kind].m_Title;
+	return Giant(p_kind).m_Title;
 }
 
 sBrickCreationWrapper* PlusChop::Set(int p_kind)
 {
-	const sGiant& giant = s_Giants[p_kind];
-	sBrickCreationWrapper* set = &s_Sets[p_kind];
-	if (set->ActiveBricks) {
-		return set;
+	const sGiant& giant = Giant(p_kind);
+	if (s_pSets[p_kind]) {
+		return s_pSets[p_kind];
 	}
-	memset((void*) set, 0, sizeof(*set));
+	sBrickCreationWrapper* set = s_pSets[p_kind] = (sBrickCreationWrapper*) calloc(1, sizeof(sBrickCreationWrapper));
 	set->ActiveBricks = giant.m_numLoose + 1;
 	set->VersionNumber = 0x13;
 	set->ChassisIndex = c_chassisBrick;
@@ -1639,10 +2039,14 @@ sBrickCreationWrapper* PlusChop::Set(int p_kind)
 		if (giant.m_pChips) { // as wide as it is long
 			set->BrickData[i].Position = Vector((float) (i % 3 - 1) * 1.2f, 0.5f + (float) (i / 12) * 1.6f, ((float) (i / 3 % 4) - 1.5f) * 0.8f);
 		}
+		if (giant.m_pMachine) { // as wide and long as it is, within what goes where cars go
+			float side = Clamp((giant.m_ShadowWidth - 0.8f) * 0.5f, 0.6f, 1.2f), along = Clamp((giant.m_ShadowLength - 0.8f) / 3.0f, 0.7f, 1.6f);
+			set->BrickData[i].Position = Vector((float) (i % 3 - 1) * side, 0.5f + (float) (i / 12) * 0.5f, ((float) (i / 3 % 4) - 1.5f) * along);
+		}
 	}
 	// The mark: no builder puts the chassis off its place.
 	set->BrickData[giant.m_numLoose].UniqueID = c_chassisBrick;
-	set->BrickData[giant.m_numLoose].Position = Vector(0.25f, 0.375f, 0.125f * (float) p_kind);
+	set->BrickData[giant.m_numLoose].Position = Vector(0.25f, 0.375f, p_kind < c_giants ? 0.125f * (float) p_kind : 0.0078125f * (float) p_kind);
 	return set;
 }
 
@@ -1661,7 +2065,7 @@ int PlusChop::KindOf(const sBrickCreationWrapper& p_set)
 int PlusChop::Tall(const sBrickCreationWrapper& p_set)
 {
 	int kind = KindOf(p_set);
-	return kind >= 0 && s_Giants[kind].m_Top > 0.0f;
+	return kind >= 0 && Giant(kind).m_Top > 0.0f;
 }
 
 int PlusChop::Picture(int p_kind, int p_index, cModel*& p_model, Vector& p_pos, Quaternion& p_rot)
@@ -1681,8 +2085,8 @@ void PlusChop::HoldPictures()
 		return;
 	}
 	for (int k = 0; k < c_kinds; k++) {
-		const sGiant& giant = s_Giants[k];
-		const sSource& source = HoldSource(k);
+		const sGiant& giant = Giant(k);
+		const sSource& source = HoldSource(k, giant.m_pMachine != 0);
 		sPlace joints[c_joints];
 		float feet[c_feet];
 		if (giant.m_pChips) {
@@ -1693,7 +2097,7 @@ void PlusChop::HoldPictures()
 			Walk(giant, source, 0.0f, 0.5f, 1.0f, joints, feet);
 		}
 		else {
-			Roll(source, 0.0f, 0.0f, 1.0f, joints);
+			Roll(source, 0.0f, 0.0f, 0.0f, 1.0f, joints);
 		}
 		s_pPictures[k] = MakePicture(source, joints, giant.m_MenuScale, s_PictureMiddles[k]);
 		s_PictureMiddles[k].y += 0.3f;
@@ -1708,7 +2112,7 @@ void PlusChop::ReleasePictures()
 	for (int k = c_kinds - 1; k >= 0; k--) {
 		delete s_pPictures[k];
 		s_pPictures[k] = 0;
-		DropSource(k);
+		DropSource(k, Giant(k).m_pMachine != 0);
 	}
 }
 
@@ -1728,8 +2132,8 @@ void PlusChop::Load(cLegoCar* p_car)
 	if (!vehicle) {
 		return;
 	}
-	const sGiant& giant = s_Giants[kind];
-	const sSource& source = HoldSource(kind);
+	const sGiant& giant = Giant(kind);
+	const sSource& source = HoldSource(kind, 0);
 	vehicle->m_pCar = p_car;
 	vehicle->m_Kind = kind;
 	Count++;
@@ -1772,8 +2176,8 @@ void PlusChop::Unload(cLegoCar* p_car)
 	if (!vehicle) {
 		return;
 	}
-	const sGiant& giant = s_Giants[vehicle->m_Kind];
-	const sSource& source = s_Sources[vehicle->m_Kind];
+	const sGiant& giant = Giant(vehicle->m_Kind);
+	const sSource& source = *s_pSources[vehicle->m_Kind];
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	int i;
 	for (i = c_sounds - 1; i >= 0; i--) {
@@ -1794,9 +2198,21 @@ void PlusChop::Unload(cLegoCar* p_car)
 		brick->pRenderObject->pModel = list->GetUniqueModel(p_car->m_pBricks->BrickData[i].UniqueID, 0); // the brick list's again
 	}
 	FreeModels(source, vehicle->m_pModels);
-	DropSource(vehicle->m_Kind);
+	DropSource(vehicle->m_Kind, 0);
 	memset((void*) vehicle, 0, sizeof(*vehicle));
 	Count--;
+}
+
+int PlusChop::Engine(const sBrickCreationWrapper& p_set, int p_engine)
+{
+	int kind = KindOf(p_set);
+	return kind >= 0 && Giant(kind).m_pMachine ? Giant(kind).m_pMachine->m_Engine : p_engine;
+}
+
+int PlusChop::Hovers(const cLegoCar* p_car)
+{
+	int kind = KindOf(p_car);
+	return kind >= 0 && Hangs(Giant(kind));
 }
 
 int PlusChop::KindOf(const cLegoCar* p_car)
@@ -1808,7 +2224,7 @@ int PlusChop::KindOf(const cLegoCar* p_car)
 int PlusChop::Walks(const cLegoCar* p_car)
 {
 	int kind = KindOf(p_car);
-	return kind >= 0 && !s_Giants[kind].m_pWheels;
+	return kind >= 0 && !Giant(kind).m_pWheels && !Giant(kind).m_pMachine;
 }
 
 void PlusChop::Update(cLegoCar* p_car, float p_time)
@@ -1817,8 +2233,8 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 	if (!vehicle) {
 		return;
 	}
-	const sGiant& giant = s_Giants[vehicle->m_Kind];
-	const sSource& source = s_Sources[vehicle->m_Kind];
+	const sGiant& giant = Giant(vehicle->m_Kind);
+	const sSource& source = *s_pSources[vehicle->m_Kind];
 	cLegoRacer* racer = p_car->m_pRacer;
 	const Matrix& m = *p_car->GetRotationMat();
 	Vector up, ahead, vel = p_car->GetVel();
@@ -1864,7 +2280,18 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 		turn = Upright(base, Vector(0.0f, 0.0f, 1.0f));
 	}
 	else {
-		vehicle->m_Spin += forward * p_time / (source.m_WheelRadius * giant.m_Scale);
+		if (Hangs(giant)) { // it leans into speed and turns
+			float gain = (forward - vehicle->m_Speed) / (p_time > 0.001f ? p_time : 1.0f / 30.0f);
+			vehicle->m_Speed = forward;
+			vehicle->m_Hang = fmodf(vehicle->m_Hang + p_time * 2.4f, 2.0f * g_pi);
+			vehicle->m_Lean = Towards(vehicle->m_Lean, Clamp(gain * 0.006f, -0.12f, 0.12f), p_time * 4.0f);
+			vehicle->m_Roll = Towards(vehicle->m_Roll, Clamp(yaw * forward * 0.006f, -0.3f, 0.3f), p_time * 5.0f);
+			Vector base(vehicle->m_Roll, 1.0f, vehicle->m_Lean);
+			base *= 1.0f / base.GetLength();
+			turn = Upright(base, Vector(0.0f, 0.0f, 1.0f));
+		}
+		vehicle->m_Rotors = fmodf(vehicle->m_Rotors + p_time * 23.0f, 4.0f * g_pi);
+		vehicle->m_Spin += Hangs(giant) ? 0.0f : forward * p_time / (source.m_WheelRadius * giant.m_Scale);
 		vehicle->m_Spin = fmodf(vehicle->m_Spin, 4.0f * g_pi); // a quaternion's half turns
 		float along = fabsf(forward) > 6.0f ? forward : forward < 0.0f ? -6.0f : 6.0f;
 		vehicle->m_Steer = Towards(vehicle->m_Steer, Clamp(yaw * 5.0f / along, -0.4f, 0.4f), p_time * 10.0f);
@@ -1895,7 +2322,7 @@ float PlusChop::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
 	if (!vehicle) {
 		return 1.0f;
 	}
-	const sGiant& giant = s_Giants[vehicle->m_Kind];
+	const sGiant& giant = Giant(vehicle->m_Kind);
 	p_lookUp = giant.m_LookUp * vehicle->m_Size;
 	p_eyeUp = giant.m_EyeUp * vehicle->m_Size;
 	return giant.m_Top > 0.0f ? CameraSize(vehicle->m_Size) : 1.0f;
@@ -1906,11 +2333,11 @@ int PlusChop::Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_r
 	cLegoCar* car = p_brick->m_pManager->m_pCar;
 	sVehicle* vehicle = Find(car);
 	int index = vehicle ? (int) (p_brick->m_pInitPosition - car->m_pBricks->BrickData) : -1;
-	if (index < 0 || index >= s_Giants[vehicle->m_Kind].m_numLoose) {
+	if (index < 0 || index >= Giant(vehicle->m_Kind).m_numLoose) {
 		return 0;
 	}
-	const sChunk& chunk = s_Sources[vehicle->m_Kind].m_Chunks[index];
-	sPlace place = OnJoint(vehicle->m_Joints[chunk.m_Joint], chunk.m_Middle, s_Giants[vehicle->m_Kind].m_Scale * vehicle->m_Size);
+	const sChunk& chunk = s_pSources[vehicle->m_Kind]->m_Chunks[index];
+	sPlace place = OnJoint(vehicle->m_Joints[chunk.m_Joint], chunk.m_Middle, Giant(vehicle->m_Kind).m_Scale * vehicle->m_Size);
 	InWorld(car, place);
 	p_pos = place.m_Pos;
 	p_rot = place.m_Rot;
@@ -1924,14 +2351,14 @@ int PlusChop::Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn)
 		if (!vehicle.m_pCar || vehicle.m_pCar->m_pRacer != p_racer) {
 			continue;
 		}
-		const sGiant& giant = s_Giants[vehicle.m_Kind];
+		const sGiant& giant = Giant(vehicle.m_Kind);
 		if (giant.m_pChips) {
 			p_pos = Vector(0.0f, c_groundY + vehicle.m_Under, 0.0f);
 			p_pos.AddScaled(vehicle.m_Stand, vehicle.m_Over + vehicle.m_Hips);
 			p_turn = Upright(vehicle.m_Stand, Vector(sinf(vehicle.m_Facing), 0.0f, cosf(vehicle.m_Facing)));
 			return 1;
 		}
-		const sPlace& bind = s_Sources[vehicle.m_Kind].m_Binds[giant.m_SeatJoint];
+		const sPlace& bind = s_pSources[vehicle.m_Kind]->m_Binds[giant.m_SeatJoint];
 		Vector seat = giant.m_Seat;
 		seat -= bind.m_Pos;
 		Back(seat, bind.m_Rot);
@@ -1940,7 +2367,7 @@ int PlusChop::Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn)
 		Quaternion back;
 		back.SetConjugate(bind.m_Rot);
 		place.m_Rot *= back;
-		if (giant.m_Turned) {
+		if (giant.m_Turned || giant.m_SeatTurned) {
 			place.m_Rot *= Quaternion(Vector(0.0f, 1.0f, 0.0f), 0.0f);
 		}
 		p_pos = place.m_Pos;
@@ -2038,8 +2465,9 @@ int PlusChop::NextOff(const cLegoCar* p_car)
 	if (!vehicle) {
 		return -1;
 	}
-	const sGiant& giant = s_Giants[vehicle->m_Kind];
-	const sSource& source = s_Sources[vehicle->m_Kind];
+	const sGiant& giant = Giant(vehicle->m_Kind);
+	const sSource& source = *s_pSources[vehicle->m_Kind];
+	const sLoose* loose = source.m_Loose;
 	cLegoCarBrick** bricks = p_car->m_pBrickManager->m_ppBricks;
 	Vector hit = vehicle->m_Hit;
 	int known = vehicle->m_HitAge < 1.0f && hit.GetLength() > 0.01f, best = -1;
@@ -2051,7 +2479,7 @@ int PlusChop::NextOff(const cLegoCar* p_car)
 		}
 		int held = 0;
 		for (int k = 0; k < giant.m_numLoose && !held; k++) {
-			held = giant.m_pLoose[k].m_Limb == giant.m_pLoose[i].m_Limb && giant.m_pLoose[k].m_Tier > giant.m_pLoose[i].m_Tier
+			held = loose[k].m_Limb == loose[i].m_Limb && loose[k].m_Tier > loose[i].m_Tier
 				&& (bricks[k]->m_State & 1);
 		}
 		if (held) {
@@ -2061,7 +2489,7 @@ int PlusChop::NextOff(const cLegoCar* p_car)
 		// The sides count, not the height: what hits a walker hits it low.
 		Vector at = OnJoint(vehicle->m_Joints[chunk.m_Joint], chunk.m_Middle, scale).m_Pos;
 		at.y = 0.0f;
-		float score = at.Dot(hit) / (scale * 4.0f) + 0.1f * (float) giant.m_pLoose[i].m_Tier - 0.05f * (float) (i * 7 % giant.m_numLoose);
+		float score = at.Dot(hit) / (scale * 4.0f) + 0.1f * (float) loose[i].m_Tier - 0.05f * (float) (i * 7 % giant.m_numLoose);
 		if (best < 0 || score > most) {
 			best = i;
 			most = score;
@@ -2076,7 +2504,8 @@ int PlusChop::NextOn(const cLegoCar* p_car)
 	if (!vehicle) {
 		return -1;
 	}
-	const sGiant& giant = s_Giants[vehicle->m_Kind];
+	const sGiant& giant = Giant(vehicle->m_Kind);
+	const sLoose* loose = s_pSources[vehicle->m_Kind]->m_Loose;
 	cLegoCarBrick** bricks = p_car->m_pBrickManager->m_ppBricks;
 	for (int i = giant.m_numLoose - 1; i >= 0; i--) {
 		if (!(bricks[i]->m_State & 4)) {
@@ -2084,7 +2513,7 @@ int PlusChop::NextOn(const cLegoCar* p_car)
 		}
 		int wants = 0;
 		for (int k = 0; k < giant.m_numLoose && !wants; k++) {
-			wants = giant.m_pLoose[k].m_Limb == giant.m_pLoose[i].m_Limb && giant.m_pLoose[k].m_Tier < giant.m_pLoose[i].m_Tier
+			wants = loose[k].m_Limb == loose[i].m_Limb && loose[k].m_Tier < loose[i].m_Tier
 				&& (bricks[k]->m_State & 4);
 		}
 		if (!wants) {
@@ -2113,7 +2542,7 @@ int PlusChop::Draw(cObject* p_object)
 				return 1;
 			}
 		}
-		for (i = 0; i < s_Giants[vehicle.m_Kind].m_numLoose; i++) {
+		for (i = 0; i < Giant(vehicle.m_Kind).m_numLoose; i++) {
 			cLegoCarBrick* brick = car->m_pBrickManager->m_ppBricks[i];
 			if (p_object == (cObject*) brick) {
 				if (brick->m_State & 4) {
@@ -2121,10 +2550,10 @@ int PlusChop::Draw(cObject* p_object)
 				}
 				else if (IsBoulder(vehicle.m_Kind) && (brick->m_State & 1)) {
 					// Between two ticks a brick is drawn on the straight line, the core on the turn: a fast boulder would pulse.
-					const sSource& source = s_Sources[vehicle.m_Kind];
+					const sSource& source = *s_pSources[vehicle.m_Kind];
 					Vector from = source.m_Chunks[i].m_Middle;
-					from -= source.m_Chunks[s_Giants[vehicle.m_Kind].m_numLoose].m_Middle;
-					sPlace place = OnJoint(vehicle.m_FramePlaces[0], from, s_Giants[vehicle.m_Kind].m_Scale);
+					from -= source.m_Chunks[Giant(vehicle.m_Kind).m_numLoose].m_Middle;
+					sPlace place = OnJoint(vehicle.m_FramePlaces[0], from, Giant(vehicle.m_Kind).m_Scale);
 					brick->pRenderObject->SetPosition(place.m_Pos);
 					brick->pRenderObject->SetOrientation(place.m_Rot);
 				}

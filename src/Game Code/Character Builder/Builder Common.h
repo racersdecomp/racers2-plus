@@ -68,6 +68,7 @@ public:
 class cScrollingTextString {
 public:
 	static const float TEXT_SCROLL_SPEED;
+	enum { c_plus = -2 }; // PLUS: "PLUS", in place of a string's number
 	cScrollingTextString();
 	~cScrollingTextString(); // empty
 	void Initialise();             // create the text
@@ -273,7 +274,7 @@ public:
 			}
 		}
 
-		for (i = m_numCarDisplays; i < 8; i++) {
+		for (i = m_numCarDisplays; i < CarDisplays(); i++) {
 			cCarDisplay* e = m_CarDisplays[i];
 			if (e) {
 				e->DestroyCar();
@@ -327,7 +328,8 @@ public:
 	cGeneralStatic* m_Objects[0x32];  // 0x1d90
 	int m_numObjects;                 // 0x1e58
 	int m_HasObjects;                 // 0x1e5c
-	cCarDisplay* m_CarDisplays[8];    // 0x1e60 UNSURE-NAME
+	cCarDisplay* m_CarDisplays[10];   // 0x1e60 UNSURE-NAME PLUS: was 8
+	static int CarDisplays();         // PLUS: the top row can have one too, seen while it leaves
 	int m_numCarDisplays;             // 0x1e80 used this frame; UNSURE-NAME
 	int m_HasCarDisplays;             // 0x1e84 UNSURE-NAME
 	cTextString* m_Texts[8];         // 0x1e88

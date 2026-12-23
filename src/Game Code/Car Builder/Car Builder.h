@@ -157,8 +157,12 @@ public:
 	int m_CountA;                      // 0x28
 	int m_CountB;                      // 0x2c
 	int m_Selected;                    // 0x30
-	sBrickCreationWrapper* m_List[17]; // 0x34 PLUS: was 16; the last is the adventure's car
-	int m_Choose, m_Special;           // PLUS: Begin's p_choose; it is the special vehicles
+	sBrickCreationWrapper* m_List[80]; // 0x34 PLUS: was 16; after a world's cars the adventure's own one; or the special vehicles
+	int m_Choose, m_Special;           // PLUS: Begin's p_choose; m_List is the special vehicles
+	int OwnCar() { return m_CountA + 8; } // PLUS: where in m_List the adventure's own car is
+	void OfferOwnCar(int p_column);       // PLUS
+	void ListCars(int p_special);         // PLUS: the other row's cars into m_List
+	void ScaleSpecials();                 // PLUS
 	cTextString* m_Texts[4];           // 0x74 the four positioned labels
 	cTextString* m_Counters[2];        // 0x84 the two counters (freed and cleared by their own loops)
 	cStaticOverlayManager m_MenuA;     // 0x8c

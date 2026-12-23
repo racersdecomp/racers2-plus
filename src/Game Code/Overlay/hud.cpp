@@ -473,7 +473,7 @@ void cHUD::StartHUD(cLegoRacer* p_car)
 	ArrowTimer = 0;
 	ArrowMode = tHUDArrowAtCar;
 	if (gpRaceData->RaceType == tRaceTypeTimeAttack) {
-		sBestTime* record = gpGameData->m_BestTimes.GetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID);
+		sBestTime* record = gpGameData->m_BestTimes.GetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID, cBestTimes::Apart()); // PLUS: Apart
 		RecordTime = record->Time;
 		NewRecordTimer = -1.0f;
 	}
@@ -1241,7 +1241,7 @@ void cHUD::SetRecordText()
 		float scale = m3->HUDPositions.GetHUDPosition(0x1e)->m_X;
 		pStrings[12]->SetScale(scale);
 		pStrings[13]->SetScale(scale);
-		sBestTime record = *gpGameData->m_BestTimes.GetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID);
+		sBestTime record = *gpGameData->m_BestTimes.GetBestLapTime(gpRaceData->WorldID, gpRaceData->TrackID, cBestTimes::Apart()); // PLUS: Apart
 		cTimerText time(record.Time, 0x3a);
 		pStrings[13]->SetText((unsigned char*) time.m_Text, 0xc, 0);
 		pStrings[12]->SetText(record.PlayerName.Chars, 8, 0);

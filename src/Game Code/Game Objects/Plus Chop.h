@@ -37,6 +37,8 @@ extern int Count; // how many cars are vehicles of these
 void Load(cLegoCar* p_car);   // at the end of a car's InitialiseObject
 void Unload(cLegoCar* p_car); // at the start of its ShutDownObject
 int KindOf(const cLegoCar* p_car);
+int Engine(const sBrickCreationWrapper& p_set, int p_engine); // cLegoCar::eEngineSound, p_engine for the others
+int Hovers(const cLegoCar* p_car); // no tyres to skid on
 int Walks(const cLegoCar* p_car); // or rolls: no engine and no wheels
 void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own
 float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // -> its size; unchanged if it is not one of those

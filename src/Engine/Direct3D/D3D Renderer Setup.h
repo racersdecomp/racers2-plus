@@ -655,9 +655,10 @@ public:
 	int m_MaterialDirty;                             // 0x245e4 UNSURE-NAME
 	cDisplayCounters m_Counters;                       // 0x245e8
 	cMaterialList m_MaterialList;                 // 0x25148
-	cD3DVertexBuffer m_VertexBufferObjects[5000];    // 0x28768
+	enum { c_buffers = 9000 }; // PLUS: 5000 in the original; the front end shows every special vehicle
+	cD3DVertexBuffer m_VertexBufferObjects[c_buffers];    // 0x28768
 	sD3DVertexBuffer m_VertexBuffers[0x80];       // 0x8a1e8
-	cD3DPrimitiveBuffer m_IndexBuffers[5000];         // 0x8b3e8
+	cD3DPrimitiveBuffer m_IndexBuffers[c_buffers];         // 0x8b3e8
 	sD3DAlloc m_Allocs[0x40];                     // 0xc5d68
 	unsigned int m_SkyBoxClearsZBuffer;           // 0xc6268
 	int m_FillMode;                               // 0xc626c D3DFILL_SOLID, D3DFILL_WIREFRAME with "/wireframe"

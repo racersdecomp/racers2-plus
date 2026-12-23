@@ -3,7 +3,8 @@
 
 // PLUS: the special vehicles to choose in car select and the lobby (PLUS.md "Special vehicles"): the brick-built red mech
 // and the brick-built shuttle and sea plane (Plus Brick Walker.h), Berg, the dinosaurs and the blimp (Plus Vehicle.h), and the
-// ones cut out of the game's models (Plus Chop.h). Each is a brick set of its own on an ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
+// ones cut out of the game's models (Plus Chop.h); and the game's brick cars that only computers drive or that are to be
+// unlocked. Each is a brick set of its own on an ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
 
 class cLegoCar;
 class cLegoCarBrick;
@@ -22,6 +23,8 @@ int Kinds();                                    // how many there are to choose;
 const char* Title(int p_kind);                  // "RED MECH"
 sBrickCreationWrapper* Set(int p_kind);         // its brick set
 int KindOf(const sBrickCreationWrapper& p_set); // which one the set is, -1: a car
+int Chosen(const sBrickCreationWrapper& p_set); // the same, but also for the brick cars offered here, which are cars in all else
+int Apart(const sBrickCreationWrapper& p_set);  // not to be had without Plus: it has records of its own
 int Switch();                                   // of /playas, -1: none
 // The bricks to load: those of the ones among p_sets, or of all (the front end).
 void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_numSets, int p_all);

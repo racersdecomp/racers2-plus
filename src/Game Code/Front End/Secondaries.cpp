@@ -497,6 +497,10 @@ int cSecondaryManager::UpdateObject(float p_time)
 		if (m_VideoName.Name[0] != 0) {
 			SecState = tSSVideo;
 		}
+		else if (gTheGameManager.pStoryManager->ChangingCar()) { // PLUS
+			StartFrontEnd(gpRaceData->WorldID);
+			StartCarBuilder(0, gpRaceData->WorldID);
+		}
 		else {
 			StartFrontEnd(-1);
 			SaveSlots::LeaveNewGame(); // PLUS
@@ -564,6 +568,10 @@ int cSecondaryManager::UpdateObject(float p_time)
 	case tSSCarBuilder: {
 		cCarBuilderManager* screen = pCarBuilder;
 		int answer = screen->Update(p_time, pControls);
+		if (answer == CBRes_Back && gTheGameManager.pStoryManager->ChangingCar()) { // PLUS
+			gTheGameManager.pStoryManager->KeepOldCar();
+			answer = CBRes_Finished;
+		}
 		if (answer == CBRes_Finished) {
 			pCarBuilder->End();
 			if (gpRaceData->AdventureMode) {
@@ -789,6 +797,14 @@ void cSecondaryManager::UpdateMenu(sEdgeControlData* p_a, float p_time)
 			gTheGameManager.pBonusGameManager->QuitBonus(0);
 		}
 
+		idle = 1;
+		break;
+	case tMenuReturnChangeCar: // PLUS
+		if (gPauseMode.m_Paused) {
+			gPauseMode.UnpauseGame(0);
+		}
+
+		gTheGameManager.pStoryManager->ChangeCar();
 		idle = 1;
 		break;
 	case tMenuReturnBonusAwarded:
@@ -1338,7 +1354,7 @@ void cSecondaryManager::ChooseCars()
 						player->Bricks = *pCarCreationData[0x2d];
 					}
 					else {
-						player->Bricks = *gTheGameManager.pStoryManager->GetCarCreationData(i != 0, gpRaceData->WorldID);
+						player->Bricks = *gTheGameManager.pStoryManager->DrivenCar(i != 0, gpRaceData->WorldID); // PLUS: was GetCarCreationData
 					}
 				}
 			}
@@ -1793,7 +1809,7 @@ void cSecondaryManager::StartCharacterBuilder(int p_player)
 void cSecondaryManager::StartCarBuilder(int p_player, int p_b, int p_choose)
 {
 	int flag = 1;
-	if (gpRaceData->AdventureMode && p_b) {
+	if (gpRaceData->AdventureMode && p_b && !gTheGameManager.pStoryManager->ChangingCar()) { // PLUS: ChangingCar
 		flag = 0;
 	}
 

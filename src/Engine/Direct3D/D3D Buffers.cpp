@@ -43,7 +43,7 @@ cVertexBuffer* cDisplay::CreateVertexBuffer(int p_flags, int p_count, int p_texC
 		p_dynamic = 1;
 	}
 
-	for (int i = 0; i < 0x1388; i++) {
+	for (int i = 0; i < cDisplay::c_buffers; i++) {
 		if (!m_VertexBufferObjects[i].m_pEntry) {
 			cD3DVertexBuffer* vertexBuffer = &m_VertexBufferObjects[i];
 
@@ -404,7 +404,7 @@ cPrimitiveBuffer* cDisplay::CreatePrimitiveBuffer(ePrimitiveType p_type, int p_c
 	cD3DPrimitiveBuffer* slot;
 	i = 0;
 	slot = m_IndexBuffers;
-	for (; i < 0x1388; i++, slot++) {
+	for (; i < cDisplay::c_buffers; i++, slot++) {
 		if ((~slot->m_FlagsRaw & 1) == 1) {
 			cD3DPrimitiveBuffer* buffer = slot;
 			slot->SetIndexData(p_type, p_count, (unsigned short*) allocation);

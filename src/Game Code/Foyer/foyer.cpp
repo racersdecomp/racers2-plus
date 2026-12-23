@@ -368,6 +368,11 @@ int cFoyerManager::UpdateObject(float p_time)
 	}
 	case tFoyerStateQuit:
 		EndFoyer();
+		if (gTheGameManager.pStoryManager->ChangingCar()) { // PLUS
+			m_ExploreRequested = m_ExploreMode;
+			gTheGameManager.pStoryManager->GoToCars();
+			return 1;
+		}
 		if (m_ExploreMode == 0 && m_ExploreRequested == 0) {
 			gTheGameManager.GameState = tGSDestroyWorld;
 			gTheGameManager.Waiting = 0;

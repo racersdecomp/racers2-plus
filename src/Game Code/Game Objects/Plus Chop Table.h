@@ -62,6 +62,10 @@ const sLoose s_BoulderLoose[] = {
 };
 const short s_BoulderFrame[] = {24};
 
+// Whose pilots are not ours.
+const short s_BlueMechGone[] = {59, 96, 97, 98, 99, 100, 101, 102, 103, 104};
+const short s_HopperGone[] = {65, 66, 67, 68};
+
 #define SIZE(p_array) p_array, sizeof(p_array) / sizeof(p_array[0])
 #define MARS "game data\\sounds\\mars\\bluemech\\"
 
@@ -87,4 +91,86 @@ const sGiant s_Giants[] = {
 		0, 0, SIZE(s_BoulderLoose), SIZE(s_BoulderFrame), 0, 0, 0, 0, 0, 0,
 		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, Vector(0.0f, 0.0f, 0.0f), 0.0f, 13.0f, 2.0f, 2.6f, 0.0f, 4.4f, 4.4f,
 		{"game data\\sounds\\car effects\\looped\\grass.vag", "game data\\sounds\\impacts\\col06.vag"}, s_BoulderChips, 0.78f},
+	// The champion's of Mars, cut by rule.
+	{"bluemech", "BLUE MECH", "game data\\animation\\bluemech\\bluemech.md2", "game data\\animation\\bluemech\\bluemech.bsb",
+		"game data\\animation\\bluemech\\run_loop.bsa", 1.0f, 0.2f, 0, 0, 0, 0, c_ruled, 0, 0, SIZE(s_BlueMechGone), 0, 0, 0, 0,
+		0xee000, 0x88000, 19.5f, 0.35f, 2.2f, 1.4f, 0.0f, 2, Vector(-0.55f, 12.7f, 2.7f), 18.5f, 20.0f, 9.0f, -4.0f, 5.0f, 7.0f, 6.0f,
+		{MARS "foot.vag", MARS "pressure.vag"}},
+	// The one on a single leg that hops about there.
+	{"marshopper", "MARS HOPPER", "game data\\animation\\hopper\\hopper.md2", "game data\\animation\\hopper\\hopper.bsb",
+		"game data\\animation\\hopper\\run_loop.bsa", 0.62f, 0.6f, 0, 0, 0, 0, c_ruled, 0, 0, SIZE(s_HopperGone), 0, 0, 0, 0,
+		0, 1, 6.0f, 0.4f, 2.4f, 1.0f, 0.0f, 3, Vector(0.0f, 0.3f, -1.9f), 0.0f, 10.0f, 1.0f, 0.5f, 2.0f, 3.0f, 3.4f,
+		{"game data\\sounds\\mars\\frogfoot.vag", "game data\\sounds\\mars\\froghop.vag"}, 0, 0.0f, 0, 1, 1},
+};
+
+// --- the machines: stiff models of traffic and of what stands about, cut by rule
+
+#define SANDY "game data\\sandy island\\objects\\models\\"
+#define ARCTIC "game data\\arctic\\objects\\models\\"
+#define HOVER "game data\\lom\\cars\\models\\"
+
+const sRotor s_CoastRotors[] = {
+	{SANDY "cg_chopper_rotor_01.md2", Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 6.2f, 0.0f), 1},
+	{SANDY "cg_chopper_rotor_02.md2", Vector(0.0f, 0.0f, 0.0f), Vector(-1.87f, 3.94f, -6.4f), 0},
+};
+const sRotor s_FireRotors[] = {
+	{SANDY "fire_chopper_rotor_01.md2", Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 6.8f, -0.16f), 1},
+	{SANDY "fire_chopper_rotor_02.md2", Vector(0.0f, 0.0f, 0.0f), Vector(-1.87f, 5.05f, -6.56f), 0},
+};
+const sRotor s_PoliceRotors[] = {
+	{SANDY "police_chopper rotor.md2", Vector(0.0f, 0.0f, 0.0f), Vector(0.0f, 2.9f, 0.0f), 1},
+};
+const sRotor s_NewsRotors[] = {
+	{SANDY "tv_chopper rotor1.md2", Vector(0.0f, 0.0f, 0.0f), Vector(-0.4f, 3.0f, 0.2f), 1},
+	{SANDY "tv_chopper rotor2.md2", Vector(0.0f, 0.0f, 0.0f), Vector(1.45f, 0.97f, -5.4f), 0},
+};
+const sRotor s_ArcticRotors[] = {
+	{ARCTIC "heli_blades.md2", Vector(-0.02f, -0.39f, 0.06f), Vector(0.0f, 3.2f, 0.05f), 1},
+	{ARCTIC "heli_blades2.md2", Vector(0.01f, 1.66f, -5.89f), Vector(-1.35f, 0.0f, 0.0f), 0},
+};
+const sRotor s_CargoRotors[] = {
+	{ARCTIC "artplaneprop.md2", Vector(4.0f, 2.91f, 2.98f), Vector(0.0f, 0.0f, 0.2f), 2},
+	{ARCTIC "artplaneprop.md2", Vector(-3.97f, 2.91f, 2.98f), Vector(0.0f, 0.0f, 0.2f), 2},
+};
+const sRotor s_SnowRotors[] = {
+	{ARCTIC "plane_propellor.md2", Vector(14.0f, 3.3f, -2.0f), Vector(0.0f, 0.0f, 0.0f), 2},
+};
+const sRotor s_PurpleRotors[] = {
+	{HOVER "hover_prop.md2", Vector(-2.38f, 0.69f, -2.02f), Vector(0.0f, 0.0f, 0.0f), 2},
+	{HOVER "hover_prop.md2", Vector(2.39f, 0.65f, -2.06f), Vector(0.0f, 0.0f, 0.0f), 2},
+};
+
+const sMachine s_Machines[] = {
+	// Sandy Bay's traffic.
+	{"postvan", "POSTMAN'S VAN", SANDY "postvan.md2", 1, 1.0f, 4, 0.0f, 2.4f, 4.8f, Vector(0.0f, -0.4f, 0.9f), cLegoCar::eEngineSmallDiesel, 0, 0, 0, 0},
+	{"towtruck", "TOW TRUCK", SANDY "breakdown_truck.md2", 3, 0.9f, 6, 0.0f, 2.2f, 7.2f, Vector(0.0f, -0.55f, 2.45f), cLegoCar::eEngineBigDiesel, 0, 0, 0, 0},
+	{"policecar", "PATROL CAR", SANDY "police_car.md2", 0, 1.0f, 4, 0.0f, 2.0f, 4.3f, Vector(0.0f, -0.55f, 0.0f), cLegoCar::eEnginePetrol2, 0, 0, 0, 0},
+	{"towncar", "TOWN CAR", SANDY "car_type02.md2", 1, 1.0f, 4, 0.0f, 2.8f, 4.0f, Vector(0.0f, -0.55f, -0.3f), cLegoCar::eEnginePetrol1, 0, 0, 0, 0},
+	{"coastcar", "COAST GUARD CAR", SANDY "cg_4x4.md2", 1, 1.0f, 4, 0.0f, 2.0f, 4.8f, Vector(0.0f, -1.2f, 0.2f), cLegoCar::eEnginePetrol1, 0, 0, 0, 0},
+	{"coasttrike", "COAST GUARD TRIKE", SANDY "cg_trike.md2", 1, 1.0f, 3, 0.0f, 2.0f, 4.2f, Vector(0.0f, 1.0f, -0.1f), cLegoCar::eEngineTwoStroke, 0, 0, 0, 0},
+	{"digger", "DIGGER", SANDY "digger.md2", 1, 0.9f, 4, 0.0f, 2.2f, 6.0f, Vector(0.0f, -0.45f, 0.1f), cLegoCar::eEngineBigDiesel, 0, 0, 0, 0},
+	{"dumper", "DUMPER", SANDY "dumper.md2", 1, 0.95f, 6, 0.0f, 3.0f, 7.3f, Vector(0.0f, -0.4f, 2.0f), cLegoCar::eEngineBigDiesel, 0, 0, 0, 0},
+	{"sitedumper", "SITE DUMPER", SANDY "small_dumptruck.md2", 1, 1.0f, 4, 0.0f, 2.4f, 3.7f, Vector(0.0f, 0.0f, -0.6f), cLegoCar::eEngineSmallDiesel, 0, 0, 0, 0},
+	// Its harbour and its sky.
+	{"lifeboat", "LIFEBOAT", SANDY "cg_boat.md2", 1, 0.28f, 0, 0.25f, 2.7f, 8.1f, Vector(0.0f, -1.2f, 0.6f), cLegoCar::eEngineBoat, 0, 0, 0, 0},
+	{"dinghy", "DINGHY", SANDY "dingy.md2", 1, 1.0f, 0, 0.25f, 2.8f, 4.8f, Vector(0.0f, -0.3f, -0.8f), cLegoCar::eEngineBoat, 0, 0, 0, 0},
+	{"firedinghy", "FIRE DINGHY", SANDY "fire_dingy.md2", 1, 1.0f, 0, 0.25f, 2.8f, 5.0f, Vector(0.0f, -0.3f, -0.8f), cLegoCar::eEngineBoat, 0, 0, 0, 0},
+	{"coastheli", "COAST GUARD COPTER", SANDY "cg_chopper.md2", 0, 0.5f, 0, 0.5f, 2.8f, 6.5f, Vector(0.0f, 1.6f, 1.0f), cLegoCar::eEngineHelicopter, s_CoastRotors, 2, 0, 0},
+	{"fireheli", "FIRE COPTER", SANDY "fire_chopper.md2", 0, 0.5f, 0, 0.5f, 3.0f, 6.5f, Vector(0.0f, 1.8f, 1.0f), cLegoCar::eEngineHelicopter, s_FireRotors, 2, 0, 0},
+	{"policeheli", "POLICE COPTER", SANDY "police_chopper.md2", 0, 0.5f, 0, 0.5f, 2.6f, 6.0f, Vector(0.0f, -1.3f, 1.0f), cLegoCar::eEngineHelicopter, s_PoliceRotors, 1, 0, 0},
+	{"newsheli", "NEWS COPTER", SANDY "tv_chopper.md2", 0, 0.5f, 0, 0.5f, 2.8f, 6.5f, Vector(0.0f, -1.2f, 1.0f), cLegoCar::eEngineHelicopter, s_NewsRotors, 2, 0, 0},
+	// Dino Island.
+	{"transporter", "DINO TRANSPORTER", "game data\\adventurers\\objects\\models\\transporter_truck.md2", 2, 0.65f, 8, 0.0f, 1.9f, 9.4f,
+		Vector(0.0f, -0.2f, 5.2f), cLegoCar::eEngineBigDiesel, 0, 0, 0, 0},
+	// The Arctic.
+	{"arcticheli", "ARCTIC COPTER", ARCTIC "helecopter2.md2", 0, 0.62f, 0, 0.5f, 2.2f, 6.6f, Vector(0.0f, -0.8f, 0.7f), cLegoCar::eEngineHelicopter, s_ArcticRotors, 2, 0, 0},
+	{"cargoplane", "CARGO PLANE", ARCTIC "artplane.md2", 0, 0.34f, 4, 0.0f, 4.4f, 5.0f, Vector(0.0f, 2.4f, 0.0f), cLegoCar::eEnginePlane, s_CargoRotors, 2, 0, 0},
+	{"snowplane", "SNOW PLANE", ARCTIC "plane.md2", 2, 0.3f, 2, 0.0f, 3.6f, 5.4f, Vector(2.0f, 4.3f, 6.0f), cLegoCar::eEnginePlane, s_SnowRotors, 1, 0, 0},
+	{"submarine", "SUBMARINE", ARCTIC "submarine.md2", 0, 0.42f, 0, 0.35f, 2.5f, 7.9f, Vector(0.0f, 3.3f, -1.7f), cLegoCar::eEngineSubmarine, 0, 0, 0, 0},
+	// What the Martians fly.
+	{"redhover", "RED HOVERER", HOVER "red_hoverer.md2", 0, 0.5f, 0, 0.6f, 5.0f, 6.0f, Vector(0.0f, 0.2f, 1.6f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
+	{"bluehover", "BLUE HOVERER", HOVER "blue_hover.md2", 0, 0.75f, 0, 0.6f, 5.0f, 4.4f, Vector(0.0f, 1.8f, 0.4f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
+	{"purplehover", "PURPLE HOVERER", HOVER "purp_hover.md2", 0, 0.9f, 0, 0.6f, 4.6f, 5.0f, Vector(0.0f, 0.0f, 0.2f), cLegoCar::eEngineUfo, s_PurpleRotors, 2, 0, 0},
+	{"beigehover", "BEIGE HOVERER", HOVER "beige_hover.md2", 0, 0.75f, 0, 0.6f, 4.0f, 6.0f, Vector(0.0f, -1.6f, 2.4f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
+	{"spacebuggy", "SPACE BUGGY", HOVER "space_buggy.md2", 0, 1.6f, 4, 0.0f, 2.7f, 4.4f, Vector(0.0f, 0.5f, 0.0f), cLegoCar::eEngineTwoStroke, 0, 0, 0, 0},
 };

@@ -199,6 +199,7 @@ void cLegoCar::InitialiseObject()
 				}
 			}
 		}
+		m_EngineSound = PlusChop::Engine(*m_pBricks, m_EngineSound); // PLUS
 		// the brick sub-object (m_brickManager)
 		sInitCarBrickManager bricksDesc(sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), &String24("NoName"), &String24("")), m_pBricks, this);
 		m_pBrickManager = new cCarBrickManager(&bricksDesc);
@@ -247,6 +248,26 @@ void cLegoCar::InitialiseObject()
 		case eEngineLandYacht: {
 			Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\landyat.vag");
 			Filename2 = sFileName("Game Data\\sounds\\car effects\\looped\\gravel.vag");
+			break;
+		}
+		case eEngineHelicopter: { // PLUS
+			Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\chopper.vag");
+			Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\planeidl.vag");
+			break;
+		}
+		case eEngineBoat: { // PLUS
+			Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\boatlrg.vag");
+			Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\smaldidl.vag");
+			break;
+		}
+		case eEngineSubmarine: { // PLUS
+			Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\subloop.vag");
+			Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\subloop.vag");
+			break;
+		}
+		case eEnginePlane: { // PLUS
+			Filename1 = sFileName("Game Data\\sounds\\engines\\looped\\planfly2.vag");
+			Filename2 = sFileName("Game Data\\sounds\\engines\\looped\\planeidl.vag");
 			break;
 		}
 		default: {
@@ -1515,6 +1536,7 @@ void cLegoCar::ProcessSounds()
 		PlusChop::RollSounds(this, speed);
 	}
 	else {
+		slip = PlusChop::Hovers(this) ? 0.0f : slip; // PLUS
 		m_Voices[0]->StartSound();
 		m_Voices[1]->StartSound();
 	}

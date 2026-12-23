@@ -65,7 +65,7 @@ struct sBeast {
 	float m_StrideSpeed; // how fast it goes at full size in the race when m_Run is played at its own pace
 	float m_Slowest, m_Fastest; // m_Run's pace
 	float m_Step1, m_Step2; // the frames of m_Run at which a foot comes down
-	int m_LegBones;      // bones 1 to this are legs, whose swing grows with the speed, up to
+	int m_LegBones;      // so many from m_FirstLeg on are legs, whose swing grows with the speed, up to
 	float m_Swing;       // this many times the clip's
 	float m_Bound;       // how high it bounds at speed
 	int m_Flies;
@@ -73,7 +73,13 @@ struct sBeast {
 	float m_Voice;       // pitch of its calls at full size
 	unsigned int m_Puff; // the colour of what is left when it pops
 	const char* m_Sounds[c_sounds]; // 0: none
+	int m_FirstLeg;      // 0: bone 1
 };
+
+int FirstLeg(const sBeast& p_beast)
+{
+	return p_beast.m_FirstLeg ? p_beast.m_FirstLeg : 1;
+}
 
 struct sInfo {
 	const char* m_Name; // /playas
@@ -219,7 +225,7 @@ void Straighten(const sAnimLoaderEntry& p_clip, sFigure& p_figure)
 		Quaternion sum(Vector(0.0f, 0.0f, 0.0f), 0.0f), first;
 		for (int f = 0; f < p_clip.m_numFrames; f++) {
 			const char* frame = (const char*) p_clip.m_pData + f * p_clip.m_FrameSize; // two vectors, then the turns
-			Quaternion turn = ((const Quaternion*) (frame + 2 * sizeof(Vector)))[b + 1];
+			Quaternion turn = ((const Quaternion*) (frame + 2 * sizeof(Vector)))[b + FirstLeg(*p_figure.m_pBeast)];
 			if (!f) {
 				first = turn;
 			}
@@ -782,19 +788,19 @@ void PlusVehicle::Swing(const cSkeleton* p_skeleton, int p_bone, Quaternion& p_t
 {
 	float size;
 	const sFigure* figure = FigureOf(p_skeleton, size);
-	if (!figure || p_bone < 1 || p_bone > figure->m_pBeast->m_LegBones || figure->m_Swing == 1.0f) {
+	if (!figure || p_bone < FirstLeg(*figure->m_pBeast) || p_bone >= FirstLeg(*figure->m_pBeast) + figure->m_pBeast->m_LegBones || figure->m_Swing == 1.0f) {
 		return;
 	}
 	// What the clip turns it by from its mean turn, m_Swing times.
 	Quaternion swing;
-	swing.SetConjugate(figure->m_Straight[p_bone - 1]);
+	swing.SetConjugate(figure->m_Straight[p_bone - FirstLeg(*figure->m_pBeast)]);
 	swing *= p_turn;
 	if (swing.R < 0.0f) {
 		swing.V *= -1.0f;
 		swing.R = -swing.R;
 	}
 	swing.V *= figure->m_Swing;
-	Quaternion turn = figure->m_Straight[p_bone - 1];
+	Quaternion turn = figure->m_Straight[p_bone - FirstLeg(*figure->m_pBeast)];
 	turn *= swing;
 	turn.Normalise();
 	p_turn = turn;

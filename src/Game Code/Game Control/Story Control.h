@@ -130,6 +130,12 @@ public:
 	void SetCharacter(const sCharacterInfo* p_colour, int p_value, int p_i); // PS2 sStoryData::SetCharacter
 	void SetCarCreationData(const sSaveRecord* p_record, int p_player, int p_world); // PS2 sStoryData::SetCarCreationData; record p_player * 5 + p_world
 	sSaveRecord* GetCarCreationData(int p_player, int p_world);
+	sSaveRecord* DrivenCar(int p_player, int p_world); // PLUS: that one, or the one from the PLUS category chosen over it
+	void KeepCar(int p_player);                        // PLUS: what was chosen for this world, as one or the other
+	void ChangeCar();                                  // PLUS: to the car builder and back to this world
+	void GoToCars();                                   // PLUS: its second step, the world has faded
+	void KeepOldCar();                                 // PLUS: back without another
+	int ChangingCar();                                 // PLUS
 	sCharacterInfo* GetCharacter(int p_i, int& p_value);
 	void StartAdventure();
 	void SetStoryRaceDifficulty();

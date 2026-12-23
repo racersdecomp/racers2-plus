@@ -73,7 +73,8 @@ enum eMenuType {
 	tMenuPlusCheats = 54, // PLUS: leads to the next two; from the game options and the pause menus
 	tMenuPlusSwitches = 55, // PLUS: the lasting cheats
 	tMenuPlusUnlock = 56, // PLUS: the one-time ones
-	MaxMenus = 56
+	tMenuPlusPauseSound = 57, // PLUS: music and effects, from the pause menu that has CHANGE CAR in their place
+	MaxMenus = 57
 };
 
 // PS2 enums of cMenuManager.
@@ -104,6 +105,7 @@ enum eMenuReturnType {
 	tMenuReturnFinished = 14,
 	tMenuReturnYes = 15,
 	tMenuReturnNo = 16,
+	tMenuReturnChangeCar = 40, // PLUS
 	NumMenuReturnTypes = 17
 };
 

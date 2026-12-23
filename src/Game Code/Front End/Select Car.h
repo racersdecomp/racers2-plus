@@ -9,7 +9,7 @@ class cDirectionalLight;
 #include "Game Code/Overlay/HUD Widget.h"
 #include "Engine/Core/Vec2.h"
 
-// Widget (0x1c8 bytes) that shows one of up to 128 (PLUS: was 80) models in its own small 3D view (a camera, a
+// Widget (0x1c8 bytes) that shows one of up to 192 (PLUS: was 80) models in its own small 3D view (a camera, a
 // scene with an ambient colour and two directional lights) and steps through them with the
 // controls. The name is a guess.
 // VTABLE: LEGORACERS2 0x530640
@@ -35,8 +35,8 @@ public:
 	void SetUpViewPort(const sPoint& p_pos, const sPoint& p_size);
 
 	int m_HideArrows;                    // 0x48. UNSURE-NAME
-	sBrickCreationWrapper* m_Models[128];     // 0x4c PLUS: was 80; 36 prebuilt, 40 own, 2 to unlock, and the special vehicles
-	int m_Categories[128];            // PLUS: whose car each is; left and right stay with those of the current one
+	sBrickCreationWrapper* m_Models[192];     // 0x4c PLUS: was 80; 36 prebuilt, 40 own, 2 to unlock, and the special vehicles
+	int m_Categories[192];            // PLUS: whose car each is; left and right stay with those of the current one
 	int m_Last[6];                    // PLUS: of each category, the one last shown; -1: none
 	int m_Count;                      // 0x18c
 	int m_Current;                    // 0x190

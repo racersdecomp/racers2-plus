@@ -12,6 +12,7 @@
 #include "Engine/Core/Timing.h"
 #include "Game Code/Load World.h"
 #include "Game Code/Front End/Secondaries.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 
 // The unit starts with maths.h's TWOPI initialiser (0x40a870 jmp -> 0x40a880, not annotated),
@@ -288,28 +289,38 @@ sPlayerName::sPlayerName(const wchar_t* p_name)
 	} while (p_name[i++] != 0);
 }
 
-// FUNCTION: LEGORACERS2 0x40af60
-void cBestTimes::SetBestLapTime(int p_world, int p_track, const sBestTime& p_entry)
+// PLUS: the best times of the cars that are not in the original (PlusSpecial::Apart) are kept where it writes none: laps in
+// BestRaceTimes, bonus games after the ten of BestBonusTimes. p_apart of these: Apart(), or 0 in the menus.
+int cBestTimes::Apart()
 {
-	BestLapTimes[p_track + p_world * 5 - 1] = p_entry;
+	if (gpRaceData->RaceType == tRaceTypeBonusGame && gpRaceData->WorldID == tWorldSandyBay) {
+		return 0; // its own car, whichever is chosen
+	}
+	return PlusSpecial::Apart(gpRaceData->RacerData[0].Bricks);
+}
+
+// FUNCTION: LEGORACERS2 0x40af60
+void cBestTimes::SetBestLapTime(int p_world, int p_track, const sBestTime& p_entry, int p_apart)
+{
+	(p_apart ? BestRaceTimes : BestLapTimes)[p_track + p_world * 5 - 1] = p_entry;
 }
 
 // FUNCTION: LEGORACERS2 0x40af90
-void cBestTimes::SetBestBonusTime(int p_world, int p_difficulty, const sBestTime& p_entry)
+void cBestTimes::SetBestBonusTime(int p_world, int p_difficulty, const sBestTime& p_entry, int p_apart)
 {
-	BestBonusTimes[p_difficulty + p_world * 2] = p_entry;
+	BestBonusTimes[(p_apart ? 10 : 0) + p_difficulty + p_world * 2] = p_entry;
 }
 
 // FUNCTION: LEGORACERS2 0x40afc0
-sBestTime* cBestTimes::GetBestLapTime(int p_world, int p_track)
+sBestTime* cBestTimes::GetBestLapTime(int p_world, int p_track, int p_apart)
 {
-	return &BestLapTimes[p_track + p_world * 5 - 1];
+	return &(p_apart ? BestRaceTimes : BestLapTimes)[p_track + p_world * 5 - 1];
 }
 
 // FUNCTION: LEGORACERS2 0x40afe0
-sBestTime* cBestTimes::GetBestBonusTime(int p_world, int p_difficulty)
+sBestTime* cBestTimes::GetBestBonusTime(int p_world, int p_difficulty, int p_apart)
 {
-	return &BestBonusTimes[p_difficulty + p_world * 2];
+	return &BestBonusTimes[(p_apart ? 10 : 0) + p_difficulty + p_world * 2];
 }
 
 // FUNCTION: LEGORACERS2 0x40b000

@@ -248,7 +248,7 @@ cScrollingMenu::cScrollingMenu(int p_capacity)
 		m_Objects[i] = 0;
 	}
 
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < 10; i++) {
 		m_CarDisplays[i] = 0;
 	}
 
@@ -474,7 +474,7 @@ void cScrollingMenu::Hide()
 		}
 	}
 
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < CarDisplays(); i++) {
 		if (m_CarDisplays[i]) {
 			m_CarDisplays[i]->DestroyCar();
 		}
@@ -578,9 +578,9 @@ void cScrollingMenu::Destroy()
 	m_Icons.Destroy();
 	ShutDownArrows();
 
-	cCarDisplay** effect = &m_CarDisplays[7];
+	cCarDisplay** effect = &m_CarDisplays[CarDisplays() - 1];
 
-	for (i = 8; i != 0; i--, effect--) {
+	for (i = CarDisplays(); i != 0; i--, effect--) {
 		if (*effect) {
 			(*effect)->ShutDown();
 			delete *effect;
@@ -1216,12 +1216,18 @@ void cScrollingMenu::InitIconCarDisplays()
 		cCarDisplay** effect = m_CarDisplays;
 		int i;
 
-		for (i = 8; i != 0; i--) {
+		for (i = CarDisplays(); i != 0; i--) {
 			*effect = new cCarDisplay;
 			(*effect)->Initialise();
 			effect++;
 		}
 	}
+}
+
+// PLUS
+int cScrollingMenu::CarDisplays()
+{
+	return PlusSpecial::Kinds() ? 10 : 8;
 }
 
 // PLUS
@@ -1859,6 +1865,10 @@ void cScrollingTextString::SetText(int p_id, int p_flags, float p_speed)
 {
 	if (p_id == -1) {
 		m_pText->SetText(-1, 0, 0);
+	}
+	else if (p_id == c_plus) { // PLUS
+		wchar_t text[] = {'~', '~', 'X', ' ', 'P', 'L', 'U', 'S', ' ', ' ', ' ', ' ', ' ', ' ', 0}; // as the others: the key's picture
+		RepeatString(text, p_flags, p_speed);
 	}
 	else {
 		cLocalisationStringsManager* localisation = gOverlayManager.pLocalisationManager;

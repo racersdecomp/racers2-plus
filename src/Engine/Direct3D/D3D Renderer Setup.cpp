@@ -66,9 +66,10 @@ cRenderer* gpRenderer = &g_display;
 #if __SIZEOF_POINTER__ != 8 // PORT: the sizes are the 32-bit ones
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
-typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c ? 1 : -1];
+const int c_moreBuffers = (cDisplay::c_buffers - 5000) * (sizeof(cD3DVertexBuffer) + sizeof(cD3DPrimitiveBuffer)); // PLUS
+typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c + c_moreBuffers ? 1 : -1];
 typedef char cDisplayMaterialListCheck[offsetof(cDisplay, m_MaterialList) == 0x25148 ? 1 : -1];
-typedef char cDisplayBindingCheck[offsetof(cDisplay, m_PrimitiveBlends) == 0xc7f04 ? 1 : -1];
+typedef char cDisplayBindingCheck[offsetof(cDisplay, m_PrimitiveBlends) == 0xc7f04 + c_moreBuffers ? 1 : -1];
 #endif
 // dst = a * b for 4x4 matrices, in the operation order of 0x4abf00.
 static inline void MultiplyMatrices(float* p_dst, const float* p_a, const float* p_b)
@@ -1033,13 +1034,13 @@ void cDisplay::Shutdown()
 
 	SetupTerrainResources(0);
 
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		if (m_VertexBufferObjects[i].m_pEntry) {
 			m_VertexBufferObjects[i].Delete();
 		}
 	}
 
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		if (m_IndexBuffers[i].m_Flags.m_Used) {
 			m_IndexBuffers[i].Delete();
 		}

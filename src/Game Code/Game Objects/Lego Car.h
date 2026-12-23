@@ -114,7 +114,8 @@ public:
 		eEnginePetrol1 = 3,     // revpet1 / idlepet2
 		eEnginePetrol2 = 4,     // revpet2 / idlepet2
 		eEngineUfo = 5,         // mars ufo02 / blueeng
-		eEngineLandYacht = 6    // landyat / gravel
+		eEngineLandYacht = 6,   // landyat / gravel
+		eEngineHelicopter, eEngineBoat, eEngineSubmarine, eEnginePlane // PLUS
 	};
 	static cLegoCar* CreateALegoCar(cLegoRacer* p_params, char* p_name, const Vector& p_pos); // 0x443360 (PS2 cLegoCar::CreateALegoCar)
 	static const float m_CloseCamDist; // PS2 cLegoCar::m_CloseCamDist (0x531590)

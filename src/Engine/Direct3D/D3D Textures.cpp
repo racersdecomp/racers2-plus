@@ -1823,13 +1823,13 @@ void cDisplay::ReleaseDeviceResources()
 			m_VertexBuffers[i].ReleaseDeviceBuffer();
 		}
 	}
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		if (m_IndexBuffers[i].m_Flags.m_Used) {
 			m_IndexBuffers[i].ReleaseDeviceBuffer();
 			m_IndexBuffers[i].m_Flags.m_DirectAccess = 0;
 		}
 	}
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		m_VertexBufferObjects[i].m_FlagsRaw &= 0xfffffffd;
 	}
 	if (m_pTerrainVertexBuffer) {
@@ -2047,7 +2047,7 @@ int cDisplay::RestoreDeviceResources()
 			restoredVertexBuffers++;
 		}
 	}
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		if ((m_IndexBuffers[i].m_FlagsRaw & 1) && (m_IndexBuffers[i].m_FlagsRaw & 0x10) == 0x10) {
 			if (!m_IndexBuffers[i].CreateDeviceBuffer()) {
 				return 0;
@@ -2074,7 +2074,7 @@ int cDisplay::RestoreDeviceResources()
 			restoredVertexBuffers++;
 		}
 	}
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		if ((m_IndexBuffers[i].m_FlagsRaw & 1) && !(m_IndexBuffers[i].m_FlagsRaw & 0x10)) {
 			if (!m_IndexBuffers[i].CreateDeviceBuffer()) {
 				return 0;
@@ -2087,7 +2087,7 @@ int cDisplay::RestoreDeviceResources()
 	for (i = 0; i < 0x7d; i++) {
 		GetMaterial(i);
 	}
-	for (i = 0; i < 5000; i++) {
+	for (i = 0; i < cDisplay::c_buffers; i++) {
 		m_VertexBufferObjects[i].m_FlagsRaw = ((m_VertexBufferObjects[i].m_FlagsRaw & 1) << 1) | (m_VertexBufferObjects[i].m_FlagsRaw & 0xfffffffd);
 	}
 	return 1;

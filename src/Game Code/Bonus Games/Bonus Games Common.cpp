@@ -465,14 +465,14 @@ void cBonusGameManager::DropAllPickups()
 int cBonusGameManager::CheckForNewRecordTime()
 {
 	int result = 0;
-	sBestTime* record = gpGameData->m_BestTimes.GetBestBonusTime(gpRaceData->WorldID, m_Difficulty);
+	sBestTime* record = gpGameData->m_BestTimes.GetBestBonusTime(gpRaceData->WorldID, m_Difficulty, cBestTimes::Apart()); // PLUS: Apart
 	float time = record->Time;
 	float limit = m_StartTime - m_GameTimer;
 
 	if (time < 0.0f || limit < time) {
 		result = 1;
 		sBestTime copy(gpGameData->m_PlayerName[0], limit);
-		gpGameData->m_BestTimes.SetBestBonusTime(gpRaceData->WorldID, m_Difficulty, copy);
+		gpGameData->m_BestTimes.SetBestBonusTime(gpRaceData->WorldID, m_Difficulty, copy, cBestTimes::Apart());
 	}
 	return result;
 }

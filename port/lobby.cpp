@@ -220,6 +220,11 @@ int WhichCar(const sBrickCreationWrapper& p_car, char* p_out, int p_size)
 		}
 		own = SameCar(p_car, gTheGameManager.pStoryManager->GetCarCreationData(0, world)) ? world : own;
 	}
+	special = PlusSpecial::Chosen(p_car);
+	if (special >= 0) { // one of the brick cars found nowhere else
+		snprintf(p_out, p_size, "%s", PlusSpecial::Title(special));
+		return PlusSpecial::Category;
+	}
 	snprintf(p_out, p_size, "YOUR OWN");
 	return own < 0 ? 0 : own;
 }

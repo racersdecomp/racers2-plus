@@ -139,7 +139,7 @@ FE_SIZE_CHECK(chkToggle, cOnOff, 0x50);
 FE_SIZE_CHECK(chkNumber, cNumberSelect, 0x5c);
 FE_SIZE_CHECK(chkList, cStringSelect, 0xac + 2 * 4 * (cStringSelect::c_max - 10));
 FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
-FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + (48 + 128 + 6) * 4); // PLUS: 48 more cars, whose each is, and the last of each
+FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + (112 + 192 + 6) * 4); // PLUS: 112 more cars, whose each is, and the last of each
 FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
 // PLUS: cControllerConfig is not the original's and has no size to keep.
 FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);
@@ -1623,6 +1623,13 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[8]->SetText(0xa8, 0, 0);
 		PlusGraphicsPage(rowGap, MenuPos.m_Y + titleOffset + titleGap, titleScale);
 		break;
+	case tMenuPlusPauseSound: // PLUS
+		style = 1;
+		pStrings[6]->SetText(0x16, 0, 0);
+		pStrings[0]->SetText(8, 0, 0);
+		pStrings[1]->SetText(9, 0, 0);
+		pStrings[5]->SetText(6, 0, 0);
+		break;
 	case tMenuPlusCheats: // PLUS
 		MenuPos = gPauseMode.m_Paused ? PauseMenuPos : sPoint(0.5f, 0.5f);
 		style = gPauseMode.m_Paused ? 1 : 0;
@@ -2264,6 +2271,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (CheatsInPause()) {
 			pStrings[4]->SetText((unsigned char*) "CHEATS", 0, 0); // PLUS
 		}
+		if (CarInPause()) { // PLUS: the two volumes have a page of their own then
+			pStrings[1]->SetText((unsigned char*) "SOUND", 0, 0);
+			pStrings[2]->SetText((unsigned char*) "CHANGE CAR", 0, 0);
+		}
 		int id;
 		if (gTheGameManager.pFoyerManager->m_ExploreMode != 0) {
 			id = 0x247;
@@ -2673,6 +2684,12 @@ void cMenuManager::LayoutTourCards()
 		MenuBoundMax.m_X = high.m_X > MenuBoundMax.m_X ? high.m_X : MenuBoundMax.m_X;
 		MenuBoundMax.m_Y = high.m_Y > MenuBoundMax.m_Y ? high.m_Y : MenuBoundMax.m_Y;
 	}
+}
+
+int cMenuManager::CarInPause()
+{
+	return PlusSpecial::Kinds() && gpRaceData->AdventureMode && gpRaceData->GameType == tGameTypeOnePlayer
+		&& gTheGameManager.pFoyerManager->m_State == tFoyerStateIdle;
 }
 
 int cMenuManager::CheatsInPause()
@@ -3238,6 +3255,14 @@ int cMenuManager::SelectMenuItem()
 		default:
 			result = 0;
 			break;
+		}
+		break;
+	case tMenuPlusPauseSound: // PLUS
+		if (item == 5) {
+			PopMenu(1, 1);
+		}
+		else {
+			PushMenu(item ? tMenuPauseSFXAdjust : tMenuPauseMusicAdjust, tMenuControlSameAsParent, 0);
 		}
 		break;
 	case tMenuPlusCheats: // PLUS
@@ -3932,9 +3957,14 @@ int cMenuManager::SelectMenuItem()
 			}
 			break;
 		case eFoyerPauseItem_MusicAdjust:
-			PushMenu(tMenuPauseMusicAdjust, tMenuControlSameAsParent, 0);
+			PushMenu(CarInPause() ? tMenuPlusPauseSound : tMenuPauseMusicAdjust, tMenuControlSameAsParent, 0);
 			break;
 		case eFoyerPauseItem_SFXAdjust:
+			if (CarInPause()) { // PLUS
+				PopMenu(1, 1);
+				MenuReturnVal = tMenuReturnChangeCar;
+				break;
+			}
 			PushMenu(tMenuPauseSFXAdjust, tMenuControlSameAsParent, 0);
 			break;
 		case eFoyerPauseItem_Save:

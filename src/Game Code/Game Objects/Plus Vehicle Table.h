@@ -35,6 +35,15 @@ const sBeast s_Triceratops = {"triceratops\\triceratops", 0, "RUN_LOOP", 0.55f, 
 const sBeast s_Pteranodon = {"ptera\\ptera", 0, "RUN_LOOP", 0.8f, 0.75f, 3.1f, 0.0f, Vector(1.2f, 1.45f, 1.6f), 25.0f, 0.7f, 1.8f,
 	0.0f, 5.0f, 0, 1.0f, 0.0f, 1, 1.2f, 1.6f, 1.0f, 0xff7a5a38, {0, DINOS "bigbird1.vag", DINOS "bigbird3.vag", DINOS "bigbird2.vag"}};
 
+// The Arctic's.
+#define ICE "game data\\sounds\\arctic\\"
+const sBeast s_PolarBear = {"polar_bear\\polar_bear", 0, "RUN_LOOP", 1.9f, 1.5f, 1.27f, 0.0f, Vector(1.2f, 1.45f, 1.9f), 8.5f, 0.4f, 3.0f,
+	1.0f, 8.0f, 12, 1.2f, 0.1f, 0, 1.4f, 1.6f, 1.0f, 0xffe8ecf0, {FOOT, ICE "pbear03.vag", ICE "pbear01.vag", ICE "pbear05.vag"}, 6};
+const sBeast s_Albatross = {"albatros\\albatros", 0, "RUN_LOOP", 1.5f, 1.1f, 1.8f, 0.0f, Vector(1.2f, 1.45f, 1.5f), 15.0f, 0.6f, 1.9f,
+	0.0f, 5.0f, 0, 1.0f, 0.0f, 1, 1.0f, 1.6f, 1.3f, 0xffc0c4c8, {0, DINOS "bigbird1.vag", DINOS "bigbird3.vag", DINOS "bigbird2.vag"}};
+const sBeast s_TyreMan = {"tyreman\\tyreman", "IDLE_LOOP", "RUN_LOOP", 1.05f, 0.95f, 1.83f, -0.4f, Vector(1.4f, 1.5f, 1.2f), 7.5f, 0.4f,
+	4.0f, 1.0f, 8.0f, 0, 1.0f, 0.0f, 0, 1.2f, 1.8f, 0.8f, 0xffffffff, {FOOT, ICE "pbear03.vag", ICE "pbear01.vag", ICE "pbear05.vag"}};
+
 const sInfo s_Infos[c_kinds] = {
 	{"berg", "BERG", &s_Berg, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 	// Sandy Bay's Adventurers airship, its two propellers as SANDY.WRL places and turns them.
@@ -46,4 +55,7 @@ const sInfo s_Infos[c_kinds] = {
 	{"stegosaurus", "STEGOSAURUS", &s_Stegosaurus, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 	{"triceratops", "TRICERATOPS", &s_Triceratops, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 	{"pteranodon", "PTERANODON", &s_Pteranodon, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"polarbear", "POLAR BEAR", &s_PolarBear, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"albatross", "ALBATROSS", &s_Albatross, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"icemonster", "ICE MONSTER", &s_TyreMan, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 };

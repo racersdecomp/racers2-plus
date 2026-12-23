@@ -194,28 +194,42 @@ Dino Island's volcano. Here it ends a little past the first road, ground or buil
 
 ## Special vehicles
 
-In car select and in the lobby they are under PLUS, in this order: red mech, Berg, blimp, shuttle, T-Rex, stegosaurus, triceratops, pteranodon, sea
-plane, 3-wheeler, red walker, four-legged walker (MARS CRAWLER), Mars boulder. Any race that has car select: arcade, quick, league, split screen, battle, online.
+Wherever a car is chosen they are under PLUS, all 55 from the start: car select (arcade, quick, league, time attack, bonus games, split screen, battle), the
+lobby and online races, and the car builder, whose top row has BUILD A CAR, the garage and PLUS; so also in the adventure ("PLUS vehicles in the adventure").
+In the order of the table below.
+
 `/playas NAME` puts one in place of the chosen car (one player, arcade, quick and league), `/netcar N` in a room:
 
-| `/playas` | `/netcar` | | `/playas` | `/netcar` |
-|---|---|---|---|---|
-| `bricks` (red mech) | 100 | | `pteranodon` | 107 |
-| `berg` | 101 | | `plane` | 108 |
-| `blimp` | 102 | | `3wheeler` | 109 |
-| `shuttle` | 103 | | `redwalker` | 110 |
-| `trex` | 104 | | `fourlegs` | 111 |
-| `stegosaurus` | 105 | | `boulder` | 112 |
-| `triceratops` | 106 | | | |
+| `/playas` | `/netcar` | | `/playas` | `/netcar` | | `/playas` | `/netcar` |
+|---|---|---|---|---|---|---|---|
+| `bricks` (red mech) | 100 | | `coastcar` | 119 | | `purplehover` | 138 |
+| `berg` | 101 | | `coasttrike` | 120 | | `beigehover` | 139 |
+| `blimp` | 102 | | `digger` | 121 | | `spacebuggy` | 140 |
+| `shuttle` | 103 | | `dumper` | 122 | | `polarbear` | 141 |
+| `trex` | 104 | | `sitedumper` | 123 | | `albatross` | 142 |
+| `stegosaurus` | 105 | | `lifeboat` | 124 | | `icemonster` | 143 |
+| `triceratops` | 106 | | `dinghy` | 125 | | `firetruck` | 144 |
+| `pteranodon` | 107 | | `firedinghy` | 126 | | `chill` | 145 |
+| `plane` (sea plane) | 108 | | `coastheli` | 127 | | `duster` | 146 |
+| `3wheeler` | 109 | | `fireheli` | 128 | | `freeze` | 147 |
+| `redwalker` | 110 | | `policeheli` | 129 | | `ghost` | 148 |
+| `fourlegs` (Mars crawler) | 111 | | `newsheli` | 130 | | `lightor` | 149 |
+| `boulder` | 112 | | `transporter` | 131 | | `snake` | 150 |
+| `bluemech` | 113 | | `arcticheli` | 132 | | `warrior` | 151 |
+| `marshopper` | 114 | | `cargoplane` | 133 | | `rocketracer` | 152 |
+| `postvan` | 115 | | `snowplane` | 134 | | `sinister` | 153 |
+| `towtruck` | 116 | | `submarine` | 135 | | `bonuscar` | 154 |
+| `policecar` | 117 | | `redhover` | 136 | |  |  |
+| `towncar` | 118 | | `bluehover` | 137 | |  |  |
 
 For all of them (review):
 
 - Underneath each is an ordinary car: speed, steering, jumps, weapons, rage boost, pickups, repair lane, wreck and driver on foot are the car's own,
   and every weapon acts on it as on a car. Each is a brick set, recognised by its bricks, so saves, the lobby and netplay carry it unchanged.
-- No engine sound (but the 3-wheeler and the plane), no tyre marks or wheel dust. Cameras stand higher than a car's, so that the road shows.
+- No engine sound (but the 3-wheeler, the planes and the machines below), no tyre marks or wheel dust. Cameras stand higher than a car's, so that the road shows.
 - 24 to 35 parts come off where a vehicle is of bricks (35 is the most the format takes), the outermost first and near the hit first, and come back in the repair
   lane. The rest never comes off: it goes on that until its health is gone.
-- They are shown without a driver on the selection screens, framed by their own size. Car select has room for 128 cars.
+- They are shown without a driver on the selection screens, framed by their own size. Car select has room for 192 cars.
 
 ### Brick-built walkers (the red mech) (review)
 
@@ -244,7 +258,7 @@ For all of them (review):
 ### Dino Island plane and dinosaurs (review)
 
 - T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. Left out: the three still dinosaurs in the
-  foyer, and the planes and the helicopter of the Arctic. Shrinking like Berg and the plane of bricks were proposals, not confirmed by the owner.
+  foyer. Shrinking like Berg and the plane of bricks were proposals, not confirmed by the owner.
 - **The dinosaurs** are Berg's code with other figures: size is health, down to 0.4, then a puff in their colour.
 - The stegosaurus and the triceratops only have a slow walk: at speed it is played faster with a longer swing, a gallop. The pteranodon flies low over the
   road; it is a car all the same and does not fly over anything.
@@ -274,6 +288,60 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 - 24 chips (`s_BoulderChips`) fly off; a smaller rock is left inside. Rock and driver sit lower where chips are gone. At no health the rock is
   gone; the repair lane brings it back, chip by chip.
 - Sounds: the game's own rumble of driving on grass, and a knock now and then as an edge comes down. Dust behind it.
+
+### Machines: the worlds' traffic and parked vehicles (decided, review)
+
+- 26 vehicles of the worlds, chopped like the 3-wheeler but by rule when they are loaded (`CutByRule` in `Plus Chop.cpp`): `sMachines` in `Plus Chop Table.h` has a row
+  for each with model, front, size, seat, engine and rotors, no parts. Wheels are found by their shape and turn and steer; 30 chunks come off.
+- Sizes: near a car's, so that all fit where a car fits. The dino transporter is long, its collision box is not.
+- Boats, helicopters, planes, the submarine and Mars' hovercraft hover low over the road and lean; they do not fly or dive. Rotors turn. Their engines are the
+  game's own loops for such a vehicle.
+- **The blue mech** (the Mars champion's) and **the Mars hopper** are walkers like the red one, cut by the same rule; big, shrinking under low ceilings.
+- **Polar bear, albatross and ice monster** (the Arctic's `tyreman`, who carries tyres) are Berg's code: size is health.
+
+### The game's own brick cars (decided, review)
+
+- **The Xalax racers** (Chill, Duster, Freeze, Ghost, Lightor, Snake, Warrior) are ordinary brick cars that only computers drove. They are offered as they are.
+- Rocket Racer's car, Sam Sinister's and Sandy Bay's bonus car too, without being unlocked first. The unlocks stay: won in the adventure, the first two are also
+  among their world's cars, as before.
+- The big fire truck is one of Sandy Bay's garage cars; here it can also be had in the other worlds. The brick post van is there too, but not here: the postman's van
+  is the same.
+
+### Every vehicle in the worlds
+
+| World | Moves or stands there | |
+|---|---|---|
+| Sandy Bay | blimp, shuttle | already there |
+| | 4x4, trike, digger, dumper, tow truck, town car, patrol car, coast guard, fire and police helicopters; parked: postman's van, site dumper, lifeboat, two dinghies | added |
+| | large ship | scenery, 169 units long, never moves |
+| Dino Island | sea plane, pteranodon, stegosaurus, T-Rex, triceratops | already there |
+| | parked: dino transporter | added |
+| Arctic | Berg | already there |
+| | helicopter, submarine, albatross, polar bear, ice monster; parked: cargo plane, snow plane | added |
+| | icebergs, mobile outposts, crashed plane | scenery |
+| Mars | red mech and walker, four-legged walker, boulder, 3-wheeler | already there |
+| | red, blue and purple hovercraft, hopper, the champion's blue mech; parked: space buggy | added |
+| | space pod, tentacle, shield generator, wheels | not vehicles |
+| Xalax | the seven racers, Rocket Racer | added |
+| | lights and billboards | not vehicles |
+| in no world | news helicopter, beige hovercraft | in the game's data, added |
+
+### PLUS vehicles in the adventure (decided, review)
+
+- PLUS is in the car builder's top row: at a new game, at the first visit to a world, and at **CHANGE CAR** in the pause menu while driving about in a world. Music and
+  effects volume are one row further there, under SOUND, as the menu has no free row. CHANGE CAR also takes another car of the garage or builds one; "back" on the top
+  row keeps the car. The world is then loaded again, at the last place the game knows.
+- The own car is kept: in the garage row after the others if it is not one of them. Taking it, or any other car of this world, is the way back.
+- **Saves**: the vehicle is in the record of the second player, one a world, which a one-player adventure neither reads nor writes. The first player's record is always
+  a car of the original's kind; if a world had none yet, its first garage car. So Classic and the original go on with that car, and Plus with the vehicle afterwards.
+- The Sandy Bay bonus games have their own car, as always. All else (races, bosses, other bonus games) is driven in the vehicle, with the car upgrades won.
+
+### Best times with PLUS vehicles (decided, review)
+
+- They have times of their own, shown while racing in one; a normal car's record is never touched. In the save they are in places the original never uses: laps in
+  `BestRaceTimes`, bonus games after the first ten of `BestBonusTimes`. The menus and the website show the normal ones.
+- Sandy Bay's fire truck, Rocket Racer's and Sam Sinister's cars count as normal cars: Classic has them too.
+- The ghost in time attack lasts until the race is left, and is the vehicle that was driven.
 
 ### Real walkers, by switch only (review)
 

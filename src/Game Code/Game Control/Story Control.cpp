@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Story Control.h"
@@ -64,6 +65,9 @@ void cStoryManager::SetDefaultValues()
 	for (i = 0; i < m_numPlayers * 5; i++) {
 		m_Records[i].ActiveBricks = 0;
 	}
+	for (i = 5; i < 10 && m_numPlayers == 1 && PlusSpecial::Kinds(); i++) { // PLUS: DrivenCar
+		m_Records[i].ActiveBricks = 0;
+	}
 	m_WorldID = 0;
 	m_StoryScript = -1;
 	m_FinishAction = tStoryFinishNewWorld;
@@ -100,6 +104,65 @@ void cStoryManager::SetCarCreationData(const sSaveRecord* p_record, int p_player
 sSaveRecord* cStoryManager::GetCarCreationData(int p_player, int p_world)
 {
 	return &m_Records[p_player * 5 + p_world];
+}
+
+// PLUS: a car from the PLUS category is kept in the second player's record, which a one-player adventure neither writes nor
+// reads; the first player's stays the car of the original's kind, so a save goes on in the original with that.
+sSaveRecord* cStoryManager::DrivenCar(int p_player, int p_world)
+{
+	sSaveRecord* special = GetCarCreationData(1, p_world);
+	if (p_player == 0 && m_numPlayers == 1 && PlusSpecial::Kinds() && special->ActiveBricks > 0 && PlusSpecial::Chosen(*special) >= 0) {
+		return special;
+	}
+	return GetCarCreationData(p_player, p_world);
+}
+
+static int s_changingCar; // PLUS
+
+int cStoryManager::ChangingCar()
+{
+	return s_changingCar;
+}
+
+void cStoryManager::KeepCar(int p_player)
+{
+	int world = gpRaceData->WorldID;
+	const sSaveRecord* chosen = &gpRaceData->RacerData[p_player].Bricks;
+	sBrickCreationWrapper** cars = gTheGameManager.pSecondaryManager->pCarCreationData + FirstCarsPerWorld[world];
+	int special = m_numPlayers == 1 && PlusSpecial::Kinds() && PlusSpecial::Chosen(*chosen) >= 0;
+	for (int i = 0; special && i < NumCarsPerWorld[world]; i++) {
+		special = memcmp((const void*) chosen, (const void*) cars[i], sizeof(*chosen)) != 0; // one of this world's garage
+	}
+	if (!special) {
+		SetCarCreationData(chosen, p_player, world);
+		if (m_numPlayers == 1 && PlusSpecial::Kinds()) {
+			GetCarCreationData(1, world)->ActiveBricks = 0;
+		}
+		return;
+	}
+	SetCarCreationData(chosen, 1, world);
+	if (GetCarCreationData(0, world)->ActiveBricks == 0) {
+		SetCarCreationData(cars[0], 0, world);
+	}
+}
+
+void cStoryManager::ChangeCar()
+{
+	s_changingCar = 1;
+	gTheGameManager.pFoyerManager->QuitFoyer();
+}
+
+void cStoryManager::GoToCars()
+{
+	m_FinishAction = tStoryFinishNewWorld;
+	gTheGameManager.m_NextWorld = -1;
+	gTheGameManager.GameState = tGSDestroyWorld;
+	gTheGameManager.Waiting = 0;
+}
+
+void cStoryManager::KeepOldCar()
+{
+	m_FinishAction = tStoryFinishVisitedWorld;
 }
 
 // FUNCTION: LEGORACERS2 0x410c10
@@ -674,6 +737,8 @@ int cStoryManager::DoINeedToPlayTheCredits() const
 // FUNCTION: LEGORACERS2 0x4117f0
 void cStoryManager::NotifySecondariesHaveFinished()
 {
+	int changing = s_changingCar; // PLUS
+	s_changingCar = 0;
 	switch (m_FinishAction) {
 	case tStoryFinishLoadedGame:
 		m_FinishAction = tStoryFinishNone;
@@ -683,11 +748,11 @@ void cStoryManager::NotifySecondariesHaveFinished()
 		break;
 	case tStoryFinishNewWorld: {
 		for (int i = 0; i < m_numPlayers; i++) {
-			if (gpRaceData->WorldID == tWorldSandyBay) {
+			if (gpRaceData->WorldID == tWorldSandyBay && !changing) { // PLUS: changing
 				SetPlayerName(gpGameData->m_PlayerName[i], i);
 				SetCharacter(&gpRaceData->RacerData[i].Character, gpRaceData->RacerData[i].bMale, i);
 			}
-			SetCarCreationData(&gpRaceData->RacerData[i].Bricks, i, gpRaceData->WorldID);
+			KeepCar(i); // PLUS: was SetCarCreationData
 		}
 		m_FinishAction = tStoryFinishNone;
 		gpRaceData->RaceType = tRaceTypeFoyer;

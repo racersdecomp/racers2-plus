@@ -475,7 +475,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 	m_Timer = 0.0f;
 	LoadPreBuiltCars();
 
-	int limit = m_CountA + 8;
+	int limit = OwnCar();
 	int numTotal = m_CountB + m_CountA;
 	i = 0;
 	if (limit > 0 && !m_Special) { // PLUS: m_Special
@@ -484,17 +484,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 			i++;
 		} while (i < limit);
 	}
-	if (mask == -1) { // PLUS: the car driven in the adventure, if it is not in the garage
-		sBrickCreationWrapper* driven = gTheGameManager.pStoryManager->GetCarCreationData(0, p_b);
-		int own = m_Choose && !m_Special && driven->ActiveBricks > 0;
-		for (i = 0; own && i < numTotal; i++) {
-			own = memcmp((const void*) driven, (const void*) m_List[i], sizeof(*driven)) != 0;
-		}
-		if (!m_Special) {
-			m_List[limit] = own ? driven : 0;
-			m_MenuB.SetItemEnabled(CBR_PreBuiltCar, limit, own, bNew);
-		}
-	}
+	OfferOwnCar(bNew); // PLUS
 	i = 1;
 	do {
 		if (i != 2) {
@@ -544,12 +534,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 	m_Counters[1]->SetLayer(6);
 	m_Counters[1]->SetScale(g_cbCounterScale);
 	SetBricksLeftText();
-	for (i = 0; m_Special && i < m_CountA; i++) { // PLUS: not before, their models are not ready while the front end loads
-		Vector low, high;
-		PlusSpecial::Bounds(i, low, high);
-		float wide = MaxF(high.x - low.x, high.z - low.z), tall = high.y - low.y;
-		m_MenuB.FindTierItemWithId(CBR_PlusCar, i, 0)->m_Scale = MaxF(wide, tall * 1.3f) / 5.0f;
-	}
+	ScaleSpecials(); // PLUS
 	if (m_Choose) { // PLUS: at the row of cars, before the one he has
 		m_Selected = 0;
 		if (!m_Special && m_List[limit] == gTheGameManager.pStoryManager->GetCarCreationData(0, m_Player)) {
@@ -567,6 +552,51 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 		m_pCarDisplay->SetNewCar(m_List[m_Selected], CarDisplayCarPosition, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
 		gTheGameManager.pNPCTextManager->StartNPCText(tNPCTypeSparky, tNPCTextCarBuilder, -1.0f, m_Racer);
 		ShowChosen();
+	}
+}
+
+// PLUS: the car driven in the adventure, if it is not in the garage
+void cCarBuilderManager::OfferOwnCar(int p_column)
+{
+	if (m_Special) {
+		return;
+	}
+	if (!PlusSpecial::Kinds()) {
+		m_List[OwnCar()] = 0;
+		return;
+	}
+	sBrickCreationWrapper* driven = gTheGameManager.pStoryManager->GetCarCreationData(0, m_Player);
+	int own = (m_Choose || gTheGameManager.pStoryManager->ChangingCar()) && driven->ActiveBricks > 0;
+	for (int i = 0; own && i < m_CountA + m_CountB; i++) {
+		own = memcmp((const void*) driven, (const void*) m_List[i], sizeof(*driven)) != 0;
+	}
+	m_List[OwnCar()] = own ? driven : 0;
+	m_MenuB.SetItemEnabled(CBR_PreBuiltCar, OwnCar(), own, p_column);
+}
+
+// PLUS
+void cCarBuilderManager::ListCars(int p_special)
+{
+	if (m_Special == p_special) {
+		return;
+	}
+	m_Special = p_special;
+	LoadPreBuiltCars();
+	OfferOwnCar(m_Worlds == -1 ? m_Player : 0);
+}
+
+// PLUS: their icons' sizes; not before the screen is begun, their models are not ready while the front end loads
+void cCarBuilderManager::ScaleSpecials()
+{
+	for (int i = 0; i < PlusSpecial::Kinds(); i++) {
+		Vector low, high;
+		PlusSpecial::Bounds(i, low, high);
+		float wide = MaxF(high.x - low.x, high.z - low.z), tall = high.y - low.y;
+		float scale = MaxF(wide, tall * 1.3f) / 5.0f;
+		m_MenuB.FindTierItemWithId(CBR_PlusCar, i, 0)->m_Scale = scale;
+		if (i == 0) {
+			m_MenuB.FindTierItemWithId(0, CBR_PlusCar, 0)->m_Scale = scale * 0.6f; // the top row's
+		}
 	}
 }
 
@@ -653,7 +683,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			break;
 		}
 		m_Timer = p_time + m_Timer;
-		if (m_Timer <= g_cbBackTimeLimit && !(input.EdgeButtons & 1)) {
+		if (m_Timer <= g_cbBackTimeLimit && !(input.EdgeButtons & 1) && !gTheGameManager.pStoryManager->ChangingCar()) { // PLUS: ChangingCar
 			if ((input.EdgeButtons & 0x202) && m_CanGoBack != 0) {
 				result = CBRes_Back;
 			}
@@ -739,7 +769,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 					else {
 						gpRaceData->RacerData[m_Racer].Bricks = *m_List[m_Selected];
 						m_State = CBS_Finished;
-						if (m_Choose) { // PLUS: no farewell
+						if (m_Choose || gTheGameManager.pStoryManager->ChangingCar()) { // PLUS: no farewell
 							result = CBRes_Finished;
 						}
 					}
@@ -824,7 +854,11 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 		sound = 5;
 		m_MenuB.MoveDown(-1);
 		gTheGameManager.pNPCTextManager->StartNPCText(tNPCTypeSparky, tNPCTextCarBuilder, -1.0f, m_Racer);
+		if (PlusSpecial::Kinds() && (sel.m_Link == CBR_PreBuiltCar || sel.m_Link == CBR_PlusCar)) { // PLUS
+			ListCars(sel.m_Link == CBR_PlusCar);
+		}
 		switch (sel.m_Link) {
+		case CBR_PlusCar: // PLUS
 		case 1:
 			bSlot = 1;
 			m_Flags = (m_Flags & ~4) | 0x20;
@@ -1105,17 +1139,23 @@ void cCarBuilderManager::BuildScrollingMenu()
 				MakeGarageCarMenuItem(i, save, desc);
 				m_MenuB.AddItem(desc, mask);
 			}
-			if (m_Worlds == -1) { // PLUS
+			if (PlusSpecial::Kinds()) { // PLUS
 				MakePreBuiltCarMenuItem(last - first + 1 + 8, 0x25, gTheGameManager.pStoryManager->GetCarCreationData(0, world), desc);
 				m_MenuB.AddItem(desc, mask);
 			}
 		}
 	}
 
-	for (i = 0; m_Worlds == -1 && i < PlusSpecial::Kinds(); i++) { // PLUS
+	for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS
 		if (i == 0) {
-			sInitScrollingMenuTier tier = {CBR_PlusCar, -1, 89, 1};
+			sInitScrollingMenuTier tier = {CBR_PlusCar, 0, 89, 1};
 			m_MenuB.AddTier(tier);
+			MakePreBuiltCarMenuItem(CBR_PlusCar, 0x25, PlusSpecial::Set(0), desc); // beside the garage and the builder
+			desc.m_Row = 0;
+			desc.m_Link = CBR_PlusCar;
+			desc.m_OffsetY = 0.0f;
+			desc.m_TextId = cScrollingTextString::c_plus;
+			m_MenuB.AddItem(desc, 1);
 		}
 		MakePreBuiltCarMenuItem(i, 0x25, PlusSpecial::Set(i), desc);
 		desc.m_Row = CBR_PlusCar;
