@@ -138,8 +138,7 @@ Harness only (the game was right, the check was not)
   the start (PLUS.md "The settings menu").
 - Plus: what a tick moves without physics (particles, menus and HUD, water, bones, effects) is drawn between ticks above 30
   frames a second, and the shockwave's sparks stay in place above 60 (PLUS.md "High refresh rate").
-- Plus: the checkpoint sound (and others without a place) no longer goes missing with many cars near, a bug of the original's:
-  it was ranked by the distance an earlier sound had left in its slot (PLUS.md "Checkpoint sound in a crowd").
+- Plus: `/stretch` keeps the original's checkpoint sound, which goes missing with many cars near (PLUS.md "Checkpoint sound in a crowd").
 - Plus: cars to choose from (CHOOSE CAR, the lobby, the car builder) and the builders' rows of icons no longer come apart for a
   tick above 30 frames a second when the car changes or the row moves; plus's own blending did it (PLUS.md "High refresh rate").
 - Plus: DISPLAY on the GRAPHICS page changes between full screen and a window while the game runs.
@@ -157,6 +156,8 @@ Harness only (the game was right, the check was not)
   drew it without forgetting the last object, so after lava, sea or terrain had set the world matrix, that object's other
   groups were drawn at the lava's place for a frame. It takes two full lists in a frame (seen at detail level 10, not at 8 or 9).
   Only those frames differ from the original's.
+- The checkpoint sound (and others without a place) no longer goes missing with many cars near: the original ranks it among the 12
+  audible voices by the distance an earlier sound had left in its slot. Now that distance is 0 (`UpdateVoices`).
 - Terrain no longer vanishes for a single frame. With the camera exactly on a line of the height map's grid the original found no
   ground cell under it and took it to be under the ground, which draws only what the map's holes can see: on the hill after the
   bridge on Sandy Bay's track 4 most of the ground was gone. About one frame in 20 000 to 50 000 meets a line, and on most of those
