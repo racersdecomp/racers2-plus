@@ -123,7 +123,7 @@ def start(index, a, rt, game_args):
     docs = port.REF / "d" / f"net{role}{os.getpid()}"
     saved = docs / "Games/LEGO Racers 2/Saved Games"
     saved.mkdir(parents=True)
-    for k, file in a.save:
+    for k, file in getattr(a, "save", ()):
         if int(k) == index + 1:
             shutil.copyfile(file, saved / "GameSave")
     env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"))

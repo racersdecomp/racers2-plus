@@ -162,7 +162,7 @@ cMenuManager::cMenuManager(sInitMenuManager* p_desc)
 	: cObject(tGeneral, p_desc, 0), MenuDepth(0), CurrMenuType(tMenuTypeInvalid), NextMenuType(tMenuTypeInvalid), MenuHasStarted(0), FadeMode(tMenuFadeModeNormal), MenuReturnVal(tMenuReturnNoAction),
 	  MenuHasTab(0), MenuFlags(0), MenuCancellable(0), MenuTransparent(0), m_LoadSaveState(tMenuLoadSaveInactive), m_YesNoSubMenuActive(0), m_pYesNoSubItem(0),
 	  m_LastYesNoMenuResult(0), m_YesNoSubMenuCurrTask(tYesNoSubMenuTaskNone), ActivePlayers(3), NextActivePlayers(0), MousePosition(-1.0f, -1.0f),
-	  MouseActiveItem(-1), NumMenuOptions(0), pTabOverlay(0), CarsFrom(0)
+	  MouseActiveItem(-1), NumMenuOptions(0), pTabOverlay(0)
 {
 	int i;
 	for (i = 0; i < 14; i++) {
@@ -2515,6 +2515,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 	FindMenuBounds();
 	UpdateMenuTab(1);
 }
+
+int cMenuManager::CarsFrom; // PLUS: static, as the gate compares the object
 
 // PLUS: the second row of CHOOSE CAR: only one world's cars, or the special vehicles, are gone through.
 int cMenuManager::ChooseCarsFrom(int p_step)
