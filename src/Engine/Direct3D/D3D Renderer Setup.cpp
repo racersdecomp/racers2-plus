@@ -67,9 +67,10 @@ cRenderer* gpRenderer = &g_display;
 // Layout checks.
 typedef char cRendererSizeCheck[sizeof(cRenderer) == 0x4fc ? 1 : -1];
 const int c_moreBuffers = (cDisplay::c_buffers - 5000) * (sizeof(cD3DVertexBuffer) + sizeof(cD3DPrimitiveBuffer)); // PLUS
-typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c + c_moreBuffers ? 1 : -1];
-typedef char cDisplayMaterialListCheck[offsetof(cDisplay, m_MaterialList) == 0x25148 ? 1 : -1];
-typedef char cDisplayBindingCheck[offsetof(cDisplay, m_PrimitiveBlends) == 0xc7f04 + c_moreBuffers ? 1 : -1];
+const int c_moreTextures = (cRenderer::c_textures - 800) * (sizeof(cTexture) + sizeof(int)); // PLUS
+typedef char cDisplaySizeCheck[sizeof(cDisplay) == 0xc7f2c + c_moreTextures + c_moreBuffers ? 1 : -1];
+typedef char cDisplayMaterialListCheck[offsetof(cDisplay, m_MaterialList) == 0x25148 + c_moreTextures ? 1 : -1];
+typedef char cDisplayBindingCheck[offsetof(cDisplay, m_PrimitiveBlends) == 0xc7f04 + c_moreTextures + c_moreBuffers ? 1 : -1];
 #endif
 // dst = a * b for 4x4 matrices, in the operation order of 0x4abf00.
 static inline void MultiplyMatrices(float* p_dst, const float* p_a, const float* p_b)
@@ -359,7 +360,7 @@ cDisplay::cDisplay()
 	for (i = 0; i < 0x20; i++) {
 		m_Lights[i].SetId(i);
 	}
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		m_TextureRedirection[i] = i;
 	}
 	for (i = 0; i < 0x10; i++) {

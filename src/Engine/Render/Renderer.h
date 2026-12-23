@@ -163,7 +163,7 @@ inline void SetBGRA(sColour& p_dst, const cBGRA& p_c)
 	p_dst.Alpha = p_c.Alpha * (1.0f / 255.0f);
 }
 
-// Texture object listed by the renderer: the base of the renderer's 800 texture slots (cTexture in
+// Texture object listed by the renderer: the base of the renderer's texture slots (cTexture in
 // D3D Renderer Setup.h, vtable 0x5358e4) and of the 0x20 animated sequences
 // (cMultiFrameTexture, vtable 0x536394). Its own vtable (stored by 0x4be2f0) has defaults in slots 5 and 6
 // (0x403930 `ret 4`, 0x403910 `return 0`), as in the PS2 cBaseTexture.
@@ -484,6 +484,8 @@ public:
 	void SetDelayedTextureLoading(int p_flag);
 	void UpdateResources(); // PS2 name: per-frame texture and material animation
 	void SetOptions(int p_level, int p_quality, int p_compression); // 0x4bec30 (Renderer.cpp): detail / quality / compression levels
+
+	enum { c_textures = 1600 }; // PLUS: 800 in the original; the front end shows every special vehicle
 
 	cSortedRenderCache SortedCache;     // 0x04 PS2 SortedCache
 	cGroupedRenderCache GroupedCache;     // 0x2c PS2 GroupedCache

@@ -50,6 +50,8 @@ Where the original reads what its stack or heap happened to hold, ours has a set
   carried items go out to the edge (they followed the map).
 - Plus, wide screens: the sun's flare and glare are no longer cut off at the edges of the 4:3 part.
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
+- Plus: room for 1600 textures and 9000 buffer objects (800 and 5000): every vehicle is loaded in the menus, which takes about 810 textures. One that finds
+  no place is drawn white; a run by script (`LR2_REPLAY`) stops there with "no texture slot is free".
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL
   backend ran out of 2 GB and crashed at the start (seen under Wine with a software Vulkan driver).
 - Plus: a UI OFFSET setting (GRAPHICS > MORE, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.

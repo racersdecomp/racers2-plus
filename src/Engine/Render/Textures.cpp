@@ -11,6 +11,7 @@
 #include "Engine/Render/Texture Slot.h"
 #include "Engine/Render/TGA Reader.h"
 #include "Engine/Core/Misc.h"
+#include "platform/Replay.h" // PLUS
 
 #include <stdlib.h>
 #include <string.h>
@@ -80,13 +81,13 @@ cBaseTexture* cRenderer::CreateTGATexture(const char* p_name, eMapType p_type, i
 		if (pHashTable[hash] != 0 && ((cTexture*) pHashTable[hash])->IsTextureTheSame(p_name, hash, p_type) != 0) {
 			return pHashTable[hash];
 		}
-		for (i = 0; i < 800; i++) {
+		for (i = 0; i < c_textures; i++) {
 			if (GetTexture(i)->IsTextureTheSame(p_name, hash, p_type) != 0) {
 				return GetTexture(i);
 			}
 		}
 	}
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		// The flag test goes through its own local and the slot is fetched again for the item.
 		cTexture* slot = GetTexture(i);
 		if (slot->m_inUse == 0) {
@@ -100,8 +101,12 @@ cBaseTexture* cRenderer::CreateTGATexture(const char* p_name, eMapType p_type, i
 				return item;
 			}
 			item->m_inUse = 0;
-			break;
+			return 0;
 		}
+	}
+	// PLUS: without a place a picture is a white square, the last ones loaded first: the ring's EXIT
+	if (Replay::Active()) {
+		Replay::Fail("no texture slot is free");
 	}
 	return 0;
 }

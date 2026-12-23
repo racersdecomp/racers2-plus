@@ -634,9 +634,9 @@ public:
 	sTextureEntry* m_TextureFormats[16];          // 0x0824 chosen entries of m_entries: [0-7] plain, [8-15] compressed
 	sAdapterInfo m_Adapters[10];                  // 0x0864
 	int m_numAdapters;                            // 0x38d4
-	cTexture m_Textures[800];                     // 0x38d8
+	cTexture m_Textures[c_textures];              // 0x38d8
 	int m_WhiteTexture;                           // 0x22cd8 4x4 white texture slot
-	int m_TextureRedirection[800];                // 0x22cdc
+	int m_TextureRedirection[c_textures];         // 0x22cdc
 	int m_numEntries;                             // 0x2395c
 	sTextureEntry m_Entries[0x40];                // 0x23960
 	sViewportSlot m_Viewports[16];               // 0x24360 saved viewports

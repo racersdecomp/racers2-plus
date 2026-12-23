@@ -1813,7 +1813,7 @@ void cTexture::SetFormatIndex(const cBitmap* p_source, int p_totalPhys)
 void cDisplay::ReleaseDeviceResources()
 {
 	int i;
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		if (m_Textures[i].m_inUse) {
 			m_Textures[i].ReleaseSystemCopy();
 		}
@@ -1908,7 +1908,7 @@ void cDisplay::RefreshSkyBoxTextures()
 		return;
 	}
 	cTexture* texture = m_Textures;
-	for (int n = 800; n != 0; n--, texture++) {
+	for (int n = c_textures; n != 0; n--, texture++) {
 		if (texture->m_inUse == 0 || texture->UsesDefaultSkyBox() == 0) {
 			continue;
 		}
@@ -2023,7 +2023,7 @@ int cDisplay::RestoreDeviceResources()
 	int restoredVertexBuffers = 0;
 	int restoredIndexBuffers = 0;
 	int i;
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		if (m_Textures[i].m_inUse) {
 			if (m_Textures[i].D3d.m_Bit2 == 1) {
 				if (!CreateVideoTexture(&m_Textures[i])) {
@@ -2057,7 +2057,7 @@ int cDisplay::RestoreDeviceResources()
 			restoredIndexBuffers++;
 		}
 	}
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		if (m_Textures[i].m_inUse && m_Textures[i].D3d.m_Bit2 == 0 && m_Textures[i].D3d.m_Bit0 == 0) {
 			if (!CreateVideoTexture(&m_Textures[i])) {
 				return 0;
@@ -2169,7 +2169,7 @@ int cDisplay::DegradeVideoRAMScheme()
 	halve: {
 		m_VideoRAMScheme = tVRAMLowerMIPLevel;
 		cTexture* texture = m_Textures;
-		for (int n = 800; n != 0; n--, texture++) {
+		for (int n = c_textures; n != 0; n--, texture++) {
 			if (texture->m_inUse) {
 				texture->DropTopMipLevel();
 			}

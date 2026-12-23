@@ -17,7 +17,7 @@ namespace Glyphs
 {
 namespace
 {
-enum { c_cell = 64, c_across = 16, c_size = c_cell * c_across, c_levels = 4, c_textures = 800,
+enum { c_cell = 64, c_across = 16, c_size = c_cell * c_across, c_levels = 4,
 	   c_bytes = 4 * (c_size * c_size + c_size * c_size / 4 + c_size * c_size / 16 + c_size * c_size / 64) };
 // What each pad has where. First letter: c a round button (its colour, its sign), s a shoulder button, t a trigger, k a stick
 // that is pressed, m a small button, d the d-pad (the lit arms), a a stick (which, where to), p a paddle, b a numbered button.
@@ -455,7 +455,7 @@ void Load()
 		Shrink();
 		// The last free place, not the next as LoadTexture takes: the game's textures keep the numbers they always had.
 		cTexture* texture = 0;
-		for (int i = c_textures - 1; i >= 0 && !texture; i--) {
+		for (int i = cRenderer::c_textures - 1; i >= 0 && !texture; i--) {
 			if (!gpRenderer->GetTexture(i)->m_inUse) {
 				texture = gpRenderer->GetTexture(i);
 				s_page = i;

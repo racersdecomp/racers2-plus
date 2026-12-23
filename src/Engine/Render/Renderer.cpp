@@ -482,7 +482,7 @@ static inline void* AllocateList(int p_size, char* p_tag)
 	return cMemorySystem::GetMemorySys()->GetMemory(p_size, p_tag);
 }
 
-// Initialises the renderer's lists: 0x7d materials, 0x340 texture entries, 0x20 animated
+// Initialises the renderer's lists: 0x7d materials, c_textures + 0x20 texture entries, 0x20 animated
 // sequences, the three render group caches (the objects at +4, +0x2c and +0x54) and the list of
 // objects. Returns what the implementation's first virtual returns.
 // FUNCTION: LEGORACERS2 0x4be0a0
@@ -494,7 +494,7 @@ int cRenderer::InitialiseGeneric()
 
 	pMaterials = new cMaterial[0x7d];
 
-	pBaseTextures = new cTextureBind[0x340];
+	pBaseTextures = new cTextureBind[c_textures + 0x20];
 
 	pMultiFrameTextures = new cMultiFrameTexture[0x20];
 
@@ -507,7 +507,7 @@ int cRenderer::InitialiseGeneric()
 	NumBaseTextures = 0;
 
 	SortedCache.Initialise(0x800, 3000, 2, 0);
-	GroupedCache.Initialise(0x321, 0x200, 0, 1);
+	GroupedCache.Initialise(c_textures + 1, 0x200, 0, 1);
 	ShadowCache.Initialise(2, 0x100, 0, 0);
 	Caches[0] = &SortedCache;
 	Caches[1] = &GroupedCache;
@@ -533,7 +533,7 @@ void cRenderer::ShutdownGeneric()
 	cMemorySystem* mm;
 	int i;
 
-	for (i = 0; i < 800; i++) {
+	for (i = 0; i < c_textures; i++) {
 		if (GetTexture(i)->m_inUse != 0) {
 			if (GetTextureBind(i, 1) != 0) {
 				UnloadTexture(i, 1);

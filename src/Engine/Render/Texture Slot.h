@@ -21,7 +21,7 @@ struct sTextureD3DFlags {
 	unsigned int m_Format : 16; // bits 6-21: index into cDisplay::m_textureFormats (bpp code); bits 22-31 unused
 };
 
-// Texture (PS2 cTexture, Textures.cpp): the renderer's 800 texture slots; cDisplay holds them at 0x38d8
+// Texture (PS2 cTexture, Textures.cpp): the renderer's c_textures texture slots; cDisplay holds them at 0x38d8
 // (constructor 0x4abe50). The base cBaseTexture (Models.h) has the id at +4, the flags at +6 (bit 0 in use,
 // bit 1 load pending, bits 6-13 name hash) and the name at +8. The load / release / lookup methods are in
 // Textures.cpp (0x4bf920 - 0x4c0050), the Direct3D side (slots 0x1c - 0x24, mip and upload code) in
