@@ -265,5 +265,5 @@ const sLayout s_Layouts[] = {
 		sizeof(s_PlaneFrame) / sizeof(sPiece), Vector(0.0f, 0.0f, 0.0f), Vector(-2.0f, 2.3f, 1.7f), Vector(2.0f, 2.3f, 1.7f), 0, 0,
 		Vector(0.0f, -1.0f, 0.0f), Vector(0.0f, -2.0f, 0.0f), Vector(0.0f, -3.0f, 0.0f), 0.0f, 0.35f, 1.0f, 0.0f,
 		Vector(0.0f, 0.0f, 1.0f), 11.0f, 1.0f, 0.8f, 3.6f, 3.4f,
-		{"game data\\sounds\\engines\\looped\\planeidl.vag", 0, 0, 0}, 1.0f, 4.0f},
+		{"game data\\sounds\\engines\\looped\\planeidl.vag", 0, 0, 0}, 1.4f, 4.0f},
 };
