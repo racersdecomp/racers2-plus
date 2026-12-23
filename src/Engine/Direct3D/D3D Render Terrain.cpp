@@ -1147,6 +1147,28 @@ void cDisplay::GetTerrainGeometry(cTerrain2* p_terrain, Vector* p_out, const Vec
 					cz1 = lastZ;
 				}
 
+				// PORT: original bug: a single point exactly on a grid line got no cell (both roundings go to the even line). The
+				// camera then counted as under the ground (cOcclusionDeterminer::SetViewpoint), and most of the terrain was not
+				// drawn for that frame.
+				if (p_count == 1) {
+					if (cx0 == cx1) {
+						if (cx1 < lastX) {
+							cx1++;
+						}
+						else {
+							cx0--;
+						}
+					}
+					if (cz0 == cz1) {
+						if (cz1 < lastZ) {
+							cz1++;
+						}
+						else {
+							cz0--;
+						}
+					}
+				}
+
 				int dx = cx1 - cx0;
 				int needed = ((cz1 - cz0) + 1) * ((cx1 - cx0) + 1) + vertexCount;
 

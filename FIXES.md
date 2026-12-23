@@ -150,6 +150,10 @@ Harness only (the game was right, the check was not)
   drew it without forgetting the last object, so after lava, sea or terrain had set the world matrix, that object's other
   groups were drawn at the lava's place for a frame. It takes two full lists in a frame (seen at detail level 10, not at 8 or 9).
   Only those frames differ from the original's.
+- Terrain no longer vanishes for a single frame. With the camera exactly on a line of the height map's grid the original found no
+  ground cell under it and took it to be under the ground, which draws only what the map's holes can see: on the hill after the
+  bridge on Sandy Bay's track 4 most of the ground was gone. About one frame in 20 000 to 50 000 meets a line, and on most of those
+  nothing is missing. Only those frames differ from the original's.
 - A lost GPU device is made again by the SDL backend itself; the game is not told (the original has Direct3D 8's
   `TestCooperativeLevel` path, which the D3D8 backend keeps).
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
