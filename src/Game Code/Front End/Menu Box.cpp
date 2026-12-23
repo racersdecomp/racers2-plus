@@ -669,7 +669,7 @@ int cMenuBox::GetNextMenuType(int& p_style, int& p_extra)
 {
 	cMenuManager* menu = (cMenuManager*) m_pBoxedThing;
 	int page = menu->NextMenuType;
-	if ((page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols || page == tMenuPlusGraphics) { // PLUS
+	if ((page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols || page == tMenuPlusGraphics || page == tMenuPlusSlots) { // PLUS
 		// char local + if/else (as 0x410d70): the if/else folds to `and 1` after the char's movsx is fixed
 		char c = ~menu->ActivePlayers;
 		if (c & 1) {

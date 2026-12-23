@@ -8,6 +8,8 @@
 #include "Game Code/Front End/Mouse Control.h"
 #include "Engine/Input/Control Generic.h"
 #include "port/input.h"
+#include "platform/Replay.h"
+int HasCommandLineSwitch(const char* p_switch); // Window Setup.h, which brings windows.h
 
 // ci-ui merge: views of other units forward inline to the real classes.
 #include "Game Code/Game Objects/Lego Racer.h"
@@ -38,6 +40,10 @@ void cSecondaryControls::Initialise()
 	SetControllerActive(tSecControllerJoystick1); // PLUS: any pad, also one that comes later
 	if (gpInputSystem->GetNextDevice(0, tKeyboard)) {
 		SetControllerActive(tSecControllerKeyboard);
+	}
+	// PLUS: the original has all of the mouse's part in the menus and never switches it on.
+	if (!HasCommandLineSwitch("/stretch") && (!Replay::Active() || Replay::HasMouse())) {
+		SetControllerActive(tSecControllerMouse);
 	}
 
 	for (device = 0; device < 4; device++) {

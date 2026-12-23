@@ -608,6 +608,11 @@ int TakeLetterBack()
 namespace Lobby
 {
 
+int IsCharacter(const sCharacterInfo& p_who)
+{
+	return ValidCharacter(p_who);
+}
+
 sState& State()
 {
 	return s_state;

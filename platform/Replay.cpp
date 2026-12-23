@@ -63,6 +63,12 @@ const char* const c_padAxes[5] = {"LX", "LY", "", "RX", "RY"};
 const char* const c_padKinds[5] = {"joystick", "xbox", "playstation", "switch", "deck"};
 sPadKey s_padKeys[128];
 int s_numPadKeys;
+struct sClick {
+	unsigned int m_at, m_until;
+	float m_x, m_y;
+};
+sClick s_clicks[64];
+int s_numClicks;
 int s_padKind[8];
 int s_numPads;
 
@@ -145,6 +151,18 @@ void ParsePads(const char* p_kinds, const char* p_script)
 			continue;
 		}
 		*name++ = 0;
+		if (!strncmp(name, "MOUSE/", 6)) {
+			if (s_numClicks < 64) {
+				sClick& click = s_clicks[s_numClicks++];
+				char* more = strchr(name, ':');
+				char* y = strchr(name + 6, '/');
+				click.m_at = (unsigned int) (atof(item) * 1000.0 + 0.5);
+				click.m_until = click.m_at + 100 + (more ? atoi(more + 1) : 100);
+				click.m_x = (float) atof(name + 6);
+				click.m_y = y ? (float) atof(y + 1) : 0.0f;
+			}
+			continue;
+		}
 		sPadKey& key = s_padKeys[s_numPadKeys++];
 		memset(&key, 0, sizeof(key));
 		unsigned int hold = 250;
@@ -411,6 +429,34 @@ void ReadGamepad(int p_pad, Platform::sGamepad* p_state)
 			else if (key.m_axis >= 0) {
 				p_state->m_Axes[key.m_axis] = key.m_value;
 			}
+		}
+	}
+}
+
+int HasMouse()
+{
+	return s_numClicks != 0;
+}
+
+int Pointer(float* p_x, float* p_y)
+{
+	int found = 0;
+	*p_x = *p_y = 0.0f;
+	for (int i = 0; i < s_numClicks; i++) {
+		if (KeyMs() >= s_clicks[i].m_at) {
+			*p_x = s_clicks[i].m_x;
+			*p_y = s_clicks[i].m_y;
+			found = 1;
+		}
+	}
+	return found;
+}
+
+void ReadMouse(Platform::sMouse* p_mouse)
+{
+	for (int i = 0; i < s_numClicks; i++) {
+		if (KeyMs() >= s_clicks[i].m_at + 100 && KeyMs() < s_clicks[i].m_until) {
+			p_mouse->m_Buttons[0] = 0x80;
 		}
 	}
 }

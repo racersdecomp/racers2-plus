@@ -16,6 +16,7 @@ enum eSetting {
 	eDetail, eQuality, eCompression, // the original's three sliders
 	eWindowed,           // 1: start in a window ("/windowed" does so whatever this says)
 	eNetName,            // online: the name's two words (port/lobby.cpp)
+	eSlot,               // the save slot last loaded or written, from 1 (Save Slots.h)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };

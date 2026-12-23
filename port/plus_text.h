@@ -12,6 +12,7 @@ enum eText {
 	eSymbolsKeyboard,
 	eFrameLimit, eDrawDistance, eRenderer, eDetails, eUiOffset, eScreenRate, eFps30, eFps60, eFps90, eFps120, eFps144, eFps165, eFps240, eNoLimit,
 	eNear, eMedium, eFar, eFurthest, eSdl, eDirect3D8, eNextStart, eDisplay, eFullScreen, eWindow,
+	eSlot, eCopy, eDelete, eDeleteSure,
 	eEnd,
 	eOwn = 0x7100, eOwnCount = 52 // texts made while the game runs
 };

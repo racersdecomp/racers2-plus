@@ -127,6 +127,9 @@ Harness only (the game was right, the check was not)
 - Plus: terrain keeps its detail four times further from the camera (`/loddist N`).
 - Plus: the adventure autosaves after races and bonus games and whenever progress changes, with a brick icon; the
   replaced save is kept as `GameSave.bak` once a run (`/noautosave` turns it off).
+- Plus: eight save slots, with copy and delete; a new adventure no longer replaces the old one. Loading a save clears the
+  adventure in memory first (the original kept parts of the one before). [PLUS.md](PLUS.md), "Save slots".
+- Plus: the mouse works in the menus (the original has the code and never switches it on).
 - Plus: leaving the GRAPHICS page without moving SCREEN RESOLUTION keeps the full screen's size. The page lists 4:3 sizes
   and 1280 x 1024 only, so it took one of those instead of the desktop's.
 - Plus: the 32-bit Windows program may use 4 GB of addresses. Two-player netplay on Sandy Bay track 2 with the SDL

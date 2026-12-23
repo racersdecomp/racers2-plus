@@ -7,6 +7,8 @@
 #include "Game Code/Front End/Mouse Control.h"
 #include "Game Code/Overlay/Overlay Textures.h"
 #include "Game Code/Front End/Secondaries.h"
+#include "Engine/Render/Screen Shape.h"
+#include "platform/Platform.h"
 
 // 0x423e10 (jmp thunk) / 0x423e20: dynamic initialiser of this unit's TWOPI (0x5619d8), from
 // maths.h. Not annotated. 0x423e30 / 0x423e60 / 0x423e90 are the thunks of the initialisers
@@ -48,7 +50,7 @@ void cMouseControl::Begin()
 	desc.Texture = *table->GetTextureRect(0x10d);
 	desc.Layer = 0xf;
 	m_pCursorOverlay = gOverlayManager.GetOverlay(desc);
-	m_pCursorOverlay->SetVisibility(m_Active);
+	m_pCursorOverlay->SetVisibility(0); // PLUS: was m_Active; it comes when the mouse moves
 }
 
 // FUNCTION: LEGORACERS2 0x423fd0
@@ -61,11 +63,6 @@ void cMouseControl::End()
 	m_Active = 0;
 }
 
-// Scale of the pointer movement: a byte of the raw input is a fraction of 127 of a quarter of the screen.
-// GLOBAL: LEGORACERS2 0x5303cc
-const float g_cursorSpeed = 0.25f;
-
-
 // FUNCTION: LEGORACERS2 0x423ff0
 void cMouseControl::Update(const cControlData& p_input)
 {
@@ -73,14 +70,39 @@ void cMouseControl::Update(const cControlData& p_input)
 		sPoint pos;
 		GetCursorPosition(pos);
 
-		pos.m_X += p_input.GetAxis(0) * g_cursorSpeed;
+		// PLUS: in a window the system's pointer is the pointer. In fullscreen there is none, and the original's sprite moves
+		// a pixel for each count (its own speed crossed the screen in a hand's width).
+		float x, y;
+		if (Platform::PointerPosition(&x, &y)) {
+			if (ScreenShape::Get()) {
+				float left = 0.0f, top = 0.0f, width = 1.0f, height = 1.0f;
+				ScreenShape::Fit(left, top, width, height);
+				x = (x - left) / width;
+				y = (y - top) / height;
+			}
+			pos.m_X = x;
+			pos.m_Y = y;
+			m_pCursorOverlay->SetVisibility(0);
+		}
+		else if (x != 0.0f || y != 0.0f) {
+			pos.m_X += x * 0.75f / (float) gpDisplayChars->m_Height;
+			pos.m_Y += y / (float) gpDisplayChars->m_Height;
+			m_pCursorOverlay->SetVisibility(1);
+		}
+		else {
+			cSecondaryControls* controls = gTheGameManager.pSecondaryManager->pControls;
+			for (int i = 0; i < tSecControllerMouse; i++) {
+				if (controls->IsControllerActive(i) && (controls->GetEdgeControlData(i)->EdgeAxesBits || controls->GetEdgeControlData(i)->EdgeButtons)) {
+					m_pCursorOverlay->SetVisibility(0);
+				}
+			}
+		}
 		if (pos.m_X < 0.0f) {
 			pos.m_X = 0.0f;
 		}
 		else if (pos.m_X > 1.0f) {
 			pos.m_X = 1.0f;
 		}
-		pos.m_Y += p_input.GetAxis(1) * g_cursorSpeed;
 		if (pos.m_Y < 0.0f) {
 			pos.m_Y = 0.0f;
 		}

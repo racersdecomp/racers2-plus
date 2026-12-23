@@ -147,6 +147,7 @@ public:
 	void LayoutTourCards(); // PLUS
 	void PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_titleScale); // PLUS
 	void SavePlusGraphics();
+	void LayoutSlots(int p_slot, const char* p_note);
 	void RemoveMenu(int p_flag);
 	cMenuItem* GetMenuItem(int p_screen);
 	int SelectMenuItem();

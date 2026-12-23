@@ -12,6 +12,7 @@
 //                          direction [: hold ms]. A B X Y LB RB BACK START LS RS UP DOWN LEFT RIGHT LT RT P1-P4, LX- LX+ LY-
 //                          LY+ RX- RX+ RY- RY+; "WAKE": as if the machine had slept. LR2_REPLAY_PADS=xbox,deck,...: how many
 //                          pads and their kinds (xbox, playstation, switch, deck, joystick); one Xbox pad if only the script is set
+//                          "6:MOUSE/0.5/0.4": the pointer goes there (parts of the window) and clicks 0.1 s later; ":0": no click
 //   LR2_REPLAY_FORCES=<file>  PLUS: what the scripted pads would feel: frame, pad, slot, type, magnitude, microseconds; or "stop"
 //   LR2_REPLAY_FRAMES=N    the game exits after frame N
 //   LR2_REPLAY_PER_TICK=K[,N] PLUS: from step N on K frames are presented in every step of 1/30 s: 3 is 90 a second. The
@@ -44,6 +45,9 @@ void GetGamepadInfo(int p_pad, Platform::sGamepadInfo* p_info);
 void Force(int p_pad, int p_slot, const Platform::sForce* p_force); // 0: stopped
 void ReadGamepad(int p_pad, Platform::sGamepad* p_state);
 int Interrupted();
+int HasMouse(); // the script has MOUSE in it
+int Pointer(float* p_x, float* p_y);
+void ReadMouse(Platform::sMouse* p_mouse); // its buttons only
 
 void Frame(); // once per presented frame
 

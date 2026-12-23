@@ -326,15 +326,32 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.
 
-## Save slots (asked by owner 2026-12-22, design proposed, not yet built)
+## Save slots (asked by owner 2026-12-22; built, the details below decided, review)
 - Several saves, picked from the menu: new, load, copy, delete (with a confirm), each with its own autosave and backups.
 - A slot is labelled by its minifig and progress (golden bricks, world, date), so no typing is needed.
 - The existing GameSave becomes slot 1, untouched. Slots are plain files that can be copied in and out.
+
+- LOAD / SAVE is one page with eight slots: left and right on SLOT look through them. Files: `Saved Games/GameSave`, `GameSave2` to
+  `GameSave8`. The slot last loaded or saved is loaded at the next start (`slot` in `plus.cfg`).
+- SAVE GAME writes the slot in play only; COPY goes to the first empty slot.
+- NEW GAME in 1 PLAYER goes to the slot in play if that has no adventure yet, else to the first empty one, and starts with nothing
+  won; settings stay. All eight full: it cannot be chosen, and a line says why. On the LOAD / SAVE page it goes to the empty slot shown.
+- A new adventure is saved as soon as its world is there. One that is left before that leaves the slot in play as it was.
+- Nothing is destroyed: DELETE moves the slot's files to `Saved Games/Old saves/`, with date and time in the name. A damaged file is shown
+  as such, cannot be loaded, and is moved there before anything is written in its place.
+- `/stretch` has the original's page and `GameSave` only.
+- Test: `tools/slots_test.py` (keys, gamepad and mouse; also under Wine): after each run every save that was there before must still be somewhere.
+
+## The mouse in the menus: decided, review
+- The original has a pointer for all menus (hover, click, right click for back, sliders, the name's letters, the builders' bar) and never
+  switches it on. Plus does, but not with `/stretch`. In a window it is the system's pointer; in full screen the game's own, there once the mouse moves
+  and gone at the next key or button.
+- Not by mouse: the pause menu in a race, placing bricks in the car builder, and skipping its introduction (20 s, or ENTER).
 
 ## Autosave: decided, review
 
 - Writes the game's own `GameSave` (story and settings) in adventure mode: after a race or bonus game, and whenever the
   progress changes (golden bricks, unlocks, bonus rewards, a new world, a new car). Never between worlds, before the new
   world's car is built. Single races and settings changes on their own do not write.
-- `GameSave.bak`: the file before this run's first autosave. `GameSave.previous`: the adventure a new game replaced, kept
-  until another new game replaces one. `/noautosave` turns it off.
+- Each slot has its own `.bak`: the file before this run's first save to it. `.previous`, the adventure a new game replaced, comes only
+  with `/stretch` now: otherwise a new game takes a slot of its own. `/noautosave` turns it off.
