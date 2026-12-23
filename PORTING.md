@@ -94,20 +94,16 @@ listen for:
 
 Also worth a try: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size.
 
-## Plus: driving a walker
+## Plus: walkers, Berg, the blimp and the shuttle
 
-The command line switch `/playas mech` (the Mars boss mech), `berg` (Berg), `redmech`, `hopper` or `beast` (the other
-Martian walkers) puts the player in that walker in a one-player arcade, quick or league race, on any world. Elsewhere it does nothing, and without it nothing changes.
-`/playas bricks` is the brick-built red mech, which drives like a car and is also in car select (one step left of the first car)
-and in the lobby. In the "Play it" commands above: `-ArgumentList "/windowed /playas berg"`.
+Car select (LEFT of the first car) and the lobby (after the cars) offer the shuttle, the blimp, Berg and the brick-built red
+mech. They drive like a car. `/playas shuttle`, `blimp`, `berg` or `bricks` (the red mech) puts the player in one without
+choosing, in a one-player arcade, quick or league race. Berg with no weapon held drops an ice spike with the fire button
+(keyboard `1`). Rules: [PLUS.md](PLUS.md).
 
-Controls: Up runs, Left / Right turn, Space brakes; there is no reverse (turn on the spot). The fire button (keyboard `1`)
-fires a picked-up weapon; Berg with none drops an ice spike at its feet, at most one a second.
-
-## Plus: the blimp and the shuttle
-
-`/playas blimp` or `/playas shuttle` (the Mars shuttle) draws the player's car as that model, in the same races as above
-and in the tour. It drives exactly as the car you chose. Rules: [PLUS.md](PLUS.md).
+`/playas mech` (the Mars boss mech), `redmech`, `hopper` or `beast` (the other Martian walkers) are real walkers, in the same
+races only. In the "Play it" commands above: `-ArgumentList "/windowed /playas mech"`. Up runs, Left / Right turn, Space
+brakes; there is no reverse (turn on the spot). The fire button fires a picked-up weapon.
 
 ## Plus: the tour
 

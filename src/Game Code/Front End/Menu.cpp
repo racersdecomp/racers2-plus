@@ -2039,7 +2039,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 						total++;
 					}
 				}
-				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS: last, so one step left of the first car
+				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS: last, so left of the first car
 					blob->AddCar(PlusSpecial::Set(i));
 					total++;
 				}

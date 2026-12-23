@@ -18,8 +18,8 @@ const sBrick s_BlimpBricks[] = {
 
 const sBrick s_ShuttleBricks[] = {
 	{73, 0, Vector(0.0f, 0.8f, 0.0f)}, // 4x2 white
-	{68, 0, Vector(0.6f, 0.6f, 0.0f)}, // 4x1 white
-	{68, 0, Vector(-0.6f, 0.6f, 0.0f)}, // 4x1 white
+	{68, 0, Vector(1.0f, 0.6f, 0.0f)}, // 4x1 white
+	{68, 0, Vector(-1.0f, 0.6f, 0.0f)}, // 4x1 white
 	{63, 0, Vector(0.0f, 1.2f, -0.8f)}, // 3x2 white
 	{155, 0, Vector(0.0f, 1.2f, 1.0f)}, // 2x2 sloped white
 	{145, 0, Vector(0.4f, 1.6f, -1.2f)}, // 2x1 sloped white
@@ -38,7 +38,7 @@ const sInfo s_Infos[c_kinds] = {
 		{{"game data\\sandy island\\objects\\models\\air_ship.md2", Vector(0.0f, 0.0f, 0.0f), 0.0f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(-2.416f, -3.012f, -7.005f), 13.09f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(2.296f, -3.005f, -7.006f), 13.09f}}},
-	// The Mars shuttle.
-	{"shuttle", "SHUTTLE", 28, 28, s_ShuttleBricks, 12, 9.0f, 6.8f, 6.0f, 0.6f, 1,
+	// The Mars shuttle. It hums as a hovering chassis; that brick itself is as wide as a car may be.
+	{"shuttle", "SHUTTLE", 28, 24, s_ShuttleBricks, 12, 9.0f, 6.8f, 6.0f, 0.6f, 1,
 		{{"game data\\lom\\objects\\models\\shuttle.md2", Vector(0.0f, 0.0f, 0.0f), 0.0f}}},
 };

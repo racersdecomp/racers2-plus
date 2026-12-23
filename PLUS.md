@@ -148,13 +148,14 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
 - Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
   mechs' short shield.
-- Mechs are built from real bricks and lose them like cars (owner likes the look). The red mech is done ("Brick-built
-  walkers"); next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
+- Built: the red mech ("Brick-built walkers"), Berg, the blimp and the shuttle ("Berg, blimp and shuttle").
+- Mechs are built from real bricks and lose them like cars (owner likes the look). Next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
   minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
 
 ## Brick-built walkers (the red mech): decided, review
 
-- In car select it is one step LEFT of the first car, in the lobby the last car ("CAR: RED MECH"); `/playas bricks` puts it
+- In car select it is four steps LEFT of the first car (after the shuttle, the blimp and Berg), in the lobby after the cars
+  ("CAR: RED MECH"); `/playas bricks` puts it
   in place of the chosen car (arcade, quick, league). Any race that has car select, split screen, battle and online.
 - Underneath it is a car: speed, steering, jumps, weapons, rage boost, repair lane, wreck and driver on foot are the car's
   own and so are the computer drivers' weapons against it. No start wheelie, engine, tyre marks or wheel dust.
@@ -168,15 +169,39 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
   players need this version (the version check sees to that). In the original's mode (`/stretch`) it is not offered.
 - Another walker is one more table in `Plus Brick Walker Layout.h`: pieces, frame, one to four legs, seat, sounds.
 
-## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
+## Berg, blimp and shuttle: decided, review
 
-- Selected by `/playas mech|berg`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
+- In car select, LEFT of the first car: shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
+  `/playas berg|blimp|shuttle` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102|103` in a room.
+  Everywhere a car can be chosen, split screen and online included.
+- Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
+  Berg now drives like a car: speed, steering, jump, rage boost, pickups, repair lane. All players need this version.
+- **Berg** has no bricks. His size is his health: full size down to 0.4 of it, collision box too, within a third of a second
+  of a hit. Crashes count as they do for a car. At no health he pops into a puff of snow and the driver goes on on foot. The
+  repair lane brings him back small and he grows there; nowhere else.
+- Every weapon affects him: shock wave, bloodhound, corkscrew, disk, thunder ball, ice, tornado and oil. A hit counts,
+  then he has the mechs' shield for 2.5 seconds, in which further weapon hits do nothing. Oil and crashes go through it, and
+  a crash does not raise it. The same alone and with others.
+- He drops an ice spike with the fire button when he holds no weapon: once a second alone, every 4 seconds with other
+  players in the race.
+- He runs in step with the ground, stands when he stops, leans, and keeps half way between the road's upright and the
+  world's. Steps, "ow" and the pop have his own sounds, higher the smaller he is.
+- **Blimp and shuttle** are drawn in place of the bricks, wheels and driver. Twelve loose bricks in their colours fly off as
+  a car's do and come back in the repair lane; the model stays whole until the wreck. The blimp sounds like a snow scooter,
+  the shuttle like the hovering cars. No tyre marks or wheel dust. Parts of the model reach beyond the collision box.
+- The blimp is Sandy Bay's Adventurers airship with its propellers turning; the shuttle is the one on Mars and at Sandy
+  Bay's rocket jump (`LOM\Objects\Models\shuttle.MD2`).
+- In the original's mode (`/stretch`) none is offered.
+
+## Playable walkers (v1 item 4, the Mars boss mech): decided, review
+
+- Berg was one of these; he is a car now, see above.
+- Selected by `/playas mech`; arcade, quick and league races only. Not adventure (story and boss scripts expect a car
   and a rider there), time attack (the ghost would be a car), battle, bonus games, split screen or network.
-- Each keeps its boss ability: the mech's 5 s shield when hit by a weapon (now outside adventure too); Berg ignores
-  weapon hits and drops ice spikes (fire with no weapon held, one a second).
-- Both collect pickups and fire weapons 1-7 like a car. AI weapons that need a car in driving mode (bloodhound lock, oil
+- It keeps its boss ability, the shield when hit by a weapon (now outside adventure too).
+- It collects pickups and fires weapons 1-7 like a car. AI weapons that need a car in driving mode (bloodhound lock, oil
   slick) still pass walkers by, as they do the bosses.
-- Speed and jumping are the boss walkers' own. Start grid place is the player's usual one (the mech drops in from 10
+- Speed and jumping are the boss walker's own. Start grid place is the player's usual one (the mech drops in from 10
   units up, as the boss does).
 - No rage boost and no start boost (the walker classes have neither); the rage ring stays on the HUD.
 
@@ -189,7 +214,7 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Speed: a steady 45 at a full run (the boss mech's own reaches 56). Their clips' root motion is 4 to 20 units a second,
   and the hopper's jerks, so it is not used. Each has the scenery walker's step sounds. The beast's model faces the other
   way and is turned half round.
-- Steering, all walkers (the boss mech and Berg too): a human's turn now follows the steering value (before, full rate
+- Steering, all walkers (the boss mech too): a human's turn now follows the steering value (before, full rate
   whenever it was past 0.1, so a key kept turning while it ramped down), and a walker slows to 0.65 at full turn. The top
   turn rate is the boss's own.
 - Checkpoints: a played walker's height is left out of the gate test (within 25 units): the boss mech walks high enough
@@ -197,21 +222,6 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - A lap by key input works for all five on Sandy Bay track 1 (scripted keys along `tools/steer/sandybay_walker.txt`). It
   is still harder than in a car: the walkers weave, and the boss mech's first lap took about 2.5 minutes or more. No other
   track was lapped.
-
-## Blimp and spaceship (v1 item 4): decided, review
-
-- `/playas blimp|shuttle`; one-player arcade, quick and league races (the tour too). Elsewhere nothing changes.
-- **Drawing only.** The car stays the player's own car: its physics, collision box, camera, weapons, HUD, sounds. The model is
-  drawn in place of the bricks, wheels and seated driver. So it is as fast and as wide to other cars as the car chosen, and
-  it "hovers" (no flight).
-- "The spaceship" is taken to be the Mars shuttle (`LOM\Objects\Models\shuttle.MD2`: on Mars and at Sandy Bay's rocket
-  jump). Other things it could be: the Martian hover craft (`LOM\Cars\Models\red_hoverer`, `blue_hover`, `purp_hover`, which
-  have UFO sounds), or `Sandy Island\Objects\Models\shuttle.MD2`, which no world places (not looked at).
-- The blimp is Sandy Bay's Adventurers airship with its two propellers, turning.
-- Size follows the chosen car: the blimp 1.7 car lengths and at most 2.4 car widths, the shuttle 1.35 and 2.4; the blimp
-  hangs 0.35 above the road, the shuttle 0.6. Parts of the model reach beyond the collision box and pass through things.
-- Bricks knocked off in a crash still fly off; a wrecked car's driver is still seen on foot. The car's own shadow, tyre
-  marks and dust stay.
 
 ## Tour (v1 item 3): decided, review
 
