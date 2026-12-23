@@ -11,6 +11,7 @@
 #include "Engine/Objects/Object Flags.h"
 #include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
 
@@ -438,6 +439,7 @@ int cWeaponIcespikes::PreventCollisionImpulse(cCollisionInfo* p_contact)
 		return 1;
 	}
 
+	PlusBrickWalker::HitAt(*GetPosition()); // PLUS
 	other->ProcessMessage(LRMSG_HitIceSpike, this);
 	ShatterSpike();
 	return 0;

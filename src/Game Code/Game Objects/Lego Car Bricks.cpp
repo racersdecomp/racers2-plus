@@ -364,6 +364,11 @@ void cCarBrickManager::DetatchAllBricks(float p_a)
 // FUNCTION: LEGORACERS2 0x43f4e0
 int cCarBrickManager::DetatchNextBrick(float p_a)
 {
+	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOff(m_pCar) : -1; // PLUS
+	if (next >= 0) {
+		DetatchBrickFromCar(next, p_a);
+		return 1;
+	}
 	for (int i = 0; i < m_numBricks; i++) {
 		if (((m_ppBricks[i]->m_State) & 1) != 0) {
 			DetatchBrickFromCar(i, p_a);
@@ -376,6 +381,11 @@ int cCarBrickManager::DetatchNextBrick(float p_a)
 // FUNCTION: LEGORACERS2 0x43f520
 int cCarBrickManager::AttatchNextBrick(float p_a)
 {
+	int next = PlusBrickWalker::Count ? PlusBrickWalker::NextOn(m_pCar) : -1; // PLUS
+	if (next >= 0) {
+		AttatchBrickToCar(next, p_a);
+		return 1;
+	}
 	for (int i = m_numBricks; i > 0; i--) {
 		if ((m_ppBricks[i - 1]->m_State & 4) != 0) {
 			AttatchBrickToCar(i - 1, p_a);
@@ -585,7 +595,9 @@ int cLegoCarBrick::UpdateObject(float p_time)
 		if (m_pInitPosition->UniqueRotation != 0) {
 			rot *= BrickRots[m_pInitPosition->UniqueRotation];
 		}
-		PlusBrickWalker::Place(this, pos, rot); // PLUS
+		if (PlusBrickWalker::Count) {
+			PlusBrickWalker::Place(this, pos, rot); // PLUS
+		}
 		if (m_State & 1) {
 			SetPosition(pos);
 			SetOrientation(rot);

@@ -43,7 +43,7 @@ void cLegoUniqueBlocks::InitialiseUniqueModelBlocks(int p_turn)
 	}
 	SetUniqueBlockMask(m_GenericList, BlockMask, -1);
 	SetUniqueBlockMask(m_WorldList, BlockMask, -1);
-	PlusBrickWalker::MarkBricks(BlockMask, m_Count); // PLUS
+	PlusBrickWalker::MarkBricks(BlockMask, m_Count, m_ppCars, m_numCars, m_numGarageCars > 0); // PLUS
 
 	int i;
 	if (m_numGarageCars + m_numCars != 0) {

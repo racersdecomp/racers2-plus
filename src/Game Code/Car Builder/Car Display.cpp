@@ -10,6 +10,7 @@
 #include "Game Code/Bricks/LegoBrick Utils.h"
 #include "Engine/Core/Memory.h"
 #include "Game Code/Game Objects/Lego Car.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 // Static initialisers (not reproduced): 0x46a240/0x46a250 (2 pi, from maths.h), 0x46a260/0x46a270
 // (a "noname" String24 global at 0x571628), 0x46a280 - 0x46a2c0 (float globals computed at start-up,
@@ -18,11 +19,13 @@
 
 // The description of a wheel peg, built in one expression (the same shape as cBrickManager's, Brick Builder.cpp).
 
+static const int c_displayBricks = 60; // PLUS: was 36
+
 // FUNCTION: LEGORACERS2 0x46a2e0
 void cCarDisplay::Initialise()
 {
-	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(36 * sizeof(cObject*), /* PORT: was 0x90 */ "lego brick array in Car Display in car builder");
-	for (int i = 0; i < 36; i++) {
+	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(c_displayBricks * sizeof(cObject*), /* PORT: was 0x90; PLUS: a walker has more than 36 */ "lego brick array in Car Display in car builder");
+	for (int i = 0; i < c_displayBricks; i++) {
 		m_ppBricks[i] = (cObject*) cLegoBrickUtils::CreateALegoBrick();
 	}
 
@@ -54,7 +57,7 @@ void cCarDisplay::ShutDown()
 		}
 	}
 
-	for (i = 35; i >= 0; i--) {
+	for (i = c_displayBricks - 1; i >= 0; i--) {
 		cLegoBrickUtils::DestroyALegoBrick(((cLegoBrickObject**) m_ppBricks)[i]);
 	}
 
@@ -88,6 +91,34 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 	}
 
 	int i;
+	int walker = PlusBrickWalker::KindOf(*p_data); // PLUS: standing on p_pos
+	if (walker >= 0) {
+		cLegoUniqueBlocks* bricks = (cLegoUniqueBlocks*) m_pUniqueBricks;
+		int id;
+		Vector place;
+		Quaternion turn;
+		Matrix matrix;
+		matrix = p_rot;
+		for (i = 0; i < c_displayBricks && PlusBrickWalker::Standing(walker, i, bricks, id, place, turn); i++) {
+			cCarBrick* brick = (cCarBrick*) m_ppBricks[i];
+			brick->ChangeBrickModel(id, 0, bricks->GetUniqueModel(id, 0));
+			place *= matrix;
+			place += p_pos;
+			place.y -= 0.4f; // the middle of the view
+			Quaternion rot = p_rot;
+			rot *= turn;
+			brick->SetPosition(place);
+			brick->SetOrientation(rot);
+			brick->Activate();
+		}
+		m_Count = i;
+		for (int wheel = 0; wheel < 9; wheel++) {
+			for (int corner = 0; corner < 4; corner++) {
+				m_Objs[wheel][corner]->GetControl().SetRenderSleep(1);
+			}
+		}
+		return;
+	}
 	m_Count = p_data->ActiveBricks;
 	sBrickCreationInfo* entry = p_data->BrickData;
 	for (i = 0; i < m_Count; i++, entry++) {

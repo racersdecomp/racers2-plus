@@ -135,7 +135,6 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 	}
 	cLegoRacer::UpdateObject(p_time);
 	UpdateWheelie(p_time);
-	PlusBrickWalker::Test(this); // PLUS
 	switch (m_Mode) { // `sub eax,2; je`: a switch; the default body is laid out first
 	// The body object at mover+0x58 is reached as a member here, not via the inline accessor: the accessor binds
 	// the mover to a one-use temp, both arms then start with `lea edi` and c2 head-merges it above the branch.
@@ -435,12 +434,18 @@ void cLegoNormalRacer::HitThePits(float p_amount)
 // FUNCTION: LEGORACERS2 0x447c50
 void cLegoNormalRacer::StartWheelie(float p_a)
 {
+	if (PlusBrickWalker::Is(m_pCar)) {
+		return; // PLUS: it has no front wheels to lift
+	}
 	m_WheelieTime = p_a;
 }
 
 // FUNCTION: LEGORACERS2 0x447c60
 void cLegoNormalRacer::DoWheelie(float p_a)
 {
+	if (PlusBrickWalker::Is(m_pCar)) {
+		return; // PLUS
+	}
 	m_WheelieTime = p_a + m_WheelieTime;
 }
 

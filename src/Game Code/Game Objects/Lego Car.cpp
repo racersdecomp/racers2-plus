@@ -984,9 +984,6 @@ int cLegoCar::SpecialCameraControl(cCamera* p_camera, int& p_result)
 		}
 	}
 	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance, scale);
-	if (PlusBrickWalker::Car == this) {
-		PlusBrickWalker::Look(p_camera); // PLUS
-	}
 	return 1;
 }
 
@@ -1427,6 +1424,12 @@ void cLegoCar::CollisionCallBack(cCollisionInfo* p_info, cPhysicsCollInfo& p_phy
 					m_HitStrength = f;
 					m_HitCooldown = 0.2f;
 					m_CollisionNormal = p_info->m_Normal;
+					if (PlusBrickWalker::Count) { // PLUS: which side it was
+						Vector side = p_info->m_PointA;
+						side += *p_info->m_Objects[0]->GetPosition();
+						side -= *GetPosition();
+						PlusBrickWalker::HitFrom(this, side);
+					}
 				}
 			}
 			}
@@ -1503,8 +1506,13 @@ void cLegoCar::ProcessSounds()
 	}
 	m_Voices[0]->SetVol(engineVolume0, engineVolume0);
 	m_Voices[1]->SetVol(engineVolume1, engineVolume1);
-	m_Voices[0]->StartSound();
-	m_Voices[1]->StartSound();
+	if (PlusBrickWalker::Is(this)) {
+		slip = 0.0f; // PLUS: no engine and no tyres; its steps are its own
+	}
+	else {
+		m_Voices[0]->StartSound();
+		m_Voices[1]->StartSound();
+	}
 	if (m_pWheelData->m_Type != 0xd) {
 		if (slip >= 3.0f) {
 			if (fade < 0.6f) {

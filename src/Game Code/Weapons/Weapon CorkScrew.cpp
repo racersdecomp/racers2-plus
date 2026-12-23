@@ -17,6 +17,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Objects/cSpinner.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 #include <stdlib.h>
 #include <string.h>
@@ -715,6 +716,7 @@ int cWeaponCorkScrew::PreventCollisionImpulse(cCollisionInfo* p_contact)
 		other = p_contact->m_Objects[1]->pOwner;
 	}
 
+	PlusBrickWalker::HitAt(Pos); // PLUS
 	other->ProcessMessage(LRMSG_HitByCorkScrew, this);
 
 	if (other->pPhysicsObject->IsMobile(0)) {

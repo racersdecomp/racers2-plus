@@ -12,6 +12,7 @@
 #include "Game Code/Effects/Effects Manager.h"
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 #include <math.h>
 #include "Engine/Render/Sub Frame.h" // PLUS
@@ -476,6 +477,7 @@ void cWeaponSlizer::CollisionCallBack(cCollisionInfo* contact, cPhysicsCollInfo&
 		if (other == this) {
 			other = contact->m_Objects[1]->pOwner;
 		}
+		PlusBrickWalker::HitAt(*GetPosition()); // PLUS
 		other->ProcessMessage(LRMSG_HitBySlizer, this);
 	}
 	if (m_State == tWeaponStateReleased) {

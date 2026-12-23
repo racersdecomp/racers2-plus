@@ -1207,10 +1207,10 @@ void cSecondaryManager::SetRaceData()
 	}
 
 	ChooseCars();
-	if (gpRaceData->GameType == tGameTypeOnePlayer && PlusBrickWalker::Chosen()
+	if (gpRaceData->GameType == tGameTypeOnePlayer && PlusBrickWalker::Switch() >= 0
 		&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
 			|| gpRaceData->RaceType == tRaceTypeLeague)) {
-		PlusBrickWalker::GiveBricks(&gpRaceData->RacerData[0].Bricks); // PLUS
+		gpRaceData->RacerData[0].Bricks = *PlusBrickWalker::Set(PlusBrickWalker::Switch()); // PLUS
 	}
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		int index = gpRaceData->RacerData[i].Bricks.ChassisIndex;

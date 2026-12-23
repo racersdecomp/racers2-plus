@@ -141,10 +141,25 @@ Connection design (agreed 2026-12-22):
 - Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
 - Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
   mechs' short shield.
-- Mechs are built from real bricks and lose them like cars (prototype: branch w/op348, red mech; owner likes the look).
-  Finish the red mech first (leg animation, drop order, sounds, car select, split screen, online), then the hopper and
-  beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
+- Mechs are built from real bricks and lose them like cars (owner likes the look). The red mech is done ("Brick-built
+  walkers"); next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
   minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
+
+## Brick-built walkers (the red mech): decided, review
+
+- In car select it is one step LEFT of the first car, in the lobby the last car ("CAR: RED MECH"); `/playas bricks` puts it
+  in place of the chosen car (arcade, quick, league). Any race that has car select, split screen, battle and online.
+- Underneath it is a car: speed, steering, jumps, weapons, rage boost, repair lane, wreck and driver on foot are the car's
+  own and so are the computer drivers' weapons against it. No start wheelie, engine, tyre marks or wheel dust.
+- 35 bricks come off, the outermost of a limb first and near the hit first (the side a missile, a car or a wall came from,
+  for a second after it). 16 black and grey ones never do: it runs on them until its health is gone.
+- Legs: a foot that is down stays where it is on the ground; stride and step rate follow the speed, so at full speed it
+  runs. It stands with its feet under it, sets them on slopes, hangs them in the air and gives at the knees on landing. The
+  body stays half way between the road's upright and the world's and leans into speed and turns.
+- Sounds: the Martian mechs' own steps, joints and start, quiet when it walks slowly, louder with speed.
+- It is a brick set like any other, recognised by its bricks, so saves, the lobby and netplay carry it unchanged. All
+  players need this version (the version check sees to that). In the original's mode (`/stretch`) it is not offered.
+- Another walker is one more table in `Plus Brick Walker Layout.h`: pieces, frame, one to four legs, seat, sounds.
 
 ## Playable walkers (v1 item 4, Mars mech and Berg): decided, review
 

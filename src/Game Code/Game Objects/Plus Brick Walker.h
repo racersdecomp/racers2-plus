@@ -1,15 +1,21 @@
 #ifndef PLUS_BRICK_WALKER_H
 #define PLUS_BRICK_WALKER_H
 
-// PLUS prototype: /playas bricks, a red mech built of the car builder's bricks. Underneath it is an ordinary car: its
-// physics, health, brick manager, repair lane, weapons and wreck are the car's own. Three things differ: the brick set
-// is ours (piece numbers and places, below), every brick is carried by a bone of the Martian red mech's skeleton, and
-// a few black bricks that cannot come off (the frame) are drawn in place of the chassis and wheels.
+// PLUS: walkers built of the car builder's bricks (PLUS.md "Brick-built walkers"). Underneath each is an ordinary car: its
+// physics, health, brick manager, repair lane, weapons and wreck are the car's own. What differs:
+// - The brick set is ours. A racer whose set is one of ours (KindOf) drives that walker; so car select, the lobby, split
+//   screen and netplay carry it as they carry any car.
+// - Every brick is carried by a joint of the walker, and the joints are moved by our own legs: a foot on the ground stays
+//   where it was put down.
+// - Black bricks that cannot come off (the frame) are drawn in place of the chassis and wheels.
+// The walkers themselves are data: Plus Brick Walker Layout.h.
+// All state is per car, in this unit's statics, so netplay's snapshots have it. It is made in ticks only.
 
-class cCamera;
 class cLegoCar;
 class cLegoCarBrick;
-class cLegoNormalRacer;
+class cLegoRacer;
+class cLegoUniqueBlocks;
+class cModel;
 class cObject;
 class Quaternion;
 struct sBrickCreationWrapper;
@@ -17,23 +23,36 @@ struct Vector;
 
 namespace PlusBrickWalker
 {
-extern cLegoCar* Car; // the car that is one, or 0
+// The choice.
+int Kinds();                                       // how many there are to choose; none in the original's mode ("/stretch")
+const char* Title(int p_kind);                     // "RED MECH"
+sBrickCreationWrapper* Set(int p_kind);            // its brick set
+int KindOf(const sBrickCreationWrapper& p_set);    // which walker the set is, -1: a car
+int Switch();                                      // of /playas, -1: none
+// The bricks to load: the walkers' among p_sets, or all of them (the front end).
+void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_numSets, int p_all);
+// Standing still, for a picture in the menus: piece p_index and its place over the ground. 0: there are no more.
+int Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, int& p_brick, Vector& p_pos, Quaternion& p_rot);
 
-int Chosen();                                    // /playas bricks
-void GiveBricks(sBrickCreationWrapper* p_set);   // the racer's brick set, before the wheels are chosen from it
-void MarkBricks(int* p_mask, int p_count);       // the frame's pieces, for cLegoUniqueBlocks to load
-
+// The race.
+extern int Count; // how many cars are walkers
 void Load(cLegoCar* p_car);   // at the end of a car's InitialiseObject
 void Unload(cLegoCar* p_car); // at the start of its ShutDownObject
-void Update(cLegoCar* p_car, float p_time); // each tick: the walk and every piece's place
-
-void Look(cCamera* p_camera);         // tests: a camera of our own
-void Test(cLegoNormalRacer* p_racer); // tests: hits and moves
+int Is(const cLegoCar* p_car);
+void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own and before its bricks'
 
 // Where a brick on the car (or coming back to it) belongs. 0: not one of ours, the car's own place stands.
 int Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot);
+// The driver: the seat in the car's frame, and the turn from the car's.
+int Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn);
+// A hit in the world: the next bricks to go are the ones near it.
+void HitAt(const Vector& p_pos);
+void HitFrom(cLegoCar* p_car, const Vector& p_direction); // towards what was hit
+// The brick to come off next, or to come back next. -1: the car's own order.
+int NextOff(const cLegoCar* p_car);
+int NextOn(const cLegoCar* p_car);
 
-// From cGeneralMobileFadable::Render, only while Car is set. 1: the object has been dealt with, do not draw it.
+// From cGeneralMobileFadable::Render, only while Count is set. 1: the object has been dealt with, do not draw it.
 int Draw(cObject* p_object);
 } // namespace PlusBrickWalker
 

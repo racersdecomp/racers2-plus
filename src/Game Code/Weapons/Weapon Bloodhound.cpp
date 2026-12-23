@@ -14,6 +14,7 @@
 #include "Game Code/AI/Berg AI.h"
 #include "Engine/Core/Random.h"
 #include "Game Code/Game Objects/Lego Object Messages.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Objects/CheckPoint.h"
 
@@ -573,6 +574,7 @@ int cWeaponBloodhound::AttackTarget()
 	float distSq = toAim.GetLengthSquared();
 	if (distSq < 3.0f) {
 		m_SubState = tBloodhoundExplode;
+		PlusBrickWalker::HitAt(Pos); // PLUS
 		m_pTarget->ProcessMessage(LRMSG_HitByBloodhound, this);
 	}
 	return 0;
@@ -648,6 +650,7 @@ void cWeaponBloodhound::CollisionCallBack(cCollisionInfo* p_contact, cPhysicsCol
 	}
 	if (other == gpRaceData->m_pBaseTerrain || other->pPhysicsObject->GetPhysicsGroup() == 0 || other->pPhysicsObject->GetPhysicsGroup() >= 0x400) {
 		m_SubState = tBloodhoundExplode;
+		PlusBrickWalker::HitAt(Pos); // PLUS
 		other->ProcessMessage(LRMSG_HitByBloodhound, this);
 	}
 }

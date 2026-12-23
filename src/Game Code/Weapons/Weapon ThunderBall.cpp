@@ -14,6 +14,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Render/Texture UV.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 #include <math.h>
 #include "Engine/Render/Sub Frame.h" // PLUS
@@ -376,6 +377,7 @@ int cWeaponThunderBall::RadiusCollisionCheck(int p_state, int p_value)
 			d -= *((cGeneralMobile*) other->GetCurrentMobile())->GetPosition();
 			float len = sqrtf(d.GetLengthSquared());
 			if (!(len > m_Radius) && m_Hit[i] == 0) {
+				PlusBrickWalker::HitAt(m_Pos); // PLUS
 				float amount = (float) p_value;
 				m_Hit[i] = 1;
 				if (p_state < 3) {

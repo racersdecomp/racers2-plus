@@ -100,7 +100,7 @@ void cGeneralMobileFadable::Render()
 		if (PlusVehicle::Car && PlusVehicle::Draw(this)) {
 			return; // PLUS
 		}
-		if (PlusBrickWalker::Car && PlusBrickWalker::Draw(this)) {
+		if (PlusBrickWalker::Count && PlusBrickWalker::Draw(this)) {
 			return; // PLUS
 		}
 

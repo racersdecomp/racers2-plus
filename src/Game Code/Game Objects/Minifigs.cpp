@@ -30,6 +30,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 17 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -466,6 +467,10 @@ void cLegoMiniFig::DoSeatPositionThing(Vector* p_pos)
 	pos += off;
 	Matrix matrix;
 	matrix = rot;
+	Quaternion turn;
+	if (PlusBrickWalker::Count && PlusBrickWalker::Seat(m_pRacer, pos, turn)) {
+		rot *= turn; // PLUS
+	}
 	pos *= matrix;
 	if (!p_pos) {
 		p_pos = m_pRacer->GetPosition();

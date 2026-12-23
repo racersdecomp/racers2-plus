@@ -12,6 +12,7 @@
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Objects/Minifig Bodyparts.h"
+#include "Game Code/Game Objects/Plus Brick Walker.h"
 #include "Game Code/Overlay/Font.h"
 
 #include "lobby.h"
@@ -30,7 +31,7 @@ enum { eRowName, eRowDriver, eRowBuildDriver, eRowCar, eRowBuildCar, eRowBack };
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
 enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
 enum eBuilding { eBuildNothing, eBuildDriver, eBuildCar };
-enum { c_drivers = 8, c_cars = 36 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
+enum { c_drivers = 8, c_cars = 36, c_firstWalker = 100 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
 sState s_state;
 ePage s_page;
@@ -177,7 +178,16 @@ void WhichCar(char* p_out, int p_size)
 		}
 		index -= NumCarsPerWorld[world];
 	}
+	if (index >= 0 && index < PlusBrickWalker::Kinds()) {
+		snprintf(p_out, p_size, "CAR: %s", PlusBrickWalker::Title(index));
+		return;
+	}
 	snprintf(p_out, p_size, "CAR: YOUR OWN");
+}
+
+int Cars() // to choose from: after the prebuilt ones the brick-built walkers
+{
+	return c_cars + PlusBrickWalker::Kinds();
 }
 
 int MayChoose() { return Leads() && !SeriesRunning(s_state.series); }
@@ -555,8 +565,9 @@ int Change(int p_item, int p_step)
 		return 1;
 	}
 	if (p_item == eRowCar) {
-		s_car = s_car < 0 ? (p_step > 0 ? 0 : c_cars - 1) : (s_car + p_step + c_cars) % c_cars;
-		const sBrickCreationWrapper* car = gTheGameManager.pSecondaryManager->pCarCreationData[CarNumber(s_car)];
+		s_car = s_car < 0 ? (p_step > 0 ? 0 : Cars() - 1) : (s_car + p_step + Cars()) % Cars();
+		const sBrickCreationWrapper* car = s_car >= c_cars ? PlusBrickWalker::Set(s_car - c_cars) :
+			gTheGameManager.pSecondaryManager->pCarCreationData[CarNumber(s_car)];
 		if (car) {
 			own.bricks = *car;
 		}
@@ -816,12 +827,17 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 {
 	sBrickCreationWrapper** cars = gTheGameManager.pSecondaryManager->pCarCreationData;
 	s_car = -1;
-	if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
+	int walker = p_car - c_firstWalker;
+	if (walker >= 0 && walker < PlusBrickWalker::Kinds()) {
+		s_car = c_cars + walker;
+		p_car = 0;
+	}
+	else if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
 		s_car = (int) (p_random % c_cars);
 		p_car = CarNumber(s_car);
 	}
 	memset((void*) &p_loadout, 0, sizeof(p_loadout));
-	p_loadout.bricks = *cars[p_car];
+	p_loadout.bricks = s_car >= c_cars ? *PlusBrickWalker::Set(walker) : *cars[p_car];
 	s_driver = -1;
 	p_loadout.character = gpGameData->m_StoredCharacters[0];
 	if (!ValidCharacter(p_loadout.character)) {
