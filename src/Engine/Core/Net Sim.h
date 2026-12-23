@@ -1,7 +1,7 @@
 #ifndef NETSIM_H
 #define NETSIM_H
 
-// PLUS: rollback netplay (ROLLBACK.md). The original's simulation reads a few things that only drawing sets, so what a tick
+// PLUS: rollback netplay (NETWORKING.md "Rollback"). The original's simulation reads a few things that only drawing sets, so what a tick
 // does depends on what this machine's camera drew. A rolled back tick is run again without drawing, and two machines have
 // two cameras, so netplay needs a simulation that does not look. "/netsim" switches that on; without it nothing changes.
 

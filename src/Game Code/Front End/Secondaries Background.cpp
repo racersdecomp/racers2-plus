@@ -227,6 +227,7 @@ int cSecondaryBackGroundManager::GetNextMenuBackGround()
 	case tMenuGameOptions:
 		return 3;
 	case tMenuLoadSave:
+	case tMenuPlusSlots: // PLUS
 		return 3;
 	case tMenuBootLoadGame:
 		return 3;

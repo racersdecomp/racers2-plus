@@ -6,6 +6,7 @@
 // --inject FILE.js runs in the page before its own scripts (to watch what it asks of the browser).
 // STEPs, in order:  wait:SECONDS   until:REGEX (a console line, 300 s at most)   shot:FILE.png   key:NAME[:SECONDS held]
 //   reload[:QUERY] (waits for the saves to be written first; the same query unless one is given)   eval:JAVASCRIPT (its value is printed)
+//   click:X:Y (parts of the canvas)
 //   get:PAGE_PATH:FILE (a file of the page's file system, written here)   fps:SECONDS
 // NAME: Enter Escape Space ArrowUp ArrowDown ArrowLeft ArrowRight or a letter. Ends the browser it started.
 import { writeFileSync, readFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -123,6 +124,15 @@ try {
       await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
       await sleep(1000 * held);
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
+    } else if (kind === 'click') { // click:X:Y, parts of the canvas
+      const box = JSON.parse((await send('Runtime.evaluate', { returnByValue: true, expression:
+        "JSON.stringify(document.querySelector('canvas').getBoundingClientRect())" })).result.result.value);
+      const at = { x: box.x + box.width * rest[0], y: box.y + box.height * rest[1], button: 'left', clickCount: 1 };
+      await send('Input.dispatchMouseEvent', { ...at, type: 'mouseMoved', button: 'none' });
+      await sleep(500);
+      await send('Input.dispatchMouseEvent', { ...at, type: 'mousePressed' });
+      await sleep(150);
+      await send('Input.dispatchMouseEvent', { ...at, type: 'mouseReleased' });
     } else log('unknown step ' + step);
   }
   await Promise.race([send('Browser.close'), sleep(3000)]);

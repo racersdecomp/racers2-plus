@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The rollback experiment (ROLLBACK.md): build with -DLR2_ROLLBACK=ON into build-port-rollback/, run a scenario of
+"""The rollback experiment (NETWORKING.md "Rollback"): build with -DLR2_ROLLBACK=ON into build-port-rollback/, run a scenario of
 tools/rt.py with port/rollback_test.cpp on, and say which memory differed after running the same ticks again.
 
   python tools/rollback.py [SCENARIO] [--n 30] [--every 300] [--cont a|c] [--set all|heap] [--skip TEXT]... [check args]
@@ -28,7 +28,7 @@ import port  # noqa: E402
 
 BASE = 0x400000
 
-# What still differs under --netsim (ROLLBACK.md): members written from what was drawn that only drawing and the object's
+# What still differs under --netsim (NETWORKING.md "Rollback"): members written from what was drawn that only drawing and the object's
 # own sun flare read. --drawn leaves them out, to see what else differs; without it they are compared and the run fails.
 DRAWN = ["cWeaponBloodhound.m_ExhaustQuads", "cWeaponSlizer.m_Polys", "cWeaponNemesis.m_WhorlQuads",
          "cWeaponNemesis.m_WhispQuads", "cBonusVortex.m_Funnel", "cBonusVortex.m_Cone", "cSunFlare.m_Fade"]

@@ -25,9 +25,11 @@ static int s_textInput;
 // Input: written by the event watch and UpdatePads() on the main thread, read by any thread.
 static unsigned char s_keys[Platform::eKey_Count];
 static unsigned char s_keyPressed[Platform::eKey_Count]; // since the last KeyHit
-static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
-static float s_mousePart[3]; // what is left of each below one, where the system reports fractions
+static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel, s_movedX, s_movedY;
+static float s_mousePart[5]; // what is left of each below one, where the system reports fractions
 static unsigned char s_mouseButtons[4];
+static Uint64 s_mousePressed[4]; // when each last went down: a click can be over before it is read
+static float s_pointerX = -1.0f, s_pointerY;
 static int s_padPressed; // since the last PadHit
 static SDL_AtomicInt s_interrupted; // PLUS: since the last Interrupted()
 
@@ -99,6 +101,10 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 	case SDL_EVENT_MOUSE_MOTION:
 		Move(&s_mouseX, &s_mousePart[0], p_event->motion.xrel);
 		Move(&s_mouseY, &s_mousePart[1], p_event->motion.yrel);
+		Move(&s_movedX, &s_mousePart[3], p_event->motion.xrel);
+		Move(&s_movedY, &s_mousePart[4], p_event->motion.yrel);
+		s_pointerX = p_event->motion.x;
+		s_pointerY = p_event->motion.y;
 		break;
 	case SDL_EVENT_MOUSE_WHEEL:
 		Move(&s_mouseWheel, &s_mousePart[2], p_event->wheel.y * 120.0f);
@@ -111,6 +117,9 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 																   : p_event->button.button - 1;
 		if (button >= 0 && button < 4) {
 			s_mouseButtons[button] = p_event->button.down ? 0x80 : 0;
+			if (p_event->button.down) {
+				s_mousePressed[button] = SDL_GetTicks();
+			}
 		}
 		break;
 	}
@@ -856,6 +865,7 @@ void ReadMouse(sMouse* p_mouse)
 {
 	if (Replay::Active()) {
 		memset(p_mouse, 0, sizeof(*p_mouse));
+		Replay::ReadMouse(p_mouse);
 		return;
 	}
 
@@ -863,6 +873,29 @@ void ReadMouse(sMouse* p_mouse)
 	p_mouse->m_Y = SDL_SetAtomicInt(&s_mouseY, 0);
 	p_mouse->m_Wheel = SDL_SetAtomicInt(&s_mouseWheel, 0);
 	memcpy(p_mouse->m_Buttons, s_mouseButtons, sizeof(s_mouseButtons));
+	for (int i = 0; i < 4; i++) {
+		if (s_mousePressed[i] && SDL_GetTicks() - s_mousePressed[i] < 100) {
+			p_mouse->m_Buttons[i] = 0x80;
+		}
+		s_mousePressed[i] = 0;
+	}
+}
+
+int PointerPosition(float* p_x, float* p_y)
+{
+	if (Replay::Active()) {
+		return Replay::Pointer(p_x, p_y);
+	}
+	int width, height;
+	if (s_pointerX < 0.0f || !s_window || SDL_GetWindowRelativeMouseMode(s_window) || !SDL_GetWindowSize(s_window, &width, &height) ||
+		width <= 0 || height <= 0) {
+		*p_x = (float) SDL_SetAtomicInt(&s_movedX, 0);
+		*p_y = (float) SDL_SetAtomicInt(&s_movedY, 0);
+		return 0;
+	}
+	*p_x = s_pointerX / width;
+	*p_y = s_pointerY / height;
+	return 1;
 }
 
 int GamepadCount()
@@ -1128,6 +1161,45 @@ int PathExists(const char* p_path)
 	char path[1024];
 	ResolvePath(p_path, path, sizeof(path));
 	return SDL_GetPathInfo(path, NULL);
+}
+
+int RenameFile(const char* p_from, const char* p_to)
+{
+	char from[1200], to[1200];
+	ResolvePath(p_from, from, sizeof(from));
+	ResolvePath(p_to, to, sizeof(to));
+	return !SDL_GetPathInfo(to, NULL) && SDL_RenamePath(from, to);
+}
+
+static int LocalDate(SDL_Time p_time, sDate* p_date)
+{
+	SDL_DateTime local;
+	if (!SDL_TimeToDateTime(p_time, &local, true)) {
+		SDL_zerop(p_date);
+		return 0;
+	}
+	p_date->m_Year = local.year;
+	p_date->m_Month = local.month;
+	p_date->m_Day = local.day;
+	p_date->m_Hour = local.hour;
+	p_date->m_Minute = local.minute;
+	p_date->m_Second = local.second;
+	return 1;
+}
+
+int FileDate(const char* p_path, sDate* p_date)
+{
+	char path[1200];
+	ResolvePath(p_path, path, sizeof(path));
+	SDL_PathInfo info;
+	return SDL_GetPathInfo(path, &info) && LocalDate(info.modify_time, p_date);
+}
+
+void Now(sDate* p_date)
+{
+	SDL_Time now = 0;
+	SDL_GetCurrentTime(&now);
+	LocalDate(now, p_date);
 }
 
 int MakeDirectory(const char* p_path)

@@ -69,7 +69,8 @@ enum eMenuType {
 	tMenuPlusLobby = 50, // PLUS: the multiplayer lobby
 	tMenuButtonSymbols = 51, // PLUS: under tMenuControls
 	tMenuPlusGraphics = 52, // PLUS: size, frame limit, draw distance, renderer; tMenuGraphics is under it
-	MaxMenus = 52
+	tMenuPlusSlots = 53, // PLUS: the save slots; in the place of tMenuLoadSave
+	MaxMenus = 53
 };
 
 // PS2 enums of cMenuManager.
@@ -115,7 +116,8 @@ enum eYesNoSubMenuTasks {
 	tYesNoSubMenuTaskNone = -1,
 	tYesNoSubMenuTaskQuitGame = 0,
 	tYesNoSubMenuTaskContinueAdventure = 1,
-	tYesNoSubMenuTaskLeagueConfirm = 2
+	tYesNoSubMenuTaskLeagueConfirm = 2,
+	tYesNoSubMenuTaskDeleteSlot = 3 // PLUS
 };
 
 #endif // MENUTYPE_H

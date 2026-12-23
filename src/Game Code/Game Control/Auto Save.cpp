@@ -1,6 +1,6 @@
 // PLUS: autosave (Auto Save.h). The original saves only where Sparky offers it, at a jump point. This writes the same file
 // whenever the adventure's progress changes: golden bricks, bonus games and their rewards, race results, a new world, a
-// new car. The first write of a run keeps the file it replaces as GameSave.bak. "/noautosave" turns it off.
+// new car. It goes to the slot in play (Save Slots.h). "/noautosave" turns it off.
 
 #include "Game Code/Game Control/Auto Save.h"
 
@@ -11,6 +11,7 @@
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Save Slots.h"
 #include "Game Code/Game Control/Story Control.h"
 #include "platform/Platform.h"
 
@@ -26,7 +27,6 @@ namespace
 sSaveData s_baseline;
 int s_haveBaseline;
 int s_requested;
-int s_backedUp;
 int s_newGame;   // not yet written since a new game was started
 int s_settled;   // frames in a world before the baseline is taken
 unsigned int s_shownAt; // the icon's first frame; 0: not yet drawn
@@ -68,41 +68,16 @@ int Settled()
 		&& story->m_FinishAction != tStoryFinishVisitedWorld && story->m_FinishAction != tStoryFinishLoadedGame;
 }
 
-// Copies the save to p_path + p_suffix. 1: done, or there is no save.
-int KeepOld(const char* p_path, const char* p_suffix)
-{
-	static unsigned char s_old[0x9df0];
-	Platform::sFile* file = Platform::FileOpen(p_path, Platform::eOpen_Read);
-	if (!file) {
-		return 1; // nothing to keep; our own file must not pass for the old one later
-	}
-	int size = Platform::FileRead(file, s_old, sizeof(s_old));
-	Platform::FileClose(file);
-	char backup[1100];
-	snprintf(backup, sizeof(backup), "%s%s", p_path, p_suffix);
-	return size == (int) sizeof(s_old) && Platform::SaveFile(backup, s_old, sizeof(s_old));
-}
-
 int Write()
 {
 	gTheGameManager.pStoryManager->SaveStoryData();
 	memset(LoadSaveDataBuffer, 0, sizeof(LoadSaveDataBuffer));
 	gTheGameManager.pSecondaryManager->CopyDataToSaveToBuffer();
-	char path[1024];
-	gTheGameManager.GetUserDataPath(path, 0, sizeof(path));
-	strcat(path, "\\");
-	strcat(path, g_savedGamesDir);
-	Platform::MakeDirectory(path);
-	strcat(path, "\\");
-	strcat(path, g_saveFileName);
-	if (!s_backedUp) {
-		s_backedUp = KeepOld(path, ".bak");
+	if (!SaveSlots::Write(s_newGame)) {
+		return 0;
 	}
-	// a new game replaces the adventure that was saved: that one is kept until the next new game
-	if (s_newGame) {
-		s_newGame = !KeepOld(path, ".previous");
-	}
-	return Platform::SaveFile(path, &LoadSaveDataBuffer, 0x9df0);
+	s_newGame = 0;
+	return 1;
 }
 
 // A rectangle of one colour, in fractions of the viewport's 4:3 part.
@@ -180,6 +155,9 @@ void Update()
 		}
 		memcpy((void*) &s_baseline, (const void*) &s_now, sizeof(s_now));
 		s_haveBaseline = 1;
+		if (s_newGame && SaveSlots::Active()) {
+			s_requested = 1; // it has a slot of its own, so it can be there from the start
+		}
 	}
 	if (!s_requested && !memcmp((const void*) &s_now, (const void*) &s_baseline, sizeof(s_now))) {
 		return;

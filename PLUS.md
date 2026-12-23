@@ -2,7 +2,7 @@
 
 This is the "plus" line: new features on top of the faithful port (`racers2-portable`, remote `upstream`).
 Merge upstream into plus only, never the other way. No game assets in the repo: new features use the player's own game data.
-What reading the code found is in `PLUS_RESEARCH.md`.
+What reading the code found is in [PLUS_RESEARCH.md](PLUS_RESEARCH.md); what is unchecked or open in [STATUS.md](STATUS.md) "Plus".
 
 ## v1 wishlist
 1. Widescreen and ultrawide, full native resolution.
@@ -109,7 +109,7 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - DRAW DISTANCE: how far away objects still appear, near (150) to furthest (8142); the original's detail levels give
   150 to 750. Far (750) is the default. Drawing only: races compute the same (near, far and furthest compared).
 - RENDERER: **SDL GPU is the default**, with Direct3D 8 to choose in the 32-bit Windows program (from the next start).
-  Every scenario was compared between them (GRAPHICS.md) and nothing speaks for Direct3D 8 as the default. If SDL cannot
+  Every scenario was compared between them (PORTING.md "Graphics") and nothing speaks for Direct3D 8 as the default. If SDL cannot
   open the graphics card, Direct3D 8 is used by itself. `LR2_GFX=d3d8|sdl` overrides the choice.
 - The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
   slider moved.
@@ -118,11 +118,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 ## High refresh rate: decided, review
 
 - **The simulation stays at 30 ticks a second.** It always was fixed: `GetPhysicsFPS` is 30, and the main loop runs as many
-  ticks as the clock asks for, whatever the frame rate. (PORT_QUEUE.md 55 said the step follows the frame time. It does
-  not in a race; menus and loading do go on by the frame.)
+  ticks as the clock asks for, whatever the frame rate. (Menus and loading
+  do go on by the frame.)
 - Why not 60 or 120: the driving is tuned for 30. With the tick rate changed and nothing else, the same keys give another
   game: the player's speed one second after the start is 6.0 at 30, 7.9 at 60, 9.9 at 120 (Sandy Bay), and the other worlds
-  are alike. It would also double what a rollback re-runs in the same time (ROLLBACK.md: 8 ticks in 8 to 12 ms).
+  are alike. It would also double what a rollback re-runs in the same time (NETWORKING.md "Rollback": 8 ticks in 8 to 12 ms).
 - **Pictures between ticks.** The original already draws cars, bricks, wheels and the camera between their last two ticks.
   Everything else stood still for a tick: at 90 a second, two pictures of three. Now particles, the pictures and texts over
   the race, bones, the sea and other water, rain, clouds, pickups, flames, weapon effects, spinning scenery and the camera's
@@ -337,18 +337,35 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.
 
-## Save slots (asked by owner 2026-12-22, design proposed, not yet built)
+## Save slots (asked by owner 2026-12-22; built, the details below decided, review)
 - Several saves, picked from the menu: new, load, copy, delete (with a confirm), each with its own autosave and backups.
 - A slot is labelled by its minifig and progress (golden bricks, world, date), so no typing is needed.
 - The existing GameSave becomes slot 1, untouched. Slots are plain files that can be copied in and out.
+
+- LOAD / SAVE is one page with eight slots: left and right on SLOT look through them. Files: `Saved Games/GameSave`, `GameSave2` to
+  `GameSave8`. The slot last loaded or saved is loaded at the next start (`slot` in `plus.cfg`).
+- SAVE GAME writes the slot in play only; COPY goes to the first empty slot.
+- NEW GAME in 1 PLAYER goes to the slot in play if that has no adventure yet, else to the first empty one, and starts with nothing
+  won; settings stay. All eight full: it cannot be chosen, and a line says why. On the LOAD / SAVE page it goes to the empty slot shown.
+- A new adventure is saved as soon as its world is there. One that is left before that leaves the slot in play as it was.
+- Nothing is destroyed: DELETE moves the slot's files to `Saved Games/Old saves/`, with date and time in the name. A damaged file is shown
+  as such, cannot be loaded, and is moved there before anything is written in its place.
+- `/stretch` has the original's page and `GameSave` only.
+- Test: `tools/slots_test.py` (keys, gamepad and mouse; also under Wine): after each run every save that was there before must still be somewhere.
+
+## The mouse in the menus: decided, review
+- The original has a pointer for all menus (hover, click, right click for back, sliders, the name's letters, the builders' bar) and never
+  switches it on. Plus does, but not with `/stretch`. In a window it is the system's pointer; in full screen the game's own, there once the mouse moves
+  and gone at the next key or button.
+- Not by mouse: the pause menu in a race, placing bricks in the car builder, and skipping its introduction (20 s, or ENTER).
 
 ## Autosave: decided, review
 
 - Writes the game's own `GameSave` (story and settings) in adventure mode: after a race or bonus game, and whenever the
   progress changes (golden bricks, unlocks, bonus rewards, a new world, a new car). Never between worlds, before the new
   world's car is built. Single races and settings changes on their own do not write.
-- `GameSave.bak`: the file before this run's first autosave. `GameSave.previous`: the adventure a new game replaced, kept
-  until another new game replaces one. `/noautosave` turns it off.
+- Each slot has its own `.bak`: the file before this run's first save to it. `.previous`, the adventure a new game replaced, comes only
+  with `/stretch` now: otherwise a new game takes a slot of its own. `/noautosave` turns it off.
 
 ## Dino Island plane and dinosaurs playable (owner, 2026-12-22), to build after the vehicle feedback
 - Picked in car select and the lobby like the other special vehicles; drive like a car, no engine sound, online and split screen.

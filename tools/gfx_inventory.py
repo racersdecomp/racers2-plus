@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What the game asks of Direct3D 8 at run time (GRAPHICS.md section 1).
+"""What the game asks of Direct3D 8 at run time (PORTING.md "Graphics").
 
   python -I tools/gfx_inventory.py run [SCENARIO ...]   run the ORIGINAL exe on the logging null device (default: all of
                                                         tools/rt.py), one file per scenario in build-port-x87/inventory/

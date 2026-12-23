@@ -1,4 +1,4 @@
-// PLUS: peer-to-peer rollback netplay for up to eight players (NETWORKING.md "Plus: rollback netplay", ROLLBACK.md).
+// PLUS: peer-to-peer rollback netplay for up to eight players (NETWORKING.md "Plus: rollback netplay", "Rollback").
 //
 // Every machine runs the whole race with "/netsim" and sends the others its own player's controls only. A tick for which
 // somebody's controls have not arrived is run with the last ones that did; when the real ones differ, the game's memory is put

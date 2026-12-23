@@ -2340,7 +2340,7 @@ void TraceFrameBoundary();
 void ClockFrame();
 void DrawHashFrame(DWORD p_frame);
 
-// --- frame dumps by frame number (GRAPHICS.md step 4), to compare the port's backends. LR2_FRAMEDUMP="100,200,m50"
+// --- frame dumps by frame number (PORTING.md "Graphics"), to compare the port's backends. LR2_FRAMEDUMP="100,200,m50"
 // (presented frames as LR2HOOK_STOPFRAME counts them; m<N>: the Nth picture of the movies), LR2_FRAMEDUMP_DIR=<dir>.
 // This writes the Direct3D 8 back buffer; the port's other backends read the same variables and write their own.
 const DWORD c_movieFrame = 0x80000000;
@@ -2619,7 +2619,7 @@ int VertsFor(D3DPRIMITIVETYPE p_type, UINT p_count)
 	}
 }
 
-// --- draw hashes (queue 24): LR2HOOK_DRAWHASH=<file>, headless only. One line per presented frame:
+// --- draw hashes: LR2HOOK_DRAWHASH=<file>, headless only. One line per presented frame:
 //   frame draws verts clear state transform vertex texture
 // state / transform / texture are the values in effect at each draw (not the calls that set them); vertex covers the
 // vertices the draw reads, exact bytes. Each column is chained over the frame's draws.
@@ -3856,7 +3856,7 @@ void InstallTaps()
 		n += PatchIat(g_base, "user32.dll", "GetActiveWindow", (void*) TapGetActiveWindow);
 	}
 	char soundPath[MAX_PATH];
-	if (GetEnvironmentVariableA("LR2HOOK_SOUNDLOG", soundPath, sizeof(soundPath))) { // null DirectSound (queue 24)
+	if (GetEnvironmentVariableA("LR2HOOK_SOUNDLOG", soundPath, sizeof(soundPath))) { // null DirectSound
 		g_soundOut = CreateFileA(soundPath, GENERIC_WRITE, FILE_SHARE_READ, 0, CREATE_ALWAYS, 0, 0);
 		g_soundStepUs = g_fixedStep;
 		int s = PatchIat(game, "dsound.dll", "DirectSoundCreate8", (void*) NdDirectSoundCreate8, 11);

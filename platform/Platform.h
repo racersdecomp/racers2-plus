@@ -1,7 +1,7 @@
 #ifndef PLATFORM_LAYER_H
 #define PLATFORM_LAYER_H
 
-// The platform layer: everything the game asks of the operating system goes through this interface (PLAN.md, "Platform
+// The platform layer: everything the game asks of the operating system goes through this interface (PORTING.md, "The platform
 // layer"). No SDL and no Windows types here; PlatformSDL.cpp implements it with SDL3. What only exists on Windows, and
 // only until the renderer, input and sound have moved, is in PlatformWin32.h.
 //
@@ -93,6 +93,9 @@ struct sMouse {
 	unsigned char m_Buttons[4]; // left, right, middle, fourth
 };
 void ReadMouse(sMouse* p_mouse);
+// Where the system's pointer is in the window, in parts of its size. 0: there is none (fullscreen, or it has not been here):
+// then how many pixels the mouse has moved since the last call.
+int PointerPosition(float* p_x, float* p_y);
 
 // Pads and joysticks, numbered from 0. The count grows when another is plugged in (seen by PollEvent); one unplugged
 // reads as at rest until another is plugged in, which takes its number: first the number of one of its own name, then
@@ -151,6 +154,13 @@ long long FileSize(sFile* p_file);                                    // -1 on f
 // what was there stays. For saves and settings, which a crash or a full disk must not take.
 int SaveFile(const char* p_path, const void* p_buf, unsigned int p_size);
 int PathExists(const char* p_path);                                   // a file or a directory
+// PLUS: moves or renames within a drive; 0 on failure, also if p_to is there already.
+int RenameFile(const char* p_from, const char* p_to);
+struct sDate { // local time; the month from 1
+	int m_Year, m_Month, m_Day, m_Hour, m_Minute, m_Second;
+};
+int FileDate(const char* p_path, sDate* p_date); // when it was last written
+void Now(sDate* p_date);
 int MakeDirectory(const char* p_path); // the last part of it; 1 also if it is there
 int ChangeDirectory(const char* p_path);
 // p_path as the system knows it: its slashes, and the case the parts that exist have on disk.
