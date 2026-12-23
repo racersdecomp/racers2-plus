@@ -219,12 +219,10 @@ void WritePlayer(FILE* p_file)
 	int mode = gTheGameManager.GameState;
 	cFoyerManager* foyer = gTheGameManager.pFoyerManager;
 	int state = mode == 3 && foyer ? (int) foyer->m_State : -1;
-	cLegoRacer* racer = mode == 3 && foyer ? foyer->m_pRacer : mode == 6 ? data.m_pRacer[0] : 0;
+	// The foyer keeps its racer's address after deleting it: while a world loads, only the state says that there is none.
+	int inFoyer = mode == 3 && foyer && foyer->m_State != tFoyerStateNone;
+	cLegoRacer* racer = inFoyer ? foyer->m_pRacer : mode == 6 ? data.m_pRacer[0] : 0;
 	cLegoCar* car = racer ? static_cast<cLegoNormalRacer*>(racer)->m_pCar : 0;
-
-#ifdef LR2_ASAN
-	car = 0; // the foyer keeps its racer's address after deleting it
-#endif
 
 	fputs(" P", p_file);
 	Word(p_file, &data.RaceType);
