@@ -85,6 +85,13 @@ Connection design (agreed 2026-12-22):
 - Rumble; suspend and resume on the Deck.
 - Not for now: ghost sharing, photo mode. (Spectating is decided and built: "Watching a race" below.)
 
+## Sound quality HIGH
+
+The original's HIGH (3D sound) has the effects 14 to 20 dB under MEDIUM while the music stays (PORTING.md "Sound quality HIGH is
+quieter"), and the choice is kept in the save, so a game loaded later is quiet too. In plus HIGH uses MEDIUM's volume curve and does
+not lose the 7.8 dB of a DirectSound 3D source: as loud as MEDIUM, with 3D placement and doppler. `/stretch` keeps the original's.
+The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` checks both, by the mixer's output.
+
 ## The settings menu: decided, review
 
 - GAME OPTIONS > GRAPHICS, by pad or keyboard: DISPLAY, SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, MORE (the

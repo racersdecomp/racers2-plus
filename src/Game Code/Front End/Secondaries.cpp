@@ -238,6 +238,7 @@ void cSecondaryManager::InitialiseObject()
 	FindAndStoreAvailableScreenReses();
 	PlusSettings::ApplyToGame(); // PLUS
 	if (!HasCommandLineSwitch("/stretch")) {
+		SetSoundSettings(); // PLUS: the kept volumes from the first sound on, not only once a save is loaded
 		// PLUS: the original draws at detail level 8 until a save is loaded or a slider is moved, whatever its page shows
 		gpRenderer->SetOptions(gpGameData->m_DetailLevel, gpGameData->m_ImageQuality, gpGameData->m_GraphicsCompression);
 	}

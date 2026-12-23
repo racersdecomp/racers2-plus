@@ -1,5 +1,6 @@
 #include "Engine/Core/Net Play.h"
 #include "Engine/Sound/Sound 3D.h"
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
 #include "platform/Sound.h"
 
 #include "Engine/Core/maths.h"
@@ -55,6 +56,7 @@ void cSound3D::Init(HWND p_hwnd)
 	IDirectSound8** ds = &m_pDs;
 
 	if (Platform::SoundCreate(ds) >= 0) {
+		Platform::Sound3DFullVolume(!PlusSettings::Original()); // PLUS
 		if ((*ds)->SetCooperativeLevel(p_hwnd, DSSCL_PRIORITY)) {
 			(*ds)->Release();
 			return;
@@ -344,8 +346,13 @@ int cSound3D::SetFrequency(IDirectSoundBuffer* p_buffer, int p_frequency)
 static cPS2SoundInterface* s_updateManager = 0;
 
 // The 3D voices use a steeper volume curve than the mono / stereo ones (10, not 4).
+// PLUS: with that curve and DirectSound's 7.8 dB off every 3D sound, HIGH quality had the effects 14 to 20 dB under the
+// music and MEDIUM. Here HIGH is as loud as MEDIUM (Init takes care of the 7.8 dB); /stretch keeps the original's.
 static inline LONG VolumeToDb3D(float p_volume)
 {
+	if (!PlusSettings::Original()) {
+		return VolumeToDb(p_volume);
+	}
 	ExtFloat level = LinearToLogVolume(p_volume); // PORT: not rounded, as in the original
 	return (LONG) ((level * 10.0f - 10.0f) * 1000.0f);
 }
