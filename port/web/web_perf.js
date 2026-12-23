@@ -1,12 +1,13 @@
 // Numbers of how the game runs, for a page that was opened with ?perf (WEB.md "Measuring"): a box in the corner, a line in the console
 // every five seconds, and all of it as text from lr2Perf.report(). Without ?perf only the counters' few additions are left.
 Module['lr2Perf'] = (() => {
-  const p = { start() {}, end() {}, shown() {} };
+  const p = { start() {}, end() {}, shown() {}, card() {} };
   if (typeof location === 'undefined' || !new URLSearchParams(location.search).has('perf')) return p;
 
   const WINDOW = 5000; // ms
   const began = performance.now();
   let frames = []; // { at: when the picture was handed over, gap: since the one before, work: ms of the page's thread, input: ms since the key }
+  let waited = 0, cardWaits = 0; // of the frame: ms that the page was free; of all: refreshes left out for the card
   let last = 0, resumed = 0, key = 0, sampled = 0, refresh = 0;
   let mixed = 0, mixPerSecond = 0, mixAt = began;
   let slow = 0, worst = 0, pictures = 0; // since the start
@@ -34,8 +35,16 @@ Module['lr2Perf'] = (() => {
     requestAnimationFrame(tick);
   });
 
+  // The program's sleeps (a movie's next picture, the graphics card's answer) are no work.
+  const timer = globalThis.setTimeout;
+  globalThis.setTimeout = (f, ms, ...rest) => {
+    const from = performance.now();
+    return timer((...a) => { if (resumed && from >= resumed) waited += performance.now() - from; f(...a); }, ms, ...rest);
+  };
+  p.card = (ms) => { cardWaits++; waited += ms; };
   p.start = () => { // the browser gave the thread back for a frame: the keys are read after this
     resumed = performance.now();
+    waited = 0;
     if (key) { sampled = key; key = 0; }
   };
   p.shown = () => { // the frame's commands are with the graphics card
@@ -52,7 +61,7 @@ Module['lr2Perf'] = (() => {
     while (frames.length && frames[0].at < now - WINDOW) frames.shift();
   };
   p.end = () => { // resumed is 0 while refreshes are left out (Plus' frame limit)
-    if (frames.length && resumed) frames[frames.length - 1].work = performance.now() - resumed;
+    if (frames.length && resumed) frames[frames.length - 1].work = Math.max(0, performance.now() - resumed - waited);
     resumed = 0;
   };
 
@@ -70,7 +79,7 @@ Module['lr2Perf'] = (() => {
       `sound: ${ctx ? `${ctx.state}, ${ctx.sampleRate} Hz, output ${n((ctx.baseLatency + (ctx.outputLatency || 0)) * 1000, 0)} ms` : 'none'}, mixing ${n(mixPerSecond)} ms a second`,
       `key to picture: ${keys.length ? n(keys[keys.length - 1]) + ' ms' : 'press one'}`,
       `since the start: ${n((performance.now() - began) / 1000, 0)} s, ${pictures} pictures, ${slow} later than 50 ms, longest ${n(worst, 0)} ms`,
-      `${c.width} x ${c.height}, card: ${gpu}`,
+      `${c.width} x ${c.height}, card: ${gpu}, waited for it ${cardWaits} times`,
     ];
   }
   p.report = () => [...lines(), 'page held up (second: ms): ' + (stalls.map((x) => `${x.at}: ${x.ms}`).join(', ') || 'never over 50 ms'), navigator.userAgent].join('\n');
