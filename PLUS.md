@@ -316,6 +316,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.
 
+## Save slots (asked by owner 2026-12-22, design proposed, not yet built)
+- Several saves, picked from the menu: new, load, copy, delete (with a confirm), each with its own autosave and backups.
+- A slot is labelled by its minifig and progress (golden bricks, world, date), so no typing is needed.
+- The existing GameSave becomes slot 1, untouched. Slots are plain files that can be copied in and out.
+
 ## Autosave: decided, review
 
 - Writes the game's own `GameSave` (story and settings) in adventure mode: after a race or bonus game, and whenever the
