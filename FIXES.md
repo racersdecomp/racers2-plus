@@ -96,6 +96,7 @@ Harness only (the game was right, the check was not)
   `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
   for an Xbox controller), with our own motor mix.
+- The full screen window is not topmost (the original's was): after Alt-Tab the game stayed drawn over the other program.
 - Our own mixer instead of DirectSound, following rules measured from it.
 - Movies are decoded by pl_mpeg and drawn through Direct3D, not DirectShow; they take frames from the game's clock.
 - CD audio through MCI and the CD volume control are gone (unreachable: the game always plays its music files).

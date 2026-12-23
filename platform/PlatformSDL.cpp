@@ -26,7 +26,6 @@ static unsigned char s_keys[Platform::eKey_Count];
 static unsigned char s_keyPressed[Platform::eKey_Count]; // since the last KeyHit
 static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
 static float s_mousePart[3]; // what is left of each below one, where the system reports fractions
-static int s_topmost;        // the full screen window: above the others while it has the focus
 static unsigned char s_mouseButtons[4];
 static int s_padPressed; // since the last PadHit
 
@@ -122,14 +121,6 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		memset(s_keys, 0, sizeof(s_keys));
 		memset(s_mouseButtons, 0, sizeof(s_mouseButtons));
-		if (s_topmost && s_window) {
-			SDL_SetWindowAlwaysOnTop(s_window, false); // else it covers what Alt-Tab went to
-		}
-		break;
-	case SDL_EVENT_WINDOW_FOCUS_GAINED:
-		if (s_topmost && s_window) {
-			SDL_SetWindowAlwaysOnTop(s_window, true);
-		}
 		break;
 	}
 	return true;
@@ -412,7 +403,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen);
 	SDL_WindowFlags flags = 0;
 	if (p_fullscreen) {
-		flags = SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALWAYS_ON_TOP;
+		// Not topmost, as the original's was: such a window covers what Alt-Tab goes to, and taking the flag off when the
+		// focus goes puts it above all others that are not. Windows itself keeps the taskbar under a window of the screen's size.
+		flags = SDL_WINDOW_BORDERLESS;
 		p_x = screen.x;
 		p_y = screen.y;
 		p_width = screen.w;
@@ -454,9 +447,6 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	if (!Replay::Active()) {
 		SDL_RaiseWindow(s_window);
 	}
-#ifdef _WIN32
-	s_topmost = p_fullscreen;
-#endif
 	if (p_fullscreen) {
 		// The mouse moves the game, not a pointer: no screen edge stops it.
 		SDL_SetWindowRelativeMouseMode(s_window, true);

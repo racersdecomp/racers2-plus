@@ -21,7 +21,7 @@ void Quit();
 
 // --- The window: there is one.
 // Position 0 means anywhere, size 0 three quarters of the screen. The size is that of the picture, without the frame.
-// Full screen: a borderless window over the whole screen, above the others; the renderer sets the display mode.
+// Full screen: a borderless window over the whole screen, not topmost (Alt-Tab); the renderer sets the display mode.
 int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height, int p_fullscreen);
 void CloseWindow();
 void GetWindowSize(int* p_width, int* p_height); // of the picture, in pixels
