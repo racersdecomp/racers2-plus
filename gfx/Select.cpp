@@ -13,7 +13,12 @@
 #include <windows.h> // WebPumpEvents (port/web)
 
 // Give the browser the thread until it is ready for the next picture.
-EM_ASYNC_JS(void, WaitForAnimationFrame, (), { await new Promise(resolve => requestAnimationFrame(resolve)); });
+EM_ASYNC_JS(void, WaitForAnimationFrame, (), {
+	Module["lr2Perf"].end();
+	await new Promise(resolve => requestAnimationFrame(resolve));
+	Module["lr2Perf"].start();
+});
+EM_JS(void, FrameShown, (), { Module["lr2Perf"].shown(); });
 #endif
 
 int PlusWantsD3D8(); // PLUS: Plus Settings.cpp
@@ -66,10 +71,21 @@ __attribute__((noinline)) gfx::ULong gfx::FrameBoundary(gfx::ULong p_frame)
 {
 	__asm__ __volatile__("");
 	Replay::Frame();
+#ifndef __EMSCRIPTEN__ // there: WaitForScreen
 	Platform::PaceFrame(); // PLUS: the frame limit
+#endif
 #ifdef __EMSCRIPTEN__
 	WebPumpEvents();
-	WaitForAnimationFrame();
 #endif
 	return p_frame;
 }
+
+#ifdef __EMSCRIPTEN__
+void gfx::WaitForScreen()
+{
+	FrameShown();
+	do {
+		WaitForAnimationFrame();
+	} while (Platform::FrameTooEarly()); // PLUS: the frame limit, in whole refreshes
+}
+#endif

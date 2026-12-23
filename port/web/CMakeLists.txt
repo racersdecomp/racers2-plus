@@ -17,7 +17,8 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG")
 # As port/CMakeLists.txt's default (strict IEEE) build. wasm has no x87: nothing else to choose.
 # -fshort-wchar: the game's text and its localisation files are UTF-16 (port/web/include/web_compat.h).
 # -mnontrapping-fptoint: a float out of an int's range must not trap (x86 gives 0x80000000; this saturates).
-set(FP_FLAGS -ffp-contract=off -fno-math-errno -mnontrapping-fptoint)
+# -msimd128: every browser with WebGPU has it. The mixer's sums are the ones that gain.
+set(FP_FLAGS -ffp-contract=off -fno-math-errno -mnontrapping-fptoint -msimd128)
 # -fno-builtin-wcslen: clang turns the game's own length loops into calls of the C library's wcslen, which counts
 # 4-byte characters here.
 set(PORT_FLAGS ${FP_FLAGS} -fshort-wchar -fno-builtin-wcslen -fms-extensions -fno-strict-aliasing -fwrapv -ferror-limit=0 -Wno-address-of-temporary -Wno-c++11-narrowing
@@ -56,7 +57,7 @@ target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 add_library(game OBJECT ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp"
   "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" ../replay_state.cpp ../input.cpp ../glyphs.cpp ../sub_frame.cpp ../netplay.cpp ../netplay_room.cpp ../netplay_history.cpp
   ../netplay_screen.cpp ../netplay_socket.cpp ../netplay_rtc.cpp ../lobby.cpp web_online.cpp "${ROOT}/gfx/Select.cpp"
-  "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ../port_stubs.cpp web_compat.cpp web_network.cpp)
+  "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ../port_stubs.cpp web_compat.cpp web_sound.cpp web_network.cpp)
 target_include_directories(game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" "${ROOT}" "${ROOT}/src"
   "${CMAKE_BINARY_DIR}") # there: netplay_build.h
 target_compile_options(game PRIVATE ${PORT_FLAGS} $<$<COMPILE_LANGUAGE:CXX>:-fno-sized-deallocation> "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/web_compat.h"
@@ -81,6 +82,8 @@ foreach(mode asyncify jspi)
   target_link_options(${name} PRIVATE ${suspend} -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=8388608
     -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,callMain,addRunDependency,removeRunDependency
     -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -lidbfs.js
+    "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js"
     --profiling-funcs "-Wl,-Map=${CMAKE_BINARY_DIR}/${name}.map")
+  set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js")
 endforeach()
 configure_file(shell.html "${CMAKE_BINARY_DIR}/index.html" COPYONLY)

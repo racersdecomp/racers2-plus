@@ -752,6 +752,23 @@ void PaceFrame()
 	}
 }
 
+#ifdef __EMSCRIPTEN__
+int FrameTooEarly()
+{
+	static Uint64 s_next;
+	if (s_frameLimit <= 0 || Replay::Active()) {
+		return 0;
+	}
+	Uint64 period = SDL_NS_PER_SECOND / s_frameLimit;
+	Uint64 now = SDL_GetTicksNS() + SDL_NS_PER_MS; // refreshes come a little early and late
+	if (now < s_next && s_next - now <= period) {
+		return 1;
+	}
+	s_next = now - s_next < period ? s_next + period : now + period;
+	return 0;
+}
+#endif
+
 struct sTimer {
 	void (*m_Callback)(void*);
 	void* m_pUser;

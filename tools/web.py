@@ -71,6 +71,44 @@ SDL_FIXES = {
          ".depthWriteEnabled = pipeline->createInfo.depth_stencil_state.enable_depth_test && pipeline->createInfo.depth_stencil_state.enable_depth_write,"),
         # the bias is signed
         (".depthBias = (Uint32)", ".depthBias = (Sint32)"),
+        # with the most frames under way it asked again after a timer (4 ms and more, away from the screen's refresh): at the next refresh
+        ("""    while (*swapchain_texture == NULL) {
+        WEBGPU_INTERNAL_Spin();
+""", """    while (*swapchain_texture == NULL) {
+        WebNextRefresh();
+"""),
+        ("static bool WEBGPU_WaitAndAcquireSwapchainTexture(", """EM_ASYNC_JS(void, WebNextRefresh, (void), { await new Promise(resolve => requestAnimationFrame(resolve)); });
+
+static bool WEBGPU_WaitAndAcquireSwapchainTexture("""),
+        # one write for each uniform buffer, not one for each of the frame's few hundred settings
+        ("""    for (int i = 0; i < cmdBuf->numQueuedUniformUploads; i++) {
+        WebGPUQueuedUniformDataUpload upload = cmdBuf->queuedUniformUploads[i];
+
+        wgpuQueueWriteBuffer(cmdBuf->queue, cmdBuf->renderer->uniformBuffers[upload.slot]->activeBuffer->buffer, upload.offset, upload.data, upload.length);
+        SDL_free(upload.data);
+    }
+""", """    static Uint8 *whole = NULL;
+    if (!whole) {
+        whole = SDL_malloc(DEFAULT_UNIFORM_BUFFER_SIZE);
+    }
+    for (Uint32 slot = 0; slot < MAX_UNIFORM_BUFFERS_PER_STAGE * 3; slot++) {
+        Uint32 from = DEFAULT_UNIFORM_BUFFER_SIZE, to = 0;
+        for (int i = 0; i < cmdBuf->numQueuedUniformUploads; i++) {
+            const WebGPUQueuedUniformDataUpload *upload = &cmdBuf->queuedUniformUploads[i];
+            if (upload->slot == slot) {
+                SDL_memcpy(whole + upload->offset, upload->data, upload->length);
+                from = SDL_min(from, upload->offset);
+                to = SDL_max(to, upload->offset + upload->length);
+            }
+        }
+        if (to > from) {
+            wgpuQueueWriteBuffer(cmdBuf->queue, cmdBuf->renderer->uniformBuffers[slot]->activeBuffer->buffer, from, whole + from, (to - from + 3) & ~3u);
+        }
+    }
+    for (int i = 0; i < cmdBuf->numQueuedUniformUploads; i++) {
+        SDL_free(cmdBuf->queuedUniformUploads[i].data);
+    }
+"""),
     ],
     "src/video/emscripten/SDL_emscriptenvideo.c": [
         # a new window that is not full screen ended the page's own full screen

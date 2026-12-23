@@ -64,6 +64,9 @@ void Delay(unsigned int p_ms);
 // PLUS: at most this many frames a second (0: no limit): PaceFrame, called once a frame, waits for the next one's time.
 void SetFrameLimit(int p_perSecond);
 void PaceFrame();
+#ifdef __EMSCRIPTEN__
+int FrameTooEarly(); // at a refresh of the screen: 1 to leave it out, for the limit
+#endif
 
 // Calls p_callback every p_ms milliseconds on a thread of its own. Returns an id, 0 on failure.
 int AddTimer(unsigned int p_ms, void (*p_callback)(void*), void* p_user);

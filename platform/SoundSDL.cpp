@@ -31,6 +31,9 @@ enum { c_deviceRate = 48000, c_block = 480, c_notifies = 16 };
 
 SDL_Mutex* s_lock;
 SDL_AudioStream* s_stream;
+#ifdef __EMSCRIPTEN__
+int s_open;
+#endif
 int s_useDevice = 1;
 float s_centre = c_centre; // PLUS: Sound3DCentre
 float s_limit;             // PLUS: SoundLimit
@@ -607,6 +610,18 @@ struct Buffer : public IDirectSoundBuffer {
 	{
 		int at = (int) m_At;
 		const float* h = s_sinc[(int) ((m_At - at) * c_phases + 0.5)];
+		if (m_Bits == 16 && m_Channels == 1 && at >= c_taps / 2 - 1 && at + c_taps / 2 < (int) p_frames) {
+			// Nearly every sample of the game: no end of the data near. Four sums, which a compiler does at once.
+			const short* from = (const short*) m_Data->m_Bits + at - (c_taps / 2 - 1);
+			float sum[4] = {0, 0, 0, 0};
+			for (int k = 0; k < c_taps; k += 4) {
+				for (int j = 0; j < 4; j++) {
+					sum[j] += h[k + j] * (float) from[k + j];
+				}
+			}
+			*p_l = *p_r = (sum[0] + sum[1] + sum[2] + sum[3]) / 32768.0f;
+			return;
+		}
 		float l = 0, r = 0;
 		for (int k = 0; k < c_taps; k++) {
 			int i = at + k - (c_taps / 2 - 1);
@@ -656,14 +671,18 @@ struct Buffer : public IDirectSoundBuffer {
 		float stepRight = (right - m_Right) / p_frames;
 		double step = (double) m_Frequency * ratio / p_rate;
 		double from = m_At;
+		const float c_unheard = 1e-5f; // -100 dB: only the position moves
+		bool heard = left > c_unheard || right > c_unheard || m_Left > c_unheard || m_Right > c_unheard;
 
 		for (int i = 0; i < p_frames; i++) {
-			float l, r;
-			Resample(frames, &l, &r);
-			m_Left += stepLeft;
-			m_Right += stepRight;
-			p_out[i * 2] += l * m_Left;
-			p_out[i * 2 + 1] += r * m_Right;
+			if (heard) {
+				float l, r;
+				Resample(frames, &l, &r);
+				m_Left += stepLeft;
+				m_Right += stepRight;
+				p_out[i * 2] += l * m_Left;
+				p_out[i * 2 + 1] += r * m_Right;
+			}
 
 			m_At += step;
 			if (m_At >= frames) {
@@ -809,6 +828,29 @@ struct Device : public IDirectSound8 {
 
 Device* s_device;
 
+#ifdef __EMSCRIPTEN__
+} // namespace
+extern "C" int WebSoundStart(); // port/web/web_sound.cpp
+extern "C" void WebSoundStop();
+namespace
+{
+
+void CloseOutput()
+{
+	if (s_open && !s_device && !s_source.m_Read) {
+		WebSoundStop();
+		s_open = 0;
+	}
+}
+
+int OpenOutput()
+{
+	if (!s_open && s_useDevice) {
+		s_open = WebSoundStart();
+	}
+	return s_open || !s_useDevice;
+}
+#else
 void CloseOutput()
 {
 	if (s_stream && !s_device && !s_source.m_Read) {
@@ -817,6 +859,7 @@ void CloseOutput()
 		SDL_QuitSubSystem(SDL_INIT_AUDIO); // SDL counts to 255
 	}
 }
+#endif
 
 // The last release takes the buffers with it, as DirectSound's does, and closes the audio device.
 ULONG Device::Release()
@@ -849,6 +892,7 @@ bool SDLCALL FocusWatch(void*, SDL_Event* p_event)
 	return true;
 }
 
+#ifndef __EMSCRIPTEN__
 void SDLCALL Feed(void*, SDL_AudioStream* p_stream, int p_more, int)
 {
 	float block[c_block * 2];
@@ -860,6 +904,7 @@ void SDLCALL Feed(void*, SDL_AudioStream* p_stream, int p_more, int)
 		p_more -= frames * 2 * (int) sizeof(float);
 	}
 }
+#endif
 
 void Setup()
 {
@@ -872,6 +917,7 @@ void Setup()
 	}
 }
 
+#ifndef __EMSCRIPTEN__
 // The audio device, shared by the game's sound and the streamed source. 0 if there is none to be had.
 int OpenOutput()
 {
@@ -890,6 +936,7 @@ int OpenOutput()
 	SDL_ResumeAudioStreamDevice(s_stream);
 	return 1;
 }
+#endif
 
 // PLUS: a peak limiter over a block of at most c_block frames: down within 1 ms, back up over about a fifth of a second.
 void Limit(float* p_out, int p_frames, int p_rate)
