@@ -141,7 +141,7 @@ def package():
     for name, source in (("LGPL-3.0.txt", ROOT / "LICENSE"), ("GPL-3.0.txt", ROOT / "COPYING"),
                          ("SDL3.txt", TOOLS / tc.SDL / "LICENSE.txt"), ("core-math.txt", third / "core-math/LICENSE"),
                          ("ogg.txt", third / "xiph/ogg/COPYING"), ("vorbis.txt", third / "xiph/vorbis/COPYING"),
-                         ("pl_mpeg.md", third / "pl_mpeg/README.md")):
+                         ("pl_mpeg.txt", third / "pl_mpeg/LICENSE")):
         shutil.copyfile(source, out / "licenses" / name)
     archive = BUILD / "lr2-linux.tar.gz"
 
