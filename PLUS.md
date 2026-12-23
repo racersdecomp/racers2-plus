@@ -144,6 +144,16 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
   slider moved.
 - `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
 
+## No explanations on the pages (owner, 2026-12-23)
+
+"Let's remove the random explanatory text from menus." For every page of the game's menus, the launcher and the site:
+
+- No text that says how to use the page or what a feature is. Titles, labels, values, states, errors with their reason, questions
+  before something is lost, and legal texts stay. The original's texts stay.
+- What nobody could find otherwise and needs is said in a few words (FIRE WITH NO WEAPON, FROM THE NEXT RACE, DONE. NOT SAVED YET).
+- Longer explanations belong in the README files. A line for states and errors is empty until there is one; the menu's box may
+  change its size for it (`cMenuBox::Update`).
+
 ## The launcher: decided, review
 
 Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and the room service's address. How it works: LINUX.md "The launcher".
@@ -359,7 +369,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 
 ## Watching a race: decided, review
 
-- Who comes into a room while a race runs is shown A RACE IS RUNNING: YOU WILL WATCH IT, and a second or two later the race,
+- Who comes into a room while a race runs is shown A RACE IS RUNNING, and a second or two later the race,
   a tenth of a second behind the others. After it the lobby, and the next race with everybody.
 - The view starts at who leads. Left and right (or the target keys) go to another player; if the one watched leaves the race, the
   view goes on by itself. HUD, place and map are those of the player watched, whose name is below.
@@ -377,7 +387,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 - The room service is `wss://rooms.goldenbrick.racing`, or what the launcher says ("The launcher"). Without an address (the web build on a site
   that names none) the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
-- The players of a room learn each other's internet addresses. ONLINE and the Linux package's README say so.
+- The players of a room learn each other's internet addresses. The site's Read Me and the Linux package's README say so; ONLINE no longer does ("No explanations on the pages").
 - Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
 
 ## The tour for several players: decided, review
@@ -385,7 +395,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 - MODE: TOUR in the lobby. Five races drawn once for all (a track of Sandy Bay, Arctic, Dino and Mars, then Rocket
   Racer's), back to the lobby after each. No `/tour` switch is needed.
 - Before races 2 to 5 each player takes one of three upgrade cards: three lobby rows turn into them, and the line below
-  says what the highlighted one does. Each player is offered their own three and does not see the other's picks until
+  says FIRE WITH NO WEAPON for the two that have to be fired. Each player is offered their own three and does not see the other's picks until
   the race. A card only changes its owner's car. The same cards and limits as the one-player tour.
 - **Catch-up**: after each race the third with the fewest points in the tour so far (rounded down, at least one) picks one more. So
   one of two to five players, two of six to eight. Of two with the same points it is who was behind in the last race. The
@@ -404,7 +414,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
   `GameSave8`. The slot last loaded or saved is loaded at the next start (`slot` in `plus.cfg`).
 - SAVE GAME writes the slot in play only; COPY goes to the first empty slot.
 - NEW GAME in 1 PLAYER goes to the slot in play if that has no adventure yet, else to the first empty one, and starts with nothing
-  won; settings stay. All eight full: it cannot be chosen, and a line says why. On the LOAD / SAVE page it goes to the empty slot shown.
+  won; settings stay. All eight full: it cannot be chosen, and a line says ALL SLOTS ARE IN USE. On the LOAD / SAVE page it goes to the empty slot shown.
 - A new adventure is saved as soon as its world is there. One that is left before that leaves the slot in play as it was.
 - Nothing is destroyed: DELETE moves the slot's files to `Saved Games/Old saves/`, with date and time in the name. A damaged file is shown
   as such, cannot be loaded, and is moved there before anything is written in its place.

@@ -2377,7 +2377,7 @@ int AskToWatch(unsigned int p_now, int p_onPage)
 		s_start.race = 0;
 	}
 	s_ask.from = from;
-	Room::Note("A RACE IS RUNNING: YOU WILL WATCH IT", 1000);
+	Room::Note("A RACE IS RUNNING", 1000);
 	if (!p_onPage) {
 		return 1;
 	}
@@ -3348,9 +3348,8 @@ public:
 		}
 		if (s_watch && s_phase == eRace && !s_catchingUp) {
 			char text[64];
-			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
+			snprintf(text, sizeof(text), "< WATCHING %s >", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
-			Screen::Text("LEFT AND RIGHT: ANOTHER PLAYER", 0.5f, 0.925f, 0.36f, 0xffffffffu, Screen::eCentre);
 		}
 	}
 

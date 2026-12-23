@@ -407,7 +407,7 @@ gone out; the next one repeats what matters.
 
 **Secrecy.** Channels are encrypted, and each side's key is checked against its description, which came through the room
 service: as safe as that is. `wss://` with an unknown authority, a wrong name or no `cacert.pem` was refused in the test. The
-players of a room learn each other's network addresses; the page ONLINE and the Linux package's README say so.
+players of a room learn each other's network addresses; the site's Read Me and the Linux package's README say so.
 
 **On the way in.** The menu's page changes in the frame of the choice: OPENING A ROOM or JOINING ROOM, with CANCEL (port/lobby.cpp
 `Proper`). The lobby comes once the service has given the code (`Room::Inside`) or the leader a slot. Ends with a reason, back at ONLINE: three refused

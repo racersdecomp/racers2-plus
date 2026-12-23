@@ -486,7 +486,7 @@ unsigned int ReadInput()
 
 struct sItem {
 	char m_Label[c_path];
-	char m_Detail[c_path]; // a second, smaller line; on ePage_Settings: shown below the list
+	char m_Detail[c_path]; // a second, smaller line
 	char m_Value[64];      // ePage_Settings: what left and right change
 	int m_Id;
 };
@@ -558,12 +558,12 @@ void HomePage(int p_mark)
 {
 	char detail[c_path];
 	ClearList(s_game[0] ? "Ready to race" : "Welcome", s_game[0] ? "" :
-		"LEGO Racers 2 plus needs the files of your own copy of the game (PC, 2001). They are looked for once; after that the game starts by itself.");
+		"Your own copy of LEGO Racers 2 (PC, 2001) is needed.");
 	if (s_game[0]) {
 		AddItem(eId_Play, "PLAY", s_game);
 	}
 	if (!s_here) {
-		AddItem(eId_Files, s_game[0] ? "Use other game files" : "Find the game's files", "The disc, an image of the disc, or the installed game");
+		AddItem(eId_Files, s_game[0] ? "Use other game files" : "Find the game's files", s_game[0] ? "" : "Disc, disc image or installed game");
 	}
 	SettingText(0, detail, sizeof(detail));
 	for (int i = 1; i < 3; i++) {
@@ -782,19 +782,12 @@ void SettingText(int p_row, char* p_out, int p_size)
 
 void SettingsPage()
 {
-	static const char* const c_rows[eRow_Count][2] = {
-		{"Display", "Full screen or a window."},
-		{"Picture size", "How finely the game is drawn. Smaller is faster."},
-		{"Frame rate limit", "The most pictures a second. The screen's rate also makes use of a fast screen."},
-		{"Draw distance", "How far away things still appear."},
-		{"Renderer", "Try Direct3D 8 if the picture is wrong with SDL."},
-		{"Sound effects", "The volume of all but the music."},
-		{"Music", "The volume of the music."},
-		{"Language", "The game's texts. What plus has added is in English."}};
-	ClearList("Settings", "They are kept at once. Most of them are in the game too, under GAME OPTIONS.");
+	static const char* const c_rows[eRow_Count] = {"Display", "Picture size", "Frame rate limit", "Draw distance", "Renderer", "Sound effects",
+		"Music", "Language"};
+	ClearList("Settings", "");
 	for (int i = 0; i < eRow_Count; i++) {
 		if (HasRow(i)) {
-			AddItem(i, c_rows[i][0], c_rows[i][1]);
+			AddItem(i, c_rows[i], "");
 			SettingText(i, s_items[s_count - 1].m_Value, sizeof(s_items[0].m_Value));
 		}
 	}
@@ -851,10 +844,8 @@ void OnlinePage()
 	Net::eRooms from;
 	const char* rooms = Net::RoomService(&from);
 	char text[1024];
-	SDL_snprintf(text, sizeof(text), "%s\n%s", *rooms ? rooms : "No address", from == Net::eRooms_Switch ?
-		"It comes from the switch /roomserver, which goes before what is set here." : from == Net::eRooms_Environment ?
-		"It comes from LR2_ROOMS in the environment, which goes before what is set here." :
-		"The room service brings the players of a room together. All who play together need the same one.");
+	SDL_snprintf(text, sizeof(text), "%s%s", *rooms ? rooms : "No address", from == Net::eRooms_Switch ? "\nSet by /roomserver" :
+		from == Net::eRooms_Environment ? "\nSet by LR2_ROOMS" : "");
 	ClearList("Online play", text);
 	AddItem(eId_Check, "Check whether it answers", "");
 	AddItem(eId_Address, "Change the address", "");
@@ -908,7 +899,7 @@ void WorkOnCheck()
 	while (s_online && s_online->Poll(event, s_data, sizeof(s_data))) {
 		if (event.type == Online::eSocketText) {
 			CheckResult(!strncmp(s_data, "no version", 10) ? "It answers, but it is for another version of the game." : !strncmp(s_data, "no ", 3) ?
-				"It answers. Online play can begin." : "Something answers there, but it is not a room service.");
+				"It answers." : "Something answers there, but it is not a room service.");
 		}
 		else if (event.type == Online::eSocketClosed) {
 			char text[c_path];
@@ -1114,8 +1105,7 @@ void TextEvent(unsigned int p_char)
 void SearchPage()
 {
 	int at = s_at;
-	ClearList("The game's files",
-		"Put the disc in, or have an image of it or the installed game on this computer. What is found is listed here:");
+	ClearList("The game's files", "");
 	s_listed = GameFiles::ScanCount(s_scan);
 	for (int i = 0; i < s_listed; i++) {
 		const GameFiles::sSource* source = GameFiles::ScanResult(s_scan, i);
@@ -1145,7 +1135,7 @@ void Search()
 
 void PlacesPage()
 {
-	ClearList("Where is it?", "Pick the place your copy is in.");
+	ClearList("Where is it?", "");
 	int count = GameFiles::Places(s_places, 16);
 	for (int i = 0; i < count; i++) {
 		AddItem(i, s_places[i], "");
@@ -1201,19 +1191,16 @@ int FoundPage(const char* p_path)
 	GameFiles::DataFolder(data);
 	SDL_snprintf(text, sizeof(text), "%s\n", s_source.m_Path);
 	if (!s_source.m_Movies || !s_source.m_Music) {
-		SDL_strlcat(text, !s_source.m_Movies && !s_source.m_Music ? "The movies and the music are missing here. The game runs without them.\n" :
-			!s_source.m_Movies ? "The movies are missing here. The game runs without them.\n" :
-			"The music is missing here. The game runs without it.\n", sizeof(text));
+		SDL_strlcat(text, !s_source.m_Movies && !s_source.m_Music ? "No movies and no music here\n" :
+			!s_source.m_Movies ? "No movies here\n" :
+			"No music here\n", sizeof(text));
 	}
 	if (s_page != ePage_Found && s_page != ePage_Copy && s_page != ePage_Message) {
 		s_from = s_page;
 	}
-	if (s_source.m_Packed) {
-		SDL_strlcat(text, "The files are packed for the installer here. Copying unpacks them; nothing is installed.\n", sizeof(text));
-	}
 	ClearList("The game is here", text);
 	if (s_source.m_InPlace) {
-		AddItem(eId_Use, "Use the files where they are", "The folder must stay there. Nothing in it is changed.");
+		AddItem(eId_Use, "Use the files where they are", "");
 	}
 	if (!same) {
 		char detail[c_path];
@@ -1597,7 +1584,7 @@ void DrawPage()
 
 	int details = 0;
 	for (int i = 0; i < s_count; i++) {
-		details |= s_page != ePage_Settings && s_items[i].m_Detail[0];
+		details |= s_items[i].m_Detail[0];
 	}
 	float bottom = s_height - s_unit * 2.6f;
 	s_listY = y;
@@ -1646,12 +1633,9 @@ void DrawPage()
 			SDL_snprintf(text, sizeof(text), "Searching: %s", GameFiles::ScanPlace(s_scan));
 		}
 		else {
-			SDL_strlcpy(text, s_listed ? "The search is finished." : "Nothing found. Put a disc image into Downloads, or look for it yourself.", sizeof(text));
+			SDL_strlcpy(text, s_listed ? "The search is finished." : "Nothing found.", sizeof(text));
 		}
 		Fitted(text, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, s_scanning || s_listed ? c_soft : c_yellow);
-	}
-	else if (s_page == ePage_Settings) {
-		Fitted(s_items[s_at].m_Detail, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, c_soft);
 	}
 	else if (s_status[0]) {
 		Fitted(s_status, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, c_yellow);

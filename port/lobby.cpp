@@ -244,7 +244,7 @@ void MainRows(cMenuManager* p_menu)
 		}
 	}
 	else if (series.mode == eModeTour) {
-		snprintf(text, sizeof(text), "FIVE RACES, ONE PER WORLD");
+		snprintf(text, sizeof(text), "WORLD: ALL (5 RACES)");
 	}
 	else if (series.mode == eModeLeague) {
 		snprintf(text, sizeof(text), "WORLD: %s (4 RACES)", c_worlds[series.world]);
@@ -403,12 +403,8 @@ void Lines(cMenuManager* p_menu)
 	const char* note = s_state.note;
 	int i;
 	if (s_page == ePageDoor) {
-		if (!note) {
-			note = p_menu->Selected(p_menu->MenuDepth) != eRowCode ? "OPEN A ROOM AND TELL THE OTHERS ITS CODE, OR ENTER THEIRS" :
-				s_letter >= 0 ? "LEFT AND RIGHT: ANOTHER LETTER. SELECT: THE NEXT ONE" : "TYPE THE CODE, OR PICK WITH LEFT AND RIGHT";
-		}
-		Set(p_menu, c_note, note);
-		Set(p_menu, c_result, "THE OTHERS IN A ROOM CAN FIND OUT YOUR NETWORK ADDRESS");
+		Set(p_menu, c_note, note ? note : "");
+		Set(p_menu, c_result, "");
 		return;
 	}
 	if (s_page == ePageWait) {
@@ -421,7 +417,7 @@ void Lines(cMenuManager* p_menu)
 	}
 	if (!note) {
 		if (Count() < 2) {
-			note = InRoomByCode() && s_page == ePageMain ? "TELL THE OTHERS THIS CODE. C, OR A CLICK ON IT, COPIES IT" : "WAITING FOR OTHER PLAYERS";
+			note = "WAITING FOR OTHER PLAYERS";
 		}
 		else {
 			int waiting = 0, last = 0, racing = 0;
@@ -451,7 +447,8 @@ void Lines(cMenuManager* p_menu)
 	if (s_page == ePageMain && Picking() && !s_state.note && row >= eRowRacer && row <= eRowReady) {
 		int offered[Tour::CardsOffered];
 		Offered(offered);
-		note = Tour::CardText(offered[row - eRowRacer]);
+		const char* use = Tour::CardText(offered[row - eRowRacer]);
+		note = use[0] ? use : note;
 	}
 	Set(p_menu, c_note, note);
 	const sSeries& series = s_state.series;
@@ -497,14 +494,18 @@ void Arrange(cMenuManager* p_menu)
 	int i;
 	Place(p_menu, c_result, 0.5f, 0.9f, 0.42f, 1);
 	if (s_page == ePageDoor || s_page == ePageWait) { // large: there is nothing else
-		static const float c_rows[6] = {0.25f, 0.39f, 0.48f, 0.5f, 0.5f, 0.75f};
-		Place(p_menu, c_title, 0.5f, 0.08f, s_page == ePageWait ? 0.85f : 1.0f, 1);
+		static const float c_rows[6] = {0.34f, 0.47f, 0.56f, 0.5f, 0.5f, 0.71f};
+		p_menu->MenuBoundMin = sPoint(0.08f, 0.15f);
+		p_menu->MenuBoundMax = sPoint(0.92f, 0.8f);
+		Place(p_menu, c_title, 0.5f, 0.18f, s_page == ePageWait ? 0.85f : 1.0f, 1);
 		for (i = 0; i < 6; i++) {
 			Place(p_menu, i, 0.5f, c_rows[i], 0.75f, 1);
 		}
-		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.36f : 0.62f, s_page == ePageWait ? 0.6f : 0.5f, 1);
+		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.4f : 0.64f, s_page == ePageWait ? 0.6f : 0.5f, 1);
 		return;
 	}
+	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
+	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
 	if (s_page == ePageMain && InRoomByCode()) {
 		Place(p_menu, c_title, 0.5f, 0.056f, 1.35f, 1);
 	}
@@ -605,7 +606,7 @@ void Copying(cMenuManager* p_menu)
 	}
 	if (s_copying && Screen::Copied()) {
 		s_copying = 0;
-		s_told = Screen::Copied() > 0 ? "THE CODE IS COPIED: PASTE IT INTO A MESSAGE" : "COULD NOT COPY THE CODE";
+		s_told = Screen::Copied() > 0 ? "CODE COPIED" : "COULD NOT COPY THE CODE";
 		s_toldUntil = Now() + 3000;
 	}
 }
@@ -1011,9 +1012,6 @@ void MenuLayout(cMenuManager* p_menu)
 	Close();
 	Models();
 	s_up = 1;
-
-	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
-	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
 }
 
 int Choosing()
@@ -1214,7 +1212,7 @@ void Draw()
 		unsigned int step = Now() / 180 % 5;
 		for (unsigned int k = 0; k < 5; k++) {
 			float x = 0.5f + 0.045f * ((float) k - 2.0f);
-			Screen::Box(x - 0.014f, 0.5f, x + 0.014f, 0.537f, k == step ? 0xffffd820u : 0x50ffffffu);
+			Screen::Box(x - 0.014f, 0.54f, x + 0.014f, 0.577f, k == step ? 0xffffd820u : 0x50ffffffu);
 		}
 	}
 	if (s_page == ePageDoor || s_page == ePageWait) {

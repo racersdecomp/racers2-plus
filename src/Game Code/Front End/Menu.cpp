@@ -488,7 +488,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 				break;
 			case tYesNoSubMenuTaskDeleteSlot: // PLUS
 				if (m_LastYesNoMenuResult != 0) {
-					LayoutSlots(s_slotShown, SaveSlots::Delete(s_slotShown) ? "DELETED. THE FILE IS IN 'OLD SAVES'" : "COULD NOT DELETE IT");
+					LayoutSlots(s_slotShown, SaveSlots::Delete(s_slotShown) ? "DELETED" : "COULD NOT DELETE IT");
 				} else {
 					LayoutSlots(s_slotShown, 0);
 				}
@@ -1119,30 +1119,28 @@ extern const sLanguageEntry LanguageTablePAL[8] = {
 // GLOBAL: LEGORACERS2 0x5302f0
 extern const sLanguageEntry LanguageTableNTSC[1] = {{3, 574}};
 
-// PLUS: the pages of cheats. Rows on the left, what each is set to on the right (pStrings[9] onwards), a line about the selected one below.
+// PLUS: the pages of cheats. Rows on the left, what each is set to on the right (pStrings[9] onwards).
 static const struct {
 	eLegoCheats cheat;
 	const char* name;
-	const char* note;
-	const char* pauseNote; // in a race or a world; 0: the same
+	int later; // changed in a race or a world, it takes effect in the next one
 } c_switches[5] = {
-	{tLegoCheatBeMartian, "ALWAYS ALIEN", "YOU ARE AN ALIEN, IN EVERY WORLD AND ONLINE", "FROM THE NEXT RACE OR WORLD ON"},
-	{tLegoCheatWideAngleCam, "WIDE ANGLE", "YOU SEE MORE, AND THE MORE THE FASTER YOU GO", 0},
-	{tLegoCheatTopDown, "VIEW FROM ABOVE", "THE CAMERA LOOKS DOWN ON YOUR CAR", 0},
-	{tLegoCheatMirrorMode, "MIRRORED", "LEFT IS RIGHT. NOT IN ONLINE RACES", 0},
-	{tLegoCheatSuperSpeed, "SUPER SPEED", "THE BEST ENGINE AND TYRES. NOT IN ONLINE RACES", "FROM THE NEXT RACE OR WORLD ON"},
+	{tLegoCheatBeMartian, "ALWAYS ALIEN", 1},
+	{tLegoCheatWideAngleCam, "WIDE ANGLE", 0},
+	{tLegoCheatTopDown, "VIEW FROM ABOVE", 0},
+	{tLegoCheatMirrorMode, "MIRRORED", 0},
+	{tLegoCheatSuperSpeed, "SUPER SPEED", 1},
 };
 enum { eUnlock_Everything, eUnlock_Tracks, eUnlock_Bonus, eUnlock_Upgrades, eUnlock_Bricks };
 static const struct {
 	const char* name;
-	const char* note;
 	int adventure; // only there
 } c_unlocks[5] = {
-	{"EVERYTHING", "ALL TRACKS, BONUS GAMES AND CARS", 0},
-	{"TRACKS", "LEFT AND RIGHT: WHICH WORLD", 0},
-	{"BONUS GAMES", "ALL BONUS GAMES", 0},
-	{"CAR UPGRADES", "ALL ENGINES, TYRES AND SHIELDS", 1},
-	{"HIDDEN BRICKS", "ALL HIDDEN GOLDEN BRICKS", 1},
+	{"EVERYTHING", 0},
+	{"TRACKS", 0},
+	{"BONUS GAMES", 0},
+	{"CAR UPGRADES", 1},
+	{"HIDDEN BRICKS", 1},
 };
 static const struct {
 	eLegoCheats cheat;
@@ -1150,7 +1148,7 @@ static const struct {
 } c_unlockWorlds[5] = {{tLegoCheatUnlockAllTracks, "ALL"}, {tLegoCheatUnlockDino, "DINO ISLAND"}, {tLegoCheatUnlockMars, "MARS"},
 	{tLegoCheatUnlockArctic, "ARCTIC"}, {tLegoCheatUnlockXalax, "XALAX"}};
 static int s_unlockWorld;
-static const char* s_cheatNote; // instead of the row's; until another row is selected
+static const char* s_cheatNote; // what the row has done; until another row is selected
 static int s_cheatNoteRow;
 
 // PLUS: the graphics page. The rows' lists are pMenuItems[9] and [18] onwards, by row.
@@ -1888,7 +1886,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		}
 		if (!SaveSlots::CanStartNew()) { // PLUS
 			GreyedOutOptions[0] = 1;
-			pStrings[7]->SetText((unsigned char*) "ALL SLOTS ARE IN USE: LOAD / SAVE CAN DELETE ONE", 0, 0);
+			pStrings[7]->SetText((unsigned char*) "ALL SLOTS ARE IN USE", 0, 0);
 		}
 		else if (SaveSlots::Active() && !GreyedOutOptions[1]) {
 			char line[16];
@@ -2637,7 +2635,7 @@ int cMenuManager::ChooseCarsFrom(int p_step)
 	return 1;
 }
 
-// PLUS: the card page: each name with its description under it, then the cards held. The menu box is made to cover all
+// PLUS: the card page: each name, how it is used under it where it has to be, then the cards held. The menu box is made to cover all
 // of them (FindMenuBounds knows only the first eight texts).
 void cMenuManager::LayoutTourCards()
 {
@@ -2647,9 +2645,9 @@ void cMenuManager::LayoutTourCards()
 	static char s_Held[128];
 	Tour::Summary(s_Held, sizeof(s_Held));
 	for (i = 0; i < Tour::CardsOffered; i++) {
-		pos.m_Y = 0.34f + 0.11f * (float) i;
+		pos.m_Y = 0.35f + 0.1f * (float) i;
 		pStrings[i]->SetPosition(pos, 1);
-		pos.m_Y += 0.05f;
+		pos.m_Y += 0.045f;
 		cTextString* text = pStrings[9 + i];
 		text->SetText((unsigned char*) Tour::CardText(Tour::OfferedCard(i)), 0, 0);
 		text->SetScale(0.55f);
@@ -2666,6 +2664,9 @@ void cMenuManager::LayoutTourCards()
 	for (i = 9; i <= 12; i++) {
 		sPoint low;
 		sPoint high;
+		if (!pStrings[i]->Text[0]) {
+			continue;
+		}
 		pStrings[i]->GetStringBounds(low, high);
 		MenuBoundMin.m_X = low.m_X < MenuBoundMin.m_X ? low.m_X : MenuBoundMin.m_X;
 		MenuBoundMin.m_Y = low.m_Y < MenuBoundMin.m_Y ? low.m_Y : MenuBoundMin.m_Y;
@@ -2692,7 +2693,6 @@ void cMenuManager::LayoutCheats(const char* p_note)
 	for (i = 0; i < 6; i++) {
 		pStrings[i]->SetPosition(sPoint(left, 0.33f + 0.065f * (float) i), 0);
 	}
-	const char* note = 0;
 	for (i = 0; i < 5; i++) {
 		const char* value = "";
 		if (!unlock) {
@@ -2709,16 +2709,14 @@ void cMenuManager::LayoutCheats(const char* p_note)
 		text->SetScale(GreyedOutOptions[i] ? 0.6f : 1.0f);
 		text->SetColour(GreyedOutOptions[i] ? GreyedOutColour : cBGRA(0xffffffffu));
 		text->SetPosition(sPoint(right, 0.33f + 0.065f * (float) i), 0);
-		if (i == row) {
-			note = unlock ? (i == eUnlock_Everything && gpRaceData->AdventureMode ? "THE WHOLE ADVENTURE, HIDDEN BRICKS TOO" : c_unlocks[i].note) : gPauseMode.m_Paused && c_switches[i].pauseNote ? c_switches[i].pauseNote : c_switches[i].note;
-		}
 	}
-	note = s_cheatNote ? s_cheatNote : note ? note : "";
+	int inRace = !unlock && gPauseMode.m_Paused;
+	const char* note = s_cheatNote ? s_cheatNote : inRace && row >= 0 && row < 5 && c_switches[row].later ? "FROM THE NEXT RACE" : "";
 	pStrings[7]->SetText((unsigned char*) note, 0, 0);
 	pStrings[7]->SetScale(0.6f);
 	pStrings[7]->SetPosition(sPoint(0.5f, 0.74f), 1);
 	MenuBoundMin = sPoint(0.14f, 0.21f);
-	MenuBoundMax = sPoint(0.86f, 0.78f);
+	MenuBoundMax = sPoint(0.86f, inRace || note[0] ? 0.78f : 0.73f);
 }
 
 int cMenuManager::ChangeCheat(int p_row, int p_step)
@@ -2754,7 +2752,7 @@ void cMenuManager::Unlock()
 		cheats->ActivateCheat(tLegoCheatUnlockBonusGames); // outside the adventure the code leaves them out
 	}
 	s_cheatNoteRow = row;
-	LayoutCheats(gpRaceData->AdventureMode ? "DONE" : "DONE. KEEP IT WITH LOAD / SAVE, SAVE GAME");
+	LayoutCheats(gpRaceData->AdventureMode ? "DONE" : "DONE. NOT SAVED YET");
 }
 
 // PLUS: the slots page: rows on the left, on the right who drives in the slot shown and how far he has come. Called again when
