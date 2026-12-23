@@ -89,8 +89,8 @@ Connection design (agreed 2026-12-22):
 
 The original's HIGH (3D sound) has the effects 14 to 20 dB under MEDIUM while the music stays (PORTING.md "Sound quality HIGH is
 quieter"), and the choice is kept in the save, so a game loaded later is quiet too. In plus HIGH uses MEDIUM's volume curve and
-is about 5 dB under MEDIUM (the owner's choice, 2026-12-22): 6.5 in the menus, 3 to 6 where cars are near, as its distances work
-otherwise. `c_plusCentre` in `Sound 3D.cpp`. `/stretch` keeps the original's.
+is about 5 dB under MEDIUM (the owner's choice, 2026-12-22): 6.5 in the menus, 6 in the island worlds, about 3 in a
+race, as its distances work otherwise. `c_plusCentre` in `Sound 3D.cpp`. `/stretch` keeps the original's.
 The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` checks both, by the mixer's output.
 
 ## Checkpoint sound in a crowd
