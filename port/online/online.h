@@ -51,6 +51,13 @@ struct sApi {
 	void (*Shutdown)(); // everything ends; what was sent goes out first
 };
 
+// Browser only (NETWORKING.md "Two players on one network"): the page explains why this player's address is hidden and offers the permission that shows
+// it, with its Module.askForAddress. Ask: 0 if the page has none.
+enum eAnswer { eAskNothing, eAskOpen, eAskYes, eAskNo };
+int Ask();
+int Answer();
+void AskNoMore(); // it is settled, or the room is left
+
 const sApi* Get(); // 0: it is not there (port/netplay_rtc.cpp; port/web/web_online.cpp)
 } // namespace Online
 

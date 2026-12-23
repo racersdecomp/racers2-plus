@@ -53,6 +53,7 @@ public:
 	virtual void Lead(int p_peer) {}                 // who leads now; -1: this player. As often as you like
 	virtual void Evict(int p_peer) {}                // he is out of the room: the service lets go of him too
 	virtual const char* Trouble(int& p_final) { return 0; } // what went wrong, for the player; final: it will not get better
+	virtual int Pending(int p_mayAsk) { return 0; }  // a player, here or there, is asked for a permission that may help: no time runs out. p_mayAsk: here too
 	virtual const char* Readout() { return ""; }     // of the last pair that did not connect: how far it came, what each side had. No addresses
 
 	unsigned int m_sent, m_sentBytes; // what the game sent, before the simulated loss

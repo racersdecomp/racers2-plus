@@ -205,9 +205,19 @@ still all the same (a computer asleep) does not count against the way in.
 
 **Two browsers behind one router** may find no way to each other. A page is not told its computer's address: the browser offers a made-up name
 (`….local`) instead, which the other one's system must look up on the local network (mDNS). If that fails, only the public address is left, and that needs a router
-that sends its own network's packets back in ("hairpin"), which many do not. The game can do nothing about either. The name is not found when multicast is blocked between
+that sends its own network's packets back in ("hairpin"), which many do not. The name is not found when multicast is blocked between
 the two: a guest network or "client isolation", a VPN, a firewall (Windows: the network is set to "public"), or macOS not allowing the browser
 "Local Network" (Privacy & Security). A desktop build at either end does not hide its address: such a pair needs neither.
+
+**Two players on one network: the microphone.** A page that may use the microphone (or camera) is told the address. So after 8 s, when a pair has no way to each other, NO PATH, SAME
+ADDRESS, and this side offered only a NAME that the other did not find, the game (in the lobby, once a room) calls `Module.askForAddress`. The page explains and offers the permission; its
+promise says whether addresses can be seen now, and `Module.askNoMore` ends it. `shell.html` has neither; the public site does (`src/core/nearby.js` there).
+
+- One side is enough: the other then calls the open address, and the answer goes back the way it came. Both are offered it, since a firewall may need both. A name that was
+  found means the address is known already: nothing to gain, no offer. Each tells the other whether the name was found (`signal ... name`).
+- While a player reads, neither side's time limits run (`signal ... wait`, every 5 s). After a yes, that side makes new connections, or asks for them (`again`).
+- Chrome shows the address as soon as it is allowed, with no stream running. Firefox (162) only if "Remember" was ticked in its question, though the permission reads "granted"
+  either way; without it, it asks again only after the page is loaded again. Without a microphone Chrome and Firefox do not ask. Safari: not tried.
 
 **When it does not work** the page shows a line, the browser's console and the log have it too. It says how far the pair came and what each side offered:
 

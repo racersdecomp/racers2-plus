@@ -956,8 +956,9 @@ void Frame(unsigned int p_now)
 		Note(0, 0);
 	}
 	if (s_link->ByCode()) {
-		// Time in which this program stood still (a computer that slept, a page the browser stopped) is nobody's silence.
-		if (s_ran && p_now - s_ran > 2000) {
+		// Time in which this program stood still (a computer that slept, a page the browser stopped) is nobody's silence;
+		// nor that in which a player reads what the page asks.
+		if (s_ran && (s_link->Pending(1) || p_now - s_ran > 2000)) {
 			s_since += p_now - s_ran;
 		}
 		s_ran = p_now;

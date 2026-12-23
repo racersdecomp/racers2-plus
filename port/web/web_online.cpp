@@ -206,8 +206,29 @@ EM_JS(int, OnlinePoll, (int* p_event, void* p_data, int p_size), {
   return 1;
 });
 
+// The page's window. Its promise: true when addresses may be seen now. The numbers are eAnswer's.
+EM_JS(int, OnlineAsk, (), {
+  const o = Module.online;
+  if (!Module.askForAddress) return 0;
+  const asking = o.asking = {};
+  o.answer = 1;
+  Promise.resolve(Module.askForAddress()).catch(() => false).then(yes => { if (o.asking === asking) o.answer = yes ? 2 : 3; });
+  return 1;
+});
+
+EM_JS(int, OnlineAnswer, (), { return Module.online.answer || 0; });
+
+EM_JS(void, OnlineAskNoMore, (), {
+  Module.online.asking = null;
+  Module.online.answer = 0;
+  Module.askNoMore?.();
+});
+
 EM_JS(void, OnlineShutdown, (), {
   const o = Module.online, old = [...o.connections.values()];
+  if (o.answer === 1) Module.askNoMore?.();
+  o.asking = null;
+  o.answer = 0;
   o.stayAwake(false);
   o.connections.clear();
   o.events = [];
@@ -237,6 +258,10 @@ void Shutdown()
 const sApi c_api = {c_version, Socket, OnlineSocketSend, OnlineSocketClose, Connect, OnlineDescribe, OnlineCandidate, OnlineDisconnect,
 	OnlineSend, Poll, Shutdown};
 } // namespace
+
+int Online::Ask() { return OnlineAsk(); }
+int Online::Answer() { return OnlineAnswer(); }
+void Online::AskNoMore() { OnlineAskNoMore(); }
 
 const Online::sApi* Online::Get()
 {

@@ -29,7 +29,8 @@ Of the 40 scenarios against the original, all pass but three:
 ## Online play
 
 - Two browsers behind one router that do not find each other's hidden local name and whose router does not send packets back in have no way to each other
-  without a third player or a relay (NETWORKING.md "Two browsers behind one router"). Seen on real computers on 12-23. No relay is set up.
+  without a third player, a relay (none is set up) or the microphone permission, which the site offers then (NETWORKING.md "Two players on one network"). Seen on
+  real computers on 12-23; the permission helped there. The site's offer has only been tried with names broken on purpose.
 - **Forged datagrams** (play by address; by room code the channels are encrypted). Nothing but the address and the room's
   number says who sends. A random token in every datagram would stop everybody who cannot read the traffic.
 - A peer with the right build is believed: a cheating one can send any controls. Switches that change the race (`/cars`, `/racers`,
