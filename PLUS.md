@@ -92,6 +92,13 @@ quieter"), and the choice is kept in the save, so a game loaded later is quiet t
 not lose the 7.8 dB of a DirectSound 3D source: as loud as MEDIUM, with 3D placement and doppler. `/stretch` keeps the original's.
 The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` checks both, by the mixer's output.
 
+## Checkpoint sound in a crowd
+
+The game plays the 12 most important sounds, by priority and distance. Sounds without a place (checkpoint, fanfares, countdown) count
+as near, but the original ranks them by the distance an earlier sound in the same slot had, say an engine in the last race on
+another track. Then a dozen engine sounds nearby take all the places and the checkpoint is silent. In plus their distance is 0;
+`/stretch` keeps the original's.
+
 ## The settings menu: decided, review
 
 - GAME OPTIONS > GRAPHICS, by pad or keyboard: DISPLAY, SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, MORE (the
