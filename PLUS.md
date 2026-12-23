@@ -355,3 +355,7 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
   world's car is built. Single races and settings changes on their own do not write.
 - Each slot has its own `.bak`: the file before this run's first save to it. `.previous`, the adventure a new game replaced, comes only
   with `/stretch` now: otherwise a new game takes a slot of its own. `/noautosave` turns it off.
+
+## Dino Island plane and dinosaurs playable (owner, 2026-12-22), to build after the vehicle feedback
+- Picked in car select and the lobby like the other special vehicles; drive like a car, no engine sound, online and split screen.
+- Proposed, not confirmed: dinosaurs shrink and pop like Berg; the plane is built from bricks like the shuttle.
