@@ -1,6 +1,8 @@
 # The tools
 
 Python 3 and nothing else, unless said. Each file's head says how to use it.
+`slots_test.py`, `cheats_test.py`, `flash_test.py`, `carselect_test.py` and `rate_test.py` run the Linux program in `build-game/`: put a copy of the
+installed game's folder there (git ignores it).
 
 | Build | |
 |---|---|
