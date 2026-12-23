@@ -554,10 +554,8 @@ void SetFullscreen(int p_full, int p_width, int p_height)
 #ifdef _WIN32
 	SDL_Rect screen = {0, 0, 640, 480};
 	SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &screen);
-	s_topmost = p_full;
 	SDL_SetWindowResizable(s_window, !p_full);
 	SDL_SetWindowBordered(s_window, !p_full);
-	SDL_SetWindowAlwaysOnTop(s_window, p_full != 0);
 	if (p_full) {
 		SDL_SetWindowPosition(s_window, screen.x, screen.y);
 		SDL_SetWindowSize(s_window, screen.w, screen.h);

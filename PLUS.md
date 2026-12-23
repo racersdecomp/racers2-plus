@@ -133,6 +133,8 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Still in steps of 1/30 s: animated textures (picture by picture), lightning, tyre marks, the thunderball's blast and shooting
   stars.
 - The original's shockwave sparks flew off above 60 frames a second (each drawing moved them on from the last); mended.
+- A picture's colour is blended only while it stays the same picture: the menus' backgrounds change both at once, and flashed red or
+  yellow for a frame. Test: `tools/flash_test.py` looks at every frame of a walk through the menus.
 - Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
   state of every tick.
 
