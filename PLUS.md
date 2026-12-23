@@ -400,3 +400,8 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
   the plane's own.
 - Cameras stand higher than a car's, so that the road shows over their backs.
 - Car select had room for 80 cars and could be given 82 (all prebuilt, 40 own, two unlocked, the special ones); now 128.
+
+## Mars 3-wheeler drivable (owner, 2026-12-22), to build after the plane and dinosaurs
+- The 3-wheeled vehicle next to the crashed shuttle on Mars. Built of parts if possible; loses them like a car.
+- Owner's idea if stock pieces cannot make it: split the original model into pieces that act as new bricks (cut at run
+  time from the game's own model; no game geometry in the repo).
