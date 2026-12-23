@@ -463,10 +463,16 @@ chopping the game's own models into new bricks, if that works. It does, and all 
 - Underneath an ordinary car: speed, grip, weapons, pickups and health are a car's.
 - It rolls as far as it travels. The driver looks ahead and runs against the roll: backwards when it rolls forwards,
   forwards when it reverses. The pace follows the speed. The driver leans and shuffles to the side in a turn, stands when it stands,
-  and waves his arms in the air and after a hit.
+  and waves both arms in the air and after a hit.
 - Damage: 24 chips (`s_BoulderChips` in `Plus Chop Table.h`) fly off as a car's bricks do and lie on the road; a smaller rock
   is left inside. The lost corners count: rock and driver sit lower where chips are gone. At no health the rock is gone and the driver is on foot; the
   repair lane brings it back, chip by chip.
 - Sounds: no engine. The game's own rumble of driving on grass, louder and higher with speed, and a knock now and then
   as an edge comes down. Dust behind it.
 - Camera further back and higher than a car's, so that the road shows over the driver.
+
+## Lobby selection screens (owner, 2026-12-22), to build after the boulder
+- Joining a lobby: minifig and car are picked in the fancier adventure-mode screens, not lobby rows.
+- Car: first the world (biome), then its prebuilt cars. No car building in the lobby, but players can bring cars they
+  have built (sent to the others).
+- The special vehicles go in their own "Plus" category beside the worlds.
