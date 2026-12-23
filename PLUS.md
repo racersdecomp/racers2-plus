@@ -229,7 +229,7 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 
 ## Berg and the blimp: decided, review
 
-- In car select, LEFT of the first car: four-legged walker, red walker, 3-wheeler, sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
+- In car select, LEFT of the first car: Mars boulder, four-legged walker, red walker, 3-wheeler, sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
   `/playas berg|blimp` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102` in a room.
   Everywhere a car can be chosen, split screen and online included.
 - Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
@@ -438,7 +438,7 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 Asked by the owner 2026-12-22: drivable like the other special vehicles; the walkers big, "janky and kinda weird"; brick-built by
 chopping the game's own models into new bricks, if that works. It does, and all three are made that way: none has a stock piece.
 
-- In car select the first three steps LEFT of the first car: MARS CRAWLER (four legs), RED WALKER, 3-WHEELER. In the lobby "CAR: RED WALKER" and
+- In car select LEFT of the first car, after the Mars boulder: MARS CRAWLER (four legs), RED WALKER, 3-WHEELER. In the lobby "CAR: RED WALKER" and
   so on. `/playas fourlegs|redwalker|3wheeler`, `/netcar 111|110|109`. All players need this version. The small brick red mech and
   `/playas redmech|beast` are unchanged.
 - **Chopping**: when the vehicle is loaded, the game's model is sorted into what hangs together in it, large parts are cut at planes, and
@@ -456,6 +456,17 @@ chopping the game's own models into new bricks, if that works. It does, and all 
 - Cameras stand further back and higher with the walkers' size. Known: scenery without collision (a blue pipe on Mars) is not seen by them,
   so the camera can pass through it.
 
-## Mars boulder playable (owner, 2026-12-22), to build after the walkers and 3-wheeler
-- One of the boulders from the water cave on Mars. The minifig runs on top, logrolling: kicks backwards to roll it
-  forwards, and so on. Selectable like the other special vehicles.
+## Mars boulder (decided, review)
+- A boulder from the cave behind the waterfall on Mars (`waterfall_rock.md2`, at .72 of its size there), the driver on top.
+  In car select one step LEFT of the first car, all the others one step further than before; in the lobby "CAR: MARS BOULDER";
+  `/playas boulder`, `/netcar 112`. All players need this version. Split screen, online, arcade, quick and league races.
+- Underneath an ordinary car: speed, grip, weapons, pickups and health are a car's.
+- It rolls as far as it travels. The driver looks ahead and runs against the roll: backwards when it rolls forwards,
+  forwards when it reverses. The pace follows the speed. The driver leans and shuffles to the side in a turn, stands when it stands,
+  and waves his arms in the air and after a hit.
+- Damage: 24 chips (`s_BoulderChips` in `Plus Chop Table.h`) fly off as a car's bricks do and lie on the road; a smaller rock
+  is left inside. The lost corners count: rock and driver sit lower where chips are gone. At no health the rock is gone and the driver is on foot; the
+  repair lane brings it back, chip by chip.
+- Sounds: no engine. The game's own rumble of driving on grass, louder and higher with speed, and a knock now and then
+  as an edge comes down. Dust behind it.
+- Camera further back and higher than a car's, so that the road shows over the driver.

@@ -33,6 +33,7 @@ static const int s_Order[] = {
 	c_chop + 0, // the three-wheeler
 	c_chop + 1, // the red walker
 	c_chop + 2, // the walker on four legs
+	c_chop + 3, // the boulder
 };
 static const int c_kinds = sizeof(s_Order) / sizeof(s_Order[0]);
 

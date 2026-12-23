@@ -31,6 +31,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Chop.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 17 unused class-static declarations move the guard of this unit to the original
@@ -529,6 +530,9 @@ void cLegoMiniFig::ModeDriving(float p_time)
 	DoSeatPositionThing(0);
 	PositionFigHead();
 	MakeTheMiniFigLookSomewhereInteresting();
+	if (PlusChop::Count && PlusChop::RunOnTop(this, p_time)) {
+		return; // PLUS
+	}
 	cControlData input = *m_pRacer->GetControlData(0);
 	float axis = (float) input.m_D[0] * (1.0f / 127.0f);
 	if (axis < 0.0f) {

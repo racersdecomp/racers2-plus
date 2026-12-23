@@ -1,5 +1,6 @@
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
+#include "Game Code/Game Objects/Plus Chop.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Objects/Lego Car.h"
@@ -1509,6 +1510,7 @@ void cLegoCar::ProcessSounds()
 	if (PlusSpecial::Walks(this)) {
 		slip = 0.0f; // PLUS: no engine and no tyres
 		PlusBrickWalker::EngineSounds(this, speed);
+		PlusChop::RollSounds(this, speed);
 	}
 	else {
 		m_Voices[0]->StartSound();
@@ -1573,6 +1575,7 @@ void cLegoCar::StopSounds()
 	m_Voices[3]->StopSound();
 	m_Voices[5]->StopSound();
 	PlusBrickWalker::StopSounds(this); // PLUS
+	PlusChop::StopSounds(this); // PLUS
 	m_SkidFade = 0;
 }
 

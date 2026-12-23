@@ -26,6 +26,8 @@ python3 tools/linux.py build                      # the native side of the compa
 python3 tools/web_replay.py fullrace_end --shot 2000,5000
 ```
 
+Both sides get the same switches (`/stretch`: 12 voices, a 4:3 picture); `--plus` compares without `/stretch`, as Plus is played.
+
 `web_replay.py` compares with the native Linux build ([LINUX.md](LINUX.md)), drawing with the same SwiftShader driver, so
 pictures are equal pixel for pixel. `--native x86` compares with the Windows build under Wine instead ([PORTING.md](PORTING.md)
 "Linux"): state and sound are the same, but two software rasterisers differ in several hundred edge pixels of a race
