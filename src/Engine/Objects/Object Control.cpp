@@ -634,7 +634,7 @@ void AppMainLoop()
 
 	while (frameTimer->UpdateNewFrame(dt)) {
 #ifdef LR2_ROLLBACK_TEST
-		RollbackBeforeTick(list, frameTimer, time); // PORT: rollback experiment (ROLLBACK.md)
+		RollbackBeforeTick(list, frameTimer, time); // PORT: rollback experiment (NETWORKING.md "Rollback")
 #endif
 		sTimeBarHandle* handle = TimeBar_Start(String24("Move All Time"));
 		list->DoNetworkStoreRecall(&frameTimer->m_Ticks);

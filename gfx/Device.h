@@ -1,7 +1,7 @@
 #ifndef GFX_DEVICE_H
 #define GFX_DEVICE_H
 
-// The graphics device below cDisplay (GRAPHICS.md 3.1). The game makes every graphics call through gfx::Device;
+// The graphics device below cDisplay (PORTING.md "Graphics"). The game makes every graphics call through gfx::Device;
 // gfx/DeviceD3D8.cpp forwards each one to Direct3D 8 one to one. Numbers (states, formats, usage, lock flags, FVF codes,
 // results) are Direct3D 8's. No Direct3D header here.
 

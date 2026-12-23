@@ -40,7 +40,7 @@ def main_checkout():
 
 DEST = main_checkout() / "toolchain"
 GH = "https://github.com/"
-# SDL3 is pinned to a development commit (PLAN.md "Graphics decisions": until a release has the web GPU backend). Each pin
+# SDL3 is pinned to a development commit (PORTING.md "The platform layer": until a release has the web GPU backend). Each pin
 # has its own directory, so worktrees that are still on an older one keep theirs.
 SDL_COMMIT = "5bd067cf1f16f27db721d142d2fbb6fbcde85c78"
 SDL = "sdl3-" + SDL_COMMIT[:7]
@@ -71,7 +71,7 @@ if sys.platform.startswith("linux"):
     }
 
 
-# The shader compilers (SPIKE_WEBGPU.md): HLSL to DXIL and SPIR-V (DXC), SPIR-V to WGSL (Tint) and to MSL (shadercross).
+# The shader compilers (PORTING.md "Graphics"): HLSL to DXIL and SPIR-V (DXC), SPIR-V to WGSL (Tint) and to MSL (shadercross).
 # shadercross is a CI artifact of libsdl-org/SDL_shadercross (commit 8b02e477): GitHub hands those only to a signed-in
 # user, so it is fetched with `gh`, and it expires 2027-03-18.
 SHADER_TOOLS = {
