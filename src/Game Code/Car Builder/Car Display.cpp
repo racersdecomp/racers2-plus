@@ -19,13 +19,17 @@
 
 // The description of a wheel peg, built in one expression (the same shape as cBrickManager's, Brick Builder.cpp).
 
-static const int c_displayBricks = 60; // PLUS: was 36
+// PLUS: was 36; a walker has more. The original's mode has no walkers and keeps the original's count.
+static int DisplayBricks()
+{
+	return PlusBrickWalker::Kinds() ? 60 : 36;
+}
 
 // FUNCTION: LEGORACERS2 0x46a2e0
 void cCarDisplay::Initialise()
 {
-	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(c_displayBricks * sizeof(cObject*), /* PORT: was 0x90; PLUS: a walker has more than 36 */ "lego brick array in Car Display in car builder");
-	for (int i = 0; i < c_displayBricks; i++) {
+	m_ppBricks = (cObject**) cMemorySystem::GetMemorySys()->GetMemory(DisplayBricks() * sizeof(cObject*), /* PORT: was 0x90 */ "lego brick array in Car Display in car builder");
+	for (int i = 0; i < DisplayBricks(); i++) {
 		m_ppBricks[i] = (cObject*) cLegoBrickUtils::CreateALegoBrick();
 	}
 
@@ -57,7 +61,7 @@ void cCarDisplay::ShutDown()
 		}
 	}
 
-	for (i = c_displayBricks - 1; i >= 0; i--) {
+	for (i = DisplayBricks() - 1; i >= 0; i--) {
 		cLegoBrickUtils::DestroyALegoBrick(((cLegoBrickObject**) m_ppBricks)[i]);
 	}
 
@@ -99,7 +103,7 @@ void cCarDisplay::BuildCar(sBrickCreationWrapper* p_data, const Vector& p_pos, c
 		Quaternion turn;
 		Matrix matrix;
 		matrix = p_rot;
-		for (i = 0; i < c_displayBricks && PlusBrickWalker::Standing(walker, i, bricks, id, place, turn); i++) {
+		for (i = 0; i < DisplayBricks() && PlusBrickWalker::Standing(walker, i, bricks, id, place, turn); i++) {
 			cCarBrick* brick = (cCarBrick*) m_ppBricks[i];
 			brick->ChangeBrickModel(id, 0, bricks->GetUniqueModel(id, 0));
 			place *= matrix;
