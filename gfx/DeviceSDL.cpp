@@ -559,6 +559,14 @@ public:
 	}
 	virtual Result Present()
 	{
+		Result result = PresentNow();
+#ifdef __EMSCRIPTEN__
+		gfx::WaitForScreen();
+#endif
+		return result;
+	}
+	Result PresentNow()
+	{
 		unsigned int frame = (unsigned int) gfx::FrameBoundary(++m_presents);
 		if (m_loseAt && m_presents == m_loseAt) {
 			Log("LR2_GFX_LOSE: the device counts as lost at present %u", m_presents);
