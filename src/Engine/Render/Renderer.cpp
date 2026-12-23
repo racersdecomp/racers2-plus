@@ -65,9 +65,15 @@ void cRenderCache::Clear()
 // FUNCTION: LEGORACERS2 0x4bd770
 void cSortedRenderCache::Add(eRenderType p_type, void* p_transform, void* p_data, int p_key)
 {
+	// PORT: the original checks neither the place nor the count and writes past its tables; what has no place is not drawn
+	int index = p_key >> m_Shift;
+	if (index < 0 || index >= m_TableSize || m_Count >= m_Capacity) {
+		return;
+	}
+
 	cRenderLink* entry = &m_pEntries[m_Count];
 	m_Count++;
-	cRenderLink** bucket = &m_ppLookup[p_key >> m_Shift];
+	cRenderLink** bucket = &m_ppLookup[index];
 	entry->m_Type = p_type;
 	entry->m_pNext = *bucket;
 	entry->m_pData = p_data;
@@ -88,7 +94,9 @@ void cGroupedRenderCache::Add(eRenderType p_type, void* p_transform, void* p_dat
 
 	cRenderLink* entry = &m_pEntries[m_Count];
 	m_Count++;
-	cRenderLink*** bucket = (cRenderLink***) &m_ppLookup[p_key + 1];
+	// PORT: original bug: the marker of Sandy Bay's bonus game comes with a distance for its key, up to ten times the table's size
+	int index = p_key < -1 ? 0 : p_key >= m_TableSize - 1 ? m_TableSize - 1 : p_key + 1;
+	cRenderLink*** bucket = (cRenderLink***) &m_ppLookup[index];
 	cRenderLink** head = *bucket;
 	if (head == 0) {
 		head = &m_ppOrder[m_OrderCount];
@@ -107,6 +115,10 @@ void cGroupedRenderCache::Add(eRenderType p_type, void* p_transform, void* p_dat
 // FUNCTION: LEGORACERS2 0x4bd830
 void cShadowRenderCache::Add(eRenderType p_type, void* p_transform, void* p_data, int p_key)
 {
+	if (m_Count >= m_Capacity) { // PORT: the original does not check
+		return;
+	}
+
 	cRenderLink* entry = &m_pEntries[m_Count];
 	m_Count++;
 	entry->m_Type = p_type;
@@ -632,6 +644,10 @@ cBGRA cRenderer::ConvertHSVToBGR(int p_hue, int p_saturation, int p_value)
 void cRenderer::AddTerrainToShadowList(cTerrain2* p_object)
 {
 	cTerrainList* list = pShadowTerrains;
+	if (list->m_count >= list->m_capacity) { // PORT: the original does not check
+		return;
+	}
+
 	char* slot = list->m_data + list->m_elemSize * list->m_count;
 	list->m_count++;
 	*(cTerrain2**) slot = p_object;

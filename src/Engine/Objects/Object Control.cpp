@@ -282,9 +282,7 @@ void cObjectList::AddObjectToList(const cObject* p_object)
 	}
 
 	if (NumOfWorldObjects >= MaxObjects) {
-		if (cApplication::GetApp()->AllowListRealloc()) {
-			ReallocList(MaxObjects + 0x100);
-		}
+		ReallocList(MaxObjects + 0x100); // PORT: only if AllowListRealloc() in the original, which is 0, and then it writes past the end
 	}
 
 	int i;

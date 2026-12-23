@@ -88,6 +88,10 @@ void cParticleManager::Render()
 // FUNCTION: LEGORACERS2 0x4bd480
 void cParticleManager::RegisterRenderer(cEffectRenderer* p_client)
 {
+	if (m_Count >= (int) (sizeof(m_Clients) / sizeof(m_Clients[0]))) { // PORT: the original does not check
+		return;
+	}
+
 	m_Clients[m_Count] = p_client;
 	m_Count++;
 }

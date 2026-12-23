@@ -141,6 +141,10 @@ Harness only (the game was right, the check was not)
 - Save, settings and screen shot paths may be long; the original's are cut at 128 bytes (saves then fail).
 - The music stream's destructor ends when its file could not be opened or its thread has not started to wait; the
   original hangs.
+- Tables of fixed size that the original writes past when they are full: the render lists, the list of all objects (it now grows), the
+  grounds that take shadows, particle clients, animated materials and textures. What finds no place in the others is not drawn.
+- The marker of Sandy Bay's bonus game went into a render list with its distance (up to 8192) for a key; the list has 801. Far away it was
+  written behind the table.
 - A gamepad plugged in after the start is seen; the original looks for them once.
 - A gamepad's stick rests in the middle whatever its first move. The original doubles the range of an axis (all but left X)
   that is past half way when the first input of the session arrives, so after a quick flick the resting stick read as held

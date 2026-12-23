@@ -465,8 +465,10 @@ int cRenderer::LoadMaterial(const cMaterialProps& p_desc, int p_shared)
 			pMaterials[i].Allocate(&p_desc, p_shared);
 			pMaterials[i].AddRef();
 			if (p_desc.m_AnimName[0] != 0) {
-				pAnimatedMaterials[NumAnimatedMaterials] = &pMaterials[i];
-				NumAnimatedMaterials++;
+				if (NumAnimatedMaterials < 0x20) { // PORT: the original does not check
+					pAnimatedMaterials[NumAnimatedMaterials] = &pMaterials[i];
+					NumAnimatedMaterials++;
+				}
 				for (j = 0; j < NumMaterialAnimators; j++) {
 					if (strcmp(pMaterialAnimators[j].m_Name, pMaterials[i].m_AnimName) == 0) {
 						pMaterials[i].SetUpdateCallback(pMaterialAnimators[j].m_Callback);
@@ -556,8 +558,10 @@ int cRenderer::GetTextureIndex(cBaseTexture* p_object, short p_flags)
 		entry->m_Refs = 0;
 		entry->m_Flags = p_flags;
 		if (p_object->IsAnimated() != 0) {
-			pAnimatedTextures[NumAnimatedTextures] = entry;
-			NumAnimatedTextures++;
+			if (NumAnimatedTextures < 0x20) { // PORT: the original does not check
+				pAnimatedTextures[NumAnimatedTextures] = entry;
+				NumAnimatedTextures++;
+			}
 		}
 	}
 	entry->m_Refs++;
