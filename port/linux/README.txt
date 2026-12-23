@@ -53,7 +53,7 @@ are kept as soon as they are changed.
 
 Switches (in Steam: the game's Properties > Launch Options): /windowed (with /width 1024 /height 768), /skipintro,
 /tour (a series of races with upgrade cards, in Arcade's place in the menu).
-Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/ (a deleted save is moved to "Old saves" beside the others)
+Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/ (a deleted or replaced save is moved to "Old saves" beside the others)
 
 Playing with others (two to eight)
 ----------------------------------

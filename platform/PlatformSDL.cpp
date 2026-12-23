@@ -1216,6 +1216,17 @@ int RenameFile(const char* p_from, const char* p_to)
 	char from[1200], to[1200];
 	ResolvePath(p_from, from, sizeof(from));
 	ResolvePath(p_to, to, sizeof(to));
+	// The hint is the test's: which one of a run's fails, or, below 0, before which one the program ends as by a power cut.
+	static int s_count;
+	const char* hint = SDL_GetHint("LR2_RENAME_FAIL");
+	int stop = hint ? SDL_atoi(hint) : 0;
+	s_count++;
+	if (stop == s_count) {
+		return 0;
+	}
+	if (stop == -s_count) {
+		_exit(9);
+	}
 	return !SDL_GetPathInfo(to, NULL) && SDL_RenamePath(from, to);
 }
 

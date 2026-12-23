@@ -32,7 +32,12 @@ int FirstEmpty();          // -1: none
 // Loading. LoadNext names the slot the next load is for (-1: the one in play).
 void LoadNext(int p_slot);
 int Load();                // into the game's data; 0: nothing there or damaged, and nothing has changed
-int Copy(int p_slot);      // to the first empty slot: which, or -1
+// Copy or move a good save to another slot. What is there goes to "Old saves" first, with its backups. A copy starts without backups; a
+// move takes them along, and "in play" and "the slot last used" with it. If the slot in play is replaced, what is in it now is loaded.
+// 0: it could not be done, and all files are where they were.
+int Copy(int p_from, int p_to);
+int Move(int p_from, int p_to);
+int Unsaved(int p_slot);   // in play with an adventure that has no file yet
 int Delete(int p_slot);    // to "Old saves", with its backups; the one in play goes on as an empty one
 
 // Writes LoadSaveDataBuffer to the slot in play. The file before a run's first write stays as "<name>.bak".

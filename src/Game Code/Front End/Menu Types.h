@@ -74,7 +74,8 @@ enum eMenuType {
 	tMenuPlusSwitches = 55, // PLUS: the lasting cheats
 	tMenuPlusUnlock = 56, // PLUS: the one-time ones
 	tMenuPlusPauseSound = 57, // PLUS: music and effects, from the pause menu that has CHANGE CAR in their place
-	MaxMenus = 57
+	tMenuPlusSlotTo = 58, // PLUS: from the slots page: where to copy or move a save
+	MaxMenus = 58
 };
 
 // PS2 enums of cMenuManager.
@@ -123,7 +124,8 @@ enum eYesNoSubMenuTasks {
 	tYesNoSubMenuTaskContinueAdventure = 1,
 	tYesNoSubMenuTaskLeagueConfirm = 2,
 	tYesNoSubMenuTaskDeleteSlot = 3, // PLUS
-	tYesNoSubMenuTaskUnlock = 4 // PLUS
+	tYesNoSubMenuTaskUnlock = 4, // PLUS
+	tYesNoSubMenuTaskReplaceSlot = 5 // PLUS
 };
 
 #endif // MENUTYPE_H

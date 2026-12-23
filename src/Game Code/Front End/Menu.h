@@ -147,7 +147,8 @@ public:
 	void LayoutTourCards(); // PLUS
 	void PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_titleScale); // PLUS
 	void SavePlusGraphics();
-	void LayoutSlots(int p_slot, const char* p_note);
+	void LayoutSlots(int p_slot, const char* p_note); // tMenuPlusSlots and tMenuPlusSlotTo
+	void PlaceSlot(); // copies or moves the save as chosen on tMenuPlusSlotTo
 	int CarInPause(); // PLUS: the pause menu of an adventure's world has CHANGE CAR
 	int CheatsInPause(); // PLUS: the pause menu has a row for them
 	void LayoutCheats(const char* p_note); // tMenuPlusSwitches and tMenuPlusUnlock
