@@ -1,9 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x48ae20	100.00	cr2 device crack: DOUBLE-PAREN macro layers (FMUL/FNEG/FSIN/FCOS) removed from the spark velocity; plain products (residue: 81-entry window cut, pe1 PAREN-KEEP)	equiv EQUIVALENT 200 trials; orig fsin/fcos/fmul sequence unchanged
-0x48b0d0	100.00	cr2 device crack: zTerm statement local removed from the node z dot (true form one expression); 100%* effective (scheduling tie only)	equiv EQUIVALENT; same instructions, effective match
-0x48a650	98.46	cr2 device crack: named pooled 0.5 global -> literal 0.5f; c2 folds 0.0125*0.5 and sinks the scale after the CalculateRingColour call (CRF-4)	equiv EQUIVALENT 200 trials
-0x4b5a60	100.00	cr2 device crack: named-constant float local removed from the model radius store; literal 10000.0f stores an immediate where the original does fld/fstp of its unit constant 0x535458	equiv EQUIVALENT; one store form differs
-0x4310a0	100.00	cr2 device crack: 8 match-only devices removed from UpdateCPArrow (object local G5, double locals, accumulator chain, named fields cy/tmp_vx/along/len copy, double-param HudLen3 -> sqrt(LengthSqXzy))	equiv EQUIVALENT 200 trials, also --fpcw 0x7f; float grouping unchanged
-0x432c30	100.00	cr2 device crack: double-param FUN_inline_HudLen3Zyx removed -> sqrt(delta.FUN_inline_LengthSqZyx()); 100%* effective	equiv EQUIVALENT 200, --fpcw 0x7f
-0x430300	96.64	cr2 device crack: goto-finish exits -> CO-8 `result = 1; break;` + one return result	equiv EQUIVALENT 200
-0x42f490	93.19	cr2 device crack: steering gotos (found/store) replaced by the header lookup cCheckPointSupervisor::FUN_inline_Find	equiv EQUIVALENT 200

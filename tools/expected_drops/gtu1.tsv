@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence
-0x450e70	100	G10 symbol count (gameflow.h -2: stale externs of two tables that are function-local statics of ChooseAIPlayers)	PS2 map: GenericRacerNPCs$/XalaxRacerNPCs$ local to cSecondaryManager::ChooseAIPlayers (Secondaries.cpp); PC .data block 0x53ed54-0x53ef13 sits in the Secondaries obj (after Menu.cpp strings, before SecSound* strings); g10solve --plan predicted the flip, no count placeholder in the minifig.cpp chain

@@ -1,3 +1,0 @@
-# son146: startlights.cpp closure (enum families + cast views removed)
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 symbol count (startlights.h: two placeholder classes removed, two enums added); one swapped load pair, effective 100*	startlights rows all unchanged; reccmp reports effective match

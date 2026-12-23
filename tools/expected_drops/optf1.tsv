@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x418ba0	80.89	PS2 loop form for (i = 0; i < 9; i++) switch (i) replaces the hand strength-reduced j = -1 / j + 1 < 9 stand-in; c2 rebuilds the i-1 IV itself; residue = IV init in a register + whole-function colouring (tiekey CANNOT)	PS2 SetUpMenuBoxOverlays: sltiu s2,9 jump table of 9 entries over i, slti s2,9 loop test (ps2dis); coordinator-decided correct-over-percent

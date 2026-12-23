@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4360d0	100	G10 symbol count: overlayprops.h +3 (eOverlayFlags + 2 enumerators) -> 89.84 (g10solve --plan predicted C 89.84, repair e -3/-9); header re-solve batch	the enum names sOverlayProps::m_mode values by behaviour (Centred: cOverlay::SetPosition/SetSize centre on the position; Tiled: overlay manager tiles the quad); PS2 OverlayFlags int

@@ -1,5 +1,5 @@
 // lr2hook.dll runtime: applies the patch table produced by tools/hook_gen.py.
-// Design notes: the comments below, launcher.cpp, tools/hook_gen.py and notes/hook_harness.md.
+// Design notes: the comments below and launcher.cpp.
 //
 // Order of events (HookEntry is the linker /ENTRY):
 //   1. The launcher starts the game suspended and makes its main thread call LoadLibraryA(lr2hook.dll)
@@ -2237,7 +2237,7 @@ void ActionsFrame()
 				a->at = now + 1000;
 				// (cov2) a sent "PLAYER FIRES WEAPON" (manager VTable0x3c, name at 0x577010, racer) crashes in the corkscrew's
 				// fire (null deref: a demanded weapon lacks the pickup's set-up); the scripted fire keys (DIK 2..7) did
-				// not fire the armed weapon (item state stays 3) either. So the weapon only gets given, see notes/workers/cov2.md
+				// not fire the armed weapon (item state stays 3) either. So the weapon only gets given
 				return;
 			}
 			a->done = true;

@@ -1,2 +1,0 @@
-0x4e2850	cMaterialList::FUN_004e2850	100	97.16	son72 display.h: m_unk0x245a0/m_clearColour/m_unk0x245c0 -> D3DMATERIAL8 m_material (net -2 symbols in display.h; renderstate.cpp G10 count)
-0x4297d0	100	100*	cSecondaryManager::StartFrontEnd: exact -> effective 100 (instruction order only); equiv EQUIVALENT 56 trials

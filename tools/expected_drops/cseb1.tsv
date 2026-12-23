@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e24f0	98.09	re-read of tex->m_mask after the remove loop (97.84); residue and-operand register tie	original listing 0x4e258a re-reads [esi] (m_mask) after the loop; EQUIVALENT
-0x4a7510	97.53	group index clamp (89.88); residue stack-slot packing only	instruction stream identical to the original after the clamp; rt unit ALIVE

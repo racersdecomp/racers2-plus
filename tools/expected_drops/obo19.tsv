@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# obo19 2026-12-12: cross-product helper 0x4d5be0 made exact (x line reads p_b, y/z read the b local)
-0x4d5720	100	operand order of one product in the three inlined copies -> 100* (98.39 effective)	0x4d5be0 84.62 -> 100.00 exact with this body

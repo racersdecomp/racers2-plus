@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4d42e0	69.18	PS2-LOOP-GUARD: `if (count > 0)` around the visible-list loop (nested, falls to the final return state)	PS2 blez guard + MW b-to-bottom-test; orig has two test esi,esi/jle on the count and the guard jumps to the shared final return state (mov eax,ecx, not folded to 4); equiv EQUIVALENT

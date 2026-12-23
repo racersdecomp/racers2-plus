@@ -1,2 +1,0 @@
-# address	function	old	new	landing	mechanism	evidence
-0x4fed90	cSea::CreateRequiredGrids	99.88	99.28	w/son70	typed cAtomPhysics& body = *m_unk0x248 adds a null test (cmp eax,ebx; je) the original lacks	tools/diff.sh 0x4fed90 at sea.cpp:444; equiv SKIPPED (9/11 trials inconclusive), not DIFFERENT

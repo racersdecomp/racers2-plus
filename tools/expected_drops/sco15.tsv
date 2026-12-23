@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e2850	100	G10 header symbol count: constants 5 / 6 swap registers (-> 97.59)	renderstate.cpp unchanged; equiv
-0x450e70	100	G10 header symbol count (-> effective, 100*)	body unchanged; equiv

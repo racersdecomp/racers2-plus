@@ -1,17 +1,13 @@
-# Porting: the clang build
+# The build, the checks and the design
 
-The game builds with llvm-mingw (clang, i686, strict SSE2; x87 as an option); `port/` is the CMake project and the only build. Visual C++ 6.0 is no longer
-supported here: the matching build lives in the preservation repository. What is checked and what is open: [STATUS.md](STATUS.md).
-Fixes, differences and kept quirks: [FIXES.md](FIXES.md) (add a line with every such change).
+The game builds with llvm-mingw (clang, i686, strict SSE2; x87 as an option); `port/` is the CMake project. "Portable" below is racers2-portable, the
+game without additions; "the original" is the retail Visual C++ 6.0 exe. What is open: [STATUS.md](STATUS.md).
 
 ## Scope
 
-- **Portable is what a player can do in the shipped game, on a modern stack**: Windows, Linux (Steam Deck), the browser, later
-  macOS. Multiplayer is split screen only; the network code stays in the source, switched off.
-- Anything a player could not do in the retail game belongs to racers2-plus, all network play included (NETWORKING.md).
-- The original exe is the reference: every step is checked against its behaviour. Original replays need not stay compatible;
-  determinism within the port is kept (fixed step, seeded generators, no new dependence on the clock), for netplay later.
-- License: LGPL-3.0-or-later, as the preservation repository; the bundled libraries keep their own.
+- Portable is what a player could do in the shipped game, on a modern stack; all else is Plus, network play included.
+- The original exe is the reference: with `/stretch` every step is checked against its behaviour.
+- The simulation stays deterministic: a fixed step, seeded generators, no dependence on the clock. Netplay relies on it.
 
 ## Build and run
 
@@ -31,7 +27,7 @@ the three boot videos). No game data goes into the repository: the retail exe ta
 The native Linux program is another build: [LINUX.md](LINUX.md).
 
 The same Windows exes, built with a Linux llvm-mingw and run under Wine on an X server. Needs cmake, ninja, python3,
-wine (32-bit; wine64 too for the 64-bit exe) and Xvfb; no root. Tried on Debian 13 with wine 10.0.
+wine (32-bit; wine64 too for the 64-bit exe) and Xvfb; no root. Tried with Wine 10.0.
 
 ```
 python3 -I tools/fetch_portable_toolchain.py      # llvm-mingw for Linux and SDL3's source, pinned and SHA-256 checked
@@ -87,49 +83,19 @@ $game = "C:\Program Files (x86)\LEGO Media\LEGO Racers 2"     # your installed g
 Start-Process $exe -ArgumentList /windowed -WorkingDirectory $game
 ```
 
-Without `/windowed` it runs full screen. GAME OPTIONS > GRAPHICS > SCREEN RESOLUTION changes the display mode there and
-the window's size in a window (the original: full screen only); the choice is kept at once (PLUS.md "The settings menu"). Menus: arrows, Enter, Escape. For the picture's size see "Screen size and shape" below. Look and
-listen for:
+Without `/windowed` it runs full screen. What to look and listen for:
 
-1. **Intro movies**: `LEGO splash` (about 20 s, cannot be skipped), `ATD splash` (4 s; its sound track is silent), then the
-   LEGO Racers 2 movie (85 s). Escape skips the last two. Picture the right way up, natural colours, filling the window,
-   no stutter; sound clean and in step with the picture to the end; no leftover sound after a skip. The window can be
-   dragged and closed while a movie plays.
+1. **Intro movies**: `LEGO splash` cannot be skipped; Escape skips the other two. Sound in step with the picture, none left after a skip.
 2. **Menus**: music, a sound on each move; the car builder's model turns and looks right.
-3. **A race** (1 Player): engines and pickups sound from the correct side, pitch falls as a car passes; Escape pauses; the
-   keys (or a pad, with rumble) feel right.
+3. **A race**: engines and pickups sound from the correct side, pitch falls as a car passes; Escape pauses; the keys (or a pad, with rumble) feel right.
 4. **Adventure**: the world's movies play and can be skipped, the game continues after them with its music.
 5. **Save, quit, start again, load**: the save is there, and new files are only under `$env:LR2_USER_DIR`.
 
-Also worth a try: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size.
+Also: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size. Vehicles, the tour and online play by switch:
+[PLUS.md](PLUS.md) "Special vehicles", "Tour"; [NETWORKING.md](NETWORKING.md). `/windowed /playas mech`, for example, goes in `-ArgumentList "..."`.
 
-## Plus: walkers, Berg, the dinosaurs, the blimp, the shuttle and the sea plane
-
-Car select and the lobby offer, under PLUS, Dino Island's sea plane and four dinosaurs, the
-shuttle, the blimp, Berg and the brick-built red mech. They drive like a car. `/playas plane`, `trex`, `stegosaurus`, `triceratops`,
-`pteranodon`, `shuttle`, `blimp`, `berg` or `bricks` (the red mech) puts the player in one without choosing, in a one-player arcade, quick or league race. Rules: [PLUS.md](PLUS.md).
-
-`/playas mech` (the Mars boss mech), `redmech`, `hopper` or `beast` (the other Martian walkers) are real walkers, in the same
-races only. In the "Play it" commands above: `-ArgumentList "/windowed /playas mech"`. Up runs, Left / Right turn, Space
-brakes; there is no reverse (turn on the spot). The fire button fires a picked-up weapon.
-
-## Plus: the tour
-
-Start with `/tour` (`-ArgumentList "/windowed /tour"`), then 1 Player > TOUR: name, driver, car, and five races follow, one
-on a random track of each world and Rocket Racer one against one last. After each race choose "next race", then one of
-three upgrade cards. Rules and card effects: [PLUS.md](PLUS.md). `/tourseed N` repeats a draw of tracks and cards. The
-adventure save is not touched.
-
-## Plus: two to eight players over a network
-
-By room code: MULTIPLAYER > ONLINE. That needs `tools/fetch_portable_toolchain.py --online` before the build (libdatachannel and Mbed TLS;
-the build puts `lr2online.dll` and `cacert.pem` beside the program) and a room service: `tools/rooms.py serve` on this computer, or
-[rooms/README.md](rooms/README.md). Whoever hands on the Windows build adds the licences: `online.add_licenses` in `tools/online.py`.
-By address:
-
-One game starts with `/host`, the others with `/join <the host's address>`. All show the lobby: the leader picks the mode and
-track, each picks or builds a driver and a car, and READY on all starts. Player one's keys on both. Switches, limits and internet play: [NETWORKING.md](NETWORKING.md)
-"Plus: rollback netplay".
+**Online play in the Windows build** needs `tools/fetch_portable_toolchain.py --online` before the build (libdatachannel and Mbed TLS), which then puts
+`lr2online.dll` and `cacert.pem` beside the program. Whoever hands on the Windows build adds the licences: `online.add_licenses` in `tools/online.py`.
 
 ## Screen size and shape
 
@@ -158,6 +124,8 @@ The harness asks for `/stretch`: its picture, 630 x 447, is not 4:3, and it comp
 
 ## The checks
 
+The tests of Plus's features and of online play: [tools/README.md](tools/README.md). Against the original, and between the systems:
+
 | Command | What | Time (22 threads) |
 | --- | --- | --- |
 | `python tools/port.py build` | incremental build | 1-3 s for a unit, 12-20 s after `maths.h`, 40 s full |
@@ -171,13 +139,10 @@ The harness asks for `/stretch`: its picture, 630 x 447, is not 4:3, and it comp
 | `python tools/port.py shots NAME --at S,S` | screenshots of both exes on the real display, at game times in seconds; counts differing pixels | 1-4 min |
 | `python tools/port.py calls NAME --frame N` | which function calls differ first (see below) | 10-100 s |
 | `python tools/port.py calls NAME --frame N --io` | function tests: which functions give other outputs for equal inputs (below) | 1-5 min |
-| `python tools/port_fpgroup.py [--unit TEXT]` | float grouping and rounding of all functions against the original | 12 s |
-| `python tools/port_argorder.py` | expressions whose operands have side effects (argument order) | 1 min |
-| `python tools/port_trigsites.py` | every trig instruction of the original and what consumes its result unrounded | 20 s |
-| `python tools/port_layout.py` | class sizes and member offsets, clang against VC6 | 73 s |
+| `python tools/port_layout.py` | class sizes and member offsets with Visual C++'s rules and with ours: a new difference is a likely bug | 73 s |
 | `python tools/port_asan.py [NAME...] --keep-going` | what no comparison shows: the x64 build under clang's address and undefined behaviour sanitizers, every block of the game's heap apart, in replay scenarios, the start-up movies and a save and load; builds its own `build-port-asan/` | 3-20 s each, 1 min to build |
 | `python tools/port_replay.py [NAME...]` | x64 against x86, the state of every frame ("64-bit and other systems"); `--sides x86,linux`: the native Linux build ([LINUX.md](LINUX.md)) | 10-20 s each |
-| `python tools/rollback.py [NAME]` | the rollback experiment ([NETWORKING.md](NETWORKING.md) "Rollback"): snapshot, re-run, compare; builds its own `build-port-rollback/` | 10-30 s |
+| `python tools/rollback.py [NAME] --netsim` | every tick run again, compared ([NETWORKING.md](NETWORKING.md) "Rollback"); builds its own `build-port-rollback/` | 10-30 s |
 
 `check` runs our exe with scripted keys, a fixed-step clock and a null Direct3D (both exes still make a window: it goes on a
 desktop of its own, so nothing shows; `LR2HOOK_HIDDEN_DESKTOP=0` shows it), writes the game state after every
@@ -252,10 +217,9 @@ The game makes every Direct3D call through `gfx::Device` (`gfx/Device.h`), a nar
 In Plus the second is the default (PLUS.md "The settings menu"), the first with `/stretch`; `LR2_GFX=sdl` or `d3d8` picks one on Windows; `LR2_GFX_DEBUG=1` and `LR2_GFX_LOG=FILE` help. Only `DeviceD3D8.cpp` and
 `port/d3dx_port.cpp` include Direct3D headers; `gfx/D3D8Names.h` names the numbers, which keep Direct3D 8's values.
 
-What the game asks of Direct3D 8 (measured on 2026-12-21 over the scenarios, on one machine's capabilities;
-`tools/gfx_inventory.py`): seven vertex formats; triangle lists and strips and a line list; two texture-stage setups; eight
-blend settings; stencil for shadows; no fog, no render targets, no read-back during play; A8R8G8B8, X8R8G8B8 and DXT3
-textures (BC2; unpacked only where it is missing). A frame may skip the clear (a skybox covers it), so contents carry over.
+What the game asks of Direct3D 8: seven vertex formats; triangle lists and strips and a line list; two texture-stage setups; eight
+blend settings; stencil for shadows; no fog, no render targets, no read-back during play; A8R8G8B8, X8R8G8B8 and DXT3 textures. A frame may skip the
+clear (a skybox covers it), so contents carry over.
 
 The SDL backend records each frame, uploads once and replays it into an offscreen colour and depth target that is then shown.
 Vertex lighting, texture stages, alpha test and the transformed (`XYZRHW`) vertices are done in one shader,
@@ -295,16 +259,10 @@ and sound" below); what follows them is (`intro`). To decode every movie without
 - What is heard is our mixer's job, checked apart from the game: `lr2platformtest` (in the gate) renders it without a device
   and holds it to the gains, frequencies, positions and notifications measured from DirectSound. The comparison with
   DirectSound itself is by hand: `cmake --build build-port --target lr2soundprobe`, then `build-port/lr2soundprobe.exe`
-  (plays quiet tones for two minutes on the default device, captures only its own output). 2026-12-21, stereo speakers: at
-  most 0.011 of full scale (0.14 dB) and 0.03% in frequency apart over 137 cases. `lr2soundprobe --listen PID SECONDS [MS]`
-  shows how loud the running game is (both exes mute without the focus). Resampling: flat to 8 kHz from 22050 Hz data, as
-  DirectSound (9.5 kHz: 0.8 dB down). A sum beyond full scale is not clipped by the mixer: Windows' limiter holds it down,
-  DirectSound's and ours alike. Not compared: the 3D rules on a device that is not
-  stereo, rolloff and distance factors (the game sets neither; they answer `E_NOTIMPL`).
-- For the platform layer: these compare the calls into Direct3D 8 and DirectSound. A layer that replaces those interfaces
-  needs the same logs taken at its own boundary; the original's logs stay the reference.
+  (two minutes of quiet tones on the default device). `lr2soundprobe --listen PID SECONDS [MS]` shows how loud the running game is. Our mixer was within
+  0.14 dB and 0.03% in frequency of DirectSound on stereo speakers. A sum beyond full scale is not clipped by the mixer: Windows' limiter holds it down.
 
-Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
+**The save fixture.** Scenarios that continue a saved game (`race_*`, `boss*`, `bonus`, `*cheats`) need the local save fixture
 `build-hook/rtsaves/continue1` of the shared checkout.
 It is a save (`GameSave`, `LR2.cfg`): local only, never committed. To make one without a player's save: under the
 harness with a documents directory of its own, start a new adventure, drive, and save from the pause menu. Then edit the
@@ -313,46 +271,12 @@ the order Sandy Bay, Dino, Mars, Arctic, Xalax; in the story block `m_StoryScrip
 car upgrades (without them Xalax stays shut), all worlds, tracks and bonus games open in that order, every world visited
 with a car record (`m_Records[0..4]`). With other choices the boss scenarios' timed dialog keys miss.
 
-### Results
-
-The latest results of all scenarios: [STATUS.md](STATUS.md).
-
-x87 build (`--x87`), 2026-12-21:
-
-- Screenshots of menu, race and car builder look the same in both; 1, 73-108 and about 5500 pixels of 281610 differ (the
-  builder: texture compression).
-
-- race also with the real Direct3D (`--real-display`, 1200 frames).
-
-Equal in what the scenarios run, not proven equal: see "Floating point".
-
 ### Sound quality HIGH is quieter (as in the original)
 
-**Plus: only under `/stretch`.** Without it HIGH is about 5 dB under MEDIUM (PLUS.md "Sound quality HIGH"). `tools/audio_test.py` holds
-the levels of what is heard, menu and race, on MEDIUM and HIGH; `--sound` compares only the calls.
-
-SOUND -> QUALITY is LOW / MEDIUM (default) / HIGH: the drivers `cSoundMono`, `cSoundStereo` and `cSound3D`
-(`PC Sound Engine.cpp`), switched at once. HIGH makes much of the game quieter, and that is the game's own doing:
-
-- Its volume curve is 2.5 times as steep in dB (`Sound 3D.cpp` `VolumeToDb3D` against `Sound Device.h` `VolumeToDb`).
-  With level = log10(10 v): MEDIUM 40 (level - 1) dB, HIGH 100 (level - 1) dB; v = 0.8: -3.9 and -9.7, v = 0.5: -12 and -30.
-- Every HIGH sound is a DirectSound 3D buffer, also menu sounds, and DirectSound plays a source ahead 7.8 dB down.
-  The menu move sound at the default SFX volume: -3.9 dB on MEDIUM, -17.5 dB on HIGH.
-
-Measured 2026-12-21: `highsound --x87 --draws --sound` is equal to the original in every call (menu and race, about 1.5
-million sound calls). 218 settings of sounds played in that log, through DirectSound and our mixer with test tones
-(`lr2soundprobe --cases`): the louder side within 1.0 dB (0.25 dB above -50 dB of the tone). The far ear of a source
-nearly straight to one side, 20 dB or more under the near ear, is up to 14 dB apart. Both compare on today's Windows;
-what 1999 sound hardware did with the same calls is not known.
-
-Both games captured end to end the same day (the same fixed-step race, paced to real time): menu sounds and the race
-within 0.3 dB in most 10 s blocks on both settings. MEDIUM to HIGH, a menu sound drops 13.7 dB in the original and 13.6 in
-ours. In one capture ours was 3 dB louder (-30 against -33 dB) for about 4 s at the start of a HIGH race, while 12 engine
-loops (two samples, six cars) sound together. That is not a difference of ours: the six copies of a sample start in the same
-frame, and the doppler shift while the cars drop in leaves them 10-20 samples (under 1 ms) apart until revving separates
-them, so the loudness hangs on their phases. `lr2soundprobe --together` shows both mixers adding copies in phase when they
-start together and apart when some ms part them. The same logged calls replayed with noise for samples, 9 runs:
-DirectSound -57.6 to -53.2 dB (typically -55.2), ours -54.8 every run.
+**Only under `/stretch`**; in Plus HIGH is about 5 dB under MEDIUM (PLUS.md "Sound quality HIGH"). SOUND > QUALITY is LOW / MEDIUM (default) / HIGH: the drivers
+`cSoundMono`, `cSoundStereo` and `cSound3D` (`PC Sound Engine.cpp`), switched at once. In the original HIGH's volume curve is 2.5 times as steep in dB (`Sound
+3D.cpp` `VolumeToDb3D` against `Sound Device.h` `VolumeToDb`), and every sound is a 3D buffer, menu sounds too, which plays 7.8 dB down. `tools/audio_test.py` holds the
+levels of what is heard on MEDIUM and HIGH; `--sound` compares only the calls.
 
 ## Floating point
 
@@ -418,9 +342,9 @@ Exactness is reachable; do not add tolerances.
 - **Trig results used unrounded.** The reverse: the original keeps an `fsin` result in a register and multiplies by it
   (`fmul st(1)`, or `fst [x]` followed by `fmul [x]`: unrounded times rounded). `float s = sinf(a)` loses that; declare
   `ExtFloat s`. A compound assignment (`v.x *= s`) and a `float` parameter (`vector *= s`, `(float) sin(a) * k`) round
-  first too: write `v.x = v.x * s`. All 11 drifts of the first SSE2 build were this (and one more place that only moved draws).
+  first too: write `v.x = v.x * s`.
 - **Division by a literal.** VC6 compiles `x / 60.0f` as `x * (1.0f / 60.0f)`. Division by a variable (also a `const float`)
-  stays a division. All literal divisors in `src/` that are not powers of two were checked (son432); write new ones as products.
+  stays a division. Write new ones as products.
 - **Argument evaluation order.** VC6 evaluates arguments right to left: in `Vector(rand(), rand(), rand())` the first draw is z.
   Draw into locals in the original's order, read from its disassembly: with inline helpers it is often not right to left
   (hot fragments draw y, x, z; the snow gust x, z). The random generators' state matches either way, so only the objects show it.
@@ -437,27 +361,23 @@ at compile time (call through a pointer); VC6 for-scope; a function-local static
 recurses, see `cApplication::GetApp`); vtables have one more destructor slot than VC6's; functions the harness replaces must
 not be inlined.
 
-## Syncing from the preservation repository
+## Syncing
 
-One way only: preservation (remote `upstream`) into portable. Never push to `upstream`.
+One way only: racers2 into racers2-portable, racers2-portable (remote `upstream`) into Plus. Never push to `upstream`. Files that were deleted here come back as
+conflicts: [CONTRIBUTING.md](CONTRIBUTING.md) "Merging from racers2-portable".
 
 ```
-git remote add upstream https://github.com/racersdecomp/racers2.git    # once
+git remote add upstream https://github.com/racersdecomp/racers2-portable.git    # once
 git fetch upstream
-git merge --no-ff upstream/main        # a real merge commit, so the next sync starts from it; never rebase it
+git merge --no-ff upstream/main        # a real merge commit, so the next one starts from it; never rebase it
 ```
 
-- Conflicts: take upstream's names and keep the `// PORT:` change. The count of `PORT:` lines must not drop.
-- Stays removed: the VC6 build (CMake files, `cmake/lr2_flags` / `lr2_libs`, `reccmp-project.yml`, `tools/build.py`), link-order
-  pragmas (`LIB-PULL-PAD` `#pragma comment`), DirectShow. `STAND-IN` functions and `UNIT-COUNT-PAD` declarations stay.
-- A merge without conflicts can still change behaviour: upstream may rewrite an expression (a new inline helper) that VC6
-  compiles the same but clang does not. So: build both, `port.py gate`, then every scenario but `boot`, state on both builds
-  and `--draws --sound` on x87. First sync (2026-12-21): `GetAxis` in the steering product regrouped a float
-  multiplication and drifted race at frame 1212.
-- A new `D3D*` name from upstream does not compile until `gfx/D3D8Names.h` has it (value from `d3d8types.h` /
-  `d3d8caps.h`); upstream's `#include <d3d8.h>` stays removed.
-- `CONTRIBUTING.md`: keep ours.
-- Renames: look in `tools/rename_applied.tsv`'s new lines and grep `hook/`, `platform/`, `gfx/` and `tools/port*.py` for old names.
+- Conflicts: take upstream's names and keep the `// PORT:` and `// PLUS:` changes. The count of `PORT:` lines must not drop.
+- `STAND-IN` functions and `UNIT-COUNT-PAD` declarations stay.
+- A merge without conflicts can still change behaviour: racers2 may rewrite an expression that Visual C++ compiles the same but clang does not. So: build
+  both, `port.py gate`, then every scenario but `boot`, state on both builds and `--draws --sound` on x87.
+- A new `D3D*` name does not compile until `gfx/D3D8Names.h` has it (value from `d3d8types.h` / `d3d8caps.h`); `#include <d3d8.h>` stays removed.
+- Renames: grep `hook/`, `platform/`, `gfx/` and `tools/port*.py` for the old names.
 
 ## 64-bit and other systems
 
@@ -484,49 +404,13 @@ Rules when changing code:
   `Script Trigger.h`) are padded to the x86_64 layout by number: a field added behind one moves it silently (only
   `Anim Master.cpp` checks).
 - Structs read from files that hold pointers are read field by field or converted (`Model File.h`, `Terrain File.h`,
-  `ConvertHullBlock`). `port_64bit.py` lists the records whose layout changes, `port_windows.py` the Windows names left.
+  `ConvertHullBlock`).
 - The game calls the C library's `rand` and expects Microsoft's sequence; web and Linux replace it.
 - What macOS would take: a Mac or Apple's headers and ARM64; the calls, types and 16-bit characters are solved by the Linux
   build's headers (`port/web/include`, `port/linux/linux_compat.cpp`).
 
-## The PORT: list
+## The PORT: comments
 
-Every changed line of game code has a `// PORT:` comment (`grep -rn "PORT:" src third_party`). Most are arithmetic: "grouped as the
-original", "times the reciprocal", "rounded / not rounded, as in the original". The others:
-
-| Where | Change |
-| --- | --- |
-| `Engine/Core/Asm Memory.h` | copy / fill macros use memcpy / memset |
-| Inline asm outside `Engine/Direct3D` | C++: memcpy / memset, `lrintf`, plain float sums, `__builtin_debugtrap`; the x87 control word is GNU asm |
-| `Render/Model File.h`, `Terrain/Terrain File.h` | structs with pointers read from files field by field ("64-bit and other systems") |
-| `scFile Read.cpp` (`ConvertHullBlock`) | collision blocks converted from the file's 32-bit layout |
-| Pointers kept in `int` | pointer-sized types (`intptr_t`), pointer arrays by `sizeof` |
-| `Core/Text Case.h` and its users | own stricmp / strupr / strlwr; `GlobalAlloc` is `malloc` / `calloc` |
-| `Engine/Core/maths.h` | `DotXYZ`, `DotXZY` |
-| `Engine/Collision/Hull Model.h`, `scShell.h` | a union member with a constructor; a doubled anonymous struct |
-| `D3D Buffers.h`, `D3D Renderer Setup.h` | pure functions of classes that are used in arrays got empty bodies |
-| `D3D Rendering.cpp` | a reference used in `__asm` |
-| `D3D Textures.cpp` | D3DX8 calls replaced by `port/d3dx_port.cpp` (no `d3dx8.lib`); const |
-| `D3D Renderer Setup.h`, `D3D Buffers.h` | our own `gfx/D3D8Names.h` instead of `d3d8.h`; the Direct3D and device pointers are opaque |
-| `Screen Shot.cpp`, `Lighting.h` | on `gfx::Device`; `gfx::Light` |
-| `Pause.h`, `Pause.cpp` | const parameter |
-| `CD Music.cpp`, `Sound Streaming.cpp` | mingw's `IDirectSound8` is another type |
-| `PC Sound Engine.cpp` | redeclaration outside the class removed |
-| `Wheel.h` | placement new comes from `<new>` |
-| `Network menu.cpp`, `hud.cpp` | `wchar_t` casts |
-| `cReverbArea.cpp` | for-scope |
-| `Load World.cpp` | `GetApp()`: its static is marked built before the constructor runs, as in VC6 |
-| `Memory.cpp` | `GetMemorySys()` builds the application first: its constructor can ask for the heap again |
-| `Game Code/Movies/` | DirectShow replaced by pl_mpeg (`platform/Movie.h`) and a renderer on `gfx::Device` |
-| `Script Trigger.cpp` | call through a pointer |
-| `File Support.cpp`, `Commentary Player.cpp`, `Wav Stream.cpp`, `Game Control.cpp`, `Secondaries.cpp` and others | files, directories, drive type and registry through the platform layer |
-| `PC Inputs.cpp`, `Keyboard / Mouse / Joystick Device.cpp`, `Multimedia Timer.cpp` | input and the poll lock on the platform layer; DIEFFECT builders fill `Platform::sForce` |
-| `WinMain.cpp`, `Window Setup.cpp`, `Timing.cpp`, `Multimedia Timer.cpp` | on the platform layer; the editor's window, the window class and the clock and processor measurements are gone |
-| `D3D Rendering.cpp` | draws while the window is visible, not only with the focus |
-| `Load World.h`, `Network Control.cpp` | typed characters for the chat instead of the window message hook |
-| `port/static_order.cpp` | static constructors run in link order, not reversed |
-| `xiph/ogg/os_types.h` | integer types for mingw |
-
-The VC6-only fallbacks (assembly copy macros, link-order pragmas, the `F32` no-op) are gone. One-off check before that
-(2026-12-21): the same sources built with the preservation VC6 toolchain still compile and link; reccmp scores 4545 functions
-at 100% against 4668 at the fork point (127 lost, 4 gained; accuracy 98.83% against 99.01%), the loss being the `// PORT:` edits.
+Every line of game code that racers2-portable changed has a `// PORT:` comment (`grep -rn "PORT:" src third_party`). Most are arithmetic: "grouped as the
+original", "times the reciprocal", "rounded / not rounded, as in the original". The others: inline assembly as C++, pointers kept in pointer-sized
+types, structs with pointers read from files field by field, and Windows calls moved to `platform/` and `gfx/`.

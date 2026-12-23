@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4ab9e0	99.57	inline budget (UNVERIFIED): declaring ~sD3DVertexBuffer flips m_unk0x568[8] from the vector constructor iterator to an inline loop (bisected: only that dtor moves it)	original teardown 0x4ab470 calls 0x4ea2f0 per m_vertexBuffers element and stores the member vptrs 0x535538/0x53551c/0x535488 = real inline member destructors; 0x4ab470 now 100
-0x498410	100	fold group survivor changed: VTable0x60 of cCarCraze/cMarsBonusGame now kept in bonusmars.obj (was bonusxalax.obj), the unit 2pi initialiser is laid out before it and pairs no more; no code lost	same display/d3dbuffer header change (0x4ab470 / 0x4ab460 to 100, listing evidence above)
-0x428650	99.24	header symbol count (display.h / d3dbuffer.h declarations) moves a register tie	same header change
-0x434ed0	95.23	header symbol count moves a register tie	same header change
-0x4c5bb0	86.55	header symbol count moves a register tie / jump distances	same header change

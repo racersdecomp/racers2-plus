@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e2850	100	G10/R9 header count: maths.h -2 (GetMinVector/GetMaxVector inlines moved out) -> 95.19	PS2 map: GetMinVector/GetMaxVector exist only in scShape.cpp (DEAD FUNCS + .mwcats), PC calls them out of line at 0x4f9170/0x4f91b0 inside the hullgeom unit; occlusion's expansion is Vector::Min/Max (byte-identical, 100 kept)
-0x4c5bb0	100*	G10/R9 header count: maths.h -2 -> 99.30	same as 0x4e2850
-0x446790	100	G10/R9 header count: maths.h -2 -> 100* (effective)	same as 0x4e2850
-0x4360d0	93.82	G10/R9 header count: maths.h -2 -> 91.25	same as 0x4e2850

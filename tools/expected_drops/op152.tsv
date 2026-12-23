@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4360d0	100	G10/R9 header count: gamemanager.h +7 (eRacerType moved in from unk447190.cpp), carbuilderscreen.h +4 (eCarBuilderResult), file.h +3 (eFileSysMode), gameflow.h -6 (PS2-DECL placeholders merged into the real PC functions) -> 94.01	enum names from behaviour (CreateARacer class per type; car builder Update return use; GetFileSysMode tests); gameflow.h decls: PS2 bodies pair CopyDataToSaveToBuffer/CopyLoadedDataFromBuffer/GetNumberOfRacersForANormalRace/SaveGame/LoadGame/SetMemoryCardSlot/CheckGameIsNotRunning..OffCD with the PC functions
-0x4c5bb0	100*	G10/R9 header count: same edits -> 98.81	same as 0x4360d0

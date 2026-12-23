@@ -1,2 +1,0 @@
-# son326 2026-12-18: device #37 hud.cpp UpdateCPArrow dot form replaced by the sibling single expression
-0x4310a0	100	load scheduling of the three dot products (100 -> 100* effective); same instructions, different fld order	byte-equivalent; natural sibling form (hud.cpp:1336) replaces named-float accumulator chain

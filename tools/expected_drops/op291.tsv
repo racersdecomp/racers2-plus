@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op291 2026-12-20: sCounterPair / sRenderStateNode constructors become inline definitions in display.cpp (layout evidence); header bodies removed -> G10 count.
-0x428650	100	tie (G10 header count: display.h / renderstate.h lose two in-class bodies); function unchanged	full cmp.sh: only g10watch rows 0x4297d0 0x4e2850 move besides it; 0x428650 left g10watch at op212
-# op291 2026-12-20 (owner decision: match PS2): 24 overrides the PS2 vtables lack removed (in-class bodies -> G10 count in minifig.cpp)

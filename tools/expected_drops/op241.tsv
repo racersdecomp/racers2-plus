@@ -1,7 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op241 2026-12-19: shared Vector::operator==/!= and Quaternion::operator== in maths.h replace hand-written copies at 7 sites
-0x449750	99.56	operand order of one fld/fmul pair (id tie at 0x449d60)	if (forward == lift) replaces the hand-written triple compare; 14 forms of the want vector and compare measured
-0x4a9300	100	operand order of the z add at 0x4a9482 (id tie), effective match	p_offset == Vector(0, 0, 0) replaces the hand-written negated compare; 8 loop and compare forms measured
-0x4c9fa0	100	symbol-count tie (two frame slots; exact with +17..+32 symbols before the function)	function unchanged; terrain2.cpp lost two float constants and gained the shared operators
-0x4d2cb0	98.04	load order of m_Height * m_Width at 0x4d3222 (id tie)	m_Rot == Quaternion(...) replaces the hand-written compare and the UNSURE-REF local; 7 forms measured
-0x428650	99.24	symbol-count tie (gameflow.cpp, exact class needs +37..62 symbols)	no source change in this unit; maths.h gained 3 real operators

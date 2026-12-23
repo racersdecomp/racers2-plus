@@ -1,6 +1,0 @@
-# fnt2: int width/height getters + Load scan helpers; carries w/fnt1 (+ w/inl3). No drops of its own (r1 vs integration+fnt1: 2 changes, both up)
-# address	old	mechanism	evidence of correctness
-0x446790	100	counting/tie: G10 HDR flipper (tools/g10_regress.tsv); g10solve --system --diff: D=+70 from fnt1/inl3 headers (image.h textureblend.h particlepool.h) on top of lint3, one load moved (effective 100%*); unit untouched	same code, 100% effective
-0x450e70	100	counting/tie: G10 HDR flipper, same D=+70 header shift; one load moved; unit untouched	same instructions, one reorder
-0x4e2850	97.59	counting/tie: inherited from w/fnt1 / w/inl3 textureblend.h operator= (unit untouched)	inl3 equiv EQUIVALENT
-0x428650	99.24	counting/tie: inherited from w/fnt1 header count; unit untouched	tie-flip candidate

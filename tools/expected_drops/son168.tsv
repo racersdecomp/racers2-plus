@@ -1,2 +1,0 @@
-# address	function	old	new	landing	mechanism	evidence
-0x4c3540	cFont::Load	100*	99.01%	w/son168	G10 header count: dead method cUnk0x48View::FUN_inline_Offset removed from model.h (font.cpp is a known G10 flipper)	full cmp.sh; equiv EQUIVALENT

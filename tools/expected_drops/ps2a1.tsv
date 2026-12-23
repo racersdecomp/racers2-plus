@@ -1,2 +1,0 @@
-# ps2a1: PS2 reference params (hdrfaith --sigs REFPTR batch)
-0x4525b0	100	x87 term order of GetLengthSquared(v) under the reference form (effective match only)	PS2 signature Matrix(const Quaternion&) / SetExternalForce(const Vector&); source v.Dot(v); no behaviour change

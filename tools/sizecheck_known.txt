@@ -1,4 +1,0 @@
-# Known sizecheck offenders: `0xADDR  CLASS  reason`. See tools/sizecheck.py (load_known).
-# LIBRARY: CRT function linked from our libc; the original carries 9 more bytes after the ret (not game code).
-0x51eef2  LIBRARY  __heap_init: the original's 9 bytes after the ret are an int3 and the 8-byte except_handler3 signature data before 0x51ef58 (not code)
-0x520d9c  LIBRARY  __unlock: the original's tail is int3 padding and a strchr.asm fragment (lea eax,[edx-1]; pop ebx; ret) before _strchr 0x520dd0

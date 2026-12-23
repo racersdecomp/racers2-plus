@@ -1,1 +1,0 @@
-0x46a500	100	raw peg/brick +0x58 -> reference/pointer upcast to cAtomPhysics (carbrickdisplay.cpp)	register swap esi/ebp in the peg loop and edi hoist at the brick site; 91.70 (raw peg alone 95.47)

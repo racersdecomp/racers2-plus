@@ -1,4 +1,0 @@
-# hfx1 drops (address	old	mechanism	evidence)
-0x473250	75.21	DEVICE-CRACK fx39 if(0) pads + fx42 six FUN_inline_Site() budget sites removed	effectspawner.cpp:173 true form has no dead code; missing inline sites = PS2 inline cObjectControl ctor + Vector copy ctors (header lane)
-0x473be0	100	DEVICE-CRACK consequence: with the fx42 sites gone 0x473250 has budget to inline the cExplosionSmokingDebris ctor, so its out-of-line copy is not emitted (INLINER-BUDGET; orig calls it)	same crack as 0x473250
-0x4360d0	94.36	G10 tie flip: stubs.h +3 symbols (cUnk0x54::GetCollisionObject accessor)	same accessor; queue q570060 flagged it as a tie-flip candidate

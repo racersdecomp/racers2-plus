@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100	G10 symbol count, repaired in final layout solve (minifig.cpp +1 key: the racestart.h header file; keep set {0,7-8,18-63} per deep2-ctx, now +1 -> 99.54, 100*)	original minifig unit holds the E pool pair 0.8/0.25 and the two E initialisers in the same order as the other 37 E units (hsem1, header_reconstruction.md 1.2)

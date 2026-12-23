@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x434ed0	100(effective; raw 97.67)	G10 D=+33 on the shared header group: raw 97.67->98.54 but one constant (0x3efd051f) becomes an immediate store, so reccmp no longer rates it effective; every group D>=13 is this class (top string)	24 PS2-named declarations (g10cands NEW: PS2 methods with no PC body) in aisupervisor/aitrack/cinematicmanager/gamemanager/gameprogress/inputstate/light/minifig/pausemode/racemanager/starfx/unk0x684/image.h; same edit 0x4360d0 90.10->95.79, 0x428650 98.22->99.24; equiv EQUIVALENT

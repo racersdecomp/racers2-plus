@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	G10 tie (mech D=+3; unit-local -1 would restore), raw 100 -> 99.05 effective	user decision 2026-12-08 (program structure): the box radius getter is a member of sModelBounds (PS2 cBoundingBox), replacing the file-local BoxRadius; INFERRED, no PS2 symbol
-0x4360d0	95.79	G10 tie (hudgraphics D=+3), -> 94.55	user decision 2026-12-08 (program structure): the box radius getter is a member of sModelBounds (PS2 cBoundingBox), replacing the file-local BoxRadius; INFERRED, no PS2 symbol
-0x4e2850	97.4	G10 tie (renderstate D=+3), -> 97.16	user decision 2026-12-08 (program structure): the box radius getter is a member of sModelBounds (PS2 cBoundingBox), replacing the file-local BoxRadius; INFERRED, no PS2 symbol

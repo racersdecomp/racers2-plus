@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 symbol count: random.h -1 declaration (count-only FUN_inline_ScaledOffset removed, device crack; fpu4 measured the same drop 100 -> 99.85)	device removal; repair via gtp1 predictor with a real declaration, never a count-only one [pad2]

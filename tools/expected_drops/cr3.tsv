@@ -1,8 +1,0 @@
-# cr3 (2026-12-06): DEVICE CRACK hullgeom/checkpoint/font/aicontroller: match-only devices removed for the true source. address	old	mechanism	evidence
-0x4f97f0	98.87	S14 goto-done device removed; nested ifs (frame/regalloc shift, 93.43)	device crack (user 2026-12-06): true source first
-0x4f9d50	98.87	S14 goto-done device removed; nested ifs (93.17)	device crack (user 2026-12-06): true source first
-0x4fa2b0	100.00	COPY locals + AbsTo PAREN-KEEP twin removed; one abs helper, axis order 0,1,2 (92.59)	device crack (user 2026-12-06): true source first
-0x4bbb10	100.00	Q6 pointer-store device removed; plain member stores (88.24)	device crack (user 2026-12-06): true source first
-0x4bbb70	99.31	copy local d + inline_depth(0) pragma around FUN_inline_GateDistSq removed (93.36)	device crack (user 2026-12-06): true source first
-0x4bc860	100.00	direct VTable0x14 casts replaced by the shared FUN_inline_GetPos (94.16)	device crack (user 2026-12-06): true source first
-0x4c3540	93.87	FontMemSet twin, scan wrappers, image reference, bpp accessor/flags helper, merged size variable removed (72.21)	device crack (user 2026-12-06): true source first

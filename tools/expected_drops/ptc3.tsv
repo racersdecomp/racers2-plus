@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence
-0x446790	100	tie (G10): bgra.h gains the cBGRA(int) grey constructor (+1 declaration); symbol-numbering tie, effective match (reccmp *)	g10solve --system plan bgra.h=+1; 0x450e70 (ptc2 G10 tie) returns to 100 with the same shift
-0x49ae80	100	tie (G10): same bgra.h +1 declaration shift, effective match	same

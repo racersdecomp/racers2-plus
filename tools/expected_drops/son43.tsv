@@ -1,2 +1,0 @@
-# son43: cBGRA(int) + cBGRA(unsigned) r,g,b,a body ctor (PS2 AddSkidding temporaries)
-0x46dcd0	98.83	x87 term order of speed=delta.GetLength() and commutative operand order after the ctor parameter type change (uchar -> int); no behaviour change	PS2 AddSkidding stores its cBGRA temporaries r,g,b,a while literal sites store b,g,r,a; 0x44c340 and 0x4297d0 exact with the new overload; repairs tried: 3 rounds (best 97.85 via reference local)

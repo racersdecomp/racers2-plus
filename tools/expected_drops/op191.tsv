@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op191 2026-12-17: PS2 ALIGNMENT R1 (class size disagreements). g10watch rows are exempt and not listed.
-0x4d9610	100	cTexture 0x90 word -> PS2 bitfields (Shared, DefaultSkybox, BitsPerPixel, MipMapLevels); the level decrement now compiles as a bitfield store (not/and/dec/xor) where the original does (masked - 0x200) | (word & 0x1ff)	PS2 DWARF cTexture 0x90 = four unsigned short bitfields (1,1,7,7); the original test in the same function (and 0xfe00; cmp 0x400) is the bitfield compare `m_mipMapLevels < 2`; Initialise/Load bitfield stores byte-exact

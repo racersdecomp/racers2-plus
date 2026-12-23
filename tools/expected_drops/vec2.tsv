@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x434ed0	100.00*	G10 tie: maths.h +24 symbols (5 real Vector/Matrix members replacing 16 file-local twins) moves the symbol count out of the only class that ties here (fscore scan: raw 98.54 for every maths.h D in +5..+54, back only at +56)	same drop accepted by G10-HEADER-SYSTEM-BATCH; members are used by 15 units, no count-only declarations
-0x4c5bb0	99.47	G10 tie class change (same shift)	scan row: 98.86-99.08 for every D in +24..+54
-0x4297d0	100.00	G10 tie: same maths.h shift (exact -> effective match, 100%*)	score stays 100; scan rows +5..+54 alternate 100/99.85 raw

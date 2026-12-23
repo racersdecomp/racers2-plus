@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x50cdb0	41.32	inline cut dialect removed: the match-only sHullSatAxis twins (BoxAxis / EdgeA / EdgeB / FUN_inline_Dot) replaced by the real inline members sSatAxis::BoxAxis and FUN_0050d770 (both end in the inline test FUN_0050d740); nested-share cut not yet reproduced (call-shape, 29.20)	the original calls the test 0x50d740 inside both the box-axis and the edge-axis expansions, so both bodies call it; 0x50d770 copy stays 100 with `return FUN_0050d740();`; plan 12-13 decision 3

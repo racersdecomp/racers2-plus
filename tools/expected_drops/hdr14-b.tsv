@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x434ed0	95.23	G10 symbol count in hudgraphics (in-class inlines in included foyer.h / foyerhotspot.h / generalmobile.h / pickupmanager.h), repaired in final layout solve	PS2 multidef inlines (ps2_names.md (c)); code step0 5624 -> 5656, order steps 196 -> 180, cBonusAIObject vtable 89.29 -> 92.86

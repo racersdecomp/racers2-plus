@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	G10 global shift, repaired in final layout solve (cTerrain2 placeholder in hullmodel.h removed: mech.cpp symbol count -8, BlueSound1 63511 -> 63503)	PS2 Terrain Collision.cpp cTerrain2::GetPmin 0x4c4140 / GetPmax 0x4c41a0 / GetSupportPoint 0x4c4200 / BuildCollisionTerrain 0x4c4cb0 HIGH, RayOccluded 0x4d6160 HIGH, scTerrain::Build(cTerrain2*) 0x4faef0 (prep2-c5)

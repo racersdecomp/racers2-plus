@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# son305 2026-12-18: M1-B1 forward declaration `class cMultiFrameTexture;` in renderer.h (+1 symbol in the hudgraphics.cpp unit) moves the G10 file-context tie of LoadMenuBoxTextures. No code change.
-0x4360d0	100.00	g10watch tie (UNIT-COUNT-PAD file-context, hudgraphics.cpp): renderer.h forward declaration of cMultiFrameTexture	m_pMultiFrameTextures is PS2 cMultiFrameTexture* (ps2_alignment_1217 M1-B1)

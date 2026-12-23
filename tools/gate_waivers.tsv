@@ -1,6 +1,0 @@
-# Regression-gate waivers (sco13, plan_1213 S0): functions whose score says nothing about our source. A waived address is
-# never a regression in tools/precheck.py check e (so land.py) or tools/ship.py. Keep this list short: only rows where no
-# file of ours is involved; a drop caused by our code belongs in tools/expected_drops/<tag>.tsv instead.
-# address	reason
-0x526ce3	D3DX (d3dx8.lib) BltBox2D_A8P8: reccmp loses the pairing of this folded library body when the recomp layout shifts
-0x527486	D3DX (d3dx8.lib) CD3DXBlt::BltBox2D: its call to the folded BltBox2D_P8 body shows unresolved for the same reason

@@ -1,4 +1,4 @@
-# Plus: controls (port/input.cpp)
+# Controls (port/input.cpp)
 
 Keyboard and gamepads are live at the same time and nothing has to be chosen. The simulation, replays and netplay still see
 only each racer's `cControlData` (four bytes a tick), never the devices.
@@ -17,8 +17,8 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 - A pad that is unplugged, or a machine that has slept (Linux: boot time against monotonic time), pauses the race
   (`Platform::Interrupted`). A pad that comes back, under any name, takes the free number. It is asked every frame, so that
   what happened in the menus does not pause a race that starts later.
-- Rumble goes to the pad last used, and to none while the keyboard was used last. The random sign of a jolt no longer comes
-  from the game's random numbers: a pad on one side would have put netplay out of step.
+- Rumble goes to the pad last used, and to none while the keyboard was used last. The random sign of a jolt does not come
+  from the game's random numbers: a pad on one side would put netplay out of step.
 
 - Netplay's emotes (`port/netplay_screen.cpp`) read the devices themselves: F1 to F8, T for the wheel, the right stick of any
   pad. They are not in the bindings; one that the player has bound to an action does not do both.
@@ -57,4 +57,4 @@ Menus: d-pad or left stick, A confirms, B goes back, LB / RB turn a brick, LT / 
 
 ## Tests
 `LR2_REPLAY_PAD` and `LR2_REPLAY_PADS` script gamepads in a replay (`platform/Replay.h`). `tools/linux.py test` drives virtual
-ones through SDL. `LR2_REPLAY_FORCES` lists what the scripted pads would feel. With no pad and only the original's keys every scenario of `tools/rt.py` equals the build before this.
+ones through SDL. `LR2_REPLAY_FORCES` lists what the scripted pads would feel.

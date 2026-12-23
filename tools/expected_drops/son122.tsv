@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x428650	99.24	counting/tie: eRacerControl (3 enumerators) added to the gameflow unit; SetRaceData loop-branch distance differs (tools/diff.sh)	enum names human/computer/copy from SetRaceData + ChooseCars behaviour; values unchanged

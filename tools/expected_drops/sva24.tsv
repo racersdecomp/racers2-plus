@@ -1,8 +1,0 @@
-# address	old	mechanism	evidence
-0x458e70	100	inline-site / symbol numbering tie after the sObjectFlags member inlines	notes/workers/sva24.md; helper bodies normalized to sObjectFlags members, no logic change; equiv SKIPPED (inconclusive), 0 DIFFERENT
-0x473250	100	inline-site / symbol numbering tie after the sObjectFlags member inlines	notes/workers/sva24.md; helper bodies normalized to sObjectFlags members, no logic change; equiv SKIPPED (inconclusive), 0 DIFFERENT
-0x48bf10	100	inline budget: nested Vector::operator-= no longer expanded after added flag inline sites	notes/workers/sva24.md; the function has INLINE-PAD scaffolding, budget repair is follow-up; equiv EQUIVALENT
-0x4aa8e0	100	inline-site / symbol numbering tie (extra zero register ebp in ours)	notes/workers/sva24.md; only read accessors changed in this function; equiv SKIPPED (inconclusive), 0 DIFFERENT
-0x4ce1c0	100	inline-site / symbol numbering tie	notes/workers/sva24.md; same operations through FUN_inline_Bits(); equiv EQUIVALENT
-0x49ae80	100	G10 counting tie (app.cpp after-position; shp1 re-merge on f4a835e): sObjectFlags header declarations shift the symbol count; one independent load pair swaps; exact -> effective 100%*	g10solve --system on this tree: 0x49ae80 class B now, class A 100 at D=4,6-63 (same code, count only); the function body change is m_flags.FUN_inline_Bits() only
-# shp1 2026-12-08: after merging integration f4a835e, 0x446790 no longer drops (G10 shift from landed headers) and 0x458e70 did not drop (kept as INFO)

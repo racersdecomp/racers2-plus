@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# inp3: cControlData twin fold (controller.h sControllerState -> inputstate.h sRawInput) + SetAxis DEAD-DEBUG-PAD (20 dead stores): 0x4bade0 63.11 -> 100, 0x4e2850 97.40 -> 100, 0x448fc0 85.06 -> 97.78
-0x4c5bb0	99.38	tie (G10 header shift): inputstate.h / controller.h declarations changed by the fold; 99.38 -> 98.99	no logic change in that function; scores across pad sizes 98.86-99.65 (pure tie)

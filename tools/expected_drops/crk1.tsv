@@ -1,8 +1,0 @@
-0x448fc0	99.79	crk1 device crack: goto play join removed (one call per arm, 94.26); orig copies the push/call per arm via an eax copy	crk1 notes/workers/crk1.md DROP line
-0x46f840	100.00	crk1 device crack: fresh generator pointer + comma-expr float ?: removed (if/else draw like the two above, 94.42)	crk1 notes/workers/crk1.md DROP line
-0x4626e0	99.83	crk1 device crack: opsplit copy then -= removed (fx = x - 0.5f, 99.66)	crk1 notes/workers/crk1.md DROP line
-0x4a8140	100.00	crk1 device crack: pragma inline_depth(0) around the bounds helper removed (77.57; I7 nested share open)	crk1 notes/workers/crk1.md DROP line
-0x4e2160	95.78	cr10 device crack: stage local removed (95.36); crk1 rs state pointer local keeps 0x4e2850 at 100	cr10/crk1 DROP line
-0x4f7d10	100.00	cr10 device crack: FCAST double-paren removed (99.22)	cr10 notes/workers/cr10.md DROP line
-0x501580	100.00	cr10 device crack: width copy local removed (99.56)	cr10 notes/workers/cr10.md DROP line
-0x4ccc40	98.80	cr10 device crack: dead member-order zero stores on spinAxis removed (97.48)	cr10 notes/workers/cr10.md DROP line

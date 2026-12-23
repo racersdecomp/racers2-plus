@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence
-0x4715d0	100	x87 operand order (still effective match)	original length idiom is Vector::GetLength (psv3 X18); replaces the (float,double,double) stand-in; equiv EQUIVALENT at default and 0x7f
-0x474e70	95.02	x87 stack shape after GetLength	same idiom; replaces FUN_inline_FireWorkLength; equiv EQUIVALENT at 0x7f
-0x4fce60	99.27	x87 operand order	GetLength replaces the BoltLength component-wise stand-in (same X18 idiom family); equiv times out on this function

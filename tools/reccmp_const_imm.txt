@@ -1,3 +1,0 @@
-# Functions that reccmp scores < 100% only because an immediate equals the address of one of our functions.
-# `0xFUNC  0xIMMEDIATE  reason`. See tools/reccmp_noise.py and notes/tooling.md.
-# Normally empty: tools/immrelocs.py leaves immediates without an .obj relocation unsymbolised inside reccmp.

@@ -1,5 +1,0 @@
-# sva30 - GetLayers accessor swing for cRenderGroup::m_layers (finish-the-swing normalization)
-# address	old	mechanism	evidence
-0x4a8140	100	call-shape: 14 external m_layers sites converted to FUN_inline_GetLayers() calls exhaust the inline budget (nested sUnk0x08 array ctor and other shares stop expanding); classfacts already records 75.74 as ReadModel's budget-collapse score when one extra inline (GetNumIndices) is added	finish-the-swing: cRenderGroup::m_layers is accessed only through its real accessor; the direct form was byte-exact, so the drop is an inline-budget artefact; drop repair is follow-up work
-0x4f71f0	100	call-shape: the sUnk0x08 array ctor inside `new cRenderGroup` is now emitted through `vector constructor iterator` instead of the expanded 4-iteration loop (inline budget)	finish-the-swing: 4 external m_layers sites in cWaterSheet::InitialiseObject converted; the ctor expansion is budget-dependent
-0x500580	100	call-shape: the sUnk0x08 array ctor inside `new cRenderGroup` is now emitted through `vector constructor iterator`, plus one fadd operand-order tie	finish-the-swing: 5 external m_layers sites in cWaterCourse::InitialiseObject converted

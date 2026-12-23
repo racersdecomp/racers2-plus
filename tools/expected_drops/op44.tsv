@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4c3540	89.12	frame packing: bitmap gains a frame-time ref and takes param slot +12 before src (slotorder --add _src@first restores the original layout)	PS2 Fonts.cpp copy target s0 = bitmap; PC original reads bitmap slot [ebp-0x34] at 0x4c3a8a; SetPaletteSize gives the original 9-bit insert
-0x4de990	89.94	frame slot of up (density order; FloatToInt asm phantom refs)	original stores up x=0, y=1, z=0 in that order = Vector(0,1,0)

@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4360d0	100	G10/header symbol count (objectlist.h +1 GetPhysicsObject, atomphysics.h +1 SetCollisionObject; overlay.cpp row 100 -> 94.01)	son88: replaces the 6 INLINE-PAD of 0x4c84c0 with real accessor sites (c2 trace: 5 sites 81.26, 6 = 99.16); header shift to be repaired in the single repair pass
-0x428650	99.24	same header shift (99.24 -> 98.22), already below 100	son88

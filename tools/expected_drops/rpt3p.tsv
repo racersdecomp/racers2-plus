@@ -1,6 +1,0 @@
-# rpt3p row cParticle: cRenderer slots 0x148 / 0x14c take cParticle& (PS2 RenderParticle / RenderParticleSetup); display.h sRenderItem deleted; cParticle::m_unk0x44 float (PS2 ZBias)
-# address	old	mechanism	evidence of correctness
-0x428650	99.24	counting/tie: G10 header-count shift (display.h sRenderItem removed); gameflow.cpp untouched	equiv (notes/workers/rpt3.md)
-0x4e2850	99.01	counting/tie: G10 header-count shift; renderstate.cpp untouched (same flipper as rpt1/rpt2)	equiv (notes/workers/rpt3.md)
-0x4297d0	100	counting/tie: G10 header-count shift on base 25e5316 (display.h); still 100%* effective; gameflow.cpp untouched	reccmp effective 100
-0x450e70	100	counting/tie: G10 header-count shift on base 25e5316 (same flipper as rpt1 land); 100%* effective; minifig.cpp untouched	reccmp effective 100

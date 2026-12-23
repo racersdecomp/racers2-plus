@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# sco25 2026-12-13 (R6): 0x4dede0 plain member + FUN_inline_FindBlend (textureblend.h gains one declaration)
-0x4e2850	97.59%	G10 header symbol count (textureblend.h +1); body unchanged; row was already below 100 (E1)	0x4de990 75.44 -> 95.74 and 0x4dede0 back at 100: the original calls 0x4dede0 twice and expands the middle search

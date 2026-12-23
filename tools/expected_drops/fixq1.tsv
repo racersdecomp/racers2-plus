@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e2850	100.00	G10 tie: fxi1 header declarations (inline cTypeId ctor etc.) shift renderstate symbol numbers by +2, flipping a 5/6 constant tie (100 -> 99.81)	fxi1 changes are PS2 inline ctors with zero other score changes (notes/workers/fxi1.md); coordinator decided to land
-0x4c5bb0	99.38	INLINER-BUDGET: the inline cTypeId ctor adds one refused-but-counted candidate site (IMPLICIT-BYVAL-CTOR) (99.38 -> 98.86)	notes/workers/fxi1.md t1-t7; the original calls 0x401410 at all 123 sites

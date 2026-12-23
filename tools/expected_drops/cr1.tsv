@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x442730	100.00	device crack: removed len copy, FCAST paren layer, per-arm oldForward reads, split -0.1 product locals, early grip load (now 88.03)	author model: one sqrt into speed, one oldForward read after the if/else; equiv EQUIVALENT 200
-0x443cd0	100.00	device crack: double locals + twice-written dot clamp -> float dot + if clamp; CarLen3 double-param helper -> sqrt(LengthSqXzy); double inv embed -> sum /= len (now 93.98)	author model; equiv EQUIVALENT 200
-0x444a00	100.00	device crack: sMassCopy 1-float struct copy -> other->m_unk0x120 (cMobilePhysics Mass, PS2 0x120); CarLen3Yzx helper -> inline sqrt; inv embed -> vel /= len (now 92.28)	PS2 cMobilePhysics layout Mass@0x120; equiv EQUIVALENT 200
-0x445990	100.00	device crack: flag stores through a pointer alias -> direct rec.m_flags stores (now 91.04)	author model; equiv EQUIVALENT 200
-0x444280	100.00	device crack: FUN_inline_WheelSlip file-local helper -> (*wheel)->m_unk0x260 (now 83.54)	PS2 tuinlines Lego Car.cpp lists no cLegoWheel inline; equiv EQUIVALENT 200

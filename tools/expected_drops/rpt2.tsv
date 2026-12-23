@@ -1,7 +1,0 @@
-# rpt2 row 2: abstract cVertexBuffer (PS2 interface, vertexbuffer.h) + PC subclass cD3DVertexBuffer; views cVertexBufferView / cWaterVertexBuffer / cSplineVertexView / cOcclusionVertexView / cRenderSource / cVizVertexBuffer / sD3DSource / sVertexBufferHead folded
-# address	old	mechanism	evidence of correctness
-0x4e0560	100	call-shape: inliner budget (I1/I6): case 3 typed reads add ~9 IL to the caller (inlprobe remaining at the 2nd FUN_004e0d40 site 164..175 -> 173..184), so that site now inlines too; 7 spellings measured flat	equiv DIFFERENT only as call #4 inlined vs call 0x4e0d40 (same body)
-0x4e0d40	100	call-shape: same cut; no out-of-line copy left (both sites of 0x4e0560 inline)	(inline body unchanged)
-0x4360d0	96.51	counting/tie: G10 header-count shift (new vertexbuffer.h, model.h view removed); unit untouched	equiv EQUIVALENT
-0x4c5bb0	99.38	counting/tie: G10 header-count shift; back to its pre-rpt1 score	equiv EQUIVALENT
-0x446790	100	counting/tie: G10 header-count shift (listed G10-exposed in overlay.h / gamemgr.cpp comments); 100%* effective, scheduling tie only; icffold --apply no change; unit untouched	reccmp effective 100

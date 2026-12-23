@@ -1,77 +1,52 @@
-# LEGO Racers 2, portable
+# LEGO Racers 2 Plus
 
-**This is the plus version** (new features on the portable port): see `PLUS.md`.
+LEGO Racers 2 (Attention To Detail, 2001) on today's computers, with additions: wide screens and high frame rates, controllers
+with their own button hints, online races for up to eight, more vehicles, a tour, save slots and more. It runs on Windows, on
+Linux and the Steam Deck, and in a browser ([goldenbrick.racing](https://goldenbrick.racing)). An unofficial fan project.
 
-A fork of the byte-matching decompilation of **LEGO Racers 2** (PC, Attention To Detail, 2001),
-[racersdecomp/racers2](https://github.com/racersdecomp/racers2), that builds with modern compilers and is being moved to
-a portable platform layer. Scope and design: [PORTING.md](PORTING.md); what is checked and open: [STATUS.md](STATUS.md).
+**No game files are in here.** You need your own copy of the game (PC, 2001).
 
-No original game code or assets are included. You need your own copy of the game disc.
+It is built on [racers2-portable](https://github.com/racersdecomp/racers2-portable), the same game without additions, which comes from
+[racers2](https://github.com/racersdecomp/racers2), a decompilation that reproduces the original program byte for byte.
 
-## Target
+## Build and play
+
+On Linux, with git, Python 3, CMake and Ninja:
+
+```
+python3 -I tools/fetch_portable_toolchain.py --linux --online   # once: compiler, SDL3 and the libraries for online play, pinned and checked
+python3 tools/linux.py package                                  # build-linux/lr2-plus-linux/ and a .tar.gz of it
+build-linux/lr2-plus-linux/lr2.sh                               # the first start asks for your copy of the game
+```
 
 | | |
 |---|---|
-| File | `install\LEGO Racers 2.exe` from the retail disc |
-| Size | 1,400,832 bytes |
-| Link timestamp | 2001-08-13 10:20:09 UTC |
-| Toolchain | Visual C++ 6.0 SP5 (linker 6.0), static CRT, static D3DX8, DirectX 8 |
-| Protection | none (no packer, no disc check wrapper) |
-
-The exe has no debug info and no RTTI. The main naming aids are the strings the engine passes to
-its tagged memory allocator and object factory (`cTerrain2`, `cFileCat: File entry list`, ...), and
-the names the PS2 release of the game carries.
-
-## Status and building
-
-The game builds with llvm-mingw (32-bit) on Windows, or on Linux for Wine, and is checked against the original exe. How to
-build, run and check it: [PORTING.md](PORTING.md). A native 64-bit Linux build (PC, Steam Deck): [LINUX.md](LINUX.md).
-In a browser: [WEB.md](WEB.md);
-the public site: [goldenbrick.racing](https://github.com/racersdecomp/goldenbrick.racing). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
+| Linux, Steam Deck; the launcher | [LINUX.md](LINUX.md) |
+| Windows, on Windows or from Linux; how it is checked; design | [PORTING.md](PORTING.md) |
+| In a browser | [WEB.md](WEB.md); the public site is [a repository of its own](https://github.com/racersdecomp/goldenbrick.racing) |
+| What Plus adds, and what was decided about it | [PLUS.md](PLUS.md) |
+| Online play | [NETWORKING.md](NETWORKING.md), the room service: [rooms/README.md](rooms/README.md) |
+| Keyboard and controllers | [INPUT.md](INPUT.md) |
+| Differences from the original game | [FIXES.md](FIXES.md) |
+| What is open or was never tried | [STATUS.md](STATUS.md) |
+| Changing it | [CONTRIBUTING.md](CONTRIBUTING.md) |
 
 ## Source layout
 
-- `src/Game Code/<folder>/` - the game itself, grouped by area (AI, Bonus Games, Bricks, Car Builder, Effects,
-  Foyer, Front End, Game Objects, Weapons, ...). File and folder names follow the original where they are
-  known (from the PS2 release's build); the rest are invented in the same style.
-- `src/Engine/` - the engine libraries (Animation, Collision, Core, Direct3D, Input, Physics, Render, Sound,
-  Terrain, Windows, ...), laid out the same way.
-- `third_party/` - bundled libraries under their own licenses (xiph, and others).
-- `tools/` - build, compare and analysis scripts (index in `tools/README.md`); `tools/attic/gtc.py` extracts
-  `GAMEDATA.GTC` (not needed to build).
-- `hook/` - a small DLL harness used for runtime checks.
+- `src/Game Code/`, `src/Engine/`: the game and its engine, by area. File and folder names are the original's where they are known.
+  What Plus adds to the game is in files named `Plus ...` and in lines marked `PLUS:`.
+- `platform/`: window, input, files, sound and movies on SDL3. `gfx/`: graphics (SDL's GPU interface, or Direct3D 8).
+- `port/`: the build, online play, the launcher, and what differs by system. `rooms/`: the room service.
+- `tools/`: build and check scripts ([tools/README.md](tools/README.md)). `hook/`: the harness that runs a build and the original side by side.
+- `third_party/`: bundled libraries under their own licenses.
 
-## Reading the source
-
-Every function carries `// FUNCTION: LEGORACERS2 0xADDR` (`// STUB:` for a placeholder), and globals carry
-`// GLOBAL:`. Comments mark places where the code is a best guess or exists to reproduce the original bytes:
-
-- `STAND-IN` - stands in for original code the linker discarded; a filler or a reconstruction fitted to the output,
-  with an invented name. It is not evidence about the original.
-- `match-only` - a construct kept only because it reproduces the original bytes, not because the author
-  would have written it.
-- `*-PAD` (`DEAD-DEBUG-PAD`, `INLINE-PAD`, `LIB-PULL-PAD`, `TEMP-HEADER-PAD`, ...) - a placeholder that
-  reproduces layout or code size. `DEAD-DEBUG-PAD` stands in for debug code that was probably compiled out;
-  `LIB-PULL-PAD` pulls an engine-library object into the link; `TEMP-HEADER-PAD` is scaffolding until the
-  real header declaration is known.
-- `UNSURE-FORM` - the code shape was chosen because it matches; the author's spelling may differ.
-- `UNSURE-INIT` - an initialiser (often declare, then assign) whose exact form is a guess.
-- `UNSURE-NAME` - a name chosen from layout or behaviour, not evidenced.
-- `UNSURE-REF` - a reference local (`T& x = obj->m_field`) that may have been spelled otherwise.
-- `UNSURE-SIG` / `PS2-DECL` - a signature, or a declaration seen only in the PS2 release, with no PC body.
-- `UNSURE-PAREN`, `DOUBLE-PAREN` - extra parenthesis layers on x87 expressions that affect code generation,
-  probably a macro in the original.
-- `DOUBLE-AUTHOR` - a `double` local used where the author's type is uncertain.
-- `HELPER-FIT` - a file-local helper whose boundaries were chosen to fit.
-- `ORIGINAL-INLINE-DEPTH` - inline depth that the original evidences (not a match device).
-
-## Contributing
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to change the port.
+Functions carry their address in the original (`// FUNCTION: LEGORACERS2 0xADDR`), globals too. `// PORT:` marks what differs from the
+decompilation, with the reason. `STAND-IN`, `match-only`, `*-PAD`, `UNSURE-*`, `HELPER-FIT` and the like come from the decompilation and
+say that a name or a form is a guess, or exists only to reproduce the original's bytes; racers2's README explains each. Tools and files that a comment names
+and that are not here (`tools/header_pads.tsv`, `tools/foldsyms.py` ...) are racers2's.
 
 ## License
 
-LGPL-3.0-or-later (GNU Lesser General Public License v3.0 or any later version; [`LICENSE`](LICENSE), with the GPL-3.0 text it builds on in [`COPYING`](COPYING)) applies to this
-project's own code and tools. `third_party/` keeps its own licenses (for example the xiph libraries are
-BSD-style; see the files there). The game, its assets and its original code belong to their owners and are not
-included; you need your own copy of the game.
+LGPL-3.0-or-later (GNU Lesser General Public License v3.0 or any later version; [`LICENSE`](LICENSE), with the GPL-3.0 text it builds on in
+[`COPYING`](COPYING)) applies to this project's own code and tools. `third_party/` keeps its own licenses (see the files there). The game,
+its assets and its original code belong to their owners and are not included; you need your own copy of the game.

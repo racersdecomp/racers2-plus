@@ -1,2 +1,0 @@
-# address	function	old	new	landing	mechanism	evidence
-0x4297d0	cSecondaryManager::StartFrontEnd	100	99.85%	w/son204	G10 symbol count (cSkidVB stand-in and cUnk0x4403a0 placeholder deleted); 100 -> 100*	reccmp effective (same row and shape as son201)

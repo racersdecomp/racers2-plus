@@ -1,4 +1,0 @@
-0x4e24f0	98.09	nih1 device crack: renderstate.cpp inline remove twin removed; true form = sTexSet::FUN_inline_KeepKinds x3 + inline FUN_004e2750 (call pattern exact, 94.51); residue site-2 mask/counter registers (ebx/edi swap)	nih1 notes/workers/nih1.md DROP line
-0x4e2850	100.00	nih1: renderstate inline sTexSet members (0x4e2730/0x4e2750 now COMDAT) - constant-register tie 5/6 (97.16), no uniform pad reaches 100	nih1 notes/workers/nih1.md DROP line
-0x450e70	100.00	nih1: header symbol count (model.h/renderstate.h) G10 tie (99.54)	nih1 notes/workers/nih1.md DROP line
-0x4297d0	100.00	nih1: model.h symbol count G10 tie (99.85)	nih1 notes/workers/nih1.md DROP line

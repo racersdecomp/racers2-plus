@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# son172: camerarig.cpp card; eActorExpression (+12) and 2 eActorType enumerators
-0x428650	99.24	tie (header symbol count, G10/R9 batch rule): 98.22, same row son109/son115 flipped	equiv EQUIVALENT; no source change to the function

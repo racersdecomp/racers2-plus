@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4c6fe0	98.27	tie: dot-product operand order flips at shadowvolume.cpp:624 (x87 schedule; not at the colour sites) after the two colour scalings in this function became cBGRA::operator*=(float)	PS2 has cBGRA::operator*=(float) (Minifigs.cpp, 204 B: clamp(round(f*255)) then (c*s)>>8 red, green, blue, alpha); the same operator form is byte-identical at the other 9 converted sites (op182)

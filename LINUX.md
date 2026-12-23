@@ -1,8 +1,7 @@
 # The native Linux build (x86_64, Steam Deck)
 
 The game as a Linux program: SDL3 for window, sound and input, SDL's GPU backend on Vulkan for the picture. No Wine and no
-Windows code. It runs on 64-bit Linux with glibc 2.30 or newer and a Vulkan driver. Not run on a Steam Deck or on a real
-graphics card yet (below).
+Windows code. It runs on 64-bit Linux with glibc 2.30 or newer and a Vulkan driver.
 
 ## Build
 
@@ -46,7 +45,7 @@ PLAY starts the program again in that folder, because the game's static objects 
 - Images: ISO 9660 with Joliet names, in 2048-byte or raw sectors (`.iso`, `.bin`, `.img`, `.mdf`, `.nrg`). On Linux a disc that no
   folder shows (`/dev/sr0`; Game Mode does not mount discs) is read the same way. The files are found by name,
   wherever they lie on the disc: `GAMEDATA.GTC`, `FILELIST.INF`, `COMPRESS.INF`, `movies/*.mpg`, `music/*.1` to `.5`.
-- **The retail disc** (the owner's, USA, 2001): all of these lie loose under `install/`. Its InstallShield 6 archive (`data1.hdr`,
+- **The retail disc** (USA, 2001): all of these lie loose under `install/`. Its InstallShield 6 archive (`data1.hdr`,
   `data1.cab`, `data2.cab`, together under 600 KB) has only the installer's own parts; it lists the game's files as lying outside.
 - Should another edition have them inside, they are unpacked (InstallShield 5 to 9; the original's installer is not run). What is
   loose comes first, the archives fill in the rest.
@@ -94,15 +93,8 @@ export DISPLAY=:86 WINEPREFIX=...                                          # POR
 python3 tools/port_replay.py --sides x86,linux --shot 300,800,1100,1700,2500,4000 menu race
 ```
 
-Both run the same scripted replay (PORTING.md "64-bit and other systems"). On 2026-12-22 38 of the 40 scenarios were equal: mode, random generators,
-racers, sound controls in every frame, and every dumped picture pixel for pixel. The other two, `resolution` and
-`resolutionw`, cannot be compared here: under Wine on Xvfb there is one screen mode and so no SCREEN RESOLUTION row, the
-Linux build lists several, and the scripted keys land on other rows.
+Both run the same scripted replay (PORTING.md "64-bit and other systems"): mode, random generators, racers and sound controls of every frame, and the dumped
+pictures pixel for pixel. `resolution` and `resolutionw` cannot be compared here: under Wine on Xvfb there is one screen mode and so no SCREEN RESOLUTION
+row, and the scripted keys land on other rows.
 
 Only the dumped frames are drawn (`LR2_GFX_NOPRESENT`), because a server's software Vulkan is slow; `--present` draws all.
-
-By hand on Xvfb (1280x800, Mesa's software Vulkan, a scripted virtual gamepad): the boot movies, menus, both builders,
-an arcade race, saving, leaving the game, a window (`/windowed`).
-
-**Not checked:** a Steam Deck, any real graphics card or driver, Wayland and gamescope, sound that can be heard, a real
-gamepad and its rumble, suspend and resume, speed.

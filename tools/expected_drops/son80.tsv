@@ -1,2 +1,0 @@
-# address	new	mechanism	evidence of correctness
-0x4725d0	84.55	SetPos site m_host->SetPos(p_pos) (BodyOf removed; vcall through lea ecx,[eax+0x58] now equals the original) while SetSpin(cBoulderObject*) keeps edi/ebx swapped vs the original body-pointer register	equiv see notes/workers/son80.md

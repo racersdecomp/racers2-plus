@@ -1,3 +1,0 @@
-# vel1 (shp2 re-measure 2026-12-09 after merging car3 + integration d318fff): the only check-e drop; the 0x446790/0x450e70/0x428650 rows no longer drop
-# address	old	mechanism	evidence of correctness
-0x4484b0	100	tie: cLegoRacer ctor schedules `lea ecx,[ebp+0xf8]` one store earlier now that the 0xf4/0xf6 shorts are sAISurface members (0x14 record, = sSurface); effective match	car2: same stores/values; ctor-body forms 99.36/98.73

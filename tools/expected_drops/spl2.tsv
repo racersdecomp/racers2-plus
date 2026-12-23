@@ -1,1 +1,0 @@
-0x4d1aa0	65.28	TRUE-FORM straight arm subtracts the delta copy (pos -= delta) and both lengths via CRT sqrtf (PS2 sqrt.s)	62.66; the straight-arm fsubs now read the stack copy exactly as the original (forwarding to point memory gone); residue = register allocation (tiekey CANNOT); workers/spl2.md

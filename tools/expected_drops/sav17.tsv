@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# Both flips come from the integration merge (son197's renderer.h landing + resolve-pads), not from
-# this branch's edits; they are already listed in tools/expected_drops/son197.tsv. Repeated here
-# because the land gate wants every 100 -> 100* flip listed in the submitting branch's file.
-0x4297d0	100	integration merge: G10 header count from renderer.h (son197 re-solve), listed in son197.tsv	PS2 cRenderGroup::Effects is sRenderEffects
-0x4e2850	100	integration merge: G10 header count from renderer.h (son197 re-solve), 100 -> 95.19, listed in son197.tsv	PS2 cRenderGroup::Effects is sRenderEffects

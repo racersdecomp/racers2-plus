@@ -1,2 +1,0 @@
-# address	new	mechanism	evidence of correctness
-0x4725d0	98.05	SetSpin takes cBoulderObject* (BodyOf removed): body members addressed as edi+0x10c/0x130 instead of one add edi,0x58 body pointer register	son74 equiv ARTEFACT-garbage only (vcall slot mock); plain-member rule op108

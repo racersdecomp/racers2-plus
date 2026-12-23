@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op254 2026-12-20: cModel::FUN_inline_AllocGroups (used by model.cpp only) is defined in model.cpp, not in model.h; every includer's $S counter is 1 lower and its symbol count changes
-0x4e0db0	100	$S counter: the unit's guard is $S12 (exact at 6, 11, 38, 44, ...), one .bss label	function unchanged; the same edit makes 0x4fed90, 0x4297d0 and 0x446790 exact and removes the lightning.cpp count pad
-0x4c9fa0	100	symbol-count tie (two frame slots swapped; exact with +4..+41 symbols before the function)	function unchanged; the same edit makes 0x4fed90, 0x4297d0 and 0x446790 exact and removes the lightning.cpp count pad

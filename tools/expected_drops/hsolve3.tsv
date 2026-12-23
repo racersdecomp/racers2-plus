@@ -1,3 +1,0 @@
-# hsolve3 2026-12-12: header round 2 - PS2 header forms folded into the joint system (model.h FindGroup, image.h GetRequiredMemory, cCinematicOperator::INV_INTERPOLATE_TIME, scAABBtree::TriList class static); pads rebalanced (hud 42, renderstate 6, bonusvortex 15, mech 30, app 1 new, startlights 21 new); G10 rows and datacheck unchanged.
-0x4c5bb0	99.38	body (op42 SITE-EXACT face build + PS2 FindGroup; G10 scan: no 100 class at any D, best 99.21 at +53..55): 99.38 -> 98.94	PS2 form (ALIGN WITH PS2); repair_ledger row
-0x4f54a0	91.85	body (PS2 cBitmap::GetRequiredMemory(int) replaces the two invented DataSize variants; g10predict --scan: tie-insensitive, so not a count effect): 91.85 -> 83.93	PS2 form (ALIGN WITH PS2); repair_ledger row

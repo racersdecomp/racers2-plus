@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x46aab0	100	header count (clouds.h now includes bgra.h for sCloudVertex::m_color): two RNG imul operand pairs swap (count-sensitive; the white colour stores are byte-identical)	op174 laser debt: sLaserQuad/sLaserVert/sLaserColor twins collapsed into sCloudMesh/sCloudVertex/cBGRA; PS2 cQuadRing::Build takes const cBGRA&
-0x41dec0	100	stack slot: the loop-scoped sCharacterInfo local shares the scoped-local area (frame 0xf4 -> 0xe4); the loop code is byte-identical (ctor zero stores are dead-eliminated)	op174 frontend debt: int[4] + (sCharacterInfo*) cast replaced by a real sCharacterInfo local; case-scope declaration measured worse (95.85)

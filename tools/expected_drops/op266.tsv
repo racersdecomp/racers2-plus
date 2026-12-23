@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4360d0	100	G10 symbol count: gamemanager.h +1 (cGameManager::GetGameState); g10watch row, repair = re-solve the UNIT-COUNT-PAD of hudgraphics.cpp; EQUIVALENT	same accessor gives 0x430300 96.64 -> 100 and 0x444a00 100 (83.76 with raw member reads)

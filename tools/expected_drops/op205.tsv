@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4409a0	100	.bss key (D10/D32): Vector class-key -> struct moves the legocar statics whose keys contain Vector (CreateALegoCar signature, guard $S113); only the WheelIniter static operand differs	Vector declared struct: lightning 0x4fcba0 reaches 100 under struct at its structure-confirmed block 4 with counter 51 (no counter fits under class); tornado Render statics fit only under struct (block +1 = two unbraced early returns, landed). legocar statics are fitted wrapper types (device audit #1 sLcFileName, #2 scHandling) chosen under class: the drop is evidence about those wrappers, not Vector
-0x443360	100	.bss key (D10/D32): as 0x4409a0 (CarInit operand 0x56d370 -> ours 0x56deb8)	as 0x4409a0
-0x467de0	100*	.bss key (D10/D32): as 0x4409a0 (WheelIniter address)	as 0x4409a0
-0x4fcba0	99.48	.bss guard counter (D35): under struct ControlPoints sits right (bucket 28d in (gRegisterLightning 14a, DOUBLE_PI 2bb)); the guard $S50 (309) now sorts after it. Measured: the runner-owned UNIT-COUNT-PAD at 4 members ($S51) gives 100	Vector struct (see 0x4409a0); pad line left to the runner (counter 46, 51 or 52 fits)

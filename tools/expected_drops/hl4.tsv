@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e0560	82.92	INLINER-BUDGET: SetRenderState 78->76 IL (device local removed, int value) lets one more SRS inline after the refused UpdateProducts (orig inlines UpdateProducts: our caller is 41-78 IL smaller than the original, open LEAD)	SRS=76 is the only size giving both 0x4adba0 (19 inline, stays 100) and 0x4dccc0 (13 inline, 85.47->100)

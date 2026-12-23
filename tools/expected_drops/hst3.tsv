@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence
-0x434ed0	100	G10 symbol count of random.h in hudgraphics.cpp (random family moved into random.h as members / default-argument helpers; 25 file-local wrappers removed)	PS2 gRandom() multidef + cRandqfloat/cRandomWrapper members; one member per distinct body; no count placeholder reaches hudgraphics (a kept unused member restores it = a count-only device, not used)
-0x4360d0	91.25	same G10 tie (hudgraphics, below 100 before)	same

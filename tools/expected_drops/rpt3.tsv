@@ -1,4 +1,0 @@
-# rpt3 row 3: abstract cPrimitiveBuffer (PS2 interface, primitivebuffer.h, + ePrimitiveType moved there) + PC subclass cD3DPrimitiveBuffer; views cIndexBufferBase / cIndexBufferView / cWaterIndexBuffer / cRenderIndices / cVizIndexBuffer / cV4IndexBuffer folded; slot 0x100 takes ePrimitiveType
-# address	old	mechanism	evidence of correctness
-0x4360d0	94.19	counting/tie: G10 header-count shift (new primitivebuffer.h, model.h / d3dbuffer.h / display.h views removed); unit untouched	equiv (see notes/workers/rpt3.md)
-0x4c5bb0	99.47	counting/tie: G10 header-count shift; unit's source untouched	equiv (see notes/workers/rpt3.md)

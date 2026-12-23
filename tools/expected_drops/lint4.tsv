@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	G10 symbol count (tie): header changes (d3dbuffer.h cSourceVertexBuffer ctors, occlusion.h view class removed, atomphysics.h split from stubs.h); known G10 flipper (gtr1 set)	lint4: no change in the function (gamemgr.cpp only gets member renames)
-0x4e2850	97.59	G10 tie (renderstate.cpp header counts; same flipper as lint3)	lint4: one member rename in renderstate.cpp, no code change
-0x4c5bb0	98.99	G10 tie (shadowvolume.cpp header counts)	lint4: renames only

@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	tie: G10 key residue (mobilebody.h +1 cMobilePhysics::SetVelocity, tbweapon.h -1 stand-in accessor); mech.cpp untouched; effective match	car2: unit source unchanged; header declaration counts only
-0x4484b0	100	tie: cLegoRacer ctor schedules `lea ecx,[ebp+0xf8]` one store earlier now that the 0xf4/0xf6 shorts are sAISurface members (0x14 record, = sSurface); effective match	car2: same stores/values; ctor-body forms 99.36/98.73
-0x44b3d0	95.65	tie: cLegoWheel::VTable0x20 lost FUN_inline_At sites (car1, counting)	car1: no logic change in source (member read for raw read)
-0x4e2850	99.81	tie: G10 key residue (mobilebody.h / collisionbody.h includes); unit untouched	car2: header declaration counts only

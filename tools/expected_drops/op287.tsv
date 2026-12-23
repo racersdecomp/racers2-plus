@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x50a8b0	100	register range split: `bit` of the inlined Subdivide3D keeps ebp for the whole loop (the original cuts its range to memory); the killed first definition that gave the cut (I79) is removed when the body comes from an inline function	PS2 scAABBtree::Intersect3D is an inline const member that owns the static StackSpace; .bss order and spacing of the three queues as in the original (steps +4192 / -16548 / +12384 gone)
-0x50b090	100	100%* (effective): operand order of one lea	PS2: StackSpace is a local static of scAABBtree::Intersect(a, b, info); same queue accessors as the box searches

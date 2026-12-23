@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence
-0x446790	100	G10 symbol count (speedconv.h: +2 consts +2 inlines before mech.cpp; g10predict class B 99.05)	original .rdata: 211 game units hold [pi 2.2374146f 3.6f]; VC6 emits the pair only when an inline reads it (lay11/hdr12 probes)
-0x4360d0	89.72	G10 symbol count (speedconv.h in hudgraphics.cpp; g10predict class C 89.21)	same (.rdata triple in the original hudgraphics unit)
-0x4c5bb0	86.64	G10 symbol count (speedconv.h in shadowvolume.cpp)	same (.rdata triple in the original shadowvolume unit)

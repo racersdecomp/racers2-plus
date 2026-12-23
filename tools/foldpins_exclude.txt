@@ -1,2 +1,0 @@
-# Addresses tools/foldpins.py must never pin (one `0xADDR  # reason` per line; read on every run).
-0x48d9f0   # we over-fold 0x48d9f0/0x48da00; the pin pairs the wrong copy (lay5)

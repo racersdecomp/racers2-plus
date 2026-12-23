@@ -1,2 +1,0 @@
-# hdm2 (2026-12-06): CTOR-ARRAY-ITER / TEMP-ELIDE repairs of hdv1 rows. address	old	mechanism	evidence
-0x4297d0	100.00	REGISTER-NAME: one register move swaps after the terrain corner type change (100% -> 100%*, effective match)	terrain2.h corner element type without ctor (CTOR-ARRAY-ITER, author model: the original iterator is absent)

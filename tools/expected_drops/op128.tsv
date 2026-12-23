@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op128 2026-12-15: D0 cObject(cTypeId, sInitCObject*, cAtomPhysics*) + m_desc sInitCObject* (PS2 DWARF pInitData); sObjectDesc and 8 head-twin descs derive sInitCObject; sInitHUDManager moved gamemgr.h -> hud.h. Header-count (G10) shifts, batch re-solve.
-0x428650	99.24	G10 header shift (gameflow.cpp): schedule	equiv EQUIVALENT 200
-0x4360d0	100	G10 header shift (hudgraphics.cpp, hud.h +sInitHUDManager): branch/store schedule	equiv EQUIVALENT 200
-0x4c3540	100	G10 header shift (font.cpp; op126 count repair to 100* undone)	equiv EQUIVALENT 200
-0x446790	100	tie (G10 header shift): 100 -> 100* effective	equiv EQUIVALENT 200

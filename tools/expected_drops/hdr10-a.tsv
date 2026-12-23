@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100	G10 global shift, repaired in final layout solve (minifig +16: eMenuBoxMode / eMenuBoxFadeMode / eMBMMode in tipbox.h mangled names)	PS2 cMenuBox::Begin(eMenuBoxMode,void*), SetUpShrinkGrow(eMenuBoxFadeMode), cMenuBoxManager::Begin(eMBMMode); ps2_types cMenuBox 0x4c m_Mode / 0x54 m_FadeMode, cMenuBoxManager 0x1c m_Mode; PC values agree (Begin sources 0..3, fade phases 1..4)

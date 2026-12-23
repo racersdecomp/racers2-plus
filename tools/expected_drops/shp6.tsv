@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence
-0x4297d0	100	g10 (counting tie, 99.85): display.h +1 real declaration (cTexture::ReleaseSystemCopy) shifts gameflow.cpp	notes/workers/shp6.md
-0x49ae80	100	g10 (counting tie, 99.54): display.h +1 shifts app.cpp	notes/workers/shp6.md
-0x4e2850	100	g10 (counting tie, 97.35): display.h +1 shifts renderstate.cpp (nst1 saw the same row flip on a header count)	notes/workers/shp6.md

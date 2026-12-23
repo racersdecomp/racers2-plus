@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# acs2: cParticle write-through GetPosition()/GetVelocity() (Vector&) at every outside access; cBitmap getters at the outside reads
-0x4718d0	93.10	call-shape (caller inline budget): the two write-through sites at the loop end put Initiate one inline site over budget, its first GetNonCriticalRandFloat goes out of line -> 89.43 (RandVec fix first raised it to 96.08; with the two writes direct it stays 96.08)	same calls and stores; behaviour unchanged (accessor returns the member by reference)
-0x4c84c0	80.00	register (ebx/edi swap at the tga local) -> 79.72 after cBitmap GetWidth/GetHeight reads	same instructions, register choice only
-0x526ce3	100.00	reccmp library pairing artefact: D3DX BltBox2D_A8P8 loses its pairing when the recomp layout shifts (no source of ours involved)	library code, untouched
-0x527486	100.00	reccmp library pairing artefact: its call to BltBox2D_P8 is shown unresolved for the same reason -> 98.98	library code, untouched

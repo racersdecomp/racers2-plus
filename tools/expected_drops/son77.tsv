@@ -1,1 +1,0 @@
-0x4360d0	100	G10 symbol count: atomphysics.h +1 declaration (FUN_inline_SyncMobile, the IsMobile->bit0 sequence used at 4 sites)	0x4360d0 LoadMenuBoxTextures 100->95.89 in cmp.sh; gains: 0x4c5bb0 99.30->100*; star flips 0x446790 100*->100, 0x4297d0 100*->100

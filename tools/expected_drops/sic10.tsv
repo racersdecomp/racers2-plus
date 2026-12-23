@@ -1,3 +1,0 @@
-# sic10: cAIManager/cBhAIManager -> cAISupervisor (PS2 signatures), cHudCar -> cLegoRacer, race-progress views -> cCheckPointObjectInfo/cLapTimer, cLegoRacer +0xe4 = sSurface, gpRaceData->m_unk0x48 = cTerrain2*
-# address	old	mechanism	evidence of correctness
-0x4360d0	90.44	counting/tie: G10 symbol-count shift from the header edits (overlay unit untouched)	tie only; same code

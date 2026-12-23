@@ -1,2 +1,0 @@
-# address	function	old	new	landing	mechanism	evidence
-0x4297d0	cSecondaryManager::StartFrontEnd	100	99.85%	w/son201	G10 symbol count (sSkidColor / sSkidMaterialParams duplicates removed); 100 -> 100*	one loop-tail reload reordered; reccmp effective

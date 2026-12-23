@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 counting/tie: inputdevice.h now holds cInputDevice/cInputManager + <dinput.h> (PS2 Inputs.h home), seen through controller.h; hullmodel.h -2 stand-in structs; terrain.h/uniquebricks.h brickcreation types	equiv EQUIVALENT
-0x446790	100	G10 counting/tie: same header shift (mech)	equiv EQUIVALENT
-0x49ae80	100	G10 counting/tie: same header shift (app)	equiv SKIPPED (timeout both sides); tie class only
-0x4e2850	99.81	G10 counting/tie: renderstate now sees dinput.h through controller.h (D=+2230)	equiv EQUIVALENT
-0x434ed0	100	G10 counting/tie: tuinc1 hudgraphics include change (97.57); sic3 header shift raises it to 98.54	equiv EQUIVALENT (tuinc1)

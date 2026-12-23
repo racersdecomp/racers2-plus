@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence
-0x4e2850	100	G10 header tie in renderstate.cpp (hst4 header changes: real members in camera.h, model.h, particlepool.h, terrain.h and header inlines; equivalent code)	helper families moved to their owning headers; no existing count placeholder to remove

@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4ba130	100	COMDAT fold representative (ICF keeps pickup.cpp copy of `return 0.0f` instead of camera.cpp; bytes identical)	0x43cf40 MakeGameObj 83.46->95.38: inliner budget model XR13b/XR14a (Set inlined, *= called, as in the original listing)
-0x49ae80	100	COMDAT fold / address shift (100%*, same bytes)	same change as 0x4ba130 row; reverb.cpp only
-vtable 0x536050	96.30	COMDAT fold representative (slot points at pickup.cpp copy of return 0.0f)	same change
-vtable 0x5334ec	92.31	COMDAT fold representative (slot points at pickup.cpp copy of return 0.0f)	same change

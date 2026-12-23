@@ -1,3 +1,0 @@
-# son95 2026-12-15: bgra.h +1 declaration (cRGBA setter). G10 tie shifts only; equiv EQUIVALENT.
-0x4360d0	cOverlayTextureManager::LoadMenuBoxTextures	100	93.02	G10 count +1
-0x4c5bb0	cModel::ProduceShadowInfo	100	98.77	G10 count +1

@@ -1,7 +1,0 @@
-# hdr1 expected drops (correct-over-percent; format: tools/expected_drops.py). One block per item; the queue reads
-# the whole file, the land records only what actually dropped.
-# address	old	mechanism	evidence of correctness
-# item a: cSpecialCharManager real vtable 0x52f57c (specialglyphs.h +4 symbols, G10 tie flips in its includers)
-0x4297d0	100	G10 symbol count (specialglyphs.h +4: vtable, ctor, 2 virtuals); 100 -> 100*	original 0x407250 stores vtable 0x52f57c whose slots are 0x4334c0/0x433640 (Initialise/ShutDown); PS2 cLegoSpecialCharManager has a polymorphic base
-0x446790	100	G10 symbol count (specialglyphs.h +4); 100 -> 100*	same as 0x4297d0 (item a, b250 glyph.patch)
-0x450e70	100	G10 symbol count (specialglyphs.h +4); 100 -> 100*	same as 0x4297d0 (item a, b250 glyph.patch)

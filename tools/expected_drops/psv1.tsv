@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x41a810	100.00	psv1 revert: paren layer around the diff RHS was a new match-only device (cr9 crack drop 97.00)	devhist cr9 DROP line
-0x41a340	100.00	psv1 revert: paren layer around the half-width argument (cr9 crack, 98.87 raw)	devhist cr9 DROP line
-0x463f40	100.00	psv1 revert: restored cr11 FMUL paren layer removed again (99.46)	devhist cr11 DROP line
-0x501580	100.00	psv1 revert: paren layer around width * 0.5f (cr10 crack, 99.56)	devhist cr10 DROP line
-0x48d8d0	100.00	psv1 revert: paren layer around the inline dot (cr8 crack, 98.89)	devhist cr8 DROP line

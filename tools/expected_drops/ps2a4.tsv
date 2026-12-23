@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence
-0x428650	99.24	register tie from the new declarations (seen by ps2a2)	PS2 param const/signedness alignment
-0x4297d0	100	symbol-count tie (const methods)	PS2 const methods
-0x4360d0	95.08	symbol-count tie (const methods)	PS2 const methods
-0x4c5bb0	99.65	symbol-count tie (const methods)	PS2 const methods

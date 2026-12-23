@@ -1,7 +1,0 @@
-0x467ba0	100.00	call-shape: inline budget - cHudView forwarder inline sites removed, cBrickManager ctor now expands the sUniqueBrickUnk0x28 array iterator instead of calling it	sic1 cCarDisplay fold (carbuilderscreen.cpp)
-0x47c3d0	100.00	call-shape: sCamSub::PickExpression inline forwarder layer removed (probe: restoring the header struct does not recover it); tie in random-state addressing	sic1 cLegoMiniFig fold (camerarig.cpp)
-0x446790	100.00	counting: G10 symbol-count shift in mech.cpp from the stand-in header removals (effective match, G10-exposed row)	sic1 header folds (unk447190.h/camerarig.h/gamemanager.h)
-0x49ae80	100.00	counting: G10 symbol-count shift in app.cpp (after-position) from the sic1 header folds; exact -> effective 100%* (shp1 re-merge 2026-12-08)	g10solve --system --diff integration: app.cpp unchanged by sic1, D=+113 moves 0x49ae80 to class B 99.54 (count only)
-# shp1 2026-12-08: 0x446790 no longer drops after hdrsys2 landed (kept as INFO)
-0x450e70	100.00	counting: G10 symbol-count shift in minifig.cpp (after-position) from the sic1 header folds, exposed after sva24 landed; exact -> effective 100%* (shp1 2026-12-08)	minifig.cpp unchanged vs integration; g10solve --system --plan "stubs.h=+1" / "+2" on this tree: FLIP -> class B 100.00 (count-only edit restores exact)
-# shp1: after sva24 landed, 0x49ae80 is already 100* on integration (kept as INFO)

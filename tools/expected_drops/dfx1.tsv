@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100.00	G10 header symbol-count tie (d3dbuffer.h gains two sVertexSource inline accessors); 100->100* on the land build	known G10 header-sensitive function; PS2 cSourceVertexBuffer header-inline base (Setup multidef) gives 0x4ab6d0/6f0/7f0/820 -> 100
-0x4297d0	100.00	G10 header symbol-count tie (same d3dbuffer.h change): one mov eax,[esp+0x10] moves, 100->100*	HEADER-DECL-MOVES; same evidence as above
-0x4e2850	100.00	G10/G3-CONST-TIE: constant 5/6 register-vs-immediate stores swap (renderstate.cpp does not use the accessors; only the d3dbuffer.h declaration count changes)	notes/tieflips.tsv lists 0x4e2850 9 times as a header-sensitive tie flip

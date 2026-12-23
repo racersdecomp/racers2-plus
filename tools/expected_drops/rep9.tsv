@@ -1,6 +1,0 @@
-# rep9 (2026-12-10, vs integration e4a83b5): DEAD-DEBUG-PAD in 0x50c410 (real PS2 debug-draw names in collisionbody.h / hullmodel.h) + CarDot twin -> Vector::Dot
-# address	old	mechanism	evidence of correctness
-0x428650	99.24	G10 tie: collisionbody.h +8 / hullmodel.h +4 front-end symbols (empty inline scOBox::Draw / scTriangle::Draw, the four PS2 scDebug Output hooks pDebugStaticPhysics / pDebugMobilePhysics / pDebugStaticObject / pDebugMobileObject) shift the unit (counting/tie; g10solve --diff)	declarations are the PS2 scDebug Output.cpp members / hooks the dead block uses; g10solve lists local repairs e = -4 -6 -7 [rep9]
-0x4e2850	97.59	G10 tie: same header shift, collisionbody.h only (counting/tie; built 95.00)	as above [rep9]
-0x4360d0	94.36	G10 tie: same header shift (counting/tie; built 93.66; with only the two used hooks it was 95.79 but 0x446790 lost exactness, the full hook set keeps 0x446790 exact)	as above [rep9]
-0x444a00	100.00	vel.z register lifetime: the CarDot(vel, normal) hand twin kept vel.z on the x87 stack past the dot (popped after the store); the inlined Vector::Dot consumes it (register/tie; same products, same (z+y)+x association = same rounding)	original adds (z+y)+x with vel.z register-resident: Vector::Dot gives that order too; PS2 has no dot helper (Dot always inlined); pad count unchanged at 8 either way [rep9]

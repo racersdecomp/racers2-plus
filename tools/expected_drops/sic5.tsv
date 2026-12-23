@@ -1,5 +1,0 @@
-# sic5: stand-in folds cGameManager (cAIRegistry, cGmPlayerObj), ICF empty-function sites, cBrickManager (cCarBuilderObject), cSecondaryManager (cUnk0x554470), cGfG5544b4, cBonusConfig, cPickupItem, sPageMode
-# address	old	mechanism	evidence of correctness
-0x401830	100.00	call-shape: the cCarBuilderChassis::GetChassisIndexFromChassisName forwarder (an inline layer) is gone: the global load is hoisted above the sFileName copy (orig computes &name first)	sic5 cSecondaryManager fold (carbuilder.cpp); equiv
-0x403060	100.00	call-shape: same forwarder removal as 0x401830 (StoreOutCarCreationData)	sic5 cSecondaryManager fold (carbuilder.cpp); equiv
-0x46a100	100.00	call-shape: the cCarBuilderPart::FindSeatPosition forwarder is gone: orig loads m_object->m_uniqueBricks before the args	sic5 cBrickManager fold (carbuilderscreen.cpp); equiv

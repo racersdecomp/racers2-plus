@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x428650	99.24	mobilebody.h +1 declaration (sBodyOwner overlay, real member at +0x58) shifts the G10 count of gameflow.cpp	same code (g10solve --system --plan mobilebody.h=+1: same code); 99.24 -> 98.22

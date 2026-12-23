@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x49ae80	100	G10/R9 header-count: scheduling swap of one mov edi (100%*, effective)	voiceplayer.h sVoiceSet view + forward decls removed, eCarBuilderPrompt added: real members/enums replace casts and literals

@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	G10 symbol count (+1 parameter of the cBodypartManager constructor in chardb.h; mech.cpp includes it): register tie of the footstep $S38 setup flips	cBodypartManager's constructor copies the eight list names (the PS2 class owns them); 0x407250 99.76 -> 100 and 0x4297d0 99.85 -> 100 (the same +1 in gameflow.cpp)
-0x4360d0	90.08	G10 symbol count (same +1 through chardb.h in hudgraphics.cpp), 90.08 -> 89.72	same

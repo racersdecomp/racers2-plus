@@ -1,6 +1,6 @@
 # Vendored Xiph code
 
-The Ogg Vorbis decoder in LEGORacers2.exe is stock Xiph code, byte-compared against the exe.
+The game's Ogg Vorbis decoder is stock Xiph code, compared with the original exe byte for byte.
 
 - libvorbis 1.0rc1 (`vorbis/`): `lib/*.c` and headers, `include/vorbis/codec.h`.
   Source: https://downloads.xiph.org/releases/vorbis/libvorbis-1.0rc1.tar.gz
@@ -19,9 +19,7 @@ Local changes: include placement in `envelope.c` and `lsp.c` (last paragraph), a
 `vorbis/lib/mapping0.c` ends with a stand-in caller of `bitbuffer.c` that upstream does not have (see the comment there).
 
 Only the files needed by the decoder and the encoder-side code the exe links are vendored
-(no vorbisfile, vorbisenc, barkmel, psytune, tone, modes, books). Built as C with `/O2 /MT`
-from `CMakeLists.txt` (block marked "Xiph"); `library_annotations.h` maps each function to its
-address for reccmp.
+(no vorbisfile, vorbisenc, barkmel, psytune, tone, modes, books). Built by `port/CMakeLists.txt`.
 
 `envelope.c` and `lsp.c` include `iir.c` / `lookup.c` after their first caller instead of at the top. The game
 most likely compiled the unmodified files with `/YX` (automatic precompiled headers, as in upstream's `win32/vorbis_static.dsp`),

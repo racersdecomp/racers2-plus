@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4725d0	99.13	y/z spin draw swap removed (behaviour fix)	listing: draw1 -> [ebp+0x10], draw2 -> [ebp+0x1c]; m_y is copied from [ebp+0x1c], m_z from [ebp+0x10]; old 99.13 form gave m_y the first draw

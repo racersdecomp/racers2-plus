@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100	G10 symbol count in minifig.cpp (flare.h inline bodies, +keys before the body; 100 -> 100*), repaired in final layout solve	PS2 multidef inlines cFlare / cFlareCircle InitialiseObject / ShutDownObject (ps2_names.md (c), first emitted in cFlare.cpp); flare.cpp emission order kept
-0x434ed0	95.23	G10 hudgraphics, as w/hdr14-b	as w/hdr14-b

@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x50abf0	90.36	site-exact statement order (child before scale): tree esi + lea-before-xor now identical; mask head piece then loses ebx to hit (pri 22 < 40) and takes edi (push edi moves up)	forced: regsplit --force k4#6/22:pri=41 = 100.00 on this source; original lea eax,[esi+eax*2+2] precedes xor esi,esi (notes/workers/op86.md)

@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x446790	100	effective flip (100 -> 100*, same bytes modulo reccmp effective match); header declaration count	son192: cCollisionInfo twins (sUnk0x4d81b0 / sUnk0x50b380 / sRayHit) merged into sContact, the PS2 type of every RayIntersect

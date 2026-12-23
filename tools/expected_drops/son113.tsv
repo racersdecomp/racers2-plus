@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4360d0	100.00	G10: chardb.h +2 enums (eBodypartList, eBodypartRace) shift hudgraphics.cpp symbol count; 100 -> 90.26	enums name existing numeric labels only; code in chardb.cpp unchanged (all chardb rows identical)

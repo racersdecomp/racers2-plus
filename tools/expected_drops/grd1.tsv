@@ -1,8 +1,0 @@
-# grd1 (2026-12-08): true source for the remaining G10 guards (notes/workers/grd1.md). address	old	mechanism	evidence
-0x4e2850	99.81	G10 counting tie (renderstate.cpp): which of the constants 5 / 6 is held in edx; g10solve --system --plan "model.h=+2" FLIPs back to class A 99.81; not 100 before (rmg1 re-merge)	PS2 sRaceData / sGameData layouts (ps2_types.md), LR2.MAP cMobilePhysics static symbols; the same batch lifts 0x406fa0 87.02 -> 100, 0x434ed0 98.54 -> 100, 0x4297d0 99.85* -> 100, 0x446790 99.05* -> 100
-0x4c5bb0	99.38	G10 counting tie (shadowvolume.cpp): joint header shift of the guard crack; g10solve --system --diff D=+42 class B, --plan "model.h=+2" flips class; not 100 before	same
-0x43a1b0	100	data label: bonusvortex.cpp .bss order (D10) changed when the 11 cMobilePhysics static members were declared in mobilebody.h: the RS_PowerRate store target is no longer paired (code identical)	LR2.MAP mangles all 11 as cMobilePhysics statics (MaxPhysicsSpeed__14cMobilePhysics ...); bisected: only that edit moves these five
-0x439bd0	98.09	data label: same bonusvortex .bss reorder; static guard of Render no longer paired (code identical)	same
-0x4409a0	100	data label: legocar.cpp .bss reorder (same edit); cLegoCar::InitialiseObject static at 0x56e098 named by a neighbour (code identical)	same
-0x467de0	100	data label: end-of-array compare named by the legocar static guard after the reorder (code identical)	same
-0x4e0db0	100	data label: displayrender.cpp .bss reorder; end-of-array compares name the neighbours (D29/D30 class; code identical)	same

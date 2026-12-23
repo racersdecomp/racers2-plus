@@ -1,5 +1,0 @@
-0x4821d0	100.00	DEVICE-CRACK removed FUN_inline_BhLen3/BhLen twin helpers (DOUBLE-PAREN LEN)	true form FSQRT(m_unk0xc0.FUN_inline_LengthSq()) 98.41; PS2 Weapon Bloodhound.cpp has no Vector length inline (tuinlines); workers/cr5.md
-0x4d1aa0	88.66	DEVICE-CRACK removed FUN_inline_CopyVec3 member-wise copy helper + DOUBLE-PAREN FCAST layers	true form pos = other->m_pos (A5 copies as assignments; PS2 Splines.cpp lists no Vector inlines) 62.66; workers/cr5.md
-0x4725d0	100.00	DEVICE-CRACK removed pragma inline_depth(0) helper FUN_inline_FxSetVelocity (I2 share cut)	true form written out at the call site (PS2 Explosion Effects.cpp INLINES has no velocity setter) 86.75; the original calls Vector *= 0x43d1d0 out of line (inline budget); workers/cr5.md
-0x4718d0	98.53	DEVICE-CRACK removed FCAST paren layer + chain of t1 copies (c/angle/c2)	true form t1 used directly, (c_fxPi * 4.0f) * g 94.12; workers/cr5.md
-0x469c50	100.00	DEVICE-CRACK removed named w2 copy (fcomp steer) + written-out up scale	true form if (box[6] > w) and up *= dist (Vector operator*=) 92.62; workers/cr5.md

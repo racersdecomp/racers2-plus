@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4d7be0	100	shell bounds through the one PS2 scBoundingVolume(min, max) ctor with Vector(x,y,z) corners, no DOT-CUT: ctor(int) refuses 2-3 corner ctors (inline budget, BOUNDS-CTOR-SITES lead H)	PS2: ResetBoundingBox, cCollisionShell(cTerrain2*) and SetupAsRay all inline scBoundingVolume(const Vector&, const Vector&); PC SetupAsRay 0x4d8460 calls 8x Vector(x,y,z) 0x404100 in it (now 100)
-0x4e2850	100	G10 tie shift from the collisionbody.h body change (no declaration added or removed)	g10solve --system lists it as G10-exposed; v1 of the same change moved it 99.57 -> 100
-0x428650	99.24	G10 tie shift (same)	G10-exposed per g10solve --system
-0x4297d0	100	G10 tie shift (same; 100 only with v1 of this change)	G10-exposed per g10solve --system

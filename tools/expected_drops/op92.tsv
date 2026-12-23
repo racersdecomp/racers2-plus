@@ -1,8 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x43eb90	100*	sVec3Ext plain min/max stand-in replaced by the inline Vector::Min / Max; we expand both where the original calls 0x43f1c0 / 0x43f200 (refused in a nesting not identified). 67.04	D39 (inline vs extern never fold) + original 0x4a9880 calls 0x43f200 for a Max refused inline while 0x4a8ed0 expands both: 0x43f200 is an inline copy
-0x43f1c0	100	Vector::Min out-of-line copy no longer emitted (only a refusal emits it; legobrick now expands it). Not compared until 0x43eb90 refuses again	same as 0x43eb90
-0x4a9d90	100	header symbol count (maths.h +2 members = D +14 / -11 in modelinstance.h users): one fadd operand-order tie, 100*. Count-sensitive row, R9	maths.h members needed for 0x4a9880 (83.07 -> 100*); g10solve --diff integration
-0x4a9ff0	100	same as 0x4a9d90 (100*)	same
-0x4360d0	100	G10 header count (maths.h D=+14 in hudgraphics.cpp): 90.80; TEMP-HEADER-PAD 3 -> 1 does not restore it. R9	g10solve --system --diff integration: CODE MOVES
-0x4e2850	100	G10 header count (maths.h D=+14 in renderstate.cpp): 97.59; TEMP-HEADER-PAD 10 -> 8 does not restore it. R9	g10solve --system --diff integration: CODE MOVES
-0x446790	100	header count (D=-11, modelinstance.h -sVec3Ext): 100*. R9	g10solve --diff

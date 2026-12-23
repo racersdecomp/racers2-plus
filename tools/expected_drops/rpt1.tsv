@@ -1,5 +1,0 @@
-# rpt1 row 1: sDrawCall / sVertexBufferInfo / sMaterialDesc folded into cRenderGroup; renderer slots 0x48/0x4c/0x50/0x80/0x84/0xfc take cRenderGroup& (PS2 signatures)
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	counting/tie: G10 header-count shift (gameflow.cpp D=-41, g10solve --diff); unit untouched	equiv EQUIVALENT
-0x49ae80	100	counting/tie: G10 header-count shift (app.cpp D=-41); unit untouched	equiv SKIPPED (both sides time out)
-0x4e2850	97.16	counting/tie: constant-register choice (5 vs 6 in edx); not the switch expression (probe); the function signature now mangles cRenderGroup into its static-local names	equiv EQUIVALENT

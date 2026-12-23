@@ -1,4 +1,0 @@
-# address	function	old	new	landing	mechanism	evidence
-0x4297d0	cSecondaryManager::StartFrontEnd	100	effective match only (100%*)	w/ps2a7 2026-12-12	G10 header shift (tie)	PS2 by-value GetPmin/GetPmax; same bytes modulo symbol names
-0x4f91f0	scShape::GetPmin	100	99.10	w/ps2a7 2026-12-12	return temporary gets its own stack slot (orig reuses `corner`)	PS2 Vector scShape::GetPmin() const; 3 shapes tried
-0x4f9340	scShape::GetPmax	100	99.10	w/ps2a7 2026-12-12	same as GetPmin	PS2 Vector scShape::GetPmax() const

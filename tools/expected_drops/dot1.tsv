@@ -1,3 +1,0 @@
-# dot1 (2026-12-09, vs integration 07864b9 + w/pad5 42cce8e): device crack, real Vector::Dot sites replace 4 PadDot pads
-# address	old	mechanism	evidence of correctness
-0x46c360	97.71	temp-id tie: two real inline GetColumn(2).Dot sites (pads 11 -> 7) order the first forward dot x-first (orig z,y,x) and flip one RandNext imul operand pair; equiv EQUIVALENT	the forward dots are real Dot sites (pad5 NEG measured them as sites); best of 25 spellings (dot1 notes); device crack policy [dot1]

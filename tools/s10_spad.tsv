@@ -1,5 +1,0 @@
-# s10system --calibrate: G10 symbols consumed by `struct P { static int a0; ... };` (s statics)
-1	10
-2	12
-3	14
-8	24

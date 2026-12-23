@@ -1,6 +1,0 @@
-# Python packages for the build and the checks (python -m venv .venv; .venv/Scripts/pip install -r requirements.txt)
-reccmp==0.1.9
-cmake==4.4.4
-capstone==5.0.9
-pefile==2024.8.26
-unicorn==2.1.4

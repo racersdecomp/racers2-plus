@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4fc1f0	94.65	window entries: named termB (+1 entry) replaces a 2-layer DOUBLE-PAREN group (-> 93.42)	PS2 cCollisionPhysics::ObjectCollisionImpulse (pairs PC 0x4fc1f0: 748 vs 745 bytes, two Vector::operator*=(Matrix) calls) adds termA to the finished b-side term; termA already a named local (symmetric)
-0x4f8470	98.90	window entries: DOUBLE-PAREN layers on s/lo and the named startDist copy removed (-> 98.35)	PS2 RayTriangleIntersect stores lo = start.n directly, no copy; layers are not author text
-0x5066f0	98.85	x87 term order: written-out dots in PS2 order x,y,z, point/axis first, no layers (-> 96.17)	PS2 scOBox::Intersect: denom = axes.x*c.x + axes.y*c.y + axes.z*c.z, t = (pB.c - pA.c)/denom; MW keeps source operand order (checked on Vector::operator*=(Matrix), PC source matches PS2 order); no PS2 Vector dot inline exists

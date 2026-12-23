@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e2850	100	G10 symbol count (counting): profile.h sUnk0x4b33b0Desc corners 2 members -> one sVec2 m_rect[2]; 99.76 effective-level tie	PS2 sOverlayProps::Positions sPoint[2]; fixes 0x4e74c0 64.89 -> 100 without pads; g10solve repairs are count-only edits (not allowed)
-0x467ba0	100.00	call-shape (inherited from sic1, not repaired): needs exactly one more real inline site after new cBrickManager	sic1 cCarDisplay fold; rep2 probe window 1 site
-0x47c3d0	100.00	counting (inherited from sic1, not repaired): RNG imul symbol-id tie (imulorder U+4 at sym 9)	sic1 cLegoMiniFig fold
-0x434ed0	100	G10 symbol count (counting, inherited from rnd2+sic1 header deltas; same 98.54 before rep2)	rnd2 / sic1 header changes; tie-flip candidate

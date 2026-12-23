@@ -1,13 +1,4 @@
 *.sh text eol=lf
 *.cmd text eol=crlf
 src/stubs_auto.cpp merge=union
-tools/stub_addresses.txt merge=union
-tools/header_pads.tsv merge=union
-tools/repair_ledger.tsv merge=union
 src/stubs_auto.cpp text eol=lf
-*.obj binary
-*.lib binary
-tools/closure_reviewed.tsv merge=union
-tools/rename_applied.tsv merge=union
-tools/ps2/badpairs.tsv merge=union
-tools/winebin/* text eol=lf

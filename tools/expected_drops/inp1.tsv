@@ -1,8 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# inp1: cControlData (sRawInput) unified: header-inline ClearData (0x427470 COMDAT) called by the record ctor, SetAxis (0x448750) inline body visible only in LR2_SETAXIS_INLINE units; sUnk0x448750 / sAIInputRec twins removed. 0x454ce0 50.91 -> 100 (bonus ctor expands ClearData, PS2 ClearData body = SetAxis loop + 2 byte stores)
-0x4270a0	100	inline share (counting): the MouseControlData member ctor is a new inline site in the inlined cSecondaryControls ctor; the 4-element sEdgeControlData array drops from inline to a direct-call loop (I2). ClearData call itself matches	inp1 inlprobe: budget in the ctor body < 48 IL; the original clears MouseControlData through 0x427470 (ctor -> ClearData) as ours now does
-0x4e2850	100	tie (G10 header shift): camera.h / inputstate.h / aisupervisor.h D=-33 (twin structs removed, SetAxis body gated)	inp1 g10solve --system --diff: CODE MOVES class F 97.31; known lever TRACK G10-CULLINGPLANES-TWINS
-0x428650	99.24	tie (G10 header shift): gameflow.cpp D=-26 -> 98.22	inp1 g10solve --system --diff CODE MOVES class A
-0x4360d0	94.19	tie (G10 header shift): hudgraphics.cpp D=-22 -> 90.44	inp1 g10solve --system --diff CODE MOVES
-0x4c5bb0	99.47	tie (G10 header shift): shadowvolume.cpp D=-33 -> 99.38	inp1 g10solve --system --diff CODE MOVES class H
-0x450e70	100	tie (G10 header shift): minifig.cpp D=-36 -> 100* (effective match, one instruction moves)	inp1 g10solve --system --diff CODE MOVES class B 99.54

@@ -1,3 +1,0 @@
-# hsolve2 2026-12-12: header solve batch 2 - real PS2 class statics (cAtomPhysics::RewindFrameID, 4 x cGeneralMobileReplayChecker, 3 x cLegoCheatDetector) + pads rebalanced; tornado sees +5 on its $S counter (no tornado pad exists).
-0x486c60	98.88	data ($S counter +5 moves tornado's .bss guards; D35/D10): 98.88 -> 96.65	declarations only, no code added; repair = tornado S scan (s10system --observe at other S)
-0x4882e0	94.12	data ($S counter +5, same cause): 94.12 -> 92.89	declarations only, no code added

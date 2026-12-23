@@ -1,5 +1,0 @@
-# g10r2 (2026-12-08): Rigid Physics.cpp globals -> PS2 cAtomPhysics / cMobilePhysics statics. address	old	mechanism	evidence
-0x428650	99.24	G10 counting tie (gameflow.cpp): joint header shift of the class-static declarations; class A 98.22 (99.24 needs D 28..54 on gameflow headers, no real supply); equiv EQUIVALENT	LR2.MAP class statics (Rigid Physics.cpp); same batch: 0x43a1b0 75 -> 100, 0x4409a0 / 0x467de0 / 0x4e0db0 -> 100, 0x4e2850 97.59 -> 99.81
-0x4360d0	95.79	G10 counting tie (hudgraphics.cpp): joint header shift; no exclusive header; equiv EQUIVALENT	same
-0x4c5bb0	98.99	G10 counting tie (shadowvolume.cpp): joint header shift (99.65 at D 17..19); equiv EQUIVALENT	same
-0x450e70	100	G10 counting tie (minifig.cpp): joint header shift on top of integration 0a528d3f (class B 99.54; 100 at D 8..54); equiv EQUIVALENT	same

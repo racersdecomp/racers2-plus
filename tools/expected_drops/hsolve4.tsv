@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4167e0	100	end-of-array label naming (cmp esi, <array end> resolves to another neighbour) after racestart.h StartLightRenderGroupIndex	LR2.MAP: StartLightRenderGroupIndex is an unreferenced local data symbol in exactly the 38 files whose header racestart.h models (36/39 match, none extra)

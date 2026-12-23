@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence
-0x4297d0	100	G10 header-count shift (counting/tie; from the merged rpt5 item 3 particlepool.h/shockwave.h, present in the pre-ptc1 baseline); still 100% effective, gameflow.cpp untouched	PS2 DWARF cParticle UserFloats/UserInts union; rpt5 sShockNode fold (PS2 packed colour store)

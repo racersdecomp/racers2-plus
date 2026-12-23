@@ -1,4 +1,0 @@
-# fnt1: cBitmap accessors in cFont::Load / VTable0xd8 (0x4c3d70 called as in the original); carries w/inl3
-# address	old	mechanism	evidence of correctness
-0x4e2850	100	counting/tie: inherited from w/inl3's textureblend.h operator= (int* body; memcpy body gives 100 but collapses 0x4bda20/0x4a7510); unit untouched	inl3 equiv EQUIVALENT
-0x428650	99.24	counting/tie: header count (image.h/textureblend.h/particlepool.h); unit untouched	tie-flip candidate

@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x439bd0	65.14	G10 global shift, repaired in final layout solve (unused sPickupDesc removed from pickup.h: symbol count -11, mech BlueSound1 63502 -> 63491)	sPickupDesc had no definition and no user; PS2 weapon ctors take sInitLegoWeapon*
-0x4882e0	74.72	G10 global shift, repaired in final layout solve (same: pickup.h -11)	same

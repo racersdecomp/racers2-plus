@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# fnm2 2026-12-12: StartNPCText overload set renamed in voiceplayer.h (declaration count unchanged).
-# minifig.cpp reaches voiceplayer.h through carbuilderscreen.h; 0x450e70 is a G10-sensitive function
-# (tools/g10_tables.tsv). Only a mov esi placement differs; reverting voiceplayer.h alone gives 100.00.
-0x450e70	100	tie (G10 header shift, counting): 100 -> 99.54; voiceplayer.h member rename, count unchanged	equiv run; fscore diff is one mov esi slot; the rename is the PS2 HIGH name

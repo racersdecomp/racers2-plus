@@ -1,4 +1,0 @@
-# son54 2026-12-15: op98 Vector batch (MakeVector -> Vector ctor at 134 sites, sVec3Zero removed, ZeroVector chained, maths.h -1). Tie shifts only.
-# address	old	mechanism	evidence of correctness
-0x449750	97.75	tie: Vector(0,0,-1) instead of MakeVector shifts downstream X16 fadd order -> 97.46	full build cmp.sh: bytes at the site identical (op98)
-0x4c5bb0	99.99	G10 tie row (never byte-exact 100; ledger rows hsolve3/op64/sco16): accepted tie drop, precheck base 99.99 -> 99.30 (maths.h -1 symbol)	coordinator decision 2026-12-15; full build cmp.sh 99.30

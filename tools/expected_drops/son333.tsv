@@ -1,4 +1,0 @@
-# son333 2026-12-18: B14 fe17 re-land: scVertex default-arg ctor as init list (PS2 __defctor form)
-0x50bc70	100	init-list ctor temporaries change AddSphereEdgeContact (83.55); call-shape/frame of scVertex temps	PS2 init-list natural form
-0x50c410	98.05	init-list ctor: 83.53 (frame/temp slot sharing, cf fe17 67.60)	PS2 init-list natural form
-0x50c9b0	100	scVertex::Interpolate no longer emitted out of line (inlined at its callers)	PS2 init-list natural form

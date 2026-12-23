@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4310a0	100	X16 ids: PS2 operator form (all dots / += / *= / Cross / two-return cheat inline) replaces hand-ordered sums and paren layers; 100* -> 99.25, two sites left (view.x + camPos.x operand order, flight length x term first)	far dot (op229 residue) now byte-exact incl. term order; PS2 0x33bae0.. body shows each operation as a plain x,y,z vector op; equiv EQUIVALENT, rtgate PASS

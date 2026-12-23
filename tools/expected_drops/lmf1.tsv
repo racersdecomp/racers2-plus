@@ -1,5 +1,0 @@
-# lmf1 (2026-12-08): PS2 float libm spelling / device removals. address	old	mechanism	evidence
-0x43f9b0	100.00	BrickSin/BrickCos wrappers (hand-written sinf) replaced by sinf/cosf; one load schedules after a lea (99.74)	PS2 sinf/cosf
-0x471c30	100.00	double ang copy of the float angle removed (98.97)	PS2 sinf/cosf on a float; no double on PS2
-0x4d0480	98.63	TrigSin/TrigCos wrappers replaced by sinf/cosf (97.27)	PS2 sinf/cosf
-0x4ea690	88.99	FUN_inline_SetAll4 double parameter is float (88.29)	double-typed helper parameter removed; no double on PS2

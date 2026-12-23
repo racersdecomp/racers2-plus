@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4f91f0	100	stack slot of the third temporary (99.10)	scOBox::GetPmin/GetPmax return Vector by value as on PS2 (result pointer in a0, this in a1); one stack slot differs, equiv EQUIVALENT 200
-0x4f9340	100	stack slot of the third temporary (99.10)	scOBox::GetPmin/GetPmax return Vector by value as on PS2 (result pointer in a0, this in a1); one stack slot differs, equiv EQUIVALENT 200

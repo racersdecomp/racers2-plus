@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4b5150	100	int add operand order index + m_pVerts at 3 sites (lea base/index), one mov/add order and the esi/edi pop point; temp-id tie left without the InEditor wrapper (new score 91.40)	PS2 cKillBox::InitialiseObject calls cApplication::GetApp() and the virtual directly at both tests, no wrapper function

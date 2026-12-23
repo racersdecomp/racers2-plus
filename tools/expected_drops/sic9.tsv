@@ -1,7 +1,0 @@
-# sic9: light views -> cAmbientLight/cDirectionalLight/cSpotLight (+ colour/vector twins), surface query -> sSurface + PS2 GetSurfacePropsAtPos, cLegoWeapon views
-# address	old	mechanism	evidence of correctness
-0x44b3d0	95.65	call-shape/inline: the record twin sWheelImpulse (out-of-line colour ctor) is now sSurface's default ctor; our nested cRGBA(0,0,0,0) is inlined, the original calls its out-of-line copy 0x44bda0 (inlprobe: remaining 4160..4171 IL, nested share 74..85 at the site - the original has ~2x more later candidate sites)	0x4402b0 / 0x445990 / 0x451640 stay 100 with the bare sSurface local; equiv = same ARTEFACT-garbage class as base (uninitialised vector local on a path; frame layout differs)
-0x44bda0	100.00	call-shape/inline: the out-of-line copy of the colour ctor is not emitted (same cause as 0x44b3d0)	sWheelColour was a twin of cRGBA (sSurface::m_colour)
-0x4297d0	100.00	counting/tie: G10 symbol-count shift in gameflow.cpp from the header edits (100* effective)	tie only; same code
-0x446790	100.00	counting/tie: G10 symbol-count shift in mech.cpp (100* effective)	tie only; same code
-0x49ae80	100.00	counting/tie: G10 symbol-count shift in app.cpp (100* effective)	tie only; same code

@@ -1,5 +1,0 @@
-# g10r3 (2026-12-08): cLegoMechRacer + cObjectList + cModel PS2 class statics (LR2.MAP) as one joint set. address	old	mechanism	evidence
-0x4297d0	100	G10 counting tie (gameflow.cpp, top-only row): joint header shift of the 15 new declarations on aisupervisor.h/objectlist.h/model.h; now 99.85 effective; equiv	LR2.MAP class statics; same batch: 0x450e70 99.54* -> 100, 0x4fed90 99.88 -> 100, 0x4360d0 94.01 -> 95.61, 0x4c5bb0 98.86 -> 99.47
-0x46b4d0	100	data label (worldrain.cpp): .bss neighbour naming after the cObjectList statics change objectlist.cpp keys (D10/D8, no code change); 98.84	same
-0x4e0db0	100	array-end naming (displayrender.cpp, rule D8: interior/end pointer of a .bss array named by its neighbour; no code change); 99.75	same
-0x4e2850	99.81	G10 counting tie (renderstate.cpp, sees model.h + objectlist.h): joint header shift; 95.19 (class seen before: g10r2 OL measurement); equiv EQUIVALENT	same

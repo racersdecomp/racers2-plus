@@ -1,1 +1,0 @@
-0x46aab0	100	device 35 removed: triple paren round the cloud-speed RNG argument (100 -> 96.64); wrapper fetch / argument order now differs	measured: RAND_RANGE for all draws 86.04 / 92.57 (worse); plain parens only 96.64

@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# acs1: cOverlay::GetPosition (PS2 Positions[0]) at the 7 outside overlay position reads; overlay.h +1 declaration
-0x4e2850	97.59	tie (G10 header shift, counting): overlay.h +1 (GetPosition) -> 95.19; g10solve --plan flags renderstate 0x4e2850 as G10-exposed; no count placeholder on its chain	equiv EQUIVALENT; same instructions, tie only

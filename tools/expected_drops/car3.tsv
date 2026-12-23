@@ -1,3 +1,0 @@
-# car3 (shp2 re-measure 2026-12-09 vs integration 9139b23 after merging a25ef13/sic10): the only check-e drop (0x4484b0 is back at 100 with sSurface's ctor)
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 counting tie (gameflow.cpp, unit untouched): header declaration shift of aisupervisor.h/legocar.h/mobilebody.h/surfacemanager.h etc.; g10solve --system --diff integration: D=+10 CODE MOVES class B 99.85; effective match (100*)	same row as g10r3 / sic7; shp2: equiv SKIPPED (timeout) at c1c8b3f, effective-match per reccmp

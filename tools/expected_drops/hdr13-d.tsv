@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 symbol count in gameflow.cpp, repaired in final layout solve (in-class GetObjectSize accessors in included class headers, +2 keys each; 100 -> 100*)	PS2 multidef inlines GetObjectSize of the nine classes (hsem1 inl199); code layout step0 5623 -> 5637, order steps 212 -> 199

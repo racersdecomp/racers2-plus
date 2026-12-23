@@ -1,2 +1,0 @@
-0x4fc050	cCollisionPhysics::TrackCollisionImpulse	91.49	87.23%	w/son225 2026-12-17	sImpulseVec cast view removed (free ImpulseDot, plain Vector temporaries); counting/tie, no call-shape change	full cmp.sh; 6 source forms tried, none recovers it honestly
-0x4fc1f0	cCollisionPhysics::ObjectCollisionImpulse	94.24	91.77%	w/son225 2026-12-17	same change as 0x4fc050	full cmp.sh; no source lever found (UNVERIFIED)

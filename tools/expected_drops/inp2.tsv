@@ -1,6 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# inp2: LR2_SETAXIS_INLINE device removed - cControlData::SetAxis's inline body is in inputstate.h for every unit (PS2: every file calling SetAxis emitted its own multidef copy, Camera.cpp holds the kept one: no header split). PS2 sInitCamera ctor + real Initialise/ShutDown/dtor calls: 0x4270a0 90.81 -> 100
-0x4bade0	100	inline share (counting): SetAxis now visible; nested share inside ClearData 245-256 IL > ~72 IL body, so ours inlines where the original calls 0x448750	inp2 inlprobe share at FlyCamera top = remaining 1000 / n=4; PS2 Camera.cpp emitted SetAxis (body visible there); behaviour identical (clamp of a constant 0 folds)
-0x4f4190	100	inline share (counting): as 0x4bade0 (network packet ctor -> ClearData -> SetAxis inlined)	inp1 measured share 434-445 IL; same code semantics
-0x448fc0	99.79	inline share (counting): as 0x4bade0 (five sRawInput locals -> ClearData -> SetAxis inlined)	inp1 variant measured 85.06 with the body visible; behaviour identical
-0x446790	100	tie (G10 header shift): inputstate.h +1 (SetAxis definition now visible in mech.cpp) -> 100* (one mov edi moves)	inp2 diff: same instructions, one load reordered

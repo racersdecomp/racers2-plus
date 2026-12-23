@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x498410	100	reccmp pairs $CRT_CPP_Initializer entries by link position; the move shifts the ICF survivor population (50 of 90 groups per icfsurv), the folded cCarCrazeBonusGame/cMarsBonusGame VTable0x60 copy changes object and the bonusmars maths.h initialiser loses its positional pair (bytes unchanged)	orig listing: 0x489970 is ret 8 between weaponpickup 0x4898a0 and 0x489980, so the body belongs in weaponpickup.cpp, not stubs_auto

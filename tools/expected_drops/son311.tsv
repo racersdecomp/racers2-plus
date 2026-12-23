@@ -1,2 +1,0 @@
-# son311 2026-12-18: cAtomPhysics union/m_flagWord removed (device #14); plain bit-fields + m_pathedMobile(0) in init list. 0x4a3cd0 0x4a6070 0x4c81e0 stay 100.
-0x4c5bb0	99.38	tie (G10 header shift, counting): 99.38 -> 99.21, atomphysics.h declaration count -1 (m_flagWord)	below-100 row, no code change

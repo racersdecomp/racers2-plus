@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x461c20	66.09	if/else form allocates item/bit/mask differently (register only)	PS2 SetItemEnabled has two separate m_mask stores (if/else) and one shared next-item load; original single store from eax with no copy (ternary emits an extra mov edi,eax); forced register pins on the new form score 98.25

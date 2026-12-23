@@ -1,6 +1,0 @@
-# b272 expected drops (layout stage 4a: definitions moved to the original's unit; format tools/expected_drops.py)
-# address	old	mechanism	evidence of correctness
-# Batches 1-5 merged with integration 76ec81f6: scores identical to integration's cached build (at100 5593 = 5593), so the
-# batch-1 ICF pairing-flip rows no longer drop. Only the two ancestor-high-water vtables remain (integration's own state).
-vtable 0x531604	100	carried from lay5 (175117, /O2 ICF, already in tools/repair_ledger.tsv): vtable high-water check still flags it on later branches; not caused by this branch (integration 76ec81f6 cached reccmp has it at 95.45% too)	slots follow the function rows above; /O2 = /Ox /Gf + /Gy (VC6 docs); original has no unreferenced game functions, cross-unit ICF folds (mech/berg 0x43e710, rain/snow 0x46d6f0, Xiph ilog2 copies) and Xiph code calls the game ret 0x479030
-vtable 0x5366d0	100	carried from lay5 (175117, /O2 ICF, already in tools/repair_ledger.tsv): vtable high-water check still flags it on later branches; not caused by this branch (integration 76ec81f6 cached reccmp has it at 95.45% too)	slots follow the function rows above; /O2 = /Ox /Gf + /Gy (VC6 docs); original has no unreferenced game functions, cross-unit ICF folds (mech/berg 0x43e710, rain/snow 0x46d6f0, Xiph ilog2 copies) and Xiph code calls the game ret 0x479030

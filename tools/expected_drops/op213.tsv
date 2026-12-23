@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op213 2026-12-18: cVortexVector wrapper removed (plain Vector arrays), real early returns in cBonusVortex::Render
-0x439bd0	99.73	label only, code identical: two loop-end compares name the object after the array (original: the guard 0x56c7d0 and VortexCircleColourEasy 0x56cb20; ours differ: guard $S61 needs $S60, colour statics type name unknown)	PS2 map: CirclePoints is 840 bytes of plain Vector with its own guard; tornado twin declares [7][14]; with [5][14], struct Vector and block 8 the order is DOUBLE_PI < WhorlPoints < CirclePoints < WhorlCentreLevels as in the original; rtgate PASS
-0x43a180	100	label only, code identical: the next unit's private copy of RS_PowerBias (startlights.h const) is no longer paired after the bonusvortex .bss order changed	instructions identical; only the stored address label differs
-0x43a1b0	100	label only, code identical: the next unit's private copy of RS_PowerRate (startlights.h const) is no longer paired after the bonusvortex .bss order changed	instructions identical; only the stored address label differs

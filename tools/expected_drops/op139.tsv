@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x474e70	97.48	register tie: colour copy hoisted before the ring loop (PS2 form; PC original also loads it outside the loop) -> colour k4.19 (colour) pri 54 < const-1 kd.0 pri 56, so colour takes ebp / const 1 ebx (orig swapped); c2replay refs +1 on k4.19 (colour) in any blk 26-33 = 97.74	PS2 0x348e74 copies BaseColour to the stack once before the i loop; orig 0x475115 loads [esi+0x28] before i=0 (loop back-edge -0x122 now exact); equiv EQUIVALENT 200

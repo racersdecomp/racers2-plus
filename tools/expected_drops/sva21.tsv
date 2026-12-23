@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence
-0x434ed0	100	G10 symbol count of random.h in hudgraphics.cpp (random family moved into random.h as members / default-argument helpers; 25 file-local wrappers removed)	PS2 gRandom() multidef + cRandqfloat/cRandomWrapper members; one member per distinct body; no count placeholder reaches hudgraphics (a kept unused member restores it = a count-only device, not used)
-0x4360d0	95.79	same G10 tie (hudgraphics, below 100 before)	same
-0x450e70	100	G10 symbol count of random.h in minifig.cpp (cRandom members added: FUN_inline_Rand / FUN_inline_RandSigned / cRandomFloat::FUN_inline_ScaledSub)	g10_tables.tsv row 0x450e70 is a recorded tie-sensitive function (class A 1.0000 / B 0.9954); the drop is 100 -> effective match only (100%*), pure constant-range tie, no instruction changed
-0x486080	100	X15 imul operand-order numbering tie after icecrystal IceWobble moved to cRandom::FUN_inline_RandSigned(0.1f, 0.05f)	the instruction diff is only the two imul operands swapped ([eax+0x10]/[eax]); same arithmetic, same calls, policy 2026-12-08 (tie -> apply the structural move)

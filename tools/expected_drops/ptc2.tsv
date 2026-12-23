@@ -1,8 +1,0 @@
-# address	old	mechanism	evidence
-0x4cf2b0	100	call-shape: the colour argument of cParticle::FUN_0048b0c0 is built in a frame temporary and pushed; the original builds it in the argument slot (push ecx; mov eax, esp; byte stores), which VC6 does only for a class with a user copy constructor. cBGRA has none (0x4780b0 pushes the dword), so the setter's parameter is a different PC class (LEAD ptc2)	PS2 DWARF cParticle Colour/ColourStore are cBGRA; PS2 has no sColorBGRA; VC6 probe build/scratch-ptc2/probe V0/V1/V4
-0x4d0480	97.95	call-shape: same as 0x4cf2b0 (FUN_0048b0c0 argument built in a temporary, original builds it in the argument slot)	same
-0x48ae20	99.44	call-shape: same as 0x4cf2b0 (shockwave FUN_0048b0c0(cBGRA(0xffff8000)))	same
-0x477830	99.56	tie: PS2 wind update as Vector -= / += (PS2 stores the velocity twice) replaces 4 INLINE-PADs (x36 -> x32, Dot stays out of line); random-inline operand order and the position += operand order flip	PS2 dossier 0x477830 velocity stores 0x0 0x4 0x8 twice
-0x472900	100	tie: cBGRA(0, 0, 0, 0) assignment instead of a cRGBA temporary cast; a later cRandomFloat inline's operand order flips	PS2 cExplosion colours are cBGRA
-0x44c340	100	tie: cBGRA 4-arg ctor now stores in member order (needed by 0x40f0e0 / 0x472900); one byte store slot (whl1 LEAD: cBGRA::operator*=(float))	PS2 TU instantiates cBGRA::operator*=(float)
-0x450e70	100	G10 header-count tie (counting/tie): particlepool.h now includes bgra.h and loses sColorBGRA; still 100% effective, minifig.cpp untouched	PS2 cParticle Colour is cBGRA

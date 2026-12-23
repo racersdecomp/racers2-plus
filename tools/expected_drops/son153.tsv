@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100	effective flip 100 -> 100*, same similarity (header declarations changed in unk679e34.h)	son153: PS2 scInterface.cpp static wrappers FixUpPointers/FreeMemory/AddTerrain replace FUN_ free functions

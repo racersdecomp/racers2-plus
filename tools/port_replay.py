@@ -91,7 +91,7 @@ def run(arch, scenario, keys, frames, tag, extra, shot=None, reuse=False, presen
     if "LR2_SAVES" in extra:
         fixture = Path(port.config()["shared"]) / "build-hook" / "rtsaves" / extra["LR2_SAVES"]
         if not (fixture / "GameSave").is_file():
-            port.die(f"no save fixture {fixture} (local only: notes/workers/rt10.md)")
+            port.die(f"no save fixture {fixture} (local only; how to make one: PORTING.md, The save fixture)")
         saves = user / "Games" / "LEGO Racers 2" / "Saved Games"
         shutil.copytree(fixture, saves)
     if shot:

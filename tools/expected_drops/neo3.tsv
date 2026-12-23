@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x42cef0	100	reccmp static-pairing label diff only (100% byte-identical code: <OFFSET1> vs g_unk0x53fa20[0].m_kind after fontset.cpp drops duplicate extern g_unk0x553888) (-> 98.02)	fontset.cpp body unchanged; exact same instructions
-0x4852e0	100	reccmp symbol-name diff only (100% byte-identical code: fld [s_533728] vs fld [c_corkDepth] after removing bogus cross-TU // GLOBAL: 0x533728 on -2.0f, which restored 0x490830 79.06 -> 100.00) (-> 99.35)	corkscrew.cpp exact same instructions; -2.0f is a linker-folded float constant

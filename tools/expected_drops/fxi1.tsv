@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4c5bb0	99.38	INLINER-BUDGET: the inline cTypeId ctor adds one refused-but-counted candidate site at each implicit int -> cTypeId conversion in a constructor call (IMPLICIT-BYVAL-CTOR), shifting a nested share (99.38 -> 98.86)	black-box notes/workers/fxi1.md t1-t7 (cl 12.00.8966): implicit by-value conversion in a ctor call refuses the converting ctor; the original calls 0x401410 at all 123 sites; PS2 eObjType is a header type

@@ -1,4 +1,4 @@
-// Headless Direct3D 8 for the runtime harness (worker nd1; notes/workers/nd1.md).
+// Headless Direct3D 8 for the runtime harness.
 //
 // Why: with the laptop panel asleep the real d3d8 enumerates no usable adapter, cDisplay::Init returns 0 and the
 // game quits cleanly after ~1.5 s with 0 frames, so every runtime gate fails until a human wakes the screen.

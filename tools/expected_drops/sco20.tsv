@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4270a0	100	inline budget / register share: cObject::GetControl() is one more inline site at the camera flags write (-> 77.04)	accessor window measured on 0x48bf10, 0x487e20 and 0x47c090 (all -> 100); owner decision 2 (loosened): drops it causes are accepted

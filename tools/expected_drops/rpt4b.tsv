@@ -1,4 +1,0 @@
-# rpt4b row cTextureBlend: PS2 cTextureBlend in textureblend.h replaces 8 entry views; slot 0x120 takes cTextureBlend*; SetForcedTexture(cTextureBlend&)
-# address	old	mechanism	evidence of correctness
-0x4360d0	93.46	counting/tie: G10 header-count shift (new textureblend.h, views removed); unit untouched	equiv (notes/workers/rpt4.md)
-0x4e2850	99.01	counting/tie: G10 header-count shift (same flipper as rpt1-rpt4); renderstate.cpp unit body untouched	equiv (notes/workers/rpt4.md)

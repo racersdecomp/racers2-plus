@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# shp17: hullmodel.h real inline ctors (scMesh/scTerrain/scAABBtree) replace the file-local sHullCellsNew/sHullOwnerNew views of scShape::Allocate (0x4f9490 code-identical); header D=+13 G10 counting shift. 0x446790 99.05->100 restored; no D in -4..+4 keeps both rows exact (g10solve --plan sweep)
-0x49ae80	100	tie (G10 header shift): hullmodel.h +13 symbols (real inline ctors); one instruction moves (mov edi,[ebp-8])	shp17 g10solve --diff: CODE MOVES class B 99.54; anti-correlated with 0x446790 (back to 100)
-0x4360d0	95.08	G10 symbol count tie (hud, counting): hullmodel.h +13 -> 94.19	shp17 g10solve --diff CODE MOVES class H; same instructions class

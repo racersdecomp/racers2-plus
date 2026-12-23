@@ -1,2 +1,0 @@
-# dfx4 (2026-12-07): true forms over device forms. address	old	mechanism	evidence
-0x4e67c0	90.21	real out-param local replaces (scCollisionManager**)&p_time slot reuse: orig packs it into the dead p_time home + fld/fstp copy (89.74)	PS2 cObjectList::RespondToCollisions(cCollisionInfo*&); equiv artefact in equiv_known.txt

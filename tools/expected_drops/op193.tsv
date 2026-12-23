@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence of correctness
-# op193 2026-12-17: PS2 store order in two ResetObject/StartSmokeParticle bodies (statement order, align with PS2)
-0x455d80	100*	scheduler hoist window: three zero stores hoisted into the head block (orig 2e0/2d0/2e4, ours 2e4/2e8/2d4); 97.48 -> 96.86 raw	PS2 ResetObject store order 0x2d8 0x2c4 0x2dc 0x2e0 0x2d0 (tools/ps2/dossier.py); the original output fits it with straight/wrongWay hoisted
-0x470430	100*	x87 schedule: size + 0.5f fadd now placed before the texture temp stores; 97.83 -> 95.65 raw	PS2 store order 0xc..0xf then 0x48 then position 0x10..; the 0x48 store is now at the original site (byte-exact)

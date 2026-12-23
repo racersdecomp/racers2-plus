@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence
-0x4f9490	91.93	callee-saved role swap ebx/ebp (const 0 vs this, CROSS-ROUND tie off by 1) after the author if/else form; control flow now exact	cfgcmp identical control flow; same if/else form as p_a/p_b/p_c in the function; orig tail-duplicates the null-new arm (blk2)

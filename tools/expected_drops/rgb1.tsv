@@ -1,3 +1,0 @@
-# rgb1: w/rep6 merged (cSplineSkeleton target cSkeleton*, hud.h dead helper, cMobilePhysics PS2 slot names, vel1 car chain) with cRGBA kept as the plain ctor (rep6's Set reverted: model decision in notes/workers/rgb1.md) + g10r5's held PS2 statics (SP+DB)
-# address	old	mechanism	evidence of correctness
-0x446790	100	counting/tie: G10 header-count shift D=-11 vs integration (rep6's real cSplineTarget fold in splineskeleton.h -19, SP+DB +8); 100%* effective; g10solve --plan: mech.h +2..+6 or +13..+20 would flip it back, no real mech-only symbol found (racestart.h StartLightRenderGroupIndex +1 alone: same code)	equiv EQUIVALENT; reccmp effective 100; unit untouched

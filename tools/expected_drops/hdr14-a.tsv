@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x434ed0	95.23	G10 symbol count in hudgraphics (in-class factory inlines in included foyer.h / foyerhotspot.h / generalmobile.h / skeleton.h), repaired in final layout solve	PS2 multidef inlines cRegister*::MakeGameObj / ConvertInitDataToNewFormat (ps2_names.md (c)); code step0 5624 -> 5640, paired 5976 -> 5988, no order step added
-0x4360d0	90.70	G10 symbol count in hudgraphics (same headers), repaired in final layout solve	same

@@ -1,1 +1,0 @@
-0x471f40	100	member write m_maxRadius/m_width without int-pun cast (no raw offsets, plan_1217); stores identical bytes, the RNG inline later in Initiate expands seed/mul load order differently (mov ecx,[eax+0x14] vs original [eax+0x24]); NextL and hand-written seed*mul forms tried, unchanged	stores at 0x471fXX match; remaining diff is RNG inline load order

@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x46c360	98.06	counting tie: one more real inline site (cBGRA colour local) flips the fld/fadd operand order at m_vel += m_gust; pads 12 -> 11	PS2 cOverlay::SetColour(const cBGRA&); cBGRA is the PS2 type of the colour (device crack, PAD-TYPE-CTOR-SITE) [pad3]

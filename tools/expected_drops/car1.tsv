@@ -1,7 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x442f20	100	call-shape: sAISurface::FUN_inline_ResetGrip writes 2 fields; the original materialises `add eax,0xe4` for 3 stores incl. the type short at +0xf4 (the deleted sLegoCarScale view did that); counting/shape, logic identical	car1: diff is only the 3 grip stores (ecx=1.0 hoisted, offsets folded)
-0x44bde0	100	tie: cLegoWheel::StoreSubFrameState Quaternion copy of the racer's m_unk0x13c (was FUN_inline_At<Quaternion>&) picks edx/eax swapped and schedules the copy before the call setup; sitehunt probe: not a budget row	car1: same loads/stores/calls, register + order only
-0x44b3d0	95.65	tie: cLegoWheel::VTable0x20 lost FUN_inline_At sites (counting)	car1: no logic change in source (member read for raw read)
-0x428650	99.24	tie: G10 header shift (aisupervisor.h sLegoCarForceFeedback / sAISurface::FUN_inline_ResetGrip)	car1: one instruction scheduled earlier; unit untouched
-0x450e70	100	tie: G10 header shift (aisupervisor.h); one load scheduled earlier	car1: minifig.cpp edit is member renames only
-0x49ae80	100	tie: G10 header shift (aisupervisor.h); one load scheduled earlier	car1: unit untouched

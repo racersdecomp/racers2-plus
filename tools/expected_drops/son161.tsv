@@ -1,4 +1,0 @@
-# son161: gamemanager.cpp closure card - sInputEvent/cControlSink views -> sControllerBinding/cController (PS2), sSlotOrder -> cTrackLockData::UnlockAll, two enums (controller.h / gamemanager.h declaration count)
-0x446790	100	tie (G10 header shift, counting): 100 -> 100* effective only (G10/R9 batch re-solve)	equiv EQUIVALENT (cached verdict); no source change in that function
-0x450e70	100	tie (G10 header shift, counting): 100 -> 100* effective only (G10/R9 batch re-solve)	equiv EQUIVALENT (cached verdict); no source change in that function
-0x4360d0	94.55	tie (G10 header shift, counting): 94.55 -> 93.82 (G10/R9 batch re-solve)	equiv EQUIVALENT; no source change in that function

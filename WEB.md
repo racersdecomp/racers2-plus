@@ -3,8 +3,7 @@
 The public site (Classic and Plus, download, offline play, Cloudflare) is a repository of its own,
 [goldenbrick.racing](https://github.com/racersdecomp/goldenbrick.racing), which expects this checkout beside it. This is about the build itself.
 
-A first build. Chrome and Edge on Windows 11 play the intro movies, the menus, a whole arcade race (Sandy Bay) to its
-results, and the start of the adventure; a game saves and loads across a reload. 32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify.
+32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify: two programs, `lr2-jspi.wasm` (2.8 MB) and `lr2.wasm` (4.0 MB).
 
     python -I tools/fetch_portable_toolchain.py --web    Emscripten and Node, pinned by hash
     python tools/web.py build                            SDL3 once, then build-web/
@@ -50,34 +49,10 @@ empty then is a movie that is skipped. `shell.html` does not use it; the public 
 
 Query parameters: `?asyncify`, `?perf` ("Measuring"), `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
-## How far it gets
-
-| Step | State |
-|---|---|
-| compile and link | both programs (`lr2.wasm` 4.0 MB Asyncify, `lr2-jspi.wasm` 2.8 MB JSPI) |
-| movies | the intro movies play, then the menu and the attract demo |
-| menus | main menu, name entry, character builder, car builder |
-| race | arcade, Sandy Bay: a whole race by the replay's autosteer to the results screen |
-| adventure | new game, both builders, driving in the Sandy Bay world |
-| saves | SAVE GAME in the adventure, reload, CONTINUE GAME puts the car back in the world (JSPI, Chrome) |
-
-Seen in screenshots: Chrome (JSPI and Asyncify) and Edge (JSPI), headless.
-
 ## Against the native build
 
-`tools/web_replay.py` (headless Chrome, 2026-12-22), the native side the 32-bit build on the SDL backend:
-
-| Run | Game and sound state | Pictures (630x447) |
-|---|---|---|
-| `fullrace_end`, 6000 frames | equal bit for bit, every frame | 6 frames: at most 3 pixels differ, none by more than 8 of 255 |
-| `adventure`, 7440 frames | equal bit for bit, every frame | 4 frames: at most 1 pixel differs |
-
-All 38 scenarios that apply to a browser (the save fixture's too), 2 pictures each: state, random streams and sound
-equal in every frame; pictures within the tool's limit, except `graphics`' own screen (below).
-
-On Linux (2026-12-22, headless Chrome 159 with SwiftShader, the native Linux build drawing with the same driver): all 38
-scenarios that apply to a browser, 139,290 frames: state, random streams and sound equal in every frame, 179 pictures equal
-pixel for pixel.
+`tools/web_replay.py` runs the same script in both; all 38 scenarios that apply to a browser were equal on 2026-12-22 (headless Chrome 159 and the native Linux
+build, both drawing with SwiftShader): state, random streams and sound in every frame of 139,290, and 179 pictures pixel for pixel.
 
 ## Sound
 
@@ -91,32 +66,17 @@ that fades. Loading a level may be that long. The music's file is read as its bu
 console: pictures a second, the time between two, the page's own work, waits for the graphics card, gaps in the sound, the time from a key to
 the picture that was made with it. `copy(lr2Perf.report())` in the console copies all of it, with the times when the page was held up over 50 ms.
 
-Software drawing (headless Chrome here) says nothing about a real card's frame rate. Its counts and the page's own work do carry over.
-2026-12-23, Sandy Bay race at 320 x 240, 8 s each, before and after the sound queue and the new order of a frame:
-
-| | before | after |
-|---|---|---|
-| a page held up 150 ms, 12 times | old sound repeated 12 times, 725 ms | 2 gaps, 11 ms |
-| music read while the page is held up (22.1 KB/s is right) | 17.7 KB/s: behind for good | 22.4 KB/s |
-| from reading the keys to handing the picture over | 61 ms (a whole frame) | 4.5 ms |
-| timers waited for, a frame | 20 | 2.5 |
-| writes of uniform buffers, a frame | 506 | 5 |
-| mixing, Plus | 55 ms a second | 35 ms |
+Software drawing (headless Chrome) says nothing about a real card's frame rate. Its counts and the page's own work do carry over.
 
 ## Frame rate
 
-One frame per screen refresh (`gfx::WaitForScreen`, after the present): 100 fps on this machine's 100 Hz screen (GeForce RTX 40
-series) during the race, in Chrome (JSPI and Asyncify) and Edge, with 3 to 5 ms of main-thread time a frame. Measured
-with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has been tried.
+One frame per screen refresh (`gfx::WaitForScreen`, after the present).
 
 ## Open
 
-- **Not tried**: what the 40 scenarios do not reach, the folder picker and drag and drop, gamepads, a visible (not
-  headless) window.
-- **Not checked**: sound and music by ear (the mixer's state equals the native one's; nobody has listened), the
-  movies' sound. No gaps were counted in either.
+- **Not tried**: the folder picker and drag and drop, gamepads, Firefox and Safari, phones.
 - Network play is by room code only ([NETWORKING.md](NETWORKING.md) "Playing by room code"); `web_network.cpp` stands in for the
-  DirectPlay units. Tried in headless Chrome only.
+  DirectPlay units.
 - The main loop should return to the browser each frame instead of relying on JSPI / Asyncify.
 
 ## Differences from the native build

@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 symbol count: 14 PS2-DECL placeholders removed (duplicates of existing virtual slots), 100 -> 100*	header campaign HDR-3; slots identified by PS2 vtable position anchored on GetObjectSize
-0x49ae80	100	G10 symbol count, 100 -> 100* (instruction order swap)	header campaign HDR-3
-0x4360d0	100	G10 symbol count: hudgraphics TEMP-HEADER-PAD (22) needs the batch re-solve (100 -> 89.84)	batch re-solve rule
-0x4c5bb0	99.30	G10 symbol count, 99.30 -> 98.77	header campaign HDR-3

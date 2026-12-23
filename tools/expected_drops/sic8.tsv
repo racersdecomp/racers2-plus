@@ -1,3 +1,0 @@
-# sic8: PS2 AI hierarchy (cAIObject -> cLegoAIObject -> Berg/Mech/Car/Bonus), car/bonus/driver views folded; carries sic6 + sic7
-# address	old	mechanism	evidence of correctness
-0x454ce0	100.00	call-shape/inline: cBonusAIObject ctor now constructs the base's sAIInput (forwarder to the out-of-line copy 0x427470); the original inlines that record's ctor in this TU (SetAxis loop) while car/berg/mech call 0x427470 - fix = unify the input record twins (LEAD in notes/workers/sic8.md)	PS2 vtables: cBonusAIObject derives from cLegoAIObject (slots 24-29 cLegoAIObject's); bonus vtable 0x531fd4 92.86 -> 100

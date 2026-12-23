@@ -1,3 +1,0 @@
-# rep1 (2026-12-08): drop repair. address	old	mechanism	evidence
-0x4297d0	100	G10 top-only tie (long-alternating 100/99.85 residue track G10-0x4297D0): maths.h member swap (Matrix::FUN_inline_SetElement in, dead match-only Quaternion::FUN_inline_Set out, net 0 symbols, but at different positions); exact -> effective 100%*	lightning column copy is per element through the FPU in the original (fld/fstp per element; PS2 store order column by column); the removed Quaternion setter was a documented match-only stand-in with no callers. Same trade as plc1: the alternative keeps 0x4360d0 at 95.00 instead of 96.24
-# shp1 2026-12-08 17:2x: re-measured after merging integration f4a835e: 0 drops from 100% (5177 -> 5178); 0x4297d0 row kept as INFO (did not drop in precheck)

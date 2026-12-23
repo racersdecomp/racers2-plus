@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4fed90	100.00	tie: data-operand naming (header-count/include shift): loop-end address 0x6f9abc (end of a static array in sea.cpp) is now printed as g_soundFactory+4; sea.cpp unchanged, sea.h only gained an objectfactory.h include	tools/diff.sh 0x4fed90: identical instructions, sole difference the cmp ecx operand (0x6f9abc vs g_soundFactory+4 OFFSET); 99.88% in merged tree
-0x4360d0	94.36	G10 header symbol count (tie-flip, below 100 on both sides)	shp3: precheck tie-flip candidate after merging d9e8c70; flips with nearly every header change (lint2 row)

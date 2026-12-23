@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x467de0	100	100 -> 100* effective only: m_wheelModels[i] (typed) schedules mov esi before xor edi (instruction order only)	equiv EQUIVALENT 200 trials

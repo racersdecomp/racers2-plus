@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x428650	99.24	counting/tie: header count (unk463b60.h nested enums, sUnk0x4653b0Msg removed); -> 98.22	unit untouched; known gameflow G10 tie; equiv EQUIVALENT

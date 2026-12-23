@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence
-0x4df260	100	inline cut (call-shape, 91.65): sOverlayProps ctor gains the real cBGRA packed-ctor site; cTextureRect default ctor now inlined + uv iterator where orig calls 0x40b840	notes/workers/shp7.md
-0x42e070	100	tie (x87 operand order, 99.59): hud.cpp loses the sHudColorC stand-in declarations	notes/workers/shp7.md

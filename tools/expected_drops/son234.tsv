@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x449750	97.75	plan_1218 2(d): son229 written-out mixed-order add removed, `current += offset` restored (offset.x / current.x numbering goes back)	no mixed operand orders (PLAN 12-18); full cmp.sh: only 0x449750 and 0x4882e0 move
-0x4882e0	94.85	plan_1218 2(d): son229 mixed x/y/z operand order in base + off replaced by one order (off + base, all three)	no mixed operand orders (PLAN 12-18); full cmp.sh: only 0x449750 and 0x4882e0 move

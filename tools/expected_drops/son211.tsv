@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	G10 tie row (tools/tie_rows.tsv), header symbol count: 100 -> 100%* (effective match)	son211 named enumerators (camera.h / inputstate.h / controller.h / unk0x684.h declarations); no code change in the function

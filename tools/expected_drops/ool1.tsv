@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence
-0x446790	100	g10 (counting tie, class B 99.05): cullingplanes.h -2 inline declarations (IsVisible twins replaced by the one real IsSphereInside) shifts mech.cpp header count	tools/g10_classes.tsv mech.cpp rows A/B; gtr1 sweep (keep d 0-4,7-11,...)
-0x4df260	93.19	inline (call-shape): FUN_004e0d40(0, stride, 0x1c4) at the quad draw (same real site as 0x4e00d0) moves the nested cut: clipped sOverlayProps now builds its cTextureRect array through the vector ctor iterator; original needs exactly 8 more sites in lines 1428..1495 (sitehunt)	notes/workers/ool1.md; v4df260.py: SetPos/SetUV setter variants 76.6..91.6

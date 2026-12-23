@@ -1,5 +1,0 @@
-# inl3: cTextureBlend::operator= body > 40 IL (two-int copy; memcpy is a free callee c2 never refuses) restores 0x4e2730/0x4e24f0/0x4bda20/0x4a7510; 0x4db650 real height-sampler sites restore the cBitmap ctor call (0x4c3d70)
-# address	old	mechanism	evidence of correctness
-0x4e2850	97.40	counting/tie: textureblend.h op= IL change shifts the inliner budget (unit untouched)	equiv EQUIVALENT
-0x4360d0	94.55	counting/tie: same header (unit untouched)	equiv EQUIVALENT
-0x4297d0	100	counting/tie: inherited from rpt5 item 3 (particlepool.h sColorBGRA ctor; 100% effective)	not this branch

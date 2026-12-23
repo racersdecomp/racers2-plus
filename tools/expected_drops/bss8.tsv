@@ -1,5 +1,0 @@
-# bss8 2026-12-12: PS2 class statics replace mech.cpp guard pads; symbol-count / $S counter shifts only.
-0x4297d0	100	tie (symbol count): 100 -> 100*	declarations only, no code added
-0x49ae80	100	tie (symbol count): 100 -> 100*, one mov esi/edi order	declarations only, no code added
-0x4e2850	100	counting/tie: ecx/eax register swap in one sRenderState static init	equiv EQUIVALENT
-0x4fed90	100	counter: the unit's $S guard 49 -> 50 moves past g_seaFactory in .bss; one end-of-array operand	datacheck 0 mismatches

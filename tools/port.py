@@ -681,16 +681,38 @@ def near(x, y, ulps=0x40):
     return abs(x - y) < ulps
 
 
+ANN = re.compile(r"//\s*FUNCTION:\s*LEGORACERS2\s+(0x[0-9a-f]+)")
+
+
+def our_functions():
+    """(source file name, definition line) -> (address, size, name) of the functions in our exe."""
+    text = {}
+    for l in MAP.read_text(errors="replace").splitlines():
+        m = re.match(r"\s*0001:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8,16})\s", l)
+        if m:
+            text.setdefault(int(m[2], 16), m[1])
+    addrs = sorted(text)
+    p = subprocess.run([native("llvm-mingw/bin/llvm-symbolizer"), f"--obj={EXE}", "--output-style=JSON", "--no-inlines"],
+                       input="\n".join(map(hex, addrs)), capture_output=True, text=True)
+    out = {}
+    for i, l in enumerate(p.stdout.splitlines()):
+        y = (json.loads(l).get("Symbol") or [{}])[0]
+        if y.get("StartLine"):
+            f = y.get("StartFileName") or y["FileName"]
+            end = addrs[i + 1] if i + 1 < len(addrs) else addrs[i] + 64
+            out.setdefault((f.replace("\\", "/").removeprefix(ROOT.as_posix() + "/src/"), y["StartLine"]), (addrs[i], end - addrs[i], y["FunctionName"]))
+    return out
+
+
 def call_pairs():
     """[(original address, our address, name, source position)] of the annotated functions that exist in both exes."""
-    import port_fpgroup as fg
-    funcs = fg.our_functions()
+    funcs = our_functions()
     taken = {o for o, _ in TAPS.values()}
     out = {}
     for f in sorted([*(ROOT / "src").rglob("*.cpp"), *(ROOT / "src").rglob("*.h")]):
         rel = f.relative_to(ROOT / "src").as_posix()
         for i, l in enumerate(f.read_text(errors="replace").splitlines(), 1):
-            m = fg.ANN.match(l.strip())
+            m = ANN.match(l.strip())
             if m and int(m[1], 16) not in taken:
                 hit = next((funcs[(rel, k)] for k in range(i + 1, i + 6) if (rel, k) in funcs), None)
                 if hit:

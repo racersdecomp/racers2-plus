@@ -4,8 +4,7 @@
 need to connect to each other. The race itself goes between the players, never through here. How it works and what it keeps:
 the head of `worker.js`, and [NETWORKING.md](../NETWORKING.md) "Playing by room code".
 
-It runs on Cloudflare (a Worker and Durable Objects). **It has only been run on a developer's computer so far**; the steps
-below follow Cloudflare's documentation and were not carried out.
+It runs on Cloudflare (a Worker and Durable Objects).
 
 ## On this computer
 

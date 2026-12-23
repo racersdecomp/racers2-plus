@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x43b880	100	INLINER-BUDGET nested share: removing the rot-as-vector-part device (0x43b550) drops candidate sites after the cRenderObject ctor, so sUnk0x48Tail is now inlined there and its out-of-line COMDAT is not emitted (orig calls it; real fix = PS2 cRenderObject single ctor, LEAD hl5)	Quaternion(const Vector&, float) is the PS2 ctor; 0x43b550 73.94->85.87 with no device

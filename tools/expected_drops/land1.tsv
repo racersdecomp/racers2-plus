@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence
-0x427eb0	99.22	site-exact fix: p_time/const-3 priority flip swaps esi/edi (now 95.35)	original 0x428176 loads g_unk0x554450 before the m_mode != 3 test; int mode local emits the same load (PS2 also loads before the test)
-0x411eb0	98.71	site-exact fix: ebp/ebx and esi/edi register swap through prologue/switch (now 75.24)	original compares cmp esi,5; jl at 0x411f29; i < 5 emits it (i <= 4 was a match-only lever)
-0x41d360	95.63	site-exact fix: ours is 8 bytes shorter, type-spill register roles shift (now 95.31)	original 0x41d8fb mov ecx,esi then SetScale: the title local, not a reload of m_texts[9]

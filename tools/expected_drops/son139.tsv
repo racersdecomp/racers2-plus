@@ -1,3 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	header declaration count (100%*, effective)	frontend.h index-only item enums removed, state enums added in gamenet.h / menuitems.h, sFeObj549fbc stand-in removed
-0x450e70	100	header declaration count (100%*, effective)	same change

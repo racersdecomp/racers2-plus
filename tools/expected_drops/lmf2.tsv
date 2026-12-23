@@ -1,2 +1,0 @@
-# lmf2 (2026-12-08): libm in helpers / (double) compare casts. address	old	mechanism	evidence
-0x4a55f0	95.49	(double) compare casts removed, sqrtf; DOUBLE-PAREN compares (92.83)	PS2 compares in float (c.olt.s), sqrt.s

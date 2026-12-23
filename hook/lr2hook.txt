@@ -1,7 +1,0 @@
-# lr2hook allow/deny list. Read at game start from next to lr2hook.dll (or $LR2HOOK_LIST).
-# `default allow|deny`, then `allow|deny <0xaddress | unit.cpp | all>`; the LAST matching line wins.
-# A disabled function runs the original code everywhere (our copy jumps to it).
-# Bisecting a crash: enable half the units, then halve again.
-default deny
-# allow random.cpp
-# allow 0x4a2560

@@ -1,6 +1,0 @@
-# rpt4c row cTextureBlends: PS2 cTextureBlends (textureblend.h) replaces sModelMeshLayers, sTexSet, sTexSet4, sOverlayRenderState; slot 0xf4 and cTextString::Render take cTextureBlends&
-# address	old	mechanism	evidence of correctness
-0x4297d0	100	counting/tie: G10 header-count shift (model.h/display.h/renderstate.h/overlay.h views removed); gameflow.cpp untouched	equiv (notes/workers/rpt4.md)
-0x446790	100	counting/tie: G10 header-count shift; mech.cpp untouched	equiv
-0x450e70	100	counting/tie: G10 header-count shift; minifig.cpp untouched	equiv
-0x49ae80	100	counting/tie: G10 header-count shift (one register load moved); app.cpp untouched	equiv

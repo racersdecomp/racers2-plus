@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence
-0x446790	100	g10 (counting tie, class B 99.05): modelinstance.h +4 / model.h +1 / overlay.h + vec2.h + display.h real declarations shift mech.cpp header count	g10solve --system --diff integration (CODE MOVES); notes/workers/nst1.md
-0x450e70	100	g10 (counting tie, class B 99.54): same header shift in minifig.cpp	g10solve --system --diff integration; notes/workers/nst1.md
-0x4e2850	99.81	g10 (counting tie, class H 97.16): same header shift in renderstate.cpp	g10solve --system --diff integration
-0x4c5bb0	99.38	g10 (counting tie, class J 99.08): same header shift	g10solve --system --diff integration

@@ -1,5 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4402b0	100	by-value cBGRA temporary: built in a local then copied (no user copy ctor); the original builds it in place in the argument slot (mov ecx, esp; call 0x4403d0)	op175 sMiniFigColour twin collapsed into cBGRA; cBGRA copy ctor measured 26 drops, dtor 42
-0x44c630	100	same as 0x4402b0 (cLegoWheel caller)	op175 sMiniFigColour -> cBGRA
-0x451640	100	same as 0x4402b0 (cLegoSkeleton caller)	op175 sMiniFigColour -> cBGRA
-0x4403a0	100	UNPAIRED: Vector::GetLength out-of-line copy no longer emitted (0x4402b0 inlines it once the argument order changes)	op175 sMiniFigColour -> cBGRA

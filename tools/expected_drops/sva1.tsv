@@ -1,2 +1,0 @@
-# sva1 (2026-12-06): shared-type header pass - Quaternion / sVec4 / sMaterialColourValue ctors + cRandomFloat::FUN_inline_Range; w/sva1
-0x446790	100	G10 symbol count (model.h sMaterialColourValue gets its ctor; 15 unit-local colour ctor stand-ins removed)	tieflip 0x446790: 9-13 externs above the function make it byte-identical; raw score is still 100.00% (100%*, effective-only), the header change is the author shared-type form (PS2-derived ctors)

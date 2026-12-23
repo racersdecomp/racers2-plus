@@ -1,3 +1,0 @@
-# Units / functions that break the game when hooked (tools/rt.sh run --known-bad, unit, bisect).
-# One per line: `<unit.cpp | 0xaddress>  # reason (crash address, verdict, who/when)`.
-# Everything NOT listed here is the "known-good" set.

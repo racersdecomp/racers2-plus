@@ -1,2 +1,0 @@
-# hl2 batch 2 (2026-12-07): header lane. address	old	mechanism	evidence
-0x4360d0	94.36	G10: cCollisionObject::GetRadius accessor in collisionbody.h = +3 symbols before hudgraphics.cpp bodies; class D (90.44); unit-local e -3/-9 restores (device, not landed)	0x4fb6e0 77.78->100 with the accessor (dfx2 lead; PS2 silent)

@@ -1,4 +1,0 @@
-# address	old	mechanism	evidence
-0x450e70	100.00	G10 counting/tie: objectlist.h header declaration shift D=+11 (cOcclusionLink struct)	g10solve --system --diff lists it CODE MOVES; one moved load (sch2)
-0x428650	99.24	G10 counting/tie: objectlist.h D=+11	g10solve --diff CODE MOVES; xor esi / mov ebx placement (sch2)
-0x4c5bb0	99.38	G10 counting/tie: objectlist.h D=+11	g10solve --diff CODE MOVES; branch displacement knock-on (sch2)

@@ -1,4 +1,0 @@
-# sic6: forwarder-arg repair (real inline overloads), ICF 0x479030/0x40b340/0x406810 stand-ins folded, cAIGlobal/cGmObj0xcc views folded
-# address	old	mechanism	evidence of correctness
-0x446790	100.00	counting/tie: G10 symbol count (mech.cpp D=-3 via the header declaration changes: carbuilderscreen.h/uniquebricks.h +1 inline, aisupervisor.h cAIGlobal removed, dtors added); 99.05 = the known 100* tie row (TRACK MODEL-BOUNDS)	g10solve --system --diff: same tie class B; code otherwise identical
-0x450e70	100.00	counting/tie: G10 symbol count (minifig.cpp D=+18 from the same header edits)	g10solve --system --diff

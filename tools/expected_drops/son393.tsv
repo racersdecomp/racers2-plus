@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4caeb0	100	natural author form; one c2 clone decision left (split_live_range_regions clones the perTile def), fab30/op280; new score 86.73; repair = find a source form c2 does not clone	removes a duplicate m_Height read and a duplicate width+height local (both match-only shapes); owner-approved 2026-12-20; equiv EQUIVALENT 200/200 with bounded-input harness (default random inputs: SKIPPED, loop timeouts)

@@ -1,9 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x48bf10	100	inline budget: the guarded PhysicsSleep write is one setter call (was two mask-helper calls), Vector::Dot now expanded (-> 81.13)	equiv EQUIVALENT
-0x487e20	100	G10: commutative imul operand / jump width shift (-> 86.38)	body unchanged apart from the flag form; equiv SKIPPED (timeout)
-0x4e6ad0	98.04	bitfield form / symbol count (-> 95.35)	same reads and writes
-0x4577b0	100	G10: cRandom imul operand swap (-> 98.25)	equiv EQUIVALENT
-0x48f850	100	G10: cRandom imul operand swap (-> 98.57)	equiv EQUIVALENT
-0x446790	100	G10 (known mech D=+3 tie) (-> 99.05)	equiv EQUIVALENT
-0x428650	99.24	G10 register tie (-> 98.22)	body unchanged
-0x4c5bb0	98.90	G10 (-> 98.77)	body unchanged

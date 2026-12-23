@@ -1,7 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x4e74c0	100	inline budget, call-shape: identity accessor ProfSprite (6 empty inline sites) removed; vector ctor iterator / 0x40b840 ctor no longer cut	identity cOverlay* passthrough has no counterpart; PS2 Timer bars.cpp calls SetVisibility/SetPosition/SetSize on the overlay directly; equiv EQUIVALENT
-0x4c84c0	99.99	inline budget, call-shape: identity Vector copy helper FUN_inline_VecCopy (3 sites) removed; nested sUnk0x08 ctor cut lost	plain Vector assignment is the author form; c3dde244 says the helper only adds inline sites (PS2 Terrain Generic.cpp real inlines AddHeightAndOffset / InterpolateHMapHeights are the repair lead)
-0x4297d0	100	G10 symbol count tie (display.h +2, particlepool.h +2, event.h +1, effectsmanager.h -1, starfx.h -1); now effective 100*	cParticle by-value size getters reproduce 11 VTable0x144 sites (0x4df6e0 / 0x48b330 100); cEvent setter gives 0x480270 100; equiv EQUIVALENT
-0x446790	100	G10 symbol count tie (same header deltas); effective 100*	same; equiv EQUIVALENT
-0x450e70	100	G10 symbol count tie (same header deltas); effective 100*	same; equiv EQUIVALENT
-0x4e2850	99.81	G10 symbol count tie via display.h +2 (immediate vs edx swap)	same; equiv EQUIVALENT

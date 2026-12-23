@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence of correctness
-0x450e70	100	G10 global shift, repaired in final layout solve (minifig symbol count: VTable0x50 inline in legowheel.h / thepits.h)	b274 layout evidence: original order ctor, VTable0x50, ??_G for both cLegoWheel (0x44b2f0/0x44b350/0x44b3b0) and cThePits (0x451b30/0x451b60/0x451b70), i.e. VTable0x50 is a deferred in-class inline; the project-wide size-virtual idiom (aitrack.h, bergai.h, battlemanager.h)

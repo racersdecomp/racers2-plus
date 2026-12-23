@@ -1,2 +1,0 @@
-# address	old	mechanism	evidence
-0x443cd0	94.50	site-exact local: matrix column held in a Vector (three resident flds)	9 bytes at 0x44411a d9 45 04 d9 45 10 d9 45 1c now identical (ours 0x4440fa); score 94.50 -> 94.26, only this function moves

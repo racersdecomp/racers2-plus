@@ -2,16 +2,15 @@
 
 `port.py build <disc image | disc drive or folder | exe>` copies the retail exe to iso/install/ (ignored by git), as
 the preservation repository's tools/build.py does; every later build copies its resources into the build directory.
-Nothing of them is in this repository. Standard library only (preservation's tools/mkres.py needs pefile)."""
+Nothing of them is in this repository. Standard library only; an image needs 7-Zip."""
 import hashlib
 import os
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
-
-import fetch_toolchain
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "LEGO Racers 2.exe"
@@ -28,6 +27,17 @@ def is_source(arg):
         arg.lower().endswith(NAME.lower()) and os.path.isfile(arg))
 
 
+def find_7z():
+    for n in ('7z', '7za', '7zz', '7zr'):
+        p = shutil.which(n)
+        if p:
+            return p
+    for p in (r'C:\Program Files\7-Zip\7z.exe', r'C:\Program Files (x86)\7-Zip\7z.exe'):
+        if os.path.exists(p):
+            return p
+    sys.exit('7-Zip not found (install it or put 7z on PATH)')
+
+
 def extract(source):
     """The retail exe of `source` -> RETAIL. Exits with a message if there is none."""
     if len(source) == 2 and source[1] == ":":
@@ -40,7 +50,7 @@ def extract(source):
         elif source.lower().endswith(".exe"):
             found = source
         else:
-            r = subprocess.run([fetch_toolchain.find_7z(), "e", "-y", "-o" + tmp, os.path.abspath(source),
+            r = subprocess.run([find_7z(), "e", "-y", "-o" + tmp, os.path.abspath(source),
                                 os.path.join("install", NAME)],
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             found = os.path.join(tmp, NAME)
