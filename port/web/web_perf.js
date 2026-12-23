@@ -51,7 +51,10 @@ Module['lr2Perf'] = (() => {
     last = now;
     while (frames.length && frames[0].at < now - WINDOW) frames.shift();
   };
-  p.end = () => { if (frames.length && resumed) frames[frames.length - 1].work = performance.now() - resumed; };
+  p.end = () => { // resumed is 0 while refreshes are left out (Plus' frame limit)
+    if (frames.length && resumed) frames[frames.length - 1].work = performance.now() - resumed;
+    resumed = 0;
+  };
 
   const at = (list, part) => (list.length ? list.slice().sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * part))] : 0);
   const n = (x, digits = 1) => x.toFixed(digits);
