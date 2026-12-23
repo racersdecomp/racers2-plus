@@ -18,9 +18,11 @@ python3 tools/netplay_test.py --code --sides linux,linux   # a race through it
 
 ## Putting it on Cloudflare
 
-It goes up together with the website, at `rooms.goldenbrick.racing`: [site/README.md](../site/README.md), or by itself with
-`node site.mjs deploy --only rooms` there. The address is in `wrangler.toml` (`routes`); it can move to another Worker later without a new
-game. For an address of your own, change it there. The site's games ask the site for the address (`ROOMS` in `site/wrangler.toml`).
+It goes up together with the website, at `rooms.goldenbrick.racing`: from the checkout of
+[goldenbrick.racing](https://github.com/racersdecomp/goldenbrick.racing) beside this one (its README),
+or by itself with `node site.mjs deploy --only rooms` there. The address is in `wrangler.toml` (`routes`); it can move to
+another Worker later without a new game. For an address of your own, change it there. The site's games ask the site for the
+address (`ROOMS` in that repository's `wrangler.toml`).
 
 1. Check: `curl https://rooms.goldenbrick.racing/` answers `LEGO Racers 2 plus: rooms, version 1`.
 2. Try it: the launcher (`/setup`) > Online play > Check whether it answers. Then in the game MULTIPLAYER >

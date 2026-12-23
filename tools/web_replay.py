@@ -6,8 +6,8 @@ dumped frames pixel for pixel.
   python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N] [--native linux|x86] [--plus]
                              [--site classic|plus [--native-of DIR]]
 
---site: not the development page but the public site (site/), as `site.mjs local` runs it at --port: its programs and its packed
-game files. Classic is compared with the Linux build of racers2-portable's checkout: --native-of DIR.
+--site: not the development page but the public site (the goldenbrick.racing repository), as its `site.mjs local` runs it at --port:
+its programs and its packed game files. Classic is compared with the Linux build of racers2-portable's checkout: --native-of DIR.
 
 Scenarios and keys are tools/rt.py's; a save fixture is put into the page's file system, in a user directory of its own.
 Both get the same switches (tools/port.py OUR_ARGS): "/stretch" sets how many sounds play at once, and the picture's shape

@@ -1,6 +1,7 @@
 # The game in a browser
 
-The public site (Classic and Plus, download, offline play, Cloudflare) is in [site/](site/README.md). This is about the build itself.
+The public site (Classic and Plus, download, offline play, Cloudflare) is a repository of its own,
+[goldenbrick.racing](https://github.com/racersdecomp/goldenbrick.racing), which expects this checkout beside it. This is about the build itself.
 
 A first build. Chrome and Edge on Windows 11 play the intro movies, the menus, a whole arcade race (Sandy Bay) to its
 results, and the start of the adventure; a game saves and loads across a reload. 32-bit wasm, SDL3 GPU on WebGPU, JSPI where the browser has it, else Asyncify.

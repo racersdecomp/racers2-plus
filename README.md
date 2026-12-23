@@ -26,7 +26,8 @@ the names the PS2 release of the game carries.
 
 The game builds with llvm-mingw (32-bit) on Windows, or on Linux for Wine, and is checked against the original exe. How to
 build, run and check it: [PORTING.md](PORTING.md). A native 64-bit Linux build (PC, Steam Deck): [LINUX.md](LINUX.md).
-In a browser: [WEB.md](WEB.md). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
+In a browser: [WEB.md](WEB.md);
+the public site: [goldenbrick.racing](https://github.com/racersdecomp/goldenbrick.racing). Visual C++ 6.0 and the identical exe belong to the preservation repository, not this one.
 
 ## Source layout
 

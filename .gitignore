@@ -31,5 +31,7 @@ reccmp-build.yml
 # Portable build (tools/fetch_portable_toolchain.py, tools/port.py)
 /toolchain/
 
-# Cloudflare's local runtime (rooms/, site/)
+# Cloudflare's local runtime (rooms/)
 .wrangler/
+# The website was here until 2026-12-23; its packed game files and node_modules may still lie about in old checkouts
+/site/
