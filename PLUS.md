@@ -148,9 +148,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 ## Special vehicles in the main game (owner, 2026-12-22), to build after the multiplayer decisions
 - Walkers, blimp and shuttle are picked in car select and the lobby (not only /playas), and work online and in split screen.
 - Walker handling improved (they weave; only Sandy Bay 1 has been lapped).
-- Fairness: every weapon affects walkers (bloodhound, oil too); in multiplayer Berg loses weapon immunity and gets the
-  mechs' short shield.
-- Built: the red mech ("Brick-built walkers"), Berg, the blimp and the shuttle ("Berg, blimp and shuttle").
+- Fairness: every weapon affects walkers (bloodhound, oil too); Berg has neither weapon immunity nor a shield (owner, 2026-12-22,
+  after playing: no ice spikes and no shield, he is a car in all but looks, sound and how damage shows).
+- The owner's other wishes after playing (2026-12-22), all built: the shuttle of real bricks, with all its fins and rocket sounds;
+  a higher camera for the red mech and Berg.
+- Built: the red mech ("Brick-built walkers"), the shuttle ("The shuttle"), Berg and the blimp ("Berg and the blimp").
 - Mechs are built from real bricks and lose them like cars (owner likes the look). Next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
   minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
 
@@ -167,33 +169,42 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
   runs. It stands with its feet under it, sets them on slopes, hangs them in the air and gives at the knees on landing. The
   body stays half way between the road's upright and the world's and leans into speed and turns.
 - Sounds: the Martian mechs' own steps, joints and start, quiet when it walks slowly, louder with speed.
+- The camera stands and looks higher than a car's (`m_LookUp`, `m_EyeUp` in the layout), so that the road shows over its back.
 - It is a brick set like any other, recognised by its bricks, so saves, the lobby and netplay carry it unchanged. All
   players need this version (the version check sees to that). In the original's mode (`/stretch`) it is not offered.
 - Another walker is one more table in `Plus Brick Walker Layout.h`: pieces, frame, one to four legs, seat, sounds.
 
-## Berg, blimp and shuttle: decided, review
+## The shuttle: decided, review
+
+- Built of the car builder's bricks like the red mech, by the same code: a layout without legs, which hovers. 35 bricks come off,
+  the outermost first and near the hit first, and come back in the repair lane; six (black plates and bricks, the engine fans) stay.
+- After the shuttle on Mars and at Sandy Bay's rocket jump. That model has one tail fin, leaning to one side, and none on the other:
+  so it is in the game's own data. This one has a pair. Its cargo bay is three studs shorter, else it would be longer
+  than any car. The driver sits under the canopy and is seen.
+- It drives as a hovering car, leans into turns and lifts its nose as it gains speed.
+- Sounds: no engine. The game has no sound named for a rocket; these are the two that the shuttle's own launch at Sandy Bay's rocket
+  jump plays: `engines\rageboom` when it sets off and `engines\looped\rageloop` all the time, louder and higher with speed.
+  They are also every car's rage boost, which the shuttle has on top.
+- In car select it is the first to the LEFT of the first car, in the lobby "CAR: SHUTTLE"; `/playas shuttle`, `/netcar 103`.
+
+## Berg and the blimp: decided, review
 
 - In car select, LEFT of the first car: shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
-  `/playas berg|blimp|shuttle` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102|103` in a room.
+  `/playas berg|blimp` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102` in a room.
   Everywhere a car can be chosen, split screen and online included.
 - Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
-  Berg now drives like a car: speed, steering, jump, rage boost, pickups, repair lane. All players need this version.
+  Berg drives and fires like a car: speed, steering, jump, rage boost, pickups, repair lane. All players need this version.
 - **Berg** has no bricks. His size is his health: full size down to 0.4 of it, collision box too, within a third of a second
   of a hit. Crashes count as they do for a car. At no health he pops into a puff of snow and the driver goes on on foot. The
   repair lane brings him back small and he grows there; nowhere else.
-- Every weapon affects him: shock wave, bloodhound, corkscrew, disk, thunder ball, ice, tornado and oil. A hit counts,
-  then he has the mechs' shield for 2.5 seconds, in which further weapon hits do nothing. Oil and crashes go through it, and
-  a crash does not raise it. The same alone and with others.
-- He drops an ice spike with the fire button when he holds no weapon: once a second alone, every 4 seconds with other
-  players in the race.
+- Nothing else sets him apart: no ice spikes and no shield of his own, in any mode. Weapons, a tour's cards and the shield upgrade
+  act on him as on any car.
 - He runs in step with the ground, stands when he stops, leans, and keeps half way between the road's upright and the
-  world's. Steps, "ow" and the pop have his own sounds, higher the smaller he is.
-- **Blimp and shuttle** are drawn in place of the bricks, wheels and driver. Twelve loose bricks in their colours fly off as
-  a car's do and come back in the repair lane; the model stays whole until the wreck. The blimp sounds like a snow scooter,
-  the shuttle like the hovering cars. No tyre marks or wheel dust. Parts of the model reach beyond the collision box.
-- The blimp is Sandy Bay's Adventurers airship with its propellers turning; the shuttle is the one on Mars and at Sandy
-  Bay's rocket jump (`LOM\Objects\Models\shuttle.MD2`).
-- In the original's mode (`/stretch`) none is offered.
+  world's. Steps, "ow" and the pop have his own sounds, higher the smaller he is; no engine. His camera is higher than a car's.
+- **The blimp** is drawn in place of the bricks, wheels and driver. Twelve loose bricks in its colours fly off as a car's do and
+  come back in the repair lane; the model stays whole until the wreck. It sounds like a snow scooter. No tyre marks or
+  wheel dust. Parts of the model reach beyond the collision box. It is Sandy Bay's Adventurers airship, its propellers turning.
+- In the original's mode (`/stretch`) none of these is offered.
 
 ## Playable walkers (v1 item 4, the Mars boss mech): decided, review
 

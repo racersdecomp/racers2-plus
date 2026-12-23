@@ -985,7 +985,9 @@ int cLegoCar::SpecialCameraControl(cCamera* p_camera, int& p_result)
 			m_CamDistance = limit;
 		}
 	}
-	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance, scale);
+	float lookUp, eyeUp; // PLUS: over a walker's back
+	PlusSpecial::Camera(this, lookUp, eyeUp);
+	m_pRacer->ProcessNormalRacerCamera(p_camera, p_result, m_CamDistance, scale, lookUp, eyeUp);
 	return 1;
 }
 
@@ -1509,7 +1511,8 @@ void cLegoCar::ProcessSounds()
 	m_Voices[0]->SetVol(engineVolume0, engineVolume0);
 	m_Voices[1]->SetVol(engineVolume1, engineVolume1);
 	if (PlusSpecial::Walks(this)) {
-		slip = 0.0f; // PLUS: no engine and no tyres; its steps are its own
+		slip = 0.0f; // PLUS: no engine and no tyres
+		PlusBrickWalker::EngineSounds(this, speed);
 	}
 	else {
 		m_Voices[0]->StartSound();
@@ -1573,6 +1576,7 @@ void cLegoCar::StopSounds()
 	m_Voices[2]->StopSound();
 	m_Voices[3]->StopSound();
 	m_Voices[5]->StopSound();
+	PlusBrickWalker::StopSounds(this); // PLUS
 	m_SkidFade = 0;
 }
 

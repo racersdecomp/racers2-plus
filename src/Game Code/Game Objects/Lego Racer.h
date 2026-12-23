@@ -174,7 +174,8 @@ public:
 
 	cLegoRacer(sInitLegoRacer* p_desc);
 
-	int ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height); // follow camera
+	int ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height,
+		float p_lookUp = 0.0f, float p_eyeUp = 0.0f); // follow camera; PLUS: the last two
 protected:
 	// protected: the .bss order of its RacerSoundNames needs the access letter I.
 	void LoadSounds();
@@ -207,7 +208,6 @@ public:
 	void UpdateShield();
 	void TriggerShield(float p_unused);
 	int CanHaveShield();
-	void RaiseShield(); // PLUS
 	// PLUS: a human in the Mars boss mech (/playas); the original only has computer drivers in it
 	int IsPlayedWalker() { return m_ControlType == tRacerControlHuman && m_RacerType == tRacerTypeMarsBoss; }
 	// PLUS: in the car (not on foot), or a played walker that is not in a cut scene

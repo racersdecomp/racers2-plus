@@ -210,7 +210,6 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
 					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
-					PlusVehicle::Fire(this); // PLUS: Berg's ice spikes, likewise
 					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
@@ -498,9 +497,6 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 	if (m_HitTimer <= 0.0f && !HasLeftRace()) { // PLUS: gone
 		if (Tour::BlockHit(this)) {
 			return; // PLUS: the MARS SHIELD card
-		}
-		if (PlusVehicle::BlockHit(this, p_a)) {
-			return; // PLUS: Berg's shield
 		}
 		switch (p_a) {
 		case tWeaponTornado: {

@@ -12,7 +12,6 @@
 #include "Game Code/Game Objects/Lego Object Messages.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
-#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
 
@@ -342,9 +341,8 @@ int cWeaponIcespikes::DropASpike()
 {
 	cLegoRacer* owner = m_pOwnerRacer;
 
-	// PLUS: in a tour the player's car raises a spike on the ground under it, and Berg as a car always
-	int tourCar = owner->m_RacerType == tRacerTypeNormal
-		&& (PlusVehicle::IsBerg(owner) || Tour::Cards(tTourCardIce, Tour::Player(owner)));
+	// PLUS: in a tour the player's car raises a spike on the ground under it
+	int tourCar = owner->m_RacerType == tRacerTypeNormal && Tour::Cards(tTourCardIce, Tour::Player(owner));
 	if (owner->m_RacerType != tRacerTypeArcticBoss && !tourCar)
 		return 0;
 
