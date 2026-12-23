@@ -141,6 +141,7 @@ int Count();
 sMember& Member(int p_slot);
 Net::cTransport* Link();
 int Failed(); // not in a room, and nothing more will come of it: the note says why
+int Inside(); // in a room; one opened by code: once it has its code
 
 void Send(int p_slot, int p_type, cOut& p_out);
 void SendAll(int p_type, cOut& p_out);

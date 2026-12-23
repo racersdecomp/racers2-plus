@@ -1,5 +1,6 @@
 // PLUS: GameFiles.h. All memory is SDL's: operator new is the game's own heap, which is not there yet.
 #include "platform/GameFiles.h"
+#include "platform/Cabinet.h"
 #include "platform/Platform.h"
 
 #include <SDL3/SDL.h>
@@ -70,6 +71,7 @@ struct sPart {
 	char* m_pName;   // in the copy
 	char* m_pSource; // a file; an image: null
 	unsigned int m_Sector;
+	int m_Packed; // its number in the installer's archives; -1: it is not in them
 	long long m_Size;
 };
 struct sParts {
@@ -78,6 +80,7 @@ struct sParts {
 };
 
 const char* const c_core[3] = {"COMPRESS.INF", "FILELIST.INF", "GAMEDATA.GTC"};
+const char* const c_setups[] = {"install", "setup", "disk1"}; // where an installer's archives may be on a disc, if not at its top
 
 void FreeParts(sParts* p_parts)
 {
@@ -109,7 +112,41 @@ void AddPart(sParts* p_parts, const char* p_name, const char* p_source, unsigned
 	part->m_pName = SDL_strdup(p_name);
 	part->m_pSource = p_source ? SDL_strdup(p_source) : NULL;
 	part->m_Sector = p_sector;
+	part->m_Packed = -1;
 	part->m_Size = p_size;
+}
+
+// --- The installer's archives: data1.hdr, data1.cab, data2.cab ... in one folder, of a disc or of its image
+
+struct sArchives {
+	enum { c_count = 100 };
+	struct {
+		char* m_pSource; // a file; an image: null
+		unsigned int m_Sector;
+		long long m_Size; // 0: there is none
+	} m_Files[c_count]; // 0: the .hdr
+};
+
+// 0 for data1.hdr, n for data<n>.cab, -1 for anything else.
+int ArchiveNumber(const char* p_name)
+{
+	if (!SDL_strcasecmp(p_name, "data1.hdr")) {
+		return 0;
+	}
+	if (SDL_strncasecmp(p_name, "data", 4) || p_name[4] < '1' || p_name[4] > '9') {
+		return -1;
+	}
+	char* end;
+	long number = SDL_strtol(p_name + 4, &end, 10);
+	return number < sArchives::c_count && !SDL_strcasecmp(end, ".cab") ? (int) number : -1;
+}
+
+void FreeArchives(sArchives* p_archives)
+{
+	for (int i = 0; p_archives && i < sArchives::c_count; i++) {
+		SDL_free(p_archives->m_Files[i].m_pSource);
+	}
+	SDL_free(p_archives);
 }
 
 // The name in the copy of a movie or a piece of music, from its own name and its folder's; 0 if it is neither.
@@ -182,6 +219,35 @@ void CloseImage(sImage* p_image)
 	}
 }
 
+// From any byte of what starts at the sector.
+int ReadBytes(sImage* p_image, unsigned int p_sector, long long p_at, unsigned char* p_buf, unsigned int p_size)
+{
+	p_sector += (unsigned int) (p_at / 2048);
+	unsigned int skip = (unsigned int) (p_at % 2048);
+	while (p_size) {
+		unsigned int part = p_size;
+		if (skip || p_size < 2048) {
+			unsigned char data[2048];
+			part = SDL_min(2048 - skip, p_size);
+			if (!ReadSectors(p_image, p_sector++, 1, data)) {
+				return 0;
+			}
+			memcpy(p_buf, data + skip, part);
+			skip = 0;
+		}
+		else {
+			part &= ~2047u;
+			if (!ReadSectors(p_image, p_sector, part / 2048, p_buf)) {
+				return 0;
+			}
+			p_sector += part / 2048;
+		}
+		p_buf += part;
+		p_size -= part;
+	}
+	return 1;
+}
+
 int OpenImage(const char* p_path, sImage* p_image)
 {
 	SDL_zerop(p_image);
@@ -247,8 +313,16 @@ struct sTree {
 	char m_Name[64]; // the folder's own
 };
 
-// Everything of the game in the image, wherever it lies. p_packed: 3 if there are the installer's archives and the game's own program.
-void ReadImage(sImage* p_image, sParts* p_parts, int* p_packed, int* p_cut)
+// Archives of several programs may be on one disc.
+struct sSets {
+	enum { c_sets = 8 };
+	sArchives* m_pSets[c_sets];
+	int m_Count;
+	int m_GameThere; // the game's own program was seen beside them
+};
+
+// Everything of the game in the image, wherever it lies.
+void ReadImage(sImage* p_image, sParts* p_parts, sSets* p_sets, int* p_cut)
 {
 	enum { c_folders = 2000 };
 	sTree* folders = (sTree*) SDL_calloc(c_folders, sizeof(sTree));
@@ -269,6 +343,7 @@ void ReadImage(sImage* p_image, sParts* p_parts, int* p_packed, int* p_cut)
 			SDL_free(data);
 			continue;
 		}
+		sArchives* archives = NULL; // of this folder
 		for (unsigned int offset = 0; offset < sectors * 2048;) {
 			const unsigned char* record = data + offset;
 			unsigned int length = record[0];
@@ -310,17 +385,25 @@ void ReadImage(sImage* p_image, sParts* p_parts, int* p_packed, int* p_cut)
 					wanted = 1;
 				}
 			}
-			if (!SDL_strcasecmp(name, "data1.cab")) {
-				*p_packed |= 1;
+			int number = ArchiveNumber(name);
+			int cut = p_image->m_Base + ((long long) sector + (size + 2047) / 2048 - 1) * p_image->m_Sector + p_image->m_Data +
+				(size ? (size - 1) % 2048 + 1 : 0) > p_image->m_Bytes;
+			if (number >= 0 && !cut) {
+				if (!archives && p_sets->m_Count < sSets::c_sets) {
+					archives = (sArchives*) SDL_calloc(1, sizeof(sArchives));
+					p_sets->m_pSets[p_sets->m_Count] = archives;
+					p_sets->m_Count += archives != NULL;
+				}
+				if (archives) {
+					archives->m_Files[number].m_Sector = sector;
+					archives->m_Files[number].m_Size = size;
+				}
 			}
 			if (!SDL_strcasecmp(name, "LEGO Racers 2.exe")) {
-				*p_packed |= 2;
+				p_sets->m_GameThere = 1;
 			}
 			if (wanted) {
-				if (p_image->m_Base + ((long long) sector + (size + 2047) / 2048 - 1) * p_image->m_Sector + p_image->m_Data +
-						(size ? (size - 1) % 2048 + 1 : 0) > p_image->m_Bytes) {
-					*p_cut = 1;
-				}
+				*p_cut |= cut;
 				AddPart(p_parts, target, NULL, sector, size);
 			}
 		}
@@ -432,8 +515,171 @@ int CountIn(const sParts* p_parts, const char* p_start)
 	return count;
 }
 
+// --- What is in the archives
+
+struct sPacked {
+	sImage m_Image; // its stream: null for a folder. Not this one's to close
+	sArchives* m_pArchives;
+	SDL_IOStream* m_pStream;
+	int m_Open; // which one m_pStream is
+	Cabinet::sCabinet* m_pCabinet;
+};
+
+long long ArchiveSize(void* p_user, int p_number)
+{
+	const sPacked* packed = (const sPacked*) p_user;
+	return p_number < sArchives::c_count && packed->m_pArchives->m_Files[p_number].m_Size
+			   ? packed->m_pArchives->m_Files[p_number].m_Size : -1;
+}
+
+int ReadArchive(void* p_user, int p_number, long long p_at, void* p_out, unsigned int p_size)
+{
+	sPacked* packed = (sPacked*) p_user;
+	if (packed->m_Image.m_pStream) {
+		return ReadBytes(&packed->m_Image, packed->m_pArchives->m_Files[p_number].m_Sector, p_at, (unsigned char*) p_out, p_size);
+	}
+	if (!packed->m_pStream || packed->m_Open != p_number) {
+		if (packed->m_pStream) {
+			SDL_CloseIO(packed->m_pStream);
+		}
+		packed->m_pStream = SDL_IOFromFile(packed->m_pArchives->m_Files[p_number].m_pSource, "rb");
+		packed->m_Open = p_number;
+	}
+	return packed->m_pStream && ReadAt(packed->m_pStream, p_at, p_out, p_size);
+}
+
+void ClosePacked(sPacked* p_packed)
+{
+	if (p_packed) {
+		Cabinet::Close(p_packed->m_pCabinet);
+		if (p_packed->m_pStream) {
+			SDL_CloseIO(p_packed->m_pStream);
+		}
+		FreeArchives(p_packed->m_pArchives);
+		SDL_free(p_packed);
+	}
+}
+
+// The name in the copy of a file in the archives; 0 if it is not wanted. An installer's folders need not be the game's, so the names of
+// the pieces of music count too.
+int PackedName(const Cabinet::sFile* p_file, char* p_out)
+{
+	static const char* const c_music[] = {"arctic", "bonus", "dino", "mars", "menu", "sandybay", "xalax"};
+	const char* name = p_file->m_Name;
+	for (const char* letter = name; *letter; letter++) {
+		if (*letter < ' ' || *letter > '~') {
+			return 0;
+		}
+	}
+	for (int i = 0; i < 3; i++) {
+		if (!SDL_strcasecmp(name, c_core[i])) {
+			SDL_strlcpy(p_out, c_core[i], c_path);
+			return 1;
+		}
+	}
+	if (MediaName("movies", name, p_out)) {
+		return 1;
+	}
+	if (!MediaName("music", name, p_out)) {
+		return 0;
+	}
+	size_t length = strlen(p_file->m_Folder);
+	if (length >= 5 && !SDL_strcasecmp(p_file->m_Folder + length - 5, "music")) {
+		return 1;
+	}
+	for (size_t i = 0; i < SDL_arraysize(c_music); i++) {
+		if (!SDL_strncasecmp(name, c_music[i], strlen(c_music[i])) && name[strlen(c_music[i])] == '.') {
+			return 1;
+		}
+	}
+	return 0;
+}
+
+// Adds what the archives have and p_parts has not. Takes p_archives. -> them, opened; 0: nothing of the game is in them.
+sPacked* AddPacked(sArchives* p_archives, const sImage* p_image, sParts* p_parts, int* p_cut, int* p_unknown)
+{
+	sPacked* packed = (sPacked*) SDL_calloc(1, sizeof(sPacked));
+	Cabinet::sFile* file = (Cabinet::sFile*) SDL_malloc(sizeof(Cabinet::sFile));
+	int before = p_parts->m_Count;
+	if (!packed || !file) {
+		SDL_free(packed);
+		SDL_free(file);
+		FreeArchives(p_archives);
+		return NULL;
+	}
+	packed->m_pArchives = p_archives;
+	if (p_image) {
+		packed->m_Image = *p_image;
+	}
+	Cabinet::sSource source = {packed, ArchiveSize, ReadArchive};
+	*p_unknown |= Cabinet::Open(&source, &packed->m_pCabinet) != Cabinet::eOpen_Ok;
+	int count = packed->m_pCabinet ? Cabinet::Count(packed->m_pCabinet) : 0;
+	for (int i = 0; i < count; i++) {
+		char target[c_path];
+		int old = p_parts->m_Count;
+		if (Cabinet::Get(packed->m_pCabinet, i, file) && PackedName(file, target)) {
+			AddPart(p_parts, target, NULL, 0, file->m_Size);
+			if (p_parts->m_Count > old) {
+				p_parts->m_pParts[old].m_Packed = i;
+				*p_cut |= !Cabinet::Complete(packed->m_pCabinet, i);
+			}
+		}
+	}
+	SDL_free(file);
+	if (p_parts->m_Count == before) {
+		ClosePacked(packed);
+		return NULL;
+	}
+	return packed;
+}
+
+// The first archives with something of the game in them; the game itself comes before a disc's other programs.
+sPacked* AddSets(sSets* p_sets, const sImage* p_image, sParts* p_parts, int* p_cut, int* p_unknown)
+{
+	sPacked* packed = NULL;
+	for (int i = 0; i < p_sets->m_Count; i++) {
+		if (packed) {
+			FreeArchives(p_sets->m_pSets[i]);
+		}
+		else {
+			packed = AddPacked(p_sets->m_pSets[i], p_image, p_parts, p_cut, p_unknown);
+		}
+	}
+	return packed;
+}
+
+int ReadPart(const sPart* p_part, sImage* p_image, sPacked* p_packed, unsigned int p_at, unsigned char* p_out, unsigned int p_size)
+{
+	if (p_part->m_Packed >= 0) {
+		Cabinet::sUnpack* unpack = Cabinet::Begin(p_packed->m_pCabinet, p_part->m_Packed);
+		const unsigned char* data;
+		unsigned int size;
+		unsigned int at = 0;
+		unsigned int have = 0;
+		while (unpack && have < p_size && Cabinet::Next(unpack, &data, &size) > 0) {
+			for (unsigned int i = 0; i < size && have < p_size; i++) {
+				if (at + i == p_at + have) {
+					p_out[have++] = data[i];
+				}
+			}
+			at += size;
+		}
+		Cabinet::End(unpack);
+		return have == p_size;
+	}
+	if (!p_part->m_pSource) {
+		return ReadBytes(p_image, p_part->m_Sector, p_at, p_out, p_size);
+	}
+	SDL_IOStream* stream = SDL_IOFromFile(p_part->m_pSource, "rb");
+	int ok = stream && ReadAt(stream, p_at, p_out, p_size);
+	if (stream) {
+		SDL_CloseIO(stream);
+	}
+	return ok;
+}
+
 // COMPRESS.INF lists the pieces of GAMEDATA.GTC (File Support.h sCompressedChunkInfo): the last one must be in it.
-int Whole(const sParts* p_parts, sImage* p_image)
+int Whole(const sParts* p_parts, sImage* p_image, sPacked* p_packed)
 {
 	const sPart* core[3] = {NULL, NULL, NULL};
 	for (int i = 0; i < p_parts->m_Count; i++) {
@@ -446,29 +692,48 @@ int Whole(const sParts* p_parts, sImage* p_image)
 	if (!core[0] || !core[1] || !core[2] || core[0]->m_Size < 20 || core[0]->m_Size > 0x1000000 || !core[1]->m_Size) {
 		return 0;
 	}
-	unsigned int size = (unsigned int) core[0]->m_Size;
-	unsigned int last = size / 20 * 20 - 20;
-	unsigned char data[4096];
-	unsigned char* piece = data;
-	int ok;
-	if (p_image) {
-		// It may go over a sector's end.
-		unsigned int sectors = (last + 19) / 2048 - last / 2048 + 1;
-		ok = ReadSectors(p_image, core[0]->m_Sector + last / 2048, sectors, data);
-		piece += last % 2048;
-	}
-	else {
-		SDL_IOStream* stream = SDL_IOFromFile(core[0]->m_pSource, "rb");
-		ok = stream && ReadAt(stream, last, data, 20);
-		if (stream) {
-			SDL_CloseIO(stream);
-		}
-	}
-	return ok && (long long) Long(piece) + Long(piece + 4) <= core[2]->m_Size;
+	unsigned char piece[20];
+	return ReadPart(core[0], p_image, p_packed, (unsigned int) core[0]->m_Size / 20 * 20 - 20, piece, 20) &&
+		   (long long) Long(piece) + Long(piece + 4) <= core[2]->m_Size;
 }
 
-// What p_source's path has. The image stays open if p_image is given.
-int Collect(const char* p_path, sSource* p_source, sParts* p_parts, sImage* p_image)
+// The archives in a folder; 0: none.
+void AddArchives(const char* p_folder, sSets* p_sets)
+{
+	char path[c_path];
+	SDL_PathInfo info;
+	if (p_sets->m_Count >= sSets::c_sets || !Find(p_folder, "data1.cab", path, &info)) {
+		return;
+	}
+	sArchives* archives = (sArchives*) SDL_calloc(1, sizeof(sArchives));
+	for (int i = 0; archives && i < sArchives::c_count; i++) {
+		char name[32];
+		SDL_snprintf(name, sizeof(name), "data%d.%s", SDL_max(i, 1), i ? "cab" : "hdr");
+		if (Find(p_folder, name, path, &info) && info.type == SDL_PATHTYPE_FILE) {
+			archives->m_Files[i].m_pSource = SDL_strdup(path);
+			archives->m_Files[i].m_Size = (long long) info.size;
+		}
+		else if (i) {
+			break;
+		}
+	}
+	if (archives) {
+		p_sets->m_pSets[p_sets->m_Count++] = archives;
+	}
+}
+
+// A drive with a disc that the system has not put into a folder (a Steam Deck does so with cards only) reads as an image.
+int IsDrive(const char* p_path)
+{
+#ifdef __linux__
+	return !strncmp(p_path, "/dev/sr", 7);
+#else
+	return 0;
+#endif
+}
+
+// What p_source's path has. The image and the archives stay open if p_image is given.
+int Collect(const char* p_path, sSource* p_source, sParts* p_parts, sImage* p_image, sPacked** p_packed)
 {
 	SDL_PathInfo info;
 	SDL_zerop(p_parts);
@@ -478,18 +743,22 @@ int Collect(const char* p_path, sSource* p_source, sParts* p_parts, sImage* p_im
 		return 0;
 	}
 
-	if (info.type == SDL_PATHTYPE_FILE) {
+	sSets sets;
+	SDL_zero(sets);
+	sPacked* packed = NULL;
+	int cut = 0;
+	int unknown = 0;
+	if (info.type == SDL_PATHTYPE_FILE || IsDrive(p_path)) {
 		sImage image;
-		int packed = 0;
-		int cut = 0;
 		if (!OpenImage(p_path, &image)) {
 			return 0;
 		}
-		ReadImage(&image, p_parts, &packed, &cut);
+		ReadImage(&image, p_parts, &sets, &cut);
+		packed = AddSets(&sets, &image, p_parts, &cut, &unknown);
 		if (CountIn(p_parts, c_core[2])) {
-			p_source->m_Kind = !cut && Whole(p_parts, &image) ? eKind_Image : eKind_Damaged;
+			p_source->m_Kind = !cut && Whole(p_parts, &image, packed) ? eKind_Image : eKind_Damaged;
 		}
-		else if (packed == 3) {
+		else if (sets.m_GameThere && unknown) {
 			p_source->m_Kind = eKind_Packed;
 		}
 		if (p_image) {
@@ -529,12 +798,28 @@ int Collect(const char* p_path, sSource* p_source, sParts* p_parts, sImage* p_im
 				AddMedia(p_path, "music", p_parts);
 			}
 			p_source->m_InPlace = own == p_parts->m_Count && !IsDisc(found);
-			p_source->m_Kind = Whole(p_parts, NULL) ? eKind_Folder : eKind_Damaged;
 			break;
 		}
-		if (p_source->m_Kind == eKind_None && Find(p_path, "data1.cab", found, &info)) {
-			char exe[c_path];
-			p_source->m_Kind = Find(p_path, "install/LEGO Racers 2.exe", exe, &info) ? eKind_Packed : eKind_None;
+		if (!p_parts->m_Count) {
+			// What the disc has beside its archives: the smaller installations play the movies from there.
+			AddMedia(p_path, "movies", p_parts);
+			AddMedia(p_path, "music", p_parts);
+		}
+		AddArchives(p_path, &sets);
+		for (size_t i = 0; i < SDL_arraysize(c_setups); i++) {
+			if (Find(p_path, c_setups[i], found, &info) && info.type == SDL_PATHTYPE_DIRECTORY) {
+				AddArchives(found, &sets);
+			}
+		}
+		packed = AddSets(&sets, NULL, p_parts, &cut, &unknown);
+		if (packed) {
+			p_source->m_InPlace = 0;
+		}
+		if (CountIn(p_parts, c_core[2])) {
+			p_source->m_Kind = !cut && Whole(p_parts, NULL, packed) ? eKind_Folder : eKind_Damaged;
+		}
+		else if (unknown && Find(p_path, "install/LEGO Racers 2.exe", found, &info)) {
+			p_source->m_Kind = eKind_Packed;
 		}
 	}
 
@@ -542,6 +827,13 @@ int Collect(const char* p_path, sSource* p_source, sParts* p_parts, sImage* p_im
 	p_source->m_Music = CountIn(p_parts, "Game Data/Music/");
 	for (int i = 0; i < p_parts->m_Count; i++) {
 		p_source->m_Size += p_parts->m_pParts[i].m_Size;
+		p_source->m_Packed += p_parts->m_pParts[i].m_Packed >= 0;
+	}
+	if (p_packed) {
+		*p_packed = packed;
+	}
+	else {
+		ClosePacked(packed);
 	}
 	return p_source->m_Kind != eKind_None;
 }
@@ -597,10 +889,31 @@ int IsGameFolder(const char* p_folder)
 	return 1;
 }
 
+unsigned int Languages(const char* p_folder)
+{
+	static const char* const c_languages[9] = {"dan", "dut", "bri", "ame", "fre", "ger", "ita", "spa", "swe"};
+	static const char c_name[] = "LEGO STRINGS.";
+	char path[c_path];
+	SDL_PathInfo info;
+	size_t size = 0;
+	char* list = Find(p_folder, c_core[1], path, &info) ? (char*) SDL_LoadFile(path, &size) : NULL;
+	unsigned int found = 0;
+	for (size_t i = 0; list && i + sizeof(c_name) + 2 < size; i++) {
+		if (list[i] != 'L' && list[i] != 'l') {
+			continue;
+		}
+		for (int k = 0; k < 9 && !SDL_strncasecmp(list + i, c_name, sizeof(c_name) - 1); k++) {
+			found |= !SDL_strncasecmp(list + i + sizeof(c_name) - 1, c_languages[k], 3) ? 1u << k : 0;
+		}
+	}
+	SDL_free(list);
+	return found;
+}
+
 int Look(const char* p_path, sSource* p_source)
 {
 	sParts parts;
-	int found = Collect(p_path, p_source, &parts, NULL);
+	int found = Collect(p_path, p_source, &parts, NULL, NULL);
 	FreeParts(&parts);
 	return found;
 }
@@ -687,6 +1000,8 @@ long long FreeSpace(const char* p_folder)
 struct sCopy {
 	sParts m_Parts;
 	sImage m_Image; // its stream: null for a folder
+	sPacked* m_pPacked; // 0: nothing is
+	Cabinet::sUnpack* m_pUnpack;
 	SDL_IOStream* m_pFrom;
 	SDL_IOStream* m_pTo;
 	int m_Part;
@@ -713,7 +1028,7 @@ sCopy* BeginCopy(const sSource* p_source)
 		SDL_free(copy);
 		return NULL;
 	}
-	Collect(p_source->m_Path, &now, &copy->m_Parts, &copy->m_Image);
+	Collect(p_source->m_Path, &now, &copy->m_Parts, &copy->m_Image, &copy->m_pPacked);
 	if (now.m_Kind != eKind_Folder && now.m_Kind != eKind_Image) {
 		EndCopy(copy);
 		return NULL;
@@ -755,7 +1070,29 @@ int CopyStep(sCopy* p_copy, unsigned int p_bytes)
 			if (part->m_pSource && !(p_copy->m_pFrom = SDL_IOFromFile(part->m_pSource, "rb"))) {
 				return CopyFailed(p_copy, "Cannot read");
 			}
+			if (part->m_Packed >= 0 && !(p_copy->m_pUnpack = Cabinet::Begin(p_copy->m_pPacked->m_pCabinet, part->m_Packed))) {
+				return CopyFailed(p_copy, "Cannot unpack");
+			}
 			p_copy->m_At = 0;
+		}
+		if (part->m_Packed >= 0) {
+			const unsigned char* data;
+			unsigned int piece;
+			int more = Cabinet::Next(p_copy->m_pUnpack, &data, &piece);
+			if (more < 0) {
+				return CopyFailed(p_copy, "Cannot unpack");
+			}
+			if (more) {
+				if (SDL_WriteIO(p_copy->m_pTo, data, piece) != piece) {
+					return CopyFailed(p_copy, "Cannot write");
+				}
+				p_copy->m_At += piece;
+				p_copy->m_Done += piece;
+				p_bytes -= SDL_min(piece, p_bytes);
+				continue; // at the end it says so, once it has checked the file
+			}
+			Cabinet::End(p_copy->m_pUnpack);
+			p_copy->m_pUnpack = NULL;
 		}
 		unsigned int size = (unsigned int) SDL_min(part->m_Size - p_copy->m_At, (long long) SDL_min(c_piece, p_bytes));
 		if (size) {
@@ -857,6 +1194,8 @@ void EndCopy(sCopy* p_copy)
 		}
 		SDL_RemovePath(path); // only empty ones go
 	}
+	Cabinet::End(p_copy->m_pUnpack);
+	ClosePacked(p_copy->m_pPacked);
 	CloseImage(&p_copy->m_Image);
 	FreeParts(&p_copy->m_Parts);
 	SDL_free(p_copy);
@@ -948,6 +1287,7 @@ sScan* BeginScan()
 #else
 	const char* home = SDL_getenv("HOME");
 	AddBelow(scan, home, "Games", 4);
+	AddPlace(scan, "/dev", 0); // discs that no folder shows
 	AddPlace(scan, "/run/media", 6);
 	AddPlace(scan, "/media", 5);
 	AddBelow(scan, home, ".wine/drive_c", 4);
@@ -959,6 +1299,19 @@ sScan* BeginScan()
 #endif
 	return scan;
 }
+
+#ifdef __linux__
+// The disc in this drive has its folder: it is found there.
+static int IsMounted(const char* p_drive)
+{
+	char* text = (char*) SDL_LoadFile("/proc/mounts", NULL);
+	char line[64];
+	SDL_snprintf(line, sizeof(line), "%s ", p_drive);
+	int mounted = text && strstr(text, line);
+	SDL_free(text);
+	return mounted;
+}
+#endif
 
 static int Skipped(const char* p_folder, const char* p_name)
 {
@@ -989,9 +1342,17 @@ int ScanStep(sScan* p_scan, int p_folders)
 				AddResult(p_scan, place.m_pPath);
 				continue;
 			}
-			if (!SDL_strcasecmp(name, "install")) {
+			if (!SDL_strcasecmp(name, "install") || !SDL_strcasecmp(name, "data1.cab")) {
 				AddResult(p_scan, place.m_pPath); // the disc
 			}
+#ifdef __linux__
+			if (!strcmp(place.m_pPath, "/dev")) {
+				if (IsDrive(path) && !IsMounted(path)) {
+					AddResult(p_scan, path);
+				}
+				continue;
+			}
+#endif
 			// A disc with the game on it: more than GAMEDATA.GTC alone, less than the largest CD in its rawest form.
 			int image = IsImageName(name);
 			if (!image && (!place.m_Depth || Skipped(place.m_pPath, name))) {

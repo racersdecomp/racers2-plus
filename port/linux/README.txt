@@ -7,13 +7,14 @@ This is a rebuilt program without the game's files. You need your own copy of th
 
 You need: 64-bit Linux with glibc 2.30 or newer, and a graphics driver with Vulkan. SteamOS has both.
 
-Start lr2.sh. The first time it looks for your copy of the game (Downloads, the home folder, memory cards, Wine and
-Proton) and shows what it found: choose it. "Look for it myself" goes through the folders. A disc or an image is copied
-(about 450 MB, to ~/.local/share/LEGO Media/LEGO Racers 2/game); an installed folder can also be used where it is. After
-that the game starts at once. To choose again, start it with the switch /setup.
+Start lr2.sh. The first time it opens the launcher. "Find the game's files" looks for your copy of the game (a disc in a
+drive, Downloads, the home folder, memory cards, Wine and Proton) and shows what it found: choose it. "Look for it myself"
+goes through the folders. A disc or an image is copied (about 450 MB, to ~/.local/share/LEGO Media/LEGO Racers 2/game); an
+installed folder can also be used where it is. "Settings" has the screen, the volumes and the language. Then PLAY.
 
-If an image cannot be read, or its files are packed for the installer: install the game (Windows or Wine) and choose the
-installed folder.
+From then on lr2.sh starts the game at once. launcher.sh opens the launcher again.
+
+If an image cannot be read: install the game (Windows or Wine) and choose the installed folder.
 
 Steam Deck
 ----------
@@ -21,10 +22,10 @@ Steam Deck
    /home/deck/lr2-plus-linux. Put the image of the game's disc into Downloads, or have it on a memory card.
 2. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set the file type at its bottom to All
    Files). Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
-3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start asks for the game: d-pad,
-   A to choose, B to go back. No keyboard or mouse is needed.
+3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start opens the launcher: d-pad,
+   A to choose, B to go back. No keyboard or mouse is needed. To have the launcher in the library too, add launcher.sh.
 4. If lr2.sh does not start, in a terminal (Konsole):
-   chmod +x ~/lr2-plus-linux/lr2.sh ~/lr2-plus-linux/LEGORacers2
+   chmod +x ~/lr2-plus-linux/*.sh ~/lr2-plus-linux/LEGORacers2
 Hints show the Deck's own buttons; with another pad connected, that pad's.
 
 A folder named "game" beside lr2.sh with the game's files, as earlier versions wanted it, still works.
@@ -57,8 +58,8 @@ Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/
 Playing with others (two to eight)
 ----------------------------------
 MULTIPLAYER in the main menu has the split screen and ONLINE. There one player opens a room and tells the others its code of
-six letters; they type it, or set it with left and right, and join. All need the same version of this program. If ONLINE
-says that it is not set up, this version knows no room server; /roomserver wss://ADDRESS names one.
+six letters; they type it, or set it with left and right, and join. All need the same version of this program. The room server is
+rooms.goldenbrick.racing; launcher.sh > "Online play" checks whether it answers and can name another one.
 To see how to connect, players' programs tell each other their internet addresses. The room server passes that on and
 keeps none of it. Some networks let no connection through; then the two play through a third player, if there is one.
 

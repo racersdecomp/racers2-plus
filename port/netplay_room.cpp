@@ -17,6 +17,8 @@ enum {
 	c_silence = 30000,     // the lobby: a builder's loading stops the main loop
 	c_loading = 60000,     // the same for who comes to watch: he loads the race
 	c_linkTime = 15000,    // two members have this long to reach each other
+	c_serviceTime = 15000, // by code: the room service has this long to answer
+	c_enterTime = 40000,   // ... and all together have this long until this player is in the room
 	c_banned = 64
 };
 
@@ -42,6 +44,8 @@ unsigned int s_revision = 1; // of the own loadout
 Lobby::sLoadout s_sent;
 int s_emotes, s_emote;
 unsigned int s_outAt[Net::c_maxPeers];
+int s_inside;           // once in a room, until out of it: the service may go away meanwhile
+unsigned int s_since;   // on the way in
 
 unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
 
@@ -283,8 +287,11 @@ void OnRefuse(int p_peer, int p_from, unsigned int p_room, cIn& p_in)
 			Log("asking the leader at %s", s_link->Name(peer));
 		}
 	}
-	else if (why == eBusy || why == eFull) {
+	else if (why == eBusy || (why == eFull && !s_link->ByCode())) {
 		Note(c_texts[why], 1500);
+		if (why == eBusy) {
+			s_since = Now(); // it goes on when they have loaded
+		}
 	}
 	else {
 		s_final = 1;
@@ -510,6 +517,7 @@ int Leader() { return s_leader; }
 sMember& Member(int p_slot) { return s_members[p_slot]; }
 Net::cTransport* Link() { return s_link; }
 int Failed() { return s_final && (s_me < 0 || s_setup.host); }
+int Inside() { return s_inside; }
 
 int Count()
 {
@@ -542,6 +550,9 @@ static void Alone()
 	s_lastRoster = 0;
 	s_me = s_leader = -1;
 	s_room = 0;
+	s_inside = 0;
+	s_since = Now();
+	Lobby::State().connected = 0;
 	if (s_setup.host) {
 		s_me = s_leader = 0;
 		s_members[0].present = s_members[0].linked = 1;
@@ -589,6 +600,7 @@ void Close(int p_say)
 	s_link->Close();
 	s_link = 0;
 	s_me = s_leader = -1;
+	s_inside = 0;
 }
 
 void Leave()
@@ -935,6 +947,14 @@ void Frame(unsigned int p_now)
 			Note(trouble, final ? 0 : 1500);
 		}
 		lobby.room = s_link->Code();
+		if (!s_inside && !s_final) {
+			// No waiting without end.
+			unsigned int since = p_now - s_since;
+			if ((int) since > (s_link->Known() ? c_enterTime : c_serviceTime)) {
+				s_final = 1;
+				Note(s_link->Known() ? "CANNOT CONNECT TO THIS ROOM" : "THE ROOM SERVER DOES NOT ANSWER", 0);
+			}
+		}
 		if (s_me >= 0) {
 			s_link->Lead(s_leader == s_me ? -1 : s_members[s_leader].peer);
 		}
@@ -954,7 +974,8 @@ void Frame(unsigned int p_now)
 	}
 	lobby.me = s_me < 0 ? 0 : s_me;
 	lobby.leader = s_leader;
-	lobby.connected = s_me >= 0;
+	s_inside = s_me >= 0 && (s_inside || !s_link->ByCode() || s_link->Known());
+	lobby.connected = s_inside;
 	if (s_me < 0) {
 		if (!s_final && s_called >= 0 && p_now - s_lastSent > c_every) {
 			s_lastSent = p_now;

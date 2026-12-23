@@ -18,6 +18,7 @@ public:
 	void ShutDown(); // PS2 name (no PC body; return type not attested)
 	void Begin();                       // create the sprite
 	void End();                       // free it
+	static void InRace(int p_on);     // PLUS: the same for a menu page over a race, where the front end's things are not loaded
 	void Update(const cControlData& p_input);
 	void SetCursorPosition(const sPoint& p_pos);
 	void GetCursorPosition(sPoint& p_pos) const;           // position of the hot spot

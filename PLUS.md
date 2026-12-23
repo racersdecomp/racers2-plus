@@ -78,7 +78,7 @@ Connection design (agreed 2026-12-22):
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
   Built (2026-12-22): "The settings menu" below.
-- First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "First start". Decided, review: a
+- First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "The launcher". Decided, review: a
   folder set up this way needs no disc in the drive on Windows either.
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
   Built (2026-12-22): "High refresh rate" below.
@@ -143,6 +143,24 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
   slider moved.
 - `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
+
+## The launcher: decided, review
+
+Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and the room service's address. How it works: LINUX.md "The launcher".
+
+- It is the program itself, not a second one: one download, one place for each setting, and no pad code twice. `/setup` opens it;
+  `launcher.sh` (Linux package) and `Launcher.cmd` (beside the Windows program) do so without typing.
+- It comes by itself once, until PLAY: with no game files, or with files but no `plus.cfg` and no switch. Who has played before does not
+  see it. In Steam with launch options and files already there it does not come either; add `launcher.sh` for that.
+- The owner's disc needs no unpacking: the game lies loose on it. The archives are read all the same, for editions that differ.
+- What was chosen in the launcher goes before a `game` folder beside the program (it was the other way round).
+- A program that lies in the installed game's folder always uses that folder; the launcher then does not offer another.
+- **Language**: the disc has the texts of all nine, but the American program never offered them. The launcher does, when the files have
+  more than one. Plus's own words stay English. The game's menu still has no row for it.
+- **Room service**: `wss://rooms.goldenbrick.racing` is built in (desktop only; the site tells the web build). Order: `/roomserver`,
+  `LR2_ROOMS`, `plus.cfg` (`rooms ADDRESS`), built in. Nothing is asked until the player checks, or opens or joins a room.
+- An address without `wss://` gets it; `https://` becomes `wss://`.
+- Tests cannot reach the real service: a script's run asks only one on the same computer.
 
 ## Car shadows end at the ground: decided, review
 
@@ -355,8 +373,9 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - **MULTIPLAYER in the main menu now opens a page with SPLIT SCREEN and ONLINE.** The page and its texts are the original's, which
   never showed it; SPLIT SCREEN is what MULTIPLAYER was. Under `/stretch` the menu is as it was.
 - ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM and BACK. The code is typed, or set with left and right for a pad.
-- The room's code is the lobby's title. LEAVE gives the main menu.
-- Until the room service's address is in `port/online/server.h` the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
+- LEAVE gives the main menu.
+- The room service is `wss://rooms.goldenbrick.racing`, or what the launcher says ("The launcher"). Without an address (the web build on a site
+  that names none) the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
 - The players of a room learn each other's internet addresses. ONLINE and the Linux package's README say so.
 - Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
@@ -396,6 +415,7 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - The original has a pointer for all menus (hover, click, right click for back, sliders, the name's letters, the builders' bar) and never
   switches it on. Plus does, but not with `/stretch`. In a window it is the system's pointer; in full screen the game's own, there once the mouse moves
   and gone at the next key or button.
+- On the results of a race and the tour's cards as well.
 - Not by mouse: the pause menu in a race, placing bricks in the car builder, and skipping its introduction (20 s, or ENTER).
 
 ## Autosave: decided, review
@@ -469,15 +489,27 @@ chopping the game's own models into new bricks, if that works. It does, and all 
   as an edge comes down. Dust behind it.
 - Camera further back and higher than a car's, so that the road shows over the driver.
 
+## Opening and joining a room (owner, 2026-12-23): built; decided, review
+
+- Asked for: no delay and no unasked jump to the driver and car screens.
+- OPEN A ROOM and JOIN THIS ROOM answer at once: a page OPENING A ROOM or JOINING ROOM ABCDEF with something that moves and CANCEL (Esc, B and right
+  click too). A second press right after the first does nothing. If it fails, back to ONLINE with the reason; a typed code is still there.
+- Then the lobby, and it stays: the room's code large at the top, C or a click on it copies it (not by pad); the list of players, each READY (green) or
+  NOT READY.
+- **DRIVER AND CAR** is a row of the lobby and opens YOUR RACER. Without it a player has the driver last built (or a ready-made one) and a
+  prebuilt car by chance, so READY is possible at once. The choice stays until the game ends.
+- After a race the lobby comes directly; the main menu was there for a second before.
+- The mouse works on the results page (BACK TO THE LOBBY, NEXT RACE ...) and the tour's cards, in races of one player too; not under `/stretch`.
+- Right click goes back on the lobby's pages.
+
 ## Lobby selection screens (owner, 2026-12-22): built; the details decided, review
 
 - Asked for: minifig and car are picked in the fancier adventure-mode screens; car = first the world, then its prebuilt cars; no
   building in the lobby, but players can bring cars they have built; the special vehicles in their own "Plus" category.
-- Who comes into a room gets the character builder, then CARS FROM (the five worlds and PLUS), then that world's cars in the car
-  builder's row, without the rest of the builder. It starts at the driver and car he had. The tick ends each.
+- YOUR RACER > CHOOSE DRIVER opens the character builder; CHOOSE CAR opens CARS FROM (the five worlds and PLUS), then that world's cars in the car
+  builder's row, without the rest of the builder. Each starts at the driver or car he had. The tick ends it. (Nobody is asked on entering a room any more.)
 - Back (Esc, B, right click): from the driver or the worlds to the lobby, from the cars to the worlds. What was not finished
-  changes nothing. YOUR RACER > CHOOSE DRIVER / CHOOSE CAR open the same screens again.
-- Asked once in each room, not again after a race. Who comes in during a race watches first and is asked when he is back in the lobby.
+  changes nothing.
 - **Own cars** stand behind their world's prebuilt ones: the garage of the save slot in play, and the car the adventure drives in
   that world if it is not in the garage. The bricks go to the others; no player needs the other's save.
 - The lobby's rows for eight ready-made drivers and all cars in one line are gone.

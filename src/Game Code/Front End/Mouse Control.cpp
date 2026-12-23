@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Front End/Mouse Control.h"
+#include "Game Code/Game Control/Plus Settings.h"
 
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Game View.h"
@@ -61,6 +62,23 @@ void cMouseControl::End()
 		m_pCursorOverlay = 0;
 	}
 	m_Active = 0;
+}
+
+// PLUS: the results and the tour's cards. (The original has no pointer there.)
+void cMouseControl::InRace(int p_on)
+{
+	static int s_on; // no member: the gate compares the object
+	cMouseControl* mouse = gTheGameManager.pSecondaryManager ? gTheGameManager.pSecondaryManager->pMouseControl : 0;
+	if (!mouse || s_on == p_on || (p_on && (PlusSettings::Original() || mouse->m_pCursorOverlay))) {
+		return;
+	}
+	s_on = p_on;
+	if (p_on) {
+		mouse->Begin(); // its picture came with the HUD's
+	}
+	else {
+		mouse->End();
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x423ff0

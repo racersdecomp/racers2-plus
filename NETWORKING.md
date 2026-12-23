@@ -249,7 +249,7 @@ All show the lobby. Command line defaults for the leader's choices: `/netmode n`
 `/netmap world track` (world 0 to 4, track 1 to 4; anything else is an ERROR in the log and gives Sandy Bay 1), `/netlaps n`, `/netfinish n` (seconds the others have after the first finisher, default 30, 0: no limit) and
 `/netdelay n` (ticks of input delay; without it 2 to 5 by the longest round trip). Any side: `/netcar n`,
 `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`. `/netauto` readies and continues without a key.
-Who enters a room is asked for driver and car, but not under `/netauto`, `/netcar` or `/netkeys`, unless `/netpick` is there.
+Nobody is asked for driver and car: both are there from the start, and the lobby's DRIVER AND CAR changes them.
 `/netstates file` writes the hashes of every tick that is final; `netplay_test.py` compares the files tick by tick.
 On Linux the program is `LEGORacers2`; the game reads its command line in lower case, so paths in switches must be, too.
 
@@ -369,12 +369,12 @@ says how).
 | `port/netplay_rtc.cpp` | `Net::cTransport` by room code: who is there, one connection for each pair, passing on for others |
 | `port/online/` | WebRTC and the WebSocket on Windows and Linux: `lr2online.dll` / `liblr2online.so`, built by `tools/online.py` |
 | `port/web/web_online.cpp` | the same interface in the browser, in JavaScript |
-| `port/online/server.h` | the room service's address. Empty: ONLINE says that it is not set up |
+| `port/online/server.h` | the built-in address of the room service, for all but the web build. Empty: ONLINE says that it is not set up |
 | `tools/rooms.py` | the service on this computer in Cloudflare's `workerd`, and its test |
 
 ```
 /netroom host | CODE        open a room or join one from the command line; the menu's way is MULTIPLAYER > ONLINE
-/roomserver URL             another room service, ws:// or wss://; also the environment's LR2_ROOMS
+/roomserver URL             another room service, ws:// or wss://; then the environment's LR2_ROOMS, the launcher's (plus.cfg), the built-in one
 LR2_RELAY="URL USER PASSWORD"   one more STUN or TURN server for this player; the service gives its own list
 /netblock n                 testing: no direct connection with number n
 python3 tools/netplay_test.py --code --sides linux,x86,web --lag 15 --loss 2          # a race through a local service
@@ -408,6 +408,13 @@ gone out; the next one repeats what matters.
 **Secrecy.** Channels are encrypted, and each side's key is checked against its description, which came through the room
 service: as safe as that is. `wss://` with an unknown authority, a wrong name or no `cacert.pem` was refused in the test. The
 players of a room learn each other's network addresses; the page ONLINE and the Linux package's README say so.
+
+**On the way in.** The menu's page changes in the frame of the choice: OPENING A ROOM or JOINING ROOM, with CANCEL (port/lobby.cpp
+`Proper`). The lobby comes once the service has given the code (`Room::Inside`) or the leader a slot. Ends with a reason, back at ONLINE: three refused
+connections to the service (about 4 s); no answer from it in 15 s; 40 s in all without getting in, not counting a race that is just loading; the room is full.
+How long it takes: with the service on the same computer 15 ms to open and about 100 ms to join, 60 ms to open in Chrome. The 0.6 s (1.5 s for who joined)
+that came on top, and then the driver's and car's screens unasked, were the game's own and are gone. Over the internet it is a DNS and TLS
+start and a few round trips, which nobody has measured yet.
 
 **State from before the race.** Two things of the game live on from the menus or an earlier race and draw from the shared
 random stream when their time comes: the wind (`cEffectWind`) and the shafts of light (`ShaftsMaterialAnimator`). By code the host

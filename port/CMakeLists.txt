@@ -101,7 +101,7 @@ else()
   set(SYSTEM_SOURCES static_order.cpp)
   set(SYSTEM_LIBS dxguid winmm ole32 oleaut32 uuid user32 gdi32 advapi32 shfolder ws2_32)
 endif()
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp sub_frame.cpp netplay.cpp netplay_room.cpp netplay_history.cpp netplay_screen.cpp netplay_socket.cpp netplay_rtc.cpp online/load.cpp lobby.cpp input.cpp glyphs.cpp setup.cpp "${ROOT}/platform/GameFiles.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp sub_frame.cpp netplay.cpp netplay_room.cpp netplay_history.cpp netplay_screen.cpp netplay_socket.cpp netplay_rtc.cpp online/load.cpp lobby.cpp input.cpp glyphs.cpp setup.cpp "${ROOT}/platform/GameFiles.cpp" "${ROOT}/platform/Cabinet.cpp" "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 # The original's icons and dialog, which tools/port_resources.py takes from your copy of the game
 if(EXISTS "${CMAKE_BINARY_DIR}/lr2.res")
@@ -164,7 +164,7 @@ endif()
 # (C++17 for SDL's headers, in the mixer too.)
 set_property(SOURCE "${ROOT}/platform/PlatformSDL.cpp" APPEND PROPERTY COMPILE_OPTIONS -fno-inline -std=gnu++17)
 set_property(SOURCE "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" "${ROOT}/gfx/DeviceSDL.cpp"
-  "${ROOT}/gfx/Pixels.cpp" "${ROOT}/platform/GameFiles.cpp" setup.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+  "${ROOT}/gfx/Pixels.cpp" "${ROOT}/platform/GameFiles.cpp" "${ROOT}/platform/Cabinet.cpp" setup.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
 
 # The platform layer's input against injected events and a virtual gamepad, its files, and the mixer against what was
 # measured from DirectSound (tools/port.py gate).
@@ -179,6 +179,11 @@ if(LINUX_BUILD)
     "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/linux/include/linux_compat.h")
   target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg)
   target_link_options(lr2platformtest PRIVATE -static-libstdc++ -static-libgcc)
+  add_executable(lr2cabinet cabinet_test.cpp "${ROOT}/platform/Cabinet.cpp") # tools/setup_test.py
+  set_property(SOURCE cabinet_test.cpp APPEND PROPERTY COMPILE_OPTIONS -std=gnu++17)
+  target_include_directories(lr2cabinet PRIVATE "${ROOT}")
+  target_link_libraries(lr2cabinet PRIVATE SDL3::SDL3-static)
+  target_link_options(lr2cabinet PRIVATE -static-libstdc++ -static-libgcc)
   return() # what follows is Windows'
 endif()
 target_link_libraries(lr2platformtest PRIVATE SDL3::SDL3-static plmpeg dxguid)

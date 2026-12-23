@@ -52,13 +52,13 @@ struct sSeries {
 };
 
 enum { c_code = 6 }; // letters of a room code
-enum eWish { eWishNothing, eWishOpen, eWishJoin };
+enum eWish { eWishNothing, eWishOpen, eWishJoin, eWishCancel /* on the way into a room */ };
 
 struct sState {
 	sPlayer players[c_players]; // by slot
 	int me, leader;
 	sSeries series;
-	int connected;    // in a room
+	int connected;    // in a room; until then a page says so and has CANCEL
 	int locked;       // a race is about to start: nothing may change
 	const char* note; // a line about the connection, or 0
 	int leave;        // the player chose LEAVE
@@ -68,7 +68,8 @@ struct sState {
 	int door;         // it is up
 	eWish wish;       // what the player chose there
 	char code[c_code + 1]; // as far as it is entered
-	const char* room; // the code of the room this player is in, or 0
+	const char* room; // the code of the room this player is in or on the way to, or 0
+	int opening;      // on the way into a room of his own
 };
 
 sState& State();
@@ -114,7 +115,6 @@ void Refresh(cMenuManager* p_menu); // every frame the page is up
 void Remove(cMenuManager* p_menu);  // the page goes: frees the models, text sizes as they were
 void Close();                       // frees the models
 int Choosing();                     // the driver's or the car's screens are up instead of the page
-void ChooseAll(cMenuManager* p_menu); // first the driver, then the car: who comes into a room
 void Draw();                        // the list of players, over the page
 void Door();                        // to the page before the room
 int Typing();                       // the code's row is selected there

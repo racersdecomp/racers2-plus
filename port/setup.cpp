@@ -1,7 +1,11 @@
-// PLUS: setup.h. There is no game yet: no heap, no font, no renderer. The picture is drawn here, pixel by pixel, and handed
+// PLUS: setup.h, the launcher. There is no game yet: no heap, no font, no renderer. The picture is drawn here, pixel by pixel, and handed
 // to the graphics card (or, without one, to the window) as a whole.
 #include "port/setup.h"
 #include "port/strokes.h"
+#include "port/netplay_transport.h"
+#include "port/online/online.h"
+#include "port/online/server.h"
+#include "Game Code/Game Control/Plus Settings.h"
 #include "platform/GameFiles.h"
 #include "platform/Platform.h"
 #include "platform/Replay.h"
@@ -395,7 +399,9 @@ void DumpPicture(unsigned int p_frame)
 
 // --- Input: the arrows, Enter and Escape; the d-pad or the left stick, A and B; the mouse
 
-enum { eDo_Up = 1, eDo_Down = 2, eDo_PageUp = 4, eDo_PageDown = 8, eDo_Yes = 16, eDo_No = 32 };
+enum { eDo_Up = 1, eDo_Down = 2, eDo_PageUp = 4, eDo_PageDown = 8, eDo_Yes = 16, eDo_No = 32, eDo_Left = 64, eDo_Right = 128,
+	eDo_Delete = 256, eDo_Done = 512 /* these two on the page for typing only */ };
+int s_typing; // the page for typing is there: Enter and Backspace come as text
 int s_lastPad = -1; // the pad used last; -1: the keyboard
 unsigned int s_before, s_repeat;
 int s_pointed; // the mouse has moved: what is under it is marked
@@ -408,11 +414,13 @@ unsigned int ReadInput()
 	unsigned char keys[Platform::eKey_Count];
 	Platform::ReadKeyboard(keys);
 	static const struct {
-		unsigned char m_key, m_do;
-	} c_keys[] = {{0xc8, eDo_Up}, {0xd0, eDo_Down}, {0xc9, eDo_PageUp}, {0xd1, eDo_PageDown}, {0x1c, eDo_Yes}, {0x9c, eDo_Yes},
-		{0x39, eDo_Yes}, {0x01, eDo_No}, {0x0e, eDo_No}};
+		unsigned char m_key;
+		unsigned char m_text; // comes as text too
+		unsigned short m_do;
+	} c_keys[] = {{0xc8, 0, eDo_Up}, {0xd0, 0, eDo_Down}, {0xc9, 0, eDo_PageUp}, {0xd1, 0, eDo_PageDown}, {0xcb, 0, eDo_Left}, {0xcd, 0, eDo_Right},
+		{0x1c, 1, eDo_Yes}, {0x9c, 1, eDo_Yes}, {0x39, 0, eDo_Yes}, {0x01, 0, eDo_No}, {0x0e, 1, eDo_No}};
 	for (size_t i = 0; i < SDL_arraysize(c_keys); i++) {
-		if (keys[c_keys[i].m_key]) {
+		if (keys[c_keys[i].m_key] && !(s_typing && c_keys[i].m_text)) {
 			now |= c_keys[i].m_do;
 			s_lastPad = -1;
 		}
@@ -424,9 +432,14 @@ unsigned int ReadInput()
 		unsigned int bits = 0;
 		bits |= pad.m_Buttons[Platform::ePad_Up] || pad.m_Axes[1] < -128 ? eDo_Up : 0;
 		bits |= pad.m_Buttons[Platform::ePad_Down] || pad.m_Axes[1] > 128 ? eDo_Down : 0;
-		bits |= pad.m_Buttons[Platform::ePad_LeftShoulder] || pad.m_Buttons[Platform::ePad_Left] ? eDo_PageUp : 0;
-		bits |= pad.m_Buttons[Platform::ePad_RightShoulder] || pad.m_Buttons[Platform::ePad_Right] ? eDo_PageDown : 0;
-		bits |= pad.m_Buttons[Platform::ePad_A] || pad.m_Buttons[Platform::ePad_Start] ? eDo_Yes : 0;
+		bits |= pad.m_Buttons[Platform::ePad_LeftShoulder] ? eDo_PageUp : 0;
+		bits |= pad.m_Buttons[Platform::ePad_RightShoulder] ? eDo_PageDown : 0;
+		int sideways = SDL_abs(pad.m_Axes[0]) > SDL_abs(pad.m_Axes[1]);
+		bits |= pad.m_Buttons[Platform::ePad_Left] || (sideways && pad.m_Axes[0] < -128) ? eDo_Left : 0;
+		bits |= pad.m_Buttons[Platform::ePad_Right] || (sideways && pad.m_Axes[0] > 128) ? eDo_Right : 0;
+		bits |= pad.m_Buttons[Platform::ePad_A] ? eDo_Yes : 0;
+		bits |= pad.m_Buttons[Platform::ePad_Start] ? s_typing ? eDo_Done : eDo_Yes : 0;
+		bits |= s_typing && pad.m_Buttons[Platform::ePad_X] ? eDo_Delete : 0;
 		bits |= pad.m_Buttons[Platform::ePad_B] ? eDo_No : 0;
 		if (bits) {
 			s_lastPad = i;
@@ -441,7 +454,7 @@ unsigned int ReadInput()
 		s_repeat = time + 400;
 	}
 	else if (now && time >= s_repeat && now == s_before) {
-		result = now & (eDo_Up | eDo_Down | eDo_PageUp | eDo_PageDown);
+		result = now & (eDo_Up | eDo_Down | eDo_PageUp | eDo_PageDown | eDo_Left | eDo_Right | eDo_Delete);
 		s_repeat = time + 80;
 	}
 	s_before = now;
@@ -473,12 +486,14 @@ unsigned int ReadInput()
 
 struct sItem {
 	char m_Label[c_path];
-	char m_Detail[c_path]; // a second, smaller line
+	char m_Detail[c_path]; // a second, smaller line; on ePage_Settings: shown below the list
+	char m_Value[64];      // ePage_Settings: what left and right change
 	int m_Id;
 };
+enum { eId_Play = -20, eId_Files, eId_Settings, eId_Online, eId_Address, eId_Usual, eId_Check };
 enum { eId_Browse = -1, eId_Again = -2, eId_Quit = -3, eId_Up = -4, eId_Use = -5, eId_Copy = -6, eId_Back = -7, eId_Start = -8 };
 
-enum ePage { ePage_Search, ePage_Places, ePage_Folder, ePage_Found, ePage_Copy, ePage_Message };
+enum ePage { ePage_Home, ePage_Settings, ePage_Online, ePage_Type, ePage_Search, ePage_Places, ePage_Folder, ePage_Found, ePage_Copy, ePage_Message };
 ePage s_page;
 ePage s_from; // the page the player came from to ePage_Found or a message: the search, the places or a folder
 int s_again;  // the message is about a copy: back to ePage_Found
@@ -486,6 +501,7 @@ int s_again;  // the message is about a copy: back to ePage_Found
 sItem* s_items;
 int s_count, s_room, s_at, s_top, s_shown;
 float s_listY, s_rowHeight;
+float s_valueX; // the middle of the settings' values
 char s_heading[128];
 char s_text[2048];
 char s_status[c_path];
@@ -500,7 +516,11 @@ GameFiles::sSource s_source;
 GameFiles::sCopy* s_copy;
 char s_folder[c_path];
 char s_places[16][c_path];
-char s_game[c_path]; // the result
+char s_game[c_path]; // the game's files; empty: none yet
+int s_here;          // they are where the program was started: it always uses them then
+char s_typed[PlusSettings::c_roomsLength];
+int s_key; // the one marked on ePage_Type
+int s_enterFree; // Enter has been let go since that page came: from then on it ends it
 int s_done;
 
 void ClearList(const char* p_heading, const char* p_text)
@@ -527,25 +547,587 @@ void AddItem(int p_id, const char* p_label, const char* p_detail)
 	item->m_Id = p_id;
 	SDL_strlcpy(item->m_Label, p_label, sizeof(item->m_Label));
 	SDL_strlcpy(item->m_Detail, p_detail, sizeof(item->m_Detail));
+	item->m_Value[0] = 0;
 }
+
+// --- The first page
+
+void SettingText(int p_setting, char* p_out, int p_size);
+
+void HomePage(int p_mark)
+{
+	char detail[c_path];
+	ClearList(s_game[0] ? "Ready to race" : "Welcome", s_game[0] ? "" :
+		"LEGO Racers 2 plus needs the files of your own copy of the game (PC, 2001). They are looked for once; after that the game starts by itself.");
+	if (s_game[0]) {
+		AddItem(eId_Play, "PLAY", s_game);
+	}
+	if (!s_here) {
+		AddItem(eId_Files, s_game[0] ? "Use other game files" : "Find the game's files", "The disc, an image of the disc, or the installed game");
+	}
+	SettingText(0, detail, sizeof(detail));
+	for (int i = 1; i < 3; i++) {
+		char more[64];
+		SettingText(i, more, sizeof(more));
+		SDL_strlcat(detail, ", ", sizeof(detail));
+		SDL_strlcat(detail, more, sizeof(detail));
+	}
+	AddItem(eId_Settings, "Settings", detail);
+	const char* rooms = Net::RoomService();
+	AddItem(eId_Online, "Online play", *rooms ? rooms : "No room service is set");
+	AddItem(eId_Quit, "Quit", "");
+	for (int i = 0; i < s_count; i++) {
+		if (s_items[i].m_Id == p_mark) {
+			s_at = i;
+		}
+	}
+	s_page = ePage_Home;
+}
+
+// --- The settings: those of the game's own menus (Menu.cpp PlusGraphicsPage), kept in the same place (Plus Settings.h)
+
+enum eSettingRow { eRow_Display, eRow_Size, eRow_Limit, eRow_Distance, eRow_Renderer, eRow_Effects, eRow_Music, eRow_Language, eRow_Count };
+const int c_limits[] = {0, 30, 60, 90, 120, 144, 165, 240, PlusSettings::c_noLimit};
+const char* const c_languages[9] = {"Dansk", "Nederlands", "English (UK)", "English (US)", "Fran\xc3\xa7" "ais", "Deutsch", "Italiano",
+	"Espa\xc3\xb1ol", "Svenska"};
+int s_sizes[64][2];
+int s_sizeCount;
+
+void AddSize(int p_width, int p_height, int p_most)
+{
+	int screenWidth;
+	int screenHeight;
+	Platform::GetDesktopSize(&screenWidth, &screenHeight);
+	if (s_sizeCount >= p_most || p_width < 640 || p_height < 480 || p_width > screenWidth || p_height > screenHeight) {
+		return; // the game ignores one larger than the screen
+	}
+	int at = 1;
+	for (; at < s_sizeCount && (s_sizes[at][0] < p_width || (s_sizes[at][0] == p_width && s_sizes[at][1] <= p_height)); at++) {
+		if (s_sizes[at][0] == p_width && s_sizes[at][1] == p_height) {
+			return;
+		}
+	}
+	memmove(s_sizes + at + 1, s_sizes + at, (s_sizeCount - at) * sizeof(s_sizes[0]));
+	s_sizes[at][0] = p_width;
+	s_sizes[at][1] = p_height;
+	s_sizeCount++;
+}
+
+// As the game lists them (gfx/DeviceSDL.cpp ListModes): the driver's, and the usual heights in the screen's own shape where a
+// picture is scaled to the screen. The first is the screen's own (0 x 0).
+void ListSizes()
+{
+	s_sizes[0][0] = s_sizes[0][1] = 0;
+	s_sizeCount = 1;
+	const int most = SDL_arraysize(s_sizes);
+	int count = 0;
+	SDL_DisplayMode** modes = SDL_GetFullscreenDisplayModes(SDL_GetPrimaryDisplay(), &count);
+	for (int i = 0; modes && i < count; i++) {
+		AddSize(modes[i]->w, modes[i]->h, most - 14);
+	}
+	SDL_free(modes);
+#ifndef _WIN32
+	static const int c_heights[] = {480, 540, 600, 720, 800, 900, 1080, 1200, 1440, 1600, 1800, 2160};
+	int width;
+	int height;
+	Platform::GetDesktopSize(&width, &height);
+	for (size_t i = 0; i < SDL_arraysize(c_heights) && height; i++) {
+		if (c_heights[i] < height) {
+			AddSize((c_heights[i] * width / height + 1) & ~1, c_heights[i], most - 1);
+		}
+	}
+#endif
+	if (PlusSettings::Get(PlusSettings::eWidth) > 0) {
+		AddSize(PlusSettings::Get(PlusSettings::eWidth), PlusSettings::Get(PlusSettings::eHeight), most);
+	}
+}
+
+int Setting(PlusSettings::eSetting p_setting, int p_otherwise)
+{
+	int value = PlusSettings::Get(p_setting);
+	return value == PlusSettings::c_unset ? p_otherwise : value;
+}
+
+int HasRow(int p_row)
+{
+	switch (p_row) {
+	case eRow_Renderer:
+#if defined(_WIN32) && !defined(_WIN64)
+		return !SDL_getenv("LR2_GFX");
+#else
+		return 0; // there is only one
+#endif
+	case eRow_Language: {
+		unsigned int languages = s_game[0] ? GameFiles::Languages(s_game) : 0;
+		return (languages & (languages - 1)) != 0;
+	}
+	default:
+		return 1;
+	}
+}
+
+// Each row is a list of values: how many, and which is chosen.
+int RowCount(int p_row)
+{
+	static const int c_counts[eRow_Count] = {2, 0, SDL_arraysize(c_limits), PlusSettings::eDistance_Count, 2, 11, 11, 9};
+	return p_row == eRow_Size ? s_sizeCount : c_counts[p_row];
+}
+
+int RowValue(int p_row)
+{
+	int i;
+	switch (p_row) {
+	case eRow_Display:
+		return PlusSettings::WantsWindow();
+	case eRow_Size:
+		for (i = s_sizeCount - 1; i > 0; i--) {
+			if (s_sizes[i][0] == PlusSettings::Get(PlusSettings::eWidth) && s_sizes[i][1] == PlusSettings::Get(PlusSettings::eHeight)) {
+				break;
+			}
+		}
+		return SDL_max(i, 0);
+	case eRow_Limit:
+		for (i = SDL_arraysize(c_limits) - 1; i > 0 && c_limits[i] != PlusSettings::Get(PlusSettings::eFrameLimit); i--) {
+		}
+		return i;
+	case eRow_Distance:
+		return Setting(PlusSettings::eDrawDistance, PlusSettings::eDistance_Far); // what the detail level gives at the start
+	case eRow_Renderer:
+		return Setting(PlusSettings::eRenderer, PlusSettings::eRenderer_SDL);
+	case eRow_Effects:
+		return (Setting(PlusSettings::eSfxVolume, 800) + 50) / 100; // 0.8: InitialiseGameData
+	case eRow_Music:
+		return (Setting(PlusSettings::eMusicVolume, 800) + 50) / 100;
+	default:
+		return SDL_clamp(PlusSettings::Language(), 0, 8);
+	}
+}
+
+void SetRow(int p_row, int p_value)
+{
+	switch (p_row) {
+	case eRow_Display:
+		PlusSettings::Set(PlusSettings::eWindowed, p_value);
+		// The size of the one says nothing about the other.
+		PlusSettings::Set(PlusSettings::eWidth, 0);
+		PlusSettings::Set(PlusSettings::eHeight, 0);
+		break;
+	case eRow_Size:
+		PlusSettings::Set(PlusSettings::eWidth, s_sizes[p_value][0]);
+		PlusSettings::Set(PlusSettings::eHeight, s_sizes[p_value][1]);
+		break;
+	case eRow_Limit:
+		PlusSettings::Set(PlusSettings::eFrameLimit, c_limits[p_value]);
+		break;
+	case eRow_Distance:
+		PlusSettings::Set(PlusSettings::eDrawDistance, p_value);
+		break;
+	case eRow_Renderer:
+		PlusSettings::Set(PlusSettings::eRenderer, p_value);
+		break;
+	case eRow_Effects:
+		PlusSettings::Set(PlusSettings::eSfxVolume, p_value * 100);
+		break;
+	case eRow_Music:
+		PlusSettings::Set(PlusSettings::eMusicVolume, p_value * 100);
+		break;
+	case eRow_Language:
+		PlusSettings::SetLanguage(p_value);
+		break;
+	}
+}
+
+void SettingText(int p_row, char* p_out, int p_size)
+{
+	static const char* const c_distances[] = {"Near", "Medium", "Far", "Furthest"};
+	int value = RowValue(p_row);
+	switch (p_row) {
+	case eRow_Display:
+		SDL_strlcpy(p_out, value ? "Window" : "Full screen", p_size);
+		break;
+	case eRow_Size:
+		if (value) {
+			SDL_snprintf(p_out, p_size, "%d x %d", s_sizes[value][0], s_sizes[value][1]);
+		}
+		else {
+			SDL_strlcpy(p_out, RowValue(eRow_Display) ? "3/4 of the screen" : "The screen's own size", p_size);
+		}
+		break;
+	case eRow_Limit:
+		if (!value) {
+			SDL_snprintf(p_out, p_size, "The screen's rate (%d)", Platform::GetDesktopRefresh());
+		}
+		else if (c_limits[value] == PlusSettings::c_noLimit) {
+			SDL_strlcpy(p_out, "No limit", p_size);
+		}
+		else {
+			SDL_snprintf(p_out, p_size, "%d a second", c_limits[value]);
+		}
+		break;
+	case eRow_Distance:
+		SDL_strlcpy(p_out, c_distances[value], p_size);
+		break;
+	case eRow_Renderer:
+		SDL_strlcpy(p_out, value == PlusSettings::eRenderer_D3D8 ? "Direct3D 8" : "SDL", p_size);
+		break;
+	case eRow_Effects:
+	case eRow_Music:
+		SDL_snprintf(p_out, p_size, value ? "%d %%" : "Off", value * 10);
+		break;
+	default:
+		SDL_strlcpy(p_out, c_languages[value], p_size);
+		break;
+	}
+}
+
+void SettingsPage()
+{
+	static const char* const c_rows[eRow_Count][2] = {
+		{"Display", "Full screen or a window."},
+		{"Picture size", "How finely the game is drawn. Smaller is faster."},
+		{"Frame rate limit", "The most pictures a second. The screen's rate also makes use of a fast screen."},
+		{"Draw distance", "How far away things still appear."},
+		{"Renderer", "Try Direct3D 8 if the picture is wrong with SDL."},
+		{"Sound effects", "The volume of all but the music."},
+		{"Music", "The volume of the music."},
+		{"Language", "The game's texts. What plus has added is in English."}};
+	ClearList("Settings", "They are kept at once. Most of them are in the game too, under GAME OPTIONS.");
+	for (int i = 0; i < eRow_Count; i++) {
+		if (HasRow(i)) {
+			AddItem(i, c_rows[i][0], c_rows[i][1]);
+			SettingText(i, s_items[s_count - 1].m_Value, sizeof(s_items[0].m_Value));
+		}
+	}
+	AddItem(eId_Back, "Back", "");
+	s_page = ePage_Settings;
+}
+
+void Change(int p_by, int p_around)
+{
+	int row = s_items[s_at].m_Id;
+	if (row < 0) {
+		return;
+	}
+	int count = RowCount(row);
+	int value = RowValue(row);
+	unsigned int languages = row == eRow_Language ? GameFiles::Languages(s_game) : ~0u;
+	for (int i = 0; i < count; i++) {
+		value += p_by;
+		if (value < 0 || value >= count) {
+			if (!p_around) {
+				return;
+			}
+			value = value < 0 ? count - 1 : 0;
+		}
+		if (languages >> SDL_min(value, 31) & 1) {
+			break;
+		}
+	}
+	SetRow(row, value);
+	for (int i = 0; i < s_count; i++) { // the size's follows the display's
+		if (s_items[i].m_Id >= 0) {
+			SettingText(s_items[i].m_Id, s_items[i].m_Value, sizeof(s_items[i].m_Value));
+		}
+	}
+	s_dirty = 1;
+}
+
+// --- Online play: where the room service is, and whether it answers
+
+const Online::sApi* s_online; // while a check goes on
+Uint64 s_checkUntil;
+int s_onlineUsed;
+
+void StopCheck()
+{
+	if (s_online) {
+		s_online->SocketClose();
+		s_online = NULL;
+	}
+}
+
+void OnlinePage()
+{
+	Net::eRooms from;
+	const char* rooms = Net::RoomService(&from);
+	char text[1024];
+	SDL_snprintf(text, sizeof(text), "%s\n%s", *rooms ? rooms : "No address", from == Net::eRooms_Switch ?
+		"It comes from the switch /roomserver, which goes before what is set here." : from == Net::eRooms_Environment ?
+		"It comes from LR2_ROOMS in the environment, which goes before what is set here." :
+		"The room service brings the players of a room together. All who play together need the same one.");
+	ClearList("Online play", text);
+	AddItem(eId_Check, "Check whether it answers", "");
+	AddItem(eId_Address, "Change the address", "");
+	if (*PlusSettings::Rooms()) {
+		AddItem(eId_Usual, "Back to the usual address", "");
+	}
+	AddItem(eId_Back, "Back", "");
+	s_page = ePage_Online;
+}
+
+void CheckResult(const char* p_text)
+{
+	StopCheck();
+	SDL_strlcpy(s_status, p_text, sizeof(s_status));
+	SDL_Log("launcher: %s: %s", Net::RoomService(), p_text);
+	s_dirty = 1;
+}
+
+void StartCheck()
+{
+	static char s_authorities[c_path];
+	char url[300];
+	StopCheck();
+	const Online::sApi* online = Online::Get();
+	if (!online) {
+		CheckResult("The part for online play (lr2online) is missing beside the program.");
+		return;
+	}
+	if (!*Net::RoomService()) {
+		CheckResult("No address is set.");
+		return;
+	}
+	if (!Net::MayAskRooms()) {
+		CheckResult("Not asked: this is a test.");
+		return;
+	}
+	// No room has this name: the service says so, and nothing is opened there.
+	SDL_snprintf(url, sizeof(url), "%s/v1/check", Net::RoomService());
+	NetSystem::BesideProgram(s_authorities, sizeof(s_authorities), "cacert.pem");
+	CheckResult("Asking ...");
+	s_online = online;
+	s_onlineUsed = 1;
+	s_checkUntil = SDL_GetTicks() + 12000;
+	online->Socket(url, s_authorities);
+}
+
+void WorkOnCheck()
+{
+	static char s_data[Online::c_maxText];
+	Online::sEvent event;
+	while (s_online && s_online->Poll(event, s_data, sizeof(s_data))) {
+		if (event.type == Online::eSocketText) {
+			CheckResult(!strncmp(s_data, "no version", 10) ? "It answers, but it is for another version of the game." : !strncmp(s_data, "no ", 3) ?
+				"It answers. Online play can begin." : "Something answers there, but it is not a room service.");
+		}
+		else if (event.type == Online::eSocketClosed) {
+			char text[c_path];
+			SDL_Log("launcher: room service: %s", s_data);
+			SDL_snprintf(text, sizeof(text), "No room service answers there (%s).", event.size ? s_data : "closed");
+			CheckResult(text);
+		}
+	}
+	if (s_online && SDL_GetTicks() > s_checkUntil) {
+		CheckResult("No answer. Is the address right, and is this computer online?");
+	}
+	if (s_online && Replay::Active()) {
+		SDL_Delay(5); // a script's clock does not wait for the network
+	}
+}
+
+// Typing it: on a keyboard, or key by key on the screen.
+const char* const c_keyRows[] = {"1234567890", "abcdefghij", "klmnopqrst", "uvwxyz.-:/"};
+const char* const c_wideKeys[] = {"wss://", "Delete", "Usual", "Cancel", "Done"};
+enum { c_keyColumns = 10, c_plainKeys = 40, c_keyCount = 45 };
+enum { eKey_Scheme = c_plainKeys, eKey_Delete, eKey_Usual, eKey_Cancel, eKey_Done };
+
+void TypePage()
+{
+	SDL_strlcpy(s_typed, Net::RoomService(), sizeof(s_typed));
+	ClearList("Address of the room service", "");
+	s_page = ePage_Type;
+	s_typing = 1;
+	s_key = eKey_Done;
+	s_count = 0;
+	s_enterFree = 0;
+	s_before = ~0u; // what is still held was for the page before
+	SDL_SetHint(SDL_HINT_ENABLE_SCREEN_KEYBOARD, "0"); // not Steam's over ours
+	Platform::SetTextInput(1);
+}
+
+void EndTyping()
+{
+	Platform::SetTextInput(0);
+	s_typing = 0;
+	s_before = ~0u;
+	OnlinePage();
+	s_at = 1;
+}
+
+void Type(const char* p_text)
+{
+	for (; *p_text; p_text++) {
+		size_t length = strlen(s_typed);
+		if (*p_text > ' ' && *p_text <= '~' && length + 1 < sizeof(s_typed)) {
+			s_typed[length] = *p_text;
+			s_typed[length + 1] = 0;
+		}
+	}
+	s_status[0] = 0;
+	s_dirty = 1;
+}
+
+void Untype()
+{
+	size_t length = strlen(s_typed);
+	if (length) {
+		s_typed[length - 1] = 0;
+	}
+	s_status[0] = 0;
+	s_dirty = 1;
+}
+
+// What was typed as an address; 0: it cannot be one.
+int MakeAddress(char* p_out, int p_size)
+{
+	static const char* const c_schemes[][2] = {{"wss://", "wss://"}, {"ws://", "ws://"}, {"https://", "wss://"}, {"http://", "ws://"}, {"", "wss://"}};
+	for (size_t i = 0; i < SDL_arraysize(c_schemes); i++) {
+		size_t length = strlen(c_schemes[i][0]);
+		if (SDL_strncasecmp(s_typed, c_schemes[i][0], length)) {
+			continue;
+		}
+		const char* host = s_typed + length;
+		SDL_snprintf(p_out, p_size, "%s%s", c_schemes[i][1], host);
+		size_t end = strlen(p_out);
+		while (end && p_out[end - 1] == '/') {
+			p_out[--end] = 0;
+		}
+		return SDL_isalnum((unsigned char) *host) || *host == '[' ? !strstr(host, "://") && !strpbrk(host, "?#@\\\"") : 0;
+	}
+	return 0;
+}
+
+void FinishTyping()
+{
+	char address[PlusSettings::c_roomsLength];
+	if (!s_typed[0]) {
+		PlusSettings::SetRooms("");
+	}
+	else if (!MakeAddress(address, sizeof(address))) {
+		SDL_strlcpy(s_status, "This is not an address. It looks like wss://rooms.example.com", sizeof(s_status));
+		s_dirty = 1;
+		return;
+	}
+	else {
+		PlusSettings::SetRooms(strcmp(address, NETPLAY_ROOMS) ? address : "");
+	}
+	EndTyping();
+}
+
+void PressKey()
+{
+	if (s_key < c_plainKeys) {
+		char text[2] = {c_keyRows[s_key / c_keyColumns][s_key % c_keyColumns], 0};
+		Type(text);
+		return;
+	}
+	switch (s_key) {
+	case eKey_Scheme:
+		s_typed[0] = 0;
+		Type("wss://");
+		break;
+	case eKey_Delete:
+		Untype();
+		break;
+	case eKey_Usual:
+		s_typed[0] = 0;
+		Type(NETPLAY_ROOMS);
+		break;
+	case eKey_Cancel:
+		EndTyping();
+		break;
+	case eKey_Done:
+		FinishTyping();
+		break;
+	}
+}
+
+float s_keysY, s_keyWidth, s_keyHeight;
+
+void HandleTyping(unsigned int p_input)
+{
+	int row = s_key < c_plainKeys ? s_key / c_keyColumns : 4;
+	int column = s_key < c_plainKeys ? s_key % c_keyColumns : (s_key - c_plainKeys) * 2;
+	int before = s_key;
+	int step = row == 4 ? 2 : 1;
+	row = (row + (p_input & eDo_Up ? 4 : 0) + (p_input & eDo_Down ? 1 : 0)) % 5;
+	column = (column + (p_input & eDo_Left ? c_keyColumns - step : 0) + (p_input & eDo_Right ? step : 0)) % c_keyColumns;
+	int pressed = p_input & eDo_Yes;
+	if ((s_pointed || s_clicked) && s_keyWidth > 0 && s_mouseY >= s_keysY) {
+		int x = (int) ((s_mouseX - s_unit * 1.4f) / s_keyWidth);
+		int y = (int) ((s_mouseY - s_keysY) / s_keyHeight);
+		if (y < 5 && x >= 0 && x < c_keyColumns) {
+			row = y;
+			column = x;
+			pressed |= s_clicked;
+		}
+	}
+	s_key = row < 4 ? row * c_keyColumns + column : c_plainKeys + column / 2;
+	s_dirty |= s_key != before;
+	unsigned char keys[Platform::eKey_Count];
+	static int s_pasted;
+	Platform::ReadKeyboard(keys);
+	s_enterFree |= !keys[0x1c] && !keys[0x9c];
+	int paste = (keys[0x1d] || keys[0x9d]) && keys[0x2f];
+	if (paste && !s_pasted) {
+		char* text = SDL_GetClipboardText();
+		Type(text ? text : "");
+		SDL_free(text);
+	}
+	s_pasted = paste;
+	if (p_input & eDo_No) {
+		EndTyping();
+	}
+	else if (p_input & eDo_Done) {
+		FinishTyping();
+	}
+	else if (p_input & eDo_Delete) {
+		Untype();
+	}
+	else if (pressed) {
+		PressKey();
+	}
+}
+
+void TextEvent(unsigned int p_char)
+{
+	if (!s_typing) {
+		return;
+	}
+	s_lastPad = -1;
+	if (p_char == '\b') {
+		Untype();
+	}
+	else if (p_char == '\r') {
+		if (s_enterFree) {
+			FinishTyping();
+		}
+	}
+	else if (p_char > ' ' && p_char <= '~') {
+		char text[2] = {(char) p_char, 0};
+		Type(text);
+	}
+}
+
+// --- Finding the game's files
 
 void SearchPage()
 {
 	int at = s_at;
-	ClearList("Set up the game",
-		"LEGO Racers 2 plus needs the files of your own copy of the game (PC, 2001): the installed folder, the disc, or an image of the disc.");
+	ClearList("The game's files",
+		"Put the disc in, or have an image of it or the installed game on this computer. What is found is listed here:");
 	s_listed = GameFiles::ScanCount(s_scan);
 	for (int i = 0; i < s_listed; i++) {
 		const GameFiles::sSource* source = GameFiles::ScanResult(s_scan, i);
 		AddItem(i, source->m_Kind == GameFiles::eKind_Image ? "Disc image" :
 			source->m_Kind == GameFiles::eKind_Folder ? source->m_InPlace ? "Installed game" : "Game disc" :
-			source->m_Kind == GameFiles::eKind_Packed ? "Disc with packed files (install it first)" : "Incomplete copy", source->m_Path);
+			source->m_Kind == GameFiles::eKind_Packed ? "Disc that cannot be read here" : "Incomplete copy", source->m_Path);
 	}
 	AddItem(eId_Browse, "Look for it myself", "");
 	if (!s_scanning) {
 		AddItem(eId_Again, "Search again", "");
 	}
-	AddItem(eId_Quit, "Quit", "");
+	AddItem(eId_Back, "Back", "");
 	s_at = s_touched ? SDL_min(at, s_count - 1) : 0;
 	s_page = ePage_Search;
 }
@@ -578,7 +1160,7 @@ void Message(const char* p_text, int p_error)
 	if (!s_again) {
 		s_from = s_page;
 	}
-	ClearList(p_error ? "That did not work" : "Set up the game", p_text);
+	ClearList(p_error ? "That did not work" : "The game's files", p_text);
 	s_isError = p_error;
 	AddItem(eId_Back, "Back", "");
 	s_page = ePage_Message;
@@ -602,12 +1184,12 @@ int FoundPage(const char* p_path)
 		return 0;
 	}
 	if (s_source.m_Kind == GameFiles::eKind_Packed) {
-		Message("The game's files are packed for its installer here. Install the game from this disc first (on another computer, or with "
-			"Wine), then point at the installed folder.", 1);
+		Message("The game's files are packed for its installer here, in a way that this program cannot read. Install the game from this disc "
+			"(on another computer, or with Wine), then choose the installed folder.", 1);
 		return 1;
 	}
 	if (s_source.m_Kind == GameFiles::eKind_Damaged) {
-		Message("This copy of the game is incomplete: its files are cut off. Another copy or a new image of the disc is needed.", 1);
+		Message("This copy of the game is incomplete: its files are cut off, or some are missing. Another copy or a new image of the disc is needed.", 1);
 		return 1;
 	}
 
@@ -626,9 +1208,12 @@ int FoundPage(const char* p_path)
 	if (s_page != ePage_Found && s_page != ePage_Copy && s_page != ePage_Message) {
 		s_from = s_page;
 	}
+	if (s_source.m_Packed) {
+		SDL_strlcat(text, "The files are packed for the installer here. Copying unpacks them; nothing is installed.\n", sizeof(text));
+	}
 	ClearList("The game is here", text);
 	if (s_source.m_InPlace) {
-		AddItem(eId_Use, "Play with the files where they are", "The folder must stay there. Nothing in it is changed.");
+		AddItem(eId_Use, "Use the files where they are", "The folder must stay there. Nothing in it is changed.");
 	}
 	if (!same) {
 		char detail[c_path];
@@ -704,7 +1289,8 @@ void Finish(const char* p_folder)
 {
 	SDL_strlcpy(s_game, p_folder, sizeof(s_game));
 	GameFiles::Remember(p_folder); // failing that, it asks again next time
-	s_done = 1;
+	HomePage(eId_Play);
+	SDL_strlcpy(s_status, "The game's files are set up.", sizeof(s_status));
 }
 
 void StartCopy()
@@ -738,10 +1324,19 @@ void StopCopy()
 void Back()
 {
 	switch (s_page) {
-	case ePage_Search:
-		s_touched = 1;
+	case ePage_Home:
 		s_at = s_count - 1; // "Quit" is marked first
 		s_dirty = 1;
+		break;
+	case ePage_Settings:
+		HomePage(eId_Settings);
+		break;
+	case ePage_Online:
+		StopCheck();
+		HomePage(eId_Online);
+		break;
+	case ePage_Search:
+		HomePage(eId_Files);
 		break;
 	case ePage_Places:
 		SearchPage();
@@ -794,6 +1389,36 @@ void Choose()
 	case eId_Quit:
 		s_done = -1;
 		return;
+	case eId_Play:
+		PlusSettings::Set(PlusSettings::eLauncher, 1);
+		s_done = 1;
+		return;
+	case eId_Files:
+		if (s_scan) {
+			SearchPage();
+		}
+		else {
+			Search();
+		}
+		return;
+	case eId_Settings:
+		SettingsPage();
+		return;
+	case eId_Online:
+		OnlinePage();
+		return;
+	case eId_Address:
+		StopCheck();
+		TypePage();
+		return;
+	case eId_Usual:
+		PlusSettings::SetRooms("");
+		StopCheck();
+		OnlinePage();
+		return;
+	case eId_Check:
+		StartCheck();
+		return;
 	case eId_Up:
 		Up();
 		return;
@@ -809,6 +1434,9 @@ void Choose()
 	}
 	char path[c_path];
 	switch (s_page) {
+	case ePage_Settings:
+		Change(s_clicked && s_mouseX < s_valueX ? -1 : 1, 1);
+		break;
 	case ePage_Search:
 		if (!FoundPage(GameFiles::ScanResult(s_scan, id)->m_Path)) {
 			Message("It is not there any more.", 1);
@@ -866,11 +1494,57 @@ void Hints(float p_x, float p_y)
 		Platform::GetGamepadInfo(s_lastPad, &info);
 		signs = c_signs[info.m_Kind];
 	}
-	if (s_page != ePage_Copy) {
-		Button(s_lastPad >= 0 ? signs[0] : "Enter", &p_x, p_y, "Choose");
+	if (s_page == ePage_Type) {
+		static const char* const c_deletes[5] = {"3", "X", "#", "Y", "X"};
+		static const char* const c_starts[5] = {"8", "=", "=", "+", "="};
+		if (s_lastPad >= 0) {
+			Platform::sGamepadInfo info;
+			Platform::GetGamepadInfo(s_lastPad, &info);
+			Button(signs[0], &p_x, p_y, "Type");
+			Button(c_deletes[info.m_Kind], &p_x, p_y, "Delete");
+			Button(c_starts[info.m_Kind], &p_x, p_y, "Done");
+			Button(signs[1], &p_x, p_y, "Cancel");
+		}
+		else {
+			Button("Enter", &p_x, p_y, "Done");
+			Button("Ctrl+V", &p_x, p_y, "Paste");
+			Button("Esc", &p_x, p_y, "Cancel");
+		}
+		return;
 	}
-	if (s_page != ePage_Search) {
+	if (s_page != ePage_Copy) {
+		Button(s_lastPad >= 0 ? signs[0] : "Enter", &p_x, p_y, s_page == ePage_Settings && s_items[s_at].m_Id >= 0 ? "Next" : "Choose");
+	}
+	if (s_page != ePage_Home) {
 		Button(s_lastPad >= 0 ? signs[1] : "Esc", &p_x, p_y, s_page == ePage_Copy ? "Stop" : s_page == ePage_Folder ? "Folder above" : "Back");
+	}
+}
+
+void DrawKeys(float p_y, float p_width)
+{
+	float left = s_unit * 1.4f;
+	Fill(left, p_y, p_width, s_unit * 1.4f, c_panel);
+	// Its end is what is worked on.
+	const char* text = s_typed;
+	while (*text && TextWidth(text, s_unit * 0.6f) > p_width - s_unit) {
+		text++;
+	}
+	float end = Text(text, left + s_unit * 0.4f, p_y + s_unit * 0.4f, s_unit * 0.6f, c_white);
+	Fill(end + s_unit * 0.05f, p_y + s_unit * 0.3f, SDL_max(s_unit * 0.08f, 1.0f), s_unit * 0.8f, c_yellow);
+	s_keysY = p_y + s_unit * 2.0f;
+	s_keyWidth = p_width / c_keyColumns;
+	s_keyHeight = s_unit * 1.75f;
+	float gap = s_unit * 0.12f;
+	for (int i = 0; i < c_keyCount; i++) {
+		int wide = i >= c_plainKeys;
+		char letter[2] = {wide ? '\0' : c_keyRows[i / c_keyColumns][i % c_keyColumns], 0};
+		const char* label = wide ? c_wideKeys[i - c_plainKeys] : letter;
+		float x = left + (wide ? (i - c_plainKeys) * 2 : i % c_keyColumns) * s_keyWidth;
+		float y = s_keysY + (wide ? 4 : i / c_keyColumns) * s_keyHeight;
+		float width = s_keyWidth * (wide ? 2 : 1) - gap;
+		float height = s_unit * (wide ? 0.5f : 0.65f);
+		Fill(x, y, width, s_keyHeight - gap, i == s_key ? c_mark : c_panel);
+		Text(label, x + (width - TextWidth(label, height)) / 2, y + (s_keyHeight - gap - height) / 2, height, i == s_key ? c_yellow : c_white);
 	}
 }
 
@@ -887,7 +1561,7 @@ void DrawPage()
 	Text(name, s_width - left - TextWidth(name, s_unit * 0.45f), s_unit * 1.2f, s_unit * 0.45f, c_soft);
 
 	float y = s_unit * 3.6f;
-	if (s_page == ePage_Folder || s_page == ePage_Copy || s_page == ePage_Found) {
+	if (s_page == ePage_Folder || s_page == ePage_Copy || s_page == ePage_Found || s_page == ePage_Online) {
 		// The path in one line, what follows it as text.
 		char path[c_path];
 		SDL_strlcpy(path, s_text, sizeof(path));
@@ -896,7 +1570,7 @@ void DrawPage()
 		Fitted(path, left, y, width, s_unit * 0.55f, c_white);
 		y += s_unit * 1.2f;
 		if (s_text[length]) {
-			y = Wrapped(s_text + length + 1, left, y, width, s_unit * 0.5f, c_yellow);
+			y = Wrapped(s_text + length + 1, left, y, width, s_unit * 0.5f, s_page == ePage_Online ? c_soft : c_yellow);
 		}
 	}
 	else {
@@ -917,9 +1591,13 @@ void DrawPage()
 		y += s_unit * 1.6f;
 	}
 
+	if (s_page == ePage_Type) {
+		DrawKeys(s_unit * 3.6f, width);
+	}
+
 	int details = 0;
 	for (int i = 0; i < s_count; i++) {
-		details |= s_items[i].m_Detail[0];
+		details |= s_page != ePage_Settings && s_items[i].m_Detail[0];
 	}
 	float bottom = s_height - s_unit * 2.6f;
 	s_listY = y;
@@ -927,6 +1605,7 @@ void DrawPage()
 	s_shown = SDL_max((int) ((bottom - y) / s_rowHeight), 1);
 	s_top = SDL_clamp(s_top, s_at - s_shown + 1, s_at);
 	s_top = SDL_clamp(s_top, 0, SDL_max(s_count - s_shown, 0));
+	s_valueX = left + width * 0.7f;
 	for (int i = s_top; i < s_count && i < s_top + s_shown; i++) {
 		float row = y + (i - s_top) * s_rowHeight;
 		const sItem* item = &s_items[i];
@@ -934,7 +1613,19 @@ void DrawPage()
 			Fill(left - s_unit * 0.4f, row, width + s_unit * 0.8f, s_rowHeight - s_unit * 0.12f, c_mark);
 		}
 		float middle = row + (s_rowHeight - s_unit * 0.12f) / 2;
-		if (item->m_Detail[0]) {
+		if (s_page == ePage_Settings) {
+			float height = s_unit * 0.55f;
+			float half = width * 0.27f;
+			Fitted(item->m_Label, left, middle - height / 2, width * 0.42f, height, i == s_at ? c_yellow : c_white);
+			if (item->m_Value[0]) {
+				Text(item->m_Value, s_valueX - TextWidth(item->m_Value, height) / 2, middle - height / 2, height, i == s_at ? c_white : c_soft);
+				if (i == s_at) {
+					Text("<", s_valueX - half, middle - height / 2, height, c_yellow);
+					Text(">", s_valueX + half - TextWidth(">", height), middle - height / 2, height, c_yellow);
+				}
+			}
+		}
+		else if (item->m_Detail[0]) {
 			Fitted(item->m_Label, left, middle - s_unit * 0.62f, width, s_unit * 0.55f, i == s_at ? c_yellow : c_white);
 			Fitted(item->m_Detail, left, middle + s_unit * 0.2f, width, s_unit * 0.44f, c_soft);
 		}
@@ -958,6 +1649,9 @@ void DrawPage()
 			SDL_strlcpy(text, s_listed ? "The search is finished." : "Nothing found. Put a disc image into Downloads, or look for it yourself.", sizeof(text));
 		}
 		Fitted(text, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, s_scanning || s_listed ? c_soft : c_yellow);
+	}
+	else if (s_page == ePage_Settings) {
+		Fitted(s_items[s_at].m_Detail, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, c_soft);
 	}
 	else if (s_status[0]) {
 		Fitted(s_status, left, s_height - s_unit * 2.2f, width, s_unit * 0.42f, c_yellow);
@@ -989,6 +1683,14 @@ void HandleInput()
 {
 	int pad = s_lastPad;
 	unsigned int input = ReadInput();
+	if (s_page == ePage_Type) {
+		HandleTyping(input);
+		s_dirty |= pad != s_lastPad;
+		return;
+	}
+	if (s_page != ePage_Settings) { // through a list by the page
+		input |= (input & eDo_Left ? eDo_PageUp : 0) | (input & eDo_Right ? eDo_PageDown : 0);
+	}
 	int at = s_at;
 	if (input & eDo_Up) {
 		at = at ? at - 1 : s_before & eDo_Up && s_repeat > Platform::Milliseconds() + 300 ? s_count - 1 : 0; // around, but not while held
@@ -1028,12 +1730,18 @@ void HandleInput()
 	else if (input & eDo_Yes) {
 		Choose();
 	}
+	else if (s_page == ePage_Settings && input & (eDo_Left | eDo_Right)) {
+		Change(input & eDo_Left ? -1 : 1, 0);
+	}
 }
 
 // A slice of the work that goes on beside the picture: about a sixtieth of a second, or as much as a script counts on.
 void Work()
 {
 	Uint64 until = SDL_GetTicks() + 16;
+	if (s_online) {
+		WorkOnCheck();
+	}
 	if (s_page == ePage_Copy) {
 		int result;
 		do {
@@ -1086,13 +1794,17 @@ int Screen()
 		return -1;
 	}
 	OpenPicture();
-	Search();
+	ListSizes();
+	HomePage(eId_Play);
 	unsigned int frame = 0;
 	while (!s_done) {
 		Platform::sEvent event;
 		while (Platform::PollEvent(&event)) {
 			if (event.m_Type == Platform::eEvent_Close) {
 				s_done = -1;
+			}
+			else if (event.m_Type == Platform::eEvent_Text) {
+				TextEvent(event.m_Char);
 			}
 		}
 		if (s_done) {
@@ -1115,8 +1827,14 @@ int Screen()
 	if (s_copy) {
 		StopCopy();
 	}
-	GameFiles::EndScan(s_scan);
-	s_scan = NULL;
+	if (s_scan) {
+		GameFiles::EndScan(s_scan);
+		s_scan = NULL;
+	}
+	StopCheck();
+	if (s_onlineUsed) {
+		Online::Get()->Shutdown();
+	}
 	SDL_free(s_items);
 	s_items = NULL;
 	ClosePicture();
@@ -1125,7 +1843,7 @@ int Screen()
 	return s_done > 0;
 }
 
-const char* const c_again = "LR2_SETUP_DONE"; // for the second start
+const char* const c_again = "LR2_SETUP_DONE"; // for the second start: "here" if in the folder the first was started in
 
 int Restart()
 {
@@ -1136,7 +1854,7 @@ int Restart()
 	wchar_t program[c_path];
 	STARTUPINFOW start = {sizeof(start)};
 	PROCESS_INFORMATION info;
-	SetEnvironmentVariableA(c_again, "1");
+	SetEnvironmentVariableA(c_again, s_here ? "here" : "1");
 	if (!GetModuleFileNameW(NULL, program, c_path) || !CreateProcessW(program, GetCommandLineW(), NULL, NULL, TRUE, 0, NULL, NULL, &start, &info)) {
 		return eRun_Failed;
 	}
@@ -1164,10 +1882,16 @@ int Restart()
 	for (size_t at = 0; at < length && count < 1023; at += strlen(text + at) + 1) {
 		arguments[count++] = text + at;
 	}
-	setenv(c_again, "1", 1);
+	setenv(c_again, s_here ? "here" : "1", 1);
 	execv(program, arguments);
 	return eRun_Failed;
 #endif
+}
+
+// Nothing was ever chosen, neither here nor in the game's menus.
+int FirstTime()
+{
+	return !PlusSettings::Original() && !PlusSettings::Exists();
 }
 
 int Take(const char* p_folder)
@@ -1187,20 +1911,39 @@ int Chosen()
 
 int Run(const char* p_cmdLine)
 {
-	int again = SDL_getenv(c_again) != NULL;
-	int asked = !again && SDL_strcasestr(p_cmdLine, "/setup") != NULL;
-	if (!asked && GameFiles::HasGameData(".")) {
-		s_chosen = again;
-		return eRun_Here; // started in the game's folder, as ever
-	}
+	const char* again = SDL_getenv(c_again);
 	if (again) {
-		return eRun_Failed;
+		s_chosen = strcmp(again, "here") != 0;
+		return GameFiles::HasGameData(".") ? eRun_Here : eRun_Failed;
 	}
-
-	char folder[c_path];
-	const char* base = SDL_GetBasePath();
-	SDL_snprintf(folder, sizeof(folder), "%sgame", base ? base : "");
-	if (asked || !(Take(SDL_getenv("LR2_GAME_DIR")) || Take(base) || Take(folder) || (GameFiles::Remembered(folder) && Take(folder)))) {
+	int asked = SDL_strcasestr(p_cmdLine, "/setup") != NULL;
+	int plain = !p_cmdLine[strspn(p_cmdLine, " ")];
+	if (GameFiles::HasGameData(".")) {
+		// Started in the game's folder: with a switch (the test harness always has one), or once it is set up, as ever.
+		if (!asked && !(plain && FirstTime())) {
+			return eRun_Here;
+		}
+		char* folder = SDL_GetCurrentDirectory();
+		SDL_strlcpy(s_game, folder ? folder : ".", sizeof(s_game));
+		SDL_free(folder);
+		s_here = 1;
+		asked = 1;
+	}
+	else {
+		char folder[c_path];
+		char remembered[c_path];
+		const char* base = SDL_GetBasePath();
+		SDL_snprintf(folder, sizeof(folder), "%sgame", base ? base : "");
+		int known = GameFiles::Remembered(remembered);
+		// What was chosen in the launcher goes before a folder that lies beside the program.
+		if (Take(SDL_getenv("LR2_GAME_DIR")) || (known && Take(remembered)) || Take(base) || Take(folder)) {
+			asked |= plain && !known && FirstTime();
+		}
+		else {
+			asked = 1;
+		}
+	}
+	if (asked) {
 		int result = Screen();
 		if (result <= 0) {
 			return result ? eRun_Failed : 0;

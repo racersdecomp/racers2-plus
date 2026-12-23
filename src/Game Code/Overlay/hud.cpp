@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
 #include "Game Code/Overlay/hud.h"
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Overlay/Font.h"
@@ -2100,6 +2101,9 @@ void cHUDManager::InitialiseObject()
 	cObject::InitialiseObject();
 	HUDPositions.InitialiseHUDPositions();
 	gTheGameManager.pOverlayTextureManager->LoadHUDTextures(HUDMode);
+	if (!PlusSettings::Original()) {
+		gTheGameManager.pOverlayTextureManager->LoadMouseCursorTextures(); // PLUS: cMouseControl::InRace; later it would stay blank
+	}
 	if (HUDMode == HUDModeRace) {
 		CalcMapParameters();
 	}
@@ -2133,6 +2137,9 @@ void cHUDManager::ShutDownObject()
 		delete pHUDs[i];
 	}
 	gTheGameManager.pOverlayTextureManager->RemoveHUDTextures(HUDMode);
+	if (!PlusSettings::Original()) {
+		gTheGameManager.pOverlayTextureManager->RemoveMouseCursorTextures(); // PLUS
+	}
 	cObject::ShutDownObject();
 }
 

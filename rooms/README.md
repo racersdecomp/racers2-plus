@@ -23,16 +23,9 @@ It goes up together with the website, at `rooms.goldenbrick.racing`: [site/READM
 game. For an address of your own, change it there. The site's games ask the site for the address (`ROOMS` in `site/wrangler.toml`).
 
 1. Check: `curl https://rooms.goldenbrick.racing/` answers `LEGO Racers 2 plus: rooms, version 1`.
-2. Try it before building anything: start the game with `/roomserver wss://rooms.goldenbrick.racing`, then MULTIPLAYER >
+2. Try it: the launcher (`/setup`) > Online play > Check whether it answers. Then in the game MULTIPLAYER >
    ONLINE > OPEN A ROOM, and join from another computer, best on another internet connection (a phone's hotspot).
-3. For the desktop builds put the address into `port/online/server.h`:
-
-   ```
-   #define NETPLAY_ROOMS "wss://rooms.goldenbrick.racing"
-   ```
-
-   Build and package again (`python3 tools/linux.py package`, `python tools/port.py build`) and commit it. From then on ONLINE works
-   without a switch.
+3. The desktop builds have the address built in (`port/online/server.h`), and players can set another in the launcher.
 
 ## Afterwards
 

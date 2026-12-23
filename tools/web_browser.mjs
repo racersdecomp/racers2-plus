@@ -121,7 +121,7 @@ try {
       const k = { key: letter ? name.toLowerCase() : name === 'Space' ? ' ' : name,
         code: letter ? 'Key' + name.toUpperCase() : name,
         windowsVirtualKeyCode: letter ? name.toUpperCase().charCodeAt(0) : KEYS[name] };
-      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k });
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...k, ...(k.key?.length === 1 && { text: k.key }) });
       await sleep(1000 * held);
       await send('Input.dispatchKeyEvent', { type: 'keyUp', ...k });
     } else if (kind === 'click') { // click:X:Y, parts of the canvas

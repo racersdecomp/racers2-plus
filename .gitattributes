@@ -1,4 +1,5 @@
 *.sh text eol=lf
+*.cmd text eol=crlf
 src/stubs_auto.cpp merge=union
 tools/stub_addresses.txt merge=union
 tools/header_pads.tsv merge=union
