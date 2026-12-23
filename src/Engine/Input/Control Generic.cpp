@@ -8,6 +8,7 @@
 #include "Engine/Networking/Network.h"
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Engine/Core/Timing.h"
+#include "Engine/Core/Net Play.h" // PLUS
 
 #include "port/input.h" // PLUS
 
@@ -356,6 +357,12 @@ void cControlInterface::ReadController(cObject* p_owner, cControlData& p_state, 
 		if (m_Paused == 1 || record->DoesNotReplay == 1 || p_live == 1) {
 			PollInputDevices(1);
 			p_state = record->CurrentData;
+		}
+		else if (NetTicking() && record->IsRemote == 0) {
+			// PLUS: netplay's ticks are not this clock's: who joined a race late has run them in no time. The wait below froze
+			// his game after the race for as long as he had missed. So: what was read last.
+			PollInputDevices(0);
+			p_state = *record->GetLastUsedData();
 		}
 		else {
 			if (record->IsRemote == 0) {

@@ -41,6 +41,7 @@
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/Object Control.h"
+#include "Engine/Objects/Pause.h"
 #include "Engine/Physics/Rigid Physics.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Engine/Render/Overlay.h"
@@ -204,6 +205,8 @@ unsigned int s_cut, s_desync;
 unsigned int s_seed, s_version, s_end, s_vanish, s_bye;
 int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps;
 int s_speed = 1;
+int s_ticking;           // RunTick is at work
+unsigned int s_frameAt;  // ms of the last frame in a race, 0 for none
 int s_hitch; // /nethitch
 int s_configured, s_ready; // the switches are read; online play is possible
 int s_lag, s_jitter, s_loss;
@@ -1384,9 +1387,11 @@ void RunTick(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 		p_list->ValidatePhysicalAndCollidables();
 	}
 	SubFrame::BeginTick();
+	s_ticking = 1;
 	p_list->StoreOldPQ();
 	p_list->MoveAllObjects(p_dt);
 	p_list->UpdateAllObjects(p_dt);
+	s_ticking = 0;
 	NetSimSettle();
 	p_timer->m_Ticks++;
 }
@@ -3353,8 +3358,15 @@ public:
 	int RunTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_tickTime, float& p_dt)
 	{
 		if (s_phase != eSync && s_phase != eRace && s_phase != eFree) {
+			s_frameAt = 0;
 			return 0;
 		}
+		// For the test: no frame of a race or of its results may hang.
+		unsigned int frame = (unsigned int) Ms();
+		if (s_frameAt && frame - s_frameAt > 1000) {
+			Log("stood still for %u ms before tick %u", frame - s_frameAt, s_next);
+		}
+		s_frameAt = frame;
 		if (RaceGone()) {
 			if (s_phase == eRace && !s_watch) {
 				Alone("THE RACE ENDED");
@@ -3383,7 +3395,11 @@ public:
 
 		sDriver& me = s_drivers[Own()];
 		const double perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
-		unsigned int target = s_first + (unsigned int) ((now - s_clockStart) / perTick) + 1;
+		const int paused = gPauseMode.m_Paused && !Active(); // nobody waits for him; ticks would take the menu's keys
+		if (paused) {
+			s_clockStart = now - (s_next - s_first) * perTick;
+		}
+		unsigned int target = paused ? s_next : s_first + (unsigned int) ((now - s_clockStart) / perTick) + 1;
 		int ran = 0;
 		while (s_next < target && ran < 4 && !RaceGone()) { // gone: Detach, in the next frame
 			if (s_phase == eRace && s_finish) {
@@ -3476,6 +3492,7 @@ public:
 	}
 
 	int Resimulating() { return s_resim; }
+	int Ticking() { return s_ticking; }
 
 	int Hold(void* p_unknown)
 	{

@@ -336,6 +336,10 @@ def main():
             fine = (fine and bool(end) and int(end[2]) > 0 and "alone: " not in log.split(" race over:")[0].split(" end: ")[0]
                     and (int(end[1]) >= a.ticks or " race over:" in log) and run.outcome() == "exit"
                     and (bool(gone) or "DESYNC" not in log))
+        hung = [int(ms) for ms in re.findall(r" stood still for (\d+) ms", log)]
+        if max(hung, default=0) > 3000:  # less may be the loading of the menus
+            print(f"a frame took {max(hung)} ms")
+            fine = False
         if not fine:
             print("^^ not as it should be")
         ok = ok and fine

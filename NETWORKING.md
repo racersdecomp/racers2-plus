@@ -239,6 +239,7 @@ python tools/netplay_test.py --players 5 --each 1 "/netvanish 500" --gone 1     
 python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiners' settings and window differ
 python tools/netplay_test.py --sides linux,x86 --map 2 3 --ticks 9000 --speed 6 --lag 12 --loss 3   # crossplay
 python tools/netplay_test.py --sides linux,x86 --hitch 100 --races 3 --mode 1 --cut 150 --ticks 9000 -- /netfinish 0   # slow computers: races end, and are left, in frames of several ticks
+python tools/netplay_test.py --sides linux,linux,linux --late 15 --mode 1 --races 2 --cut 700 --ticks 9000 -- /netfinish 0   # joins a race late: no frame may hang afterwards
 python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host; --side linux
 python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots; also PAD, CLICK, RCLICK (port/netplay.cpp); a web side gets them as the browser's own
 python tools/netplay_test.py --keys host.txt join.txt --save 1 GameSave   # side 1 has a saved game: its garage's cars

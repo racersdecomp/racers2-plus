@@ -16,6 +16,7 @@ public:
 	virtual void BeforeTick(cGameLoopTimeController* p_timer) = 0; // the ordinary loop's ticks
 	virtual int AfterTick(cGameLoopTimeController* p_timer) = 0;   // 1: no more ticks in this pass
 	virtual int Resimulating() = 0; // a tick is run again: what leaves the game's memory is not done a second time
+	virtual int Ticking() = 0;      // a tick by netplay's own count, which may be ahead of or behind this machine's clock
 	virtual int Hold(void* p_unknown) = 0; // 1: netplay keeps this sound buffer, a rolled back tick may want it again
 	virtual int Active() = 0;       // no pause
 	virtual int LocalRacer() = 0;   // in a race of netplay: which racer this machine's player drives; else -1
@@ -41,6 +42,11 @@ extern cNetplayHooks* gpNetplay;
 inline int NetResim()
 {
 	return gpNetplay && gpNetplay->Resimulating();
+}
+
+inline int NetTicking()
+{
+	return gpNetplay && gpNetplay->Ticking();
 }
 
 inline int NetHold(void* p_unknown)
