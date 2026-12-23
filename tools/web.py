@@ -77,7 +77,11 @@ SDL_FIXES = {
 """, """    while (*swapchain_texture == NULL) {
         WebNextRefresh();
 """),
-        ("static bool WEBGPU_WaitAndAcquireSwapchainTexture(", """EM_ASYNC_JS(void, WebNextRefresh, (void), { await new Promise(resolve => requestAnimationFrame(resolve)); });
+        ("static bool WEBGPU_WaitAndAcquireSwapchainTexture(", """EM_ASYNC_JS(void, WebNextRefresh, (void), {
+    const from = performance.now();
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    Module["lr2Perf"].card(performance.now() - from);
+});
 
 static bool WEBGPU_WaitAndAcquireSwapchainTexture("""),
         # one write for each uniform buffer, not one for each of the frame's few hundred settings
