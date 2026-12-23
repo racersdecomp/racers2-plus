@@ -97,7 +97,8 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 ## Differences from the native build
 
 - No CD check: `cSecondaryManager::DoCDCheck` answers yes, a page has no drive to look at.
-- Always windowed (the canvas), and no `/options` dialog.
+- Always windowed (the canvas), and no `/options` dialog. Full screen is the browser's: F11, or the page's own `requestFullscreen`; the
+  game leaves both alone.
 - The music's refill runs from the frame's event pump, not from a thread.
 - Indexed triangle strips are drawn as lists (below).
 - GAME OPTIONS > GRAPHICS has no SCREEN RESOLUTION slider (three rows, the native build has four). The game shows it
@@ -119,12 +120,14 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 - The game's heap must stay the game's: sending its allocations to `malloc` made the menu crash (its overruns then hit
   other people's blocks).
 
-## SDL's WebGPU backend (pinned commit)
+## SDL in the browser (pinned commit)
 
 Fixed in a copy of its source at build time (`SDL_FIXES` in `tools/web.py`):
 
 - the depth test was off unless depth writes were on as well (the sea was drawn over the cars);
-- a negative depth bias was cast to unsigned (found by reading, not seen).
+- a negative depth bias was cast to unsigned (found by reading, not seen);
+- making a window that is not full screen ended the full screen of any element of the page;
+- F11 was taken from the browser (`preventDefault`), as every key is.
 
 Worked around in `gfx/DeviceSDL.cpp`:
 
