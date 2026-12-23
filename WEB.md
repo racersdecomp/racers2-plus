@@ -39,6 +39,10 @@ the installed game that `toolchain/local.json` names (about 430 MB, all read int
 because its static constructors already read them). Without the server, or with `?pick`, the page asks for the
 installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB.
 
+**Movies on demand.** A page need not have the movies at the start: with an empty file in the place of each, the game calls
+`Module.bringMovie(path)`, if the page defines it, and waits for its promise before it opens that movie. A file that is still
+empty then is a movie that is skipped. `shell.html` does not use it; the public site does.
+
 Query parameters: `?asyncify`, `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
 ## How far it gets
