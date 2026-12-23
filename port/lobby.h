@@ -35,6 +35,7 @@ struct sPlayer {
 	int cards[tTourCardCount]; // tour: the upgrade cards picked in the running series
 	int away;    // still in the last race
 	int linked, rtt;
+	int rating;  // port/rating.h; 0: not known yet
 	int left;    // he said goodbye
 };
 

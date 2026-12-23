@@ -126,6 +126,8 @@ def start(index, a, rt, game_args):
     for k, file in getattr(a, "save", ()):
         if int(k) == index + 1:
             shutil.copyfile(file, saved / "GameSave")
+    if index in getattr(a, "rating", {}):
+        (docs / "Games/LEGO Racers 2/plus.cfg").write_text(f"elo {a.rating[index]}\n")
     env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"))
     if windows:
         syms = port.our_symbols()
@@ -202,6 +204,31 @@ def start(index, a, rt, game_args):
     return Run(p, d, docs, side)
 
 
+def check_ratings(runs, gone, start):
+    """The ratings that every side computed after each race, and what each has in its plus.cfg (not on the web). -> all right"""
+    good, seen = True, {}
+    for i, r in enumerate(runs):
+        log = r.log()
+        if i not in gone:
+            races = re.findall(r"((?: *\d+ rating: racer .*\n)+)", log)
+            for k, race in enumerate(reversed(races)):  # who came later has only the last ones
+                lines = re.findall(r"rating: (racer .*)", race)
+                if seen.setdefault(k, lines) != lines:
+                    good = False
+                    print(f"RATINGS DIFFER on {r.d.name}: {lines}, not {seen[k]}")
+        kept = re.findall(r"rating kept: (\d+), at the start (\d+)", log)
+        file = r.docs / "Games/LEGO Racers 2/plus.cfg"
+        m = re.search(r"^elo (\d+)", file.read_text(), re.M) if file.exists() else None
+        if kept or m:
+            has = m[1] if m else str(start.get(i, 1000))
+            wrong = r.side != "web" and kept and has != kept[-1][0]
+            good = good and not wrong
+            print(f"rating of side {i + 1}: {' '.join(f'{b}->{a}' for a, b in kept)}, stored {has if r.side != 'web' else '?'}{' WRONG' if wrong else ''}")
+    for k in sorted(seen, reverse=True):
+        print("\n".join(seen[k]))
+    return good
+
+
 def check_sounds(runs):
     """How full the tables of loaded sounds and samples (LR2_SOUND_LOG; a browser does not tell) and of objects got. -> all right
     A full table is right only if LR2_SOUND_SLOTS made it small to try that out; else a quarter must stay free."""
@@ -275,7 +302,9 @@ def main():
     p.add_argument("--save", nargs=2, action="append", default=[], metavar=("K", "FILE"), help="a saved game for side K, from 1 (not on the web)")
     p.add_argument("--menu", action="store_true", help="with --code and --keys: from the main menu")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
+    p.add_argument("--rating", default="", help="the players' ratings at the start, by side: 1000,1200 (not on the web)")
     a, extra = p.parse_known_args()
+    a.rating = {i: int(x) for i, x in enumerate(a.rating.split(",")) if x}
     if not (0 <= a.map[0] <= 4 and 1 <= a.map[1] <= 4):
         p.error("--map: a world from 0 to 4 and a track from 1 to 4")
     os.environ["LR2_SHARED"] = port.config()["shared"]
@@ -324,7 +353,7 @@ def main():
             if run.proc.poll() is None and time.time() > run.proc.limit:
                 run.stop()
         time.sleep(0.2)
-    ok = True
+    ok = check_ratings(runs, gone, a.rating)
     for i, run in enumerate(runs):
         log = run.log()
         print(f"== {role_name(i)} ({run.side}): {run.outcome() or 'no result'}")

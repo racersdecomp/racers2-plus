@@ -1,6 +1,7 @@
 // PLUS: netplay_room.h.
 #include "netplay_room.h"
 #include "netplay_screen.h"
+#include "rating.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -44,6 +45,7 @@ unsigned int s_revision = 1; // of the own loadout
 Lobby::sLoadout s_sent;
 int s_emotes, s_emote;
 unsigned int s_outAt[Net::c_maxPeers];
+int s_goodbye = -1;     // the slot that is being removed because it said so
 int s_inside;           // once in a room, until out of it: the service may go away meanwhile
 unsigned int s_since;   // on the way in
 
@@ -368,6 +370,7 @@ void OnState(int p_from, cIn& p_in)
 	int leader = p_in.Byte();
 	unsigned int links = p_in.Byte();
 	int ready = p_in.Byte(), round = p_in.Byte();
+	int rating = Rating::Clamp((int) p_in.Short());
 	int cards[tTourCardCount];
 	for (int i = 0; i < tTourCardCount; i++) {
 		cards[i] = p_in.Byte();
@@ -399,6 +402,7 @@ void OnState(int p_from, cIn& p_in)
 	ReadEmote(p_from, emotes, emote);
 	player.ready = ready;
 	player.round = round;
+	player.rating = rating;
 	player.away = 0;
 	memcpy(player.cards, cards, sizeof(player.cards));
 	if (revision != member.revision) {
@@ -518,6 +522,7 @@ sMember& Member(int p_slot) { return s_members[p_slot]; }
 Net::cTransport* Link() { return s_link; }
 int Failed() { return s_final && (s_me < 0 || s_setup.host); }
 int Inside() { return s_inside; }
+int SaidBye(int p_slot) { return p_slot == s_goodbye; }
 
 int Count()
 {
@@ -787,7 +792,9 @@ void Receive()
 		case eBye:
 			if (in.Done()) {
 				Lobby::State().players[from].left = 1;
+				s_goodbye = from;
 				Remove(from);
+				s_goodbye = -1;
 			}
 			break;
 		}
@@ -912,6 +919,7 @@ void SendStates(unsigned int p_now, int p_force)
 		state.Byte(links);
 		state.Byte(me.ready);
 		state.Byte(me.round);
+		state.Short(me.rating);
 		for (i = 0; i < tTourCardCount; i++) {
 			state.Byte(me.cards[i]);
 		}

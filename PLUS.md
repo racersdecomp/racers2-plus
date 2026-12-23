@@ -209,7 +209,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 - A player who drops mid-race: their car is removed (no computer takes it over). "Netplay" below.
 - Joining a room with a race running is allowed: the newcomer spectates it, then joins the lobby. "Watching a race" below.
 - Finish limit stays 30 s after the winner.
-- Grid: random for the first race, then the last result, winner first.
+- Grid: the first race by rating, the best at the back (owner, 2026-12-23; before: random), then the last result, winner first.
 - Catch-up (tour): the bottom third (rounded down, at least one) takes an extra upgrade card. "The tour for several players" below.
 
 ## Special vehicles in the main game (owner, 2026-12-22), to build after the multiplayer decisions
@@ -332,7 +332,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
   detail level apply.
 - Catch-up is off, and so are the cheats that touch the race ("Cheats"). Force feedback only for the own car.
 - **Finish**: once the first is in, the others have 30 s, with a countdown; then the race ends and the places are as they are.
-  **Grid**: the first race's is drawn, after that as the last race ended, the winner in front. Who was not in that race stands behind.
+  **Grid**: the first race's by rating, the best at the back ("Rating"), after that as the last race ended, the winner in front. Who was not in that race stands behind.
 - No pause while others are racing. After the finish each goes back to the lobby; once all others are gone, the game goes on alone
   (its pause menu has quit).
 - A player leaving or lost (5 s without a datagram): a message, and the car is gone, with driver, held weapon and dot on the map;
@@ -389,6 +389,28 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
 - The players of a room learn each other's internet addresses. The site's Read Me and the Linux package's README say so; ONLINE no longer does ("No explanations on the pages").
 - Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
+
+## Rating (owner, 2026-12-23): built; the details decided, review
+
+"And how about a multiplayer elo rating? It'll just be stored locally so easy to cheat, but it's not that serious lol", and: "sort the
+initial grid by elo reverse so best player is in back".
+
+- Everybody starts at 1000. Each keeps only their own, in plus.cfg (`elo`, 100 to 3000), so the site's "Download everything" has it.
+  In a race all compute from the numbers that each told the others in the lobby.
+- After a race every pair of racers counts as one game of Elo (scale 400); the change is 32 times the mean of (result - expected). So at most
+  32 whether two or eight race: between equals +16 for the first, -16 for the last, nothing for the middle.
+- **Every online race counts**: single, each of a league, each of a tour (cards and all), laps as they are. Split screen on one computer
+  does not: it has no online players, and online there is one player for each computer. Who watches is not rated.
+- **Who leaves, or whose program ends, in a race** is behind all who stayed. The loss is written when the race starts and replaced at the
+  finish, so ending the program does not help. Who leaves after their own finish keeps their place.
+- **A lost connection**: who falls out of the room themselves (or out of step) keeps the old rating; for the others they were last. If all the others
+  fall silent, nobody can tell whose connection it was, so those count for nothing; those who said goodbye count as beaten once the
+  one who is left finishes. Pulling the cable therefore saves a rating: accepted. If the leader goes, the race and its rating go on.
+- A race that nobody finishes changes nothing; nor does leaving while the race loads.
+- **First grid**: the lowest rating in front, the best at the back, equal ones in random order. "First" is a room's first race; later ones, a new
+  league or tour included, start as the last race ended. The leader makes the grid from the same ratings and sends it with the race.
+- Shown: the rating beside each name in the lobby; on the results page, below the box, places, new ratings and changes.
+- What another player says of themselves is only range checked: a false number changes at most 32 points of others in a race.
 
 ## The tour for several players: decided, review
 

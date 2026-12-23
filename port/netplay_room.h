@@ -151,6 +151,7 @@ void SendStates(unsigned int p_now, int p_force);
 void RaceFrame(unsigned int p_now, unsigned int p_racers); // during a race; p_racers: slots whom the race itself keeps in touch with
 
 void Drop(int p_slot, eReason p_why); // out of the room, and told so
+int SaidBye(int p_slot);              // while sEvents::left is told of him: he left by himself
 void Gone(int p_slot);                // the same without a word: the leader said so
 void Leave();                         // this player is out of it, for whatever reason: from here on alone
 void Resume();                        // back from a race: what was not heard meanwhile does not count

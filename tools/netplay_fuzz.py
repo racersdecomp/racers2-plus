@@ -38,6 +38,8 @@ def u32(*values):
 
 
 class Peer:
+    rating = 1000
+
     def __init__(self, port=0):
         self.s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self.s.bind(("127.0.0.1", port))
@@ -63,7 +65,7 @@ class Peer:
         return 1
 
     def state(self, ready, revision, ack, leader=0):
-        return self.packet(STATE, u32(self.ms(), 0) + b"\0\0" + u32(1) + bytes([leader, 3, ready, 0]) + bytes(CARDS)
+        return self.packet(STATE, u32(self.ms(), 0) + b"\0\0" + u32(1) + bytes([leader, 3, ready, 0]) + struct.pack("<H", self.rating) + bytes(CARDS)
                            + u32(revision, ack, 0) + bytes(3))
 
     def get_ready(self, seconds):
@@ -223,7 +225,7 @@ def watch(peer, rng, seconds, log, bad):
         return bad.append("the joiner sent no car")
     series = u32(0, 0, 1, 1, 0, 0, 1, 1, *[0] * 12, 9, *[0] * 16)
     start = u32(race, 9) + bytes([2, 5, 30, 2])
-    start += b"".join(bytes([slot, grid]) + u32(fnv(loadout)) + bytes(CARDS) for slot, grid in ((0, 1), (2, 2))) + series
+    start += b"".join(bytes([slot, grid]) + struct.pack("<H", 1000) + u32(fnv(loadout)) + bytes(CARDS) for slot, grid in ((0, 1), (2, 2))) + series
     here = peer.packet(HERE, u32(race) + bytes([0, 3, 0, 0]))
     brief = [peer.packet(BRIEF, u32(race) + b"\0\2" + start)] + [peer.packet(BRIEF, u32(race) + bytes([k]) + loadout) for k in (1, 2)]
     good = 0
@@ -339,7 +341,7 @@ def main():
                         good[rng.randrange(len(good))] = rng.getrandbits(8)
                     peer.send(peer.packet(STATE, bytes(good) if i % 4 else rng.randbytes(len(good))))
                     peer.send(peer.packet(LOADOUT, rng.randbytes(rng.randrange(1000))))
-                    peer.send(peer.packet(START, u32(1, 2) + bytes([2, 1, 30, 2]) + rng.randbytes(2 * (6 + CARDS) + SERIES)))
+                    peer.send(peer.packet(START, u32(1, 2) + bytes([2, 1, 30, 2]) + rng.randbytes(2 * (8 + CARDS) + SERIES)))
                     peer.send(peer.packet(rng.choice([ACCEPT, LAUNCH, INPUT]), rng.randbytes(rng.choice([4, 60, 300]))))
                     if i % 50 == 0:
                         peer.send(peer.packet(ROSTER, u32(i) + bytes([3 | rng.getrandbits(8)]) + u32(5, 6) + rng.randbytes(24) + rng.randbytes(64)))

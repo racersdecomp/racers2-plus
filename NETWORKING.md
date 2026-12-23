@@ -226,6 +226,7 @@ generators, racers, physical objects) is compared.
 | `port/lobby.cpp` | the lobby's pages and the checks on what arrives |
 | `port/netplay_screen.cpp` | messages, the countdown, emotes and their wheel |
 | `port/netplay_socket.cpp` | UDP |
+| `port/rating.h` | the sums of the ratings; `netplay.cpp` "the rating" uses them |
 
 The datagrams go through `Net::cTransport` (`port/netplay_transport.h`), which asks only for what a WebRTC data channel also
 gives. There are two: UDP (`port/netplay_socket.cpp`), below, and WebRTC by room code ("Playing by room code").
@@ -289,7 +290,7 @@ that depends on the camera and draws random numbers in a tick needs it too: run 
 - **The leader leaves**: the lowest slot of those who race leads, or the lowest if none does. All find the same one without asking.
 - **Out of step**: whoever differs from more than half of the others leaves the room and drives on alone, without the other cars; the others race on.
 - **Finish**: 30 s after the first is in the computer drives whoever is still out, and the race ends (`c_finishSeconds`).
-- **Grid**: the first race's order is drawn, later ones start as the last race ended, the winner in front (`c_grid` and `MakeGrid`).
+- **Grid**: the first race's order is by rating, the best at the back, later ones start as the last race ended, the winner in front (`c_grid` and `MakeGrid`).
 - The game's table of active weapons held 16; eight armed cars overran it. It has 64 now, and a check.
 
 ### The room and the lobby
@@ -315,6 +316,14 @@ positions and bounds finite, driver part indices against the part lists, the nam
 points, slots and grid. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
 authentication: whoever knows the address and port of a waiting room can join it, and the leader can remove him; a removed
 player's key is refused until the room closes, but a restarted game has another key.
+
+### Ratings
+
+What counts: [PLUS.md](PLUS.md) "Rating". Each player's `eState` has his rating (clamped by who gets it), the leader's start all of them; a member accepts the start
+only if each is what that player told him. From the start on they do not change, and each side computes all changes with + - * /
+alone, so all get the same. `PlusSettings` is not among the memory that a rollback puts back: plus.cfg is written in a race.
+`netplay_test.py` compares every side's changes and the stored rating; `--rating 1000,1200` gives them at the start. (`/netcut` ends
+racer 1's race where he is: his place is then the one he has, not the first.)
 
 ### Spectators
 

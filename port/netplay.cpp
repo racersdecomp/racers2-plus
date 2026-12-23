@@ -57,6 +57,7 @@
 #include "Game Code/Game Control/Demo Mode.h"
 #include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Control/Race Control.h"
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Overlay/Font.h"
@@ -70,6 +71,7 @@
 #include "netplay_room.h"
 #include "netplay_screen.h"
 #include "netplay_transport.h"
+#include "rating.h"
 #if __has_include("netplay_build.h")
 #include "netplay_build.h" // tools/port.py, tools/linux.py: NETPLAY_BUILD, a hash of the sources
 #else
@@ -97,7 +99,7 @@ using Room::cIn;
 using Room::cOut;
 
 enum {
-	c_protocol = 6,
+	c_protocol = 7,
 	c_port = 47624,
 	c_players = Room::c_players,
 	c_window = 8,       // ticks run ahead of the last controls that are here
@@ -123,7 +125,7 @@ enum {
 };
 const unsigned int c_never = 0xffffffffu;
 
-// Who starts where: the first race at random, then as the last one ended, the winner in front. The leader decides; only the
+// Who starts where: the first race by rating, the best at the back, then as the last one ended, the winner in front. The leader decides; only the
 // order travels.
 enum eGrid { eGridWinnerFirst, eGridRandom, eGridBySlot };
 const eGrid c_grid = eGridWinnerFirst;
@@ -146,6 +148,7 @@ struct sStart {
 	int count;
 	int slot[c_players];  // of each racer
 	int grid[c_players];  // its place, from 1
+	int rating[c_players]; // as each has told everybody: all compute the changes from these
 	unsigned int loadout[c_players]; // hashes, as the leader has them
 	int cards[c_players][tTourCardCount];
 	Lobby::sSeries series;
@@ -155,6 +158,7 @@ struct sStart {
 struct sDriver {
 	int slot;
 	int gone;            // out of the room: no controls are taken from it any more
+	int bye;             // ... and he said so
 	int ended;           // his car is out of the race from tick `end` + 1: agreed, never changed
 	unsigned int end;    // c_never: not known
 	unsigned int have;   // its controls are here up to this tick
@@ -249,6 +253,9 @@ const char* s_quit;      // why he stops watching, or 0
 unsigned int s_keysBefore;
 float s_volumes[2] = {-1.0f, -1.0f}; // the player's own, while catching up without a sound
 int RacerOf(int p_slot);
+int NumActive();
+void Rate();
+void Keep(int p_rating);
 
 // --- the race
 sDriver s_drivers[c_players];
@@ -261,6 +268,13 @@ unsigned int s_next;     // the next tick to run
 unsigned int s_confirmed; // everybody's controls are here up to this tick
 unsigned int s_rollback; // earliest tick run with wrong controls, or c_never
 unsigned int s_finish;   // the tick the race ended in, or 0
+
+// --- the rating (below: "the rating")
+int s_rated;            // the race that runs counts, and is not settled yet
+int s_ratingBefore;     // the own one at its start
+unsigned int s_ownIn;   // the tick this player finished in, or 0
+int s_ownSettled;       // ... and what he gets for it is kept
+int s_changes[c_players], s_placed[c_players], s_showChanges; // by racer, for the results page
 unsigned int s_over;     // tick the lockstep ended at
 unsigned int s_progress; // ms: when s_confirmed last grew
 unsigned int s_loadedAt, s_lastSent;
@@ -334,7 +348,7 @@ int ReadRanges()
 	}
 	while (s_numRanges < c_ranges && fscanf(file, "%x %x %399[^\n]", &address, &size, unit) == 3) {
 		// The Direct3D units' statics remember what the device was told; the device is not rolled back.
-		if (strstr(unit, "Direct3D")) {
+		if (strstr(unit, "Direct3D") || strstr(unit, "Plus Settings")) { // ... nor is plus.cfg
 			continue;
 		}
 		s_ranges[s_numRanges].address = base + address;
@@ -412,6 +426,7 @@ void SwitchOn(int p_on)
 
 int Enter()
 {
+	s_numOrder = 0; // another room: nobody here was in the last race
 	if (!Room::Open(s_setup, c_events)) {
 		Log("cannot %s %s", s_setup.host ? "listen on" : "reach", s_setup.where);
 		return 0;
@@ -689,6 +704,7 @@ void StartRace()
 	s_track = race.track;
 	s_laps = race.laps;
 
+	s_rated = s_showChanges = 0;
 	s_inRace = 1; // the set-up asks LocalRacer and Racers
 	Lobby::Close();
 	Screen::Message("", 0);
@@ -1441,6 +1457,9 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 	if (!s_finish && race && race->m_State >= tRaceManagerStateFinishing && race->m_State < tRaceManagerStateEnded) {
 		s_finish = p_tick;
 	}
+	if (!s_watch && !s_ownIn && race && Racer(s_me)->m_pRaceProgress->Lap > Racer(s_me)->m_pRaceProgress->NumLaps) {
+		s_ownIn = p_tick;
+	}
 	s_stepMs += Ms() - start;
 	s_steps++;
 }
@@ -1458,6 +1477,9 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	}
 	if (s_finish >= from) {
 		s_finish = 0;
+	}
+	if (s_ownIn >= from) {
+		s_ownIn = 0;
 	}
 	s_resim = 1;
 	for (unsigned int tick = from; tick < s_next; tick++) {
@@ -1478,6 +1500,108 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 	s_rollbackMs += took;
 	if (took > s_worstRollback) {
 		s_worstRollback = took;
+	}
+}
+
+// --- the rating (port/rating.h)
+//
+// While this player drives, plus.cfg already has what he gets for leaving: the last place. So whoever quits or ends the program
+// has it. The finish puts the real number there, always counted from the one at the start: nothing is ever applied twice. A
+// connection lost by this player himself puts the old one back.
+
+int OwnRating()
+{
+	int rating = PlusSettings::Get(PlusSettings::eElo);
+	return rating == PlusSettings::c_unset ? (int) Rating::c_start : rating;
+}
+
+void Keep(int p_rating)
+{
+	if (p_rating != OwnRating()) {
+		PlusSettings::Set(PlusSettings::eElo, p_rating);
+	}
+	Log("rating kept: %d, at the start %d", OwnRating(), s_ratingBefore);
+}
+
+// The places that count, by racer; 0: none.
+void Places(int* p_places)
+{
+	for (int i = 0; i < s_count; i++) {
+		const sDriver& driver = s_drivers[i];
+		// The checkpoints have those who left behind all others, and who had finished before he left where he was.
+		p_places[i] = Racer(i)->m_pRaceProgress->GetRacePosition();
+		if (driver.ended && driver.end < s_first + s_delay) {
+			p_places[i] = 0; // never drove
+		}
+		// Everybody has fallen silent: this player's own connection may be what was lost.
+		if (!s_watch && i != s_me && NumActive() < 2 && driver.ended && !driver.bye && Racer(i)->HasLeftRace() &&
+			!(s_ownIn && s_ownIn <= driver.end)) {
+			p_places[i] = 0;
+		}
+	}
+}
+
+void StartRating()
+{
+	s_ratingBefore = s_start.rating[s_me];
+	s_rated = NumActive() > 1;
+	if (!s_rated) {
+		return;
+	}
+	int places[c_players];
+	for (int i = 0; i < s_count; i++) {
+		places[i] = i == s_me ? 2 : !s_drivers[i].gone;
+	}
+	Keep(s_ratingBefore + Rating::Change(s_start.rating, places, s_count, s_me));
+}
+
+// This player is in, and all controls up to there are here: what comes behind him changes nothing for him.
+void SettleOwn()
+{
+	if (!s_rated || s_ownSettled || !s_ownIn || s_confirmed < s_ownIn || s_phase != eRace) {
+		return;
+	}
+	s_ownSettled = 1;
+	int places[c_players];
+	Places(places);
+	Keep(s_ratingBefore + Rating::Change(s_start.rating, places, s_count, s_me));
+}
+
+// The race is over: the same on all sides.
+void Rate()
+{
+	int i, finished = 0;
+	Places(s_placed);
+	for (i = 0; i < s_count; i++) {
+		finished |= Racer(i)->m_pRaceProgress->Lap > Racer(i)->m_pRaceProgress->NumLaps;
+	}
+	for (i = 0; i < s_count; i++) {
+		s_changes[i] = finished ? Rating::Change(s_start.rating, s_placed, s_count, i) : 0;
+		Log("rating: racer %d (player %d) place %d, %d %+d", i + 1, s_drivers[i].slot + 1, s_placed[i], s_start.rating[i], s_changes[i]);
+		s_placed[i] = Racer(i)->m_pRaceProgress->GetRacePosition(); // to be shown
+	}
+	s_showChanges = 1;
+	if (s_rated) {
+		Keep(s_ratingBefore + s_changes[s_me]);
+	}
+	s_rated = 0;
+}
+
+// On the results page, below its box.
+void DrawChanges()
+{
+	const float top = 0.52f, line = 0.042f;
+	Screen::Box(0.2f, top - 0.015f, 0.8f, top + line * (float) s_count + 0.01f, 0xb0000060u);
+	for (int i = 0; i < s_count; i++) {
+		char text[64];
+		float y = top + line * (float) (s_placed[i] - 1);
+		unsigned int colour = i == s_me ? 0xffffd820u : Racer(i)->HasLeftRace() ? 0xffa0a0a0u : 0xffffffffu;
+		snprintf(text, sizeof(text), "%d %s", s_placed[i], RacerName(i));
+		Screen::Text(text, 0.225f, y, 0.4f, colour, Screen::eLeft);
+		snprintf(text, sizeof(text), "%d", s_start.rating[i] + s_changes[i]);
+		Screen::Text(text, 0.69f, y, 0.4f, colour, Screen::eRight);
+		snprintf(text, sizeof(text), s_changes[i] ? "%+d" : "%d", s_changes[i]);
+		Screen::Text(text, 0.78f, y, 0.4f, s_changes[i] > 0 ? 0xff60e060u : s_changes[i] < 0 ? 0xffff8060u : colour, Screen::eRight);
 	}
 }
 
@@ -1585,6 +1709,9 @@ void Freeze(int p_racer)
 	char text[64];
 	snprintf(text, sizeof(text), "%s HAS LEFT", RacerName(p_racer));
 	Screen::Message(text, 5000);
+	if (s_rated && !s_ownSettled && NumActive() < 2) {
+		Keep(s_ratingBefore); // nobody is left to be behind of: only the finish counts now
+	}
 }
 
 // This player is out of the room, or out of step: his race goes on alone.
@@ -1597,6 +1724,10 @@ void Alone(const char* p_why)
 		s_quit = p_why;
 		return;
 	}
+	if (s_rated && !s_ownSettled) {
+		Keep(s_ratingBefore); // a lost connection or a fault costs him nothing
+	}
+	s_rated = 0;
 	s_alone = 1;
 	s_serves = 0;
 	Log("alone: %s (tick %u)", p_why, s_next);
@@ -2002,6 +2133,7 @@ void WriteStart(cOut& p_out)
 	for (int i = 0; i < s.count; i++) {
 		p_out.Byte(s.slot[i]);
 		p_out.Byte(s.grid[i]);
+		p_out.Short(s.rating[i]);
 		p_out.Long(s.loadout[i]);
 		for (int k = 0; k < tTourCardCount; k++) {
 			p_out.Byte(s.cards[i][k]);
@@ -2027,11 +2159,13 @@ int ReadStart(cIn& p_in, sStart& s)
 	for (int i = 0; i < s.count; i++) {
 		s.slot[i] = p_in.Byte();
 		s.grid[i] = p_in.Byte();
+		s.rating[i] = (int) p_in.Short();
 		s.loadout[i] = p_in.Long();
 		for (int k = 0; k < tTourCardCount; k++) {
 			s.cards[i][k] = p_in.Byte();
 		}
 		if (s.slot[i] >= c_players || s.grid[i] < 1 || s.grid[i] > s.count || !Lobby::ValidCards(s.cards[i]) ||
+			s.rating[i] != Rating::Clamp(s.rating[i]) ||
 			(slots >> s.slot[i] & 1)) {
 			return 0;
 		}
@@ -2064,7 +2198,7 @@ void OnStart(int p_from, cIn& p_in)
 	}
 	for (int r = 0; r < s.count; r++) {
 		const Lobby::sPlayer& player = lobby.players[s.slot[r]];
-		if (!player.known || LoadoutHash(player.loadout) != s.loadout[r] ||
+		if (!player.known || LoadoutHash(player.loadout) != s.loadout[r] || player.rating != s.rating[r] ||
 			(s.series.mode == Lobby::eModeTour && s.series.round > 0 && memcmp(player.cards, s.cards[r], sizeof(player.cards)))) {
 			return;
 		}
@@ -2496,6 +2630,7 @@ void OnLeft(int p_slot)
 	else if (s_phase == eSync || s_phase == eRace || s_phase == eLoading) {
 		int racer = RacerOf(p_slot);
 		if (racer >= 0) {
+			s_drivers[racer].bye = Room::SaidBye(p_slot);
 			Freeze(racer);
 		}
 	}
@@ -2509,6 +2644,7 @@ void OnLeft(int p_slot)
 
 void OnLost()
 {
+	s_numOrder = 0; // of a room this player is no longer in
 	Alone("LOST THE CONNECTION");
 	Lobby::State().locked = 0;
 	if (!s_watch) { // his race goes on until he is out of it
@@ -2544,6 +2680,16 @@ void MakeGrid(sStart& p_start)
 			int k = (int) Roll(random, i + 1), t = line[i];
 			line[i] = line[k];
 			line[k] = t;
+		}
+	}
+	if (c_grid == eGridWinnerFirst && !s_numOrder) {
+		// The best at the back; the same rating: as drawn.
+		for (i = 1; i < p_start.count; i++) {
+			int racer = line[i], k = i;
+			for (; k > 0 && p_start.rating[line[k - 1]] > p_start.rating[racer]; k--) {
+				line[k] = line[k - 1];
+			}
+			line[k] = racer;
 		}
 	}
 	if (c_grid == eGridWinnerFirst && s_numOrder) {
@@ -2625,6 +2771,7 @@ int Offer(unsigned int p_now)
 		}
 		s.slot[s.count] = i;
 		s.loadout[s.count] = LoadoutHash(lobby.players[i].loadout);
+		s.rating[s.count] = lobby.players[i].rating;
 		if (lobby.series.mode == Lobby::eModeTour && lobby.series.round) {
 			memcpy(s.cards[s.count], lobby.players[i].cards, sizeof(s.cards[0]));
 		}
@@ -2727,7 +2874,8 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	}
 	s_written = s_first - 1;
 	s_rollback = c_never;
-	s_finish = s_over = 0;
+	s_finish = s_over = s_ownIn = 0;
+	s_ownSettled = 0;
 	s_at = -1;
 	s_slow = s_back = 0;
 	s_rollbacks = s_rollbackTicks = s_deepest = s_stalls = s_compared = s_steps = s_restores = 0;
@@ -2775,6 +2923,7 @@ void Begin()
 	s_sentAtStart = Room::Link()->m_sent;
 	s_bytesAtStart = Room::Link()->m_sentBytes;
 	Log("start");
+	StartRating();
 }
 
 void Detach(cGameLoopTimeController* p_timer)
@@ -2846,6 +2995,7 @@ void RaceOver()
 	WriteStates(s_over);
 	Remember(s_over);
 	RecordResult();
+	Rate();
 	Log("finish: tick %u hash %08x %08x %08x %08x", s_finish, s_hash[s_finish % c_ring][0], s_hash[s_finish % c_ring][1],
 		s_hash[s_finish % c_ring][2], s_hash[s_finish % c_ring][3]);
 	Stats("race over");
@@ -3180,6 +3330,7 @@ public:
 				return;
 			}
 		}
+		::Lobby::Mine().rating = OwnRating();
 		Room::Frame(p_now);
 		if (s_setup.byCode && Room::Failed()) {
 			ToDoor(lobby.note ? lobby.note : ""); // where the code is entered, with the reason
@@ -3343,6 +3494,10 @@ public:
 			left = (int) ((float) s_start.finish - race->m_SinceWinner + 0.999f);
 		}
 		Screen::Countdown(left);
+		cMenuManager* pages = gTheGameManager.pMenuManager;
+		if (s_phase == eFree && race && s_showChanges && pages && pages->CurrMenuType == tMenuPostRace && pages->FadeMode == tMenuFadeModeNormal) {
+			DrawChanges();
+		}
 		if (page || s_phase >= eSync) {
 			Screen::Draw(page);
 		}
@@ -3367,6 +3522,7 @@ public:
 		s_frameAt = frame;
 		if (RaceGone()) {
 			if (s_phase == eRace && !s_watch) {
+				s_rated = 0; // he left: what is kept stands
 				Alone("THE RACE ENDED");
 			}
 			Detach(p_timer);
@@ -3436,6 +3592,7 @@ public:
 			TestSwitches();
 		}
 		if (s_phase == eRace) {
+			SettleOwn();
 			CompareHashes();
 		}
 
