@@ -133,6 +133,13 @@ engine sounds, so 12 were gone with six cars, and what came after was cut off fo
   slider moved.
 - `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
 
+## Car shadows end at the ground: decided, review
+
+- With image quality at 9 or 10 (and detail at 10) a car's shadow is a volume. The original's is 50 units long and open at its end, so it
+  went through a road and showed on what is under it: in Dino Island's volcano the spiral's turns are about 25 units apart.
+- Here it ends a little past the first road, ground or building below the car, and is closed there. Drawing only. `/stretch` keeps
+  the original's. At image quality 8 (the default) and below the shadow is a flat texture, as in the original.
+
 ## High refresh rate: decided, review
 
 - **The simulation stays at 30 ticks a second.** It always was fixed: `GetPhysicsFPS` is 30, and the main loop runs as many

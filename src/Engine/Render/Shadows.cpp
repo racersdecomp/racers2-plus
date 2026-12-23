@@ -11,6 +11,9 @@ extern int g_tempShadowsPad0, g_tempShadowsPad1, g_tempShadowsPad2, g_tempShadow
 #include "Engine/Objects/Object Control.h"
 #include "Engine/Render/Render Group Cache.h"
 #include "Engine/Terrain/Terrain List.h"
+#include "Engine/Collision/scPartitioner.h" // PLUS: this and the next two
+#include "Engine/Collision/scPartitionerStatic.h"
+#include "Engine/Render/Screen Shape.h"
 
 // Shadow code of the models: the unit starts at 0x4c5b90 with the maths.h 2 pi initialiser (the
 // TWOPI at 0x67b638), builds the shadow data of a model from its triangles (0x4c5bb0), draws the
@@ -378,6 +381,28 @@ void cModel::ProduceShadowInfo(int p_enable, const char* p_texture)
 }
 
 
+// PLUS: how far the shadow of p_inst goes: a little past the first road, ground or building below it. The original's 50 units
+// go through a road into the open, and darken what is under it (the spiral in Dino Island's volcano). Nothing below: 50.
+static float ShadowReach(const cRenderObject& p_inst, const Vector& p_light, float p_radius)
+{
+	const float all = 50.0f;
+	const float above = 1.0f; // start a little over the brick: its middle may be in the ground
+	if (pPartitioner == 0) {
+		return all;
+	}
+	Vector from = p_inst.Pos;
+	from.AddScaled(p_light, -above);
+	Vector ray = p_light;
+	ray *= all + above;
+	cCollisionInfo hit;
+	hit.m_Depth = 1.0f;
+	if (!pPartitioner->m_pStatic->RayIntersect(0, &from, &ray, hit)) {
+		return all;
+	}
+	float reach = hit.m_Depth * (all + above) - above + p_radius * 2.0f + 8.0f; // its edges on a slope
+	return reach < all ? reach : all;
+}
+
 // Draws the shadow volume of an instance: for every edge on the silhouette (one face towards the
 // light, the other away) a quad from the edge to the edge pushed 50 units along the light.
 // FUNCTION: LEGORACERS2 0x4c6980
@@ -393,9 +418,13 @@ void cModel::BuildShadowVolume(cRenderObject& p_inst) const
 	if (gpRenderer->UsesShadowVolumes() != 0 && (pShadowFaceInfo != 0 ? pShadowFaceInfo->pNormals != 0 : 0) && pShadowFaceInfo->Visible != 0) {
 		Matrix transposed;
 		transposed.Transpose(matrix);
+		// PLUS: ends at the ground, and is closed there: through an open end one saw a shadow in the air. Not under /stretch
+		static int s_original = HasCommandLineSwitch("/stretch");
+		int ends = !s_original && pShadowFaceInfo->NumEdges * 8 <= 12000;
+		float reach = ends ? ShadowReach(p_inst, light, Radius) : 50.0f;
 		light *= transposed;
 		Vector ext = light;
-		ext *= 50.0f;
+		ext *= reach;
 
 		float* dots = Facing;
 		int n = pShadowFaceInfo->NumNormals;
@@ -458,6 +487,17 @@ void cModel::BuildShadowVolume(cRenderObject& p_inst) const
 				*(Vector*) dst = q1;
 				dst += stride;
 				count += 4;
+				if (ends) { // PLUS: a triangle of the far end (the quad's other one is empty)
+					*(Vector*) dst = q0;
+					dst += stride;
+					*(Vector*) dst = q1;
+					dst += stride;
+					*(Vector*) dst = ext;
+					dst += stride;
+					*(Vector*) dst = ext;
+					dst += stride;
+					count += 4;
+				}
 			}
 
 			vb->Close(1);
