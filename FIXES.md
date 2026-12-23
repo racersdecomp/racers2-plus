@@ -96,6 +96,7 @@ Harness only (the game was right, the check was not)
   `--x87`, which keeps the original's arithmetic).
 - SDL3 window, events, timing and input instead of Win32 and DirectInput; rumble on gamepads is new (the original shows none
   for an Xbox controller), with our own motor mix.
+- A car with small wheels (Dino Island's boss) takes its collision spheres back before its wheels are deleted, not after.
 - The full screen window is not topmost (the original's was): after Alt-Tab the game stayed drawn over the other program.
 - Our own mixer instead of DirectSound, following rules measured from it.
 - Movies are decoded by pl_mpeg and drawn through Direct3D, not DirectShow; they take frames from the game's clock.
@@ -177,5 +178,6 @@ In the code (harmless or nearly so; fix with care, game state may depend on them
 - Swapping two nodes in the collision lists writes the wrong neighbour (`scPartitionerList.h`).
 - Leaving a world (every boss and the bonus game), the camera goes on following the deleted car until the next world is
   loaded, and the foyer keeps its racer's address. Its movement depends on the freed block keeping its contents.
+- Leaving Xalax's boss race, the picture drawn right after places the thrusters' flares by their deleted owners.
 - In a window or minimised nothing limits the frame rate: one core is always busy.
 - Objects added or removed while a level loads inside the update loop leave some updated once more or less than others.
