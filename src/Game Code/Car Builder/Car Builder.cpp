@@ -24,6 +24,8 @@
 #include "Engine/Sound/PC Sound Engine.h"
 
 #include "Game Code/Game Objects/Minifigs.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Game Code/Game Control/Story Control.h" // PLUS
 #include "Game Code/Car Builder/Car Builder Entry.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Game Control/Game Data.h"
@@ -276,7 +278,7 @@ sLightInit CarBuilderDirLightInit[3] = {
 // dynamic initialiser).
 
 // FUNCTION: LEGORACERS2 0x467af0
-cCarBuilderManager::cCarBuilderManager() : m_Worlds(0), m_Player(-1), m_State(CBS_Inactive), m_CanGoBack(0), m_MenuB(800)
+cCarBuilderManager::cCarBuilderManager() : m_Worlds(0), m_Player(-1), m_State(CBS_Inactive), m_CanGoBack(0), m_Choose(0), m_Special(0), m_MenuB(800)
 {
 	m_AmbientLightHandle = -1;
 	m_MiniFigHandle = -1;
@@ -380,6 +382,12 @@ void cCarBuilderManager::LoadPreBuiltCars()
 {
 	m_CountA = 0;
 	m_CountB = 0;
+	if (m_Special) { // PLUS
+		for (; m_CountA < PlusSpecial::Kinds(); m_CountA++) {
+			m_List[m_CountA] = PlusSpecial::Set(m_CountA);
+		}
+		return;
+	}
 	int first = FirstCarsPerWorld[m_Player];
 	int last = NumCarsPerWorld[m_Player] - 1 + first;
 	int n = 0;
@@ -442,9 +450,18 @@ void cCarBuilderManager::SaveCarToGarage(int p_slot)
 	*dst = m_pObject->m_Saved;
 }
 
+// A file-local max macro: the original re-evaluates its operands (the compare loads box[6] and the
+// taken arm loads it again), which a by-value inline cannot do.
+#define MaxF(p_a, p_b) ((p_a) > (p_b) ? (p_a) : (p_b))
+
 // FUNCTION: LEGORACERS2 0x467ff0
-void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
+void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 {
+	m_Choose = p_choose; // PLUS
+	m_Special = p_choose && p_b == PlusSpecial::Category;
+	if (m_Special) {
+		p_b = 0;
+	}
 	int mask = m_Worlds;
 	int i;
 	m_Player = p_b;
@@ -460,11 +477,22 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	int limit = m_CountA + 8;
 	int numTotal = m_CountB + m_CountA;
 	i = 0;
-	if (limit > 0) {
+	if (limit > 0 && !m_Special) { // PLUS: m_Special
 		do {
 			m_MenuB.SetItemEnabled(1, i, i < numTotal, bNew);
 			i++;
 		} while (i < limit);
+	}
+	if (mask == -1) { // PLUS: the car driven in the adventure, if it is not in the garage
+		sBrickCreationWrapper* driven = gTheGameManager.pStoryManager->GetCarCreationData(0, p_b);
+		int own = m_Choose && !m_Special && driven->ActiveBricks > 0;
+		for (i = 0; own && i < numTotal; i++) {
+			own = memcmp((const void*) driven, (const void*) m_List[i], sizeof(*driven)) != 0;
+		}
+		if (!m_Special) {
+			m_List[limit] = own ? driven : 0;
+			m_MenuB.SetItemEnabled(CBR_PreBuiltCar, limit, own, bNew);
+		}
 	}
 	i = 1;
 	do {
@@ -484,7 +512,6 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	SetUpMiniFig();
 
 	sTextStringProps desc;
-	float size;
 	i = 0;
 	desc.m_font = m_pFont;
 	desc.Scale = g_cbTextScale;
@@ -504,20 +531,7 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 		}
 	}
 
-	float width0 = m_Texts[0]->StringWidth;
-	float width2 = m_Texts[2]->StringWidth;
-	size = (g_cbSubtitleX - width2) + width0 * 0.5f;
-	if (size > g_maxCarModelSize) {
-		size = g_maxCarModelSize;
-	}
-	float lower = width0 + g_cbTitleMinMargin;
-	if (size < lower) {
-		size = lower;
-	}
-	m_Texts[0]->SetPosition(sPoint(size, g_cbTitleY), -1);
-	m_Texts[1]->SetPosition(sPoint(size + g_cbTextShadowOffset, g_cbTextShadowOffset + g_cbTitleY), -1);
-	m_Texts[2]->SetPosition(sPoint(g_cbSubtitleX, g_cbSubtitleY), -1);
-	m_Texts[3]->SetPosition(sPoint(g_cbTextShadowOffset + g_cbSubtitleX, g_cbSubtitleY + g_cbTextShadowOffset), -1);
+	PlaceTitle();
 
 	desc.Scale = 1.0f;
 	m_Counters[0] = gOverlayManager.GetTextString(desc, -1);
@@ -529,6 +543,73 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c)
 	m_Counters[1]->SetLayer(6);
 	m_Counters[1]->SetScale(g_cbCounterScale);
 	SetBricksLeftText();
+	for (i = 0; m_Special && i < m_CountA; i++) { // PLUS: not before, their models are not ready while the front end loads
+		Vector low, high;
+		PlusSpecial::Bounds(i, low, high);
+		float wide = MaxF(high.x - low.x, high.z - low.z), tall = high.y - low.y;
+		m_MenuB.FindTierItemWithId(CBR_PlusCar, i, 0)->m_Scale = MaxF(wide, tall * 1.3f) / 5.0f;
+	}
+	if (m_Choose) { // PLUS: at the row of cars, before the one he has
+		m_Selected = 0;
+		if (!m_Special && m_List[limit] == gTheGameManager.pStoryManager->GetCarCreationData(0, m_Player)) {
+			numTotal = limit + 1;
+		}
+		for (i = 0; i < numTotal; i++) {
+			if (m_List[i] && !memcmp((const void*) m_List[i], (const void*) &gpRaceData->RacerData[m_Racer].Bricks, sizeof(sBrickCreationWrapper))) {
+				m_Selected = i;
+			}
+		}
+		m_MenuB.SetDefaultSelection(CarsRow(), m_Selected, bNew);
+		m_MenuB.Show(m_PegTexture, 0);
+		m_MenuB.StartAt(CarsRow());
+		m_State = CBS_Menu;
+		m_pCarDisplay->SetNewCar(m_List[m_Selected], CarDisplayCarPosition, Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0);
+		gTheGameManager.pNPCTextManager->StartNPCText(tNPCTypeSparky, tNPCTextCarBuilder, -1.0f, m_Racer);
+		ShowChosen();
+	}
+}
+
+// PLUS
+void cCarBuilderManager::ShowChosen()
+{
+	static const char* const Worlds[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
+	char name[40];
+	if (m_Special) {
+		snprintf(name, sizeof(name), "%s", PlusSpecial::Title(m_Selected));
+	}
+	else if (m_Selected < m_CountA) {
+		snprintf(name, sizeof(name), "%s %d", Worlds[m_Player], m_Selected + 1);
+	}
+	else {
+		snprintf(name, sizeof(name), "YOUR OWN");
+	}
+	for (int i = 0; i < 4; i++) {
+		m_Texts[i]->SetText((unsigned char*) (i < 2 ? "CHOOSE A CAR" : name), 0xa, 0.0f);
+	}
+	for (int k = 0; k < 2; k++) {
+		m_Counters[k]->SetText(-1, 0, 0.0f);
+	}
+	m_MenuA.GetOverlay("BricksLeft")->SetVisibility(0);
+	PlaceTitle();
+}
+
+// PLUS: a part of Begin's, as the lines change
+void cCarBuilderManager::PlaceTitle()
+{
+	float width0 = m_Texts[0]->StringWidth;
+	float width2 = m_Texts[2]->StringWidth;
+	float size = (g_cbSubtitleX - width2) + width0 * 0.5f;
+	if (size > g_maxCarModelSize) {
+		size = g_maxCarModelSize;
+	}
+	float lower = width0 + g_cbTitleMinMargin;
+	if (size < lower) {
+		size = lower;
+	}
+	m_Texts[0]->SetPosition(sPoint(size, g_cbTitleY), -1);
+	m_Texts[1]->SetPosition(sPoint(size + g_cbTextShadowOffset, g_cbTextShadowOffset + g_cbTitleY), -1);
+	m_Texts[2]->SetPosition(sPoint(g_cbSubtitleX, g_cbSubtitleY), -1);
+	m_Texts[3]->SetPosition(sPoint(g_cbTextShadowOffset + g_cbSubtitleX, g_cbSubtitleY + g_cbTextShadowOffset), -1);
 }
 
 // The identity rotation as an argument temporary (the original builds it from a zero vector).
@@ -631,7 +712,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 					sound = 3;
 				}
 			}
-			if (sel.m_Row == CBR_PreBuiltCar) {
+			if (sel.m_Row == CBR_PreBuiltCar || sel.m_Row == CBR_PlusCar) {
 				bSlot = 1;
 			}
 			else if (sel.m_Row == CBR_Chassis) {
@@ -642,7 +723,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			}
 		}
 		else if (select != 0) {
-		if (sel.m_Row > 2 && sel.m_Id != 999) {
+		if (sel.m_Row > 2 && sel.m_Row != CBR_PlusCar && sel.m_Id != 999) {
 			if (sel.m_Row == CBR_UseCar) {
 				if (sel.m_Id == 0) {
 					sound = 0;
@@ -657,6 +738,9 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 					else {
 						gpRaceData->RacerData[m_Racer].Bricks = *m_List[m_Selected];
 						m_State = CBS_Finished;
+						if (m_Choose) { // PLUS: no farewell
+							result = CBRes_Finished;
+						}
 					}
 					{
 						sBrickCreationInfo* brick = gpRaceData->RacerData[m_Racer].Bricks.GetLastBrick();
@@ -768,9 +852,9 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 		}
 		}
 		else
-			if (input.EdgeButtons & 0x202) {
+			if ((input.EdgeButtons & 0x202) || (m_Choose && mouse && mouse->m_Active && (mouse->EdgeButtons & 2))) {
 				sound = 2;
-				if (sel.m_Row == 0) {
+				if (sel.m_Row == 0 || (m_Choose && sel.m_Row == CarsRow())) { // PLUS: or
 					if (m_CanGoBack != 0) {
 						result = CBRes_Back;
 					}
@@ -809,6 +893,9 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			m_MenuB.GetCurrentSelection(sel2);
 			if (bSlot) {
 				m_Selected = sel2.m_Id;
+				if (m_Choose) { // PLUS
+					ShowChosen();
+				}
 				m_pCarDisplay->SetNewCar(m_List[sel2.m_Id], CarDisplayCarPosition, *(&Quaternion(Vector(0.0f, 0.0f, 0.0f), 1.0f)), 0);
 			}
 			else if (bList) {
@@ -890,7 +977,7 @@ int cCarBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 		}
 	}
 	UpdateCameras(p_time);
-	if (!(m_Flags & 8)) {
+	if (!(m_Flags & 8) && !m_Choose) { // PLUS: m_Choose
 		SetBricksLeftText();
 	}
 	return result;
@@ -1017,7 +1104,22 @@ void cCarBuilderManager::BuildScrollingMenu()
 				MakeGarageCarMenuItem(i, save, desc);
 				m_MenuB.AddItem(desc, mask);
 			}
+			if (m_Worlds == -1) { // PLUS
+				MakePreBuiltCarMenuItem(last - first + 1 + 8, 0x25, gTheGameManager.pStoryManager->GetCarCreationData(0, world), desc);
+				m_MenuB.AddItem(desc, mask);
+			}
 		}
+	}
+
+	for (i = 0; m_Worlds == -1 && i < PlusSpecial::Kinds(); i++) { // PLUS
+		if (i == 0) {
+			sInitScrollingMenuTier tier = {CBR_PlusCar, -1, 89, 1};
+			m_MenuB.AddTier(tier);
+		}
+		MakePreBuiltCarMenuItem(i, 0x25, PlusSpecial::Set(i), desc);
+		desc.m_Row = CBR_PlusCar;
+		desc.m_OffsetY = 0.0f;
+		m_MenuB.AddItem(desc, 1);
 	}
 
 	cLegoUniqueBlocks* bricks = m_pObject->m_pUniqueBricks;
@@ -1435,10 +1537,6 @@ void cCarBuilderManager::ReturnCameras()
 	}
 }
 
-// A file-local max macro: the original re-evaluates its operands (the compare loads box[6] and the
-// taken arm loads it again), which a by-value inline cannot do.
-#define MaxF(p_a, p_b) ((p_a) > (p_b) ? (p_a) : (p_b))
-
 // FUNCTION: LEGORACERS2 0x469c50
 void cCarBuilderManager::UpdateCameras(float p_dt)
 {
@@ -1490,6 +1588,16 @@ void cCarBuilderManager::UpdateCameras(float p_dt)
 		}
 	}
 
+	float middle = 0.0f; // PLUS: how much higher than a car's
+	if (m_Special && m_Selected >= 0) { // PLUS
+		Vector low, high;
+		PlusSpecial::Bounds(m_Selected, low, high);
+		float wide = high.x - low.x, length = high.z - low.z, tall = high.y - low.y;
+		dist = MaxF(1.0f, MaxF(wide / 4.4f, length / 6.5f)) + tall / 34.0f;
+		scale = MaxF(1.0f, MaxF(MaxF(wide, length) / 6.5f, tall / 4.5f));
+		zoom = (low.z + high.z) * 0.5f;
+		middle = MaxF(0.0f, (low.y + high.y) * 0.5f - 2.0f);
+	}
 	Vector up = TopDownCameraOffset;
 	up *= dist;
 	Vector a = off;
@@ -1511,6 +1619,8 @@ void cCarBuilderManager::UpdateCameras(float p_dt)
 	eye += orbit;
 	Vector target = off;
 	target += ThreeDCameraTargetOffset;
+	target.y += middle; // PLUS
+	eye.y += middle;
 	m_Ptrs2[1]->PointAtThereFromHere(eye, target, ThreeDCameraUpDir);
 	if (SubFrame::On() && !(m_Flags & 4) && m_pFramedCar != m_pCarDisplay->m_pNewCar) { // PLUS: at the new car at once, not in a tick
 		m_pFramedCar = m_pCarDisplay->m_pNewCar;
@@ -1582,6 +1692,7 @@ int cCarBuilderManager::GetChooseBrickState()
 		result = CBP_TopBar;
 		break;
 	case CBR_PreBuiltCar:
+	case CBR_PlusCar: // PLUS
 		result = CBP_PreBuiltCar;
 		break;
 	case 2:
@@ -1633,7 +1744,7 @@ void cCarBuilderManager::GetDriverPos(Vector& p_out)
 	}
 	else {
 		ok = 0;
-		if (m_Selected > -1) {
+		if (m_Selected > -1 && !m_Special) { // PLUS: the special ones stand without a driver
 			sCarBuilderListEntry* entry = (sCarBuilderListEntry*) m_List[m_Selected];
 			if (entry) {
 				sCarBuilderRec* rec = &entry->m_Recs[entry->m_Index];

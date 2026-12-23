@@ -244,7 +244,7 @@ public:
 	void CheckMemCardSpace();
 	void SetMemoryCardSlot(int p_slot); // PS2 SetMemoryCardSlot(int) (same one store)
 	void StartCharacterBuilder(int p_a);
-	void StartCarBuilder(int p_a, int p_b);
+	void StartCarBuilder(int p_a, int p_b, int p_choose = 0); // PLUS: p_choose: only a car that is there is taken, none built
 	void SetVideoToPlay(const char* p_name);
 
 	void UpdateMenu(sEdgeControlData* p_a, float p_time);

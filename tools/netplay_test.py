@@ -71,7 +71,21 @@ def role_name(index):
     return "host" if index == 0 else "join" if index == 1 else f"join{index}"
 
 
-def start_web(a, d, net):
+def browser_steps(script, d):
+    """A --keys script as steps of tools/web_browser.mjs: the browser's own key presses, clicks and pictures."""
+    names = {"UP": "ArrowUp", "DOWN": "ArrowDown", "LEFT": "ArrowLeft", "RIGHT": "ArrowRight", "ENTER": "Enter", "ESC": "Escape", "SPACE": "Space"}
+    steps, now = ["until: lobby$"], 0.0
+    for line in script.splitlines():
+        at, what, *more = line.split()
+        if what == "QUIT":
+            break
+        steps.append(f"wait:{max(0.0, float(at) - now):.2f}")
+        now = float(at)
+        steps.append(f"shot:{d / more[0]}.png" if what == "SHOT" else f"click:{more[0].replace('/', ':')}" if what == "CLICK" else f"key:{names.get(what, what.lower())}:0.12")
+    return steps
+
+
+def start_web(a, d, net, script=""):
     """The browser build in headless Chrome (tools/web_browser.mjs); its log comes over the page's console."""
     import base64
     import json
@@ -89,10 +103,11 @@ def start_web(a, d, net):
     server = subprocess.Popen([sys.executable, str(port.ROOT / "tools/web.py"), "serve", "--port", str(number)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     atexit.register(server.kill)
-    query = "nomovies&env=LR2_GFX_NOPRESENT=1&args=" + urllib.parse.quote(",".join(net), safe=",/:")
+    query = "nomovies&" + ("" if script else "env=LR2_GFX_NOPRESENT=1&") + "args=" + urllib.parse.quote(",".join(net), safe=",/:")
+    steps = browser_steps(script, d) if script else ["wait:1", "until:main returned|^Failed:|^Uncaught|THE TAB CRASHED",
+                                                     f"get:/states.txt:{d / 'states.txt'}"]
     return subprocess.Popen([str(web.NODE), str(port.ROOT / "tools/web_browser.mjs"), "--port", str(number), "--inject", str(inject),
-                             "--query", query, "wait:1", "until:main returned|^Failed:|^Uncaught|THE TAB CRASHED",
-                             f"get:/states.txt:{d / 'states.txt'}"], stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT)
+                             "--query", query, *steps], stdout=open(d / "launcher.txt", "w"), stderr=subprocess.STDOUT)
 
 
 def start(index, a, rt, game_args):
@@ -106,7 +121,11 @@ def start(index, a, rt, game_args):
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
     docs = port.REF / "d" / f"net{role}{os.getpid()}"
-    (docs / "Games/LEGO Racers 2/Saved Games").mkdir(parents=True)
+    saved = docs / "Games/LEGO Racers 2/Saved Games"
+    saved.mkdir(parents=True)
+    for k, file in a.save:
+        if int(k) == index + 1:
+            shutil.copyfile(file, saved / "GameSave")
     env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"))
     if windows:
         syms = port.our_symbols()
@@ -145,7 +164,8 @@ def start(index, a, rt, game_args):
     if a.keys:
         script = d / "keys.txt"
         script.write_text(Path(a.keys[index]).read_text().replace("@CODE", str(a.code)))
-        net += ["/netkeys", path(script)]
+        if side != "web":
+            net += ["/netkeys", path(script)]
         env.update(LR2_GFX="sdl", LR2_FRAMEDUMP_DIR=path(d))
     else:
         net += ["/netauto", "/netplayers", str(len(a.sides) - bool(a.late))]
@@ -167,7 +187,7 @@ def start(index, a, rt, game_args):
         if int(which) == index + 1:
             net += switches.split()
     if side == "web":
-        p = start_web(a, d, [*size, *net, *game_args])
+        p = start_web(a, d, [*size, *net, *game_args], script.read_text() if a.keys else "")
         p.limit = time.time() + (a.timeout or 90 + a.ticks // (20 * max(a.speed, 1)))
         return Run(p, d, docs, side)
     timeout = a.timeout or 60 + a.ticks // (20 * max(a.speed, 1))
@@ -252,9 +272,12 @@ def main():
     p.add_argument("--code", action="store_true", help="by room code, with a room service on this computer")
     p.add_argument("--outage", type=float, nargs=2, default=[], metavar=("FROM", "TO"),
                    help="with --code: the room service is down between these seconds after all sides have started")
+    p.add_argument("--save", nargs=2, action="append", default=[], metavar=("K", "FILE"), help="a saved game for side K, from 1 (not on the web)")
     p.add_argument("--menu", action="store_true", help="with --code and --keys: from the main menu")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
     a, extra = p.parse_known_args()
+    if not (0 <= a.map[0] <= 4 and 1 <= a.map[1] <= 4):
+        p.error("--map: a world from 0 to 4 and a track from 1 to 4")
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     a.sides = a.sides.split(",")

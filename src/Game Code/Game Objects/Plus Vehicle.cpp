@@ -642,6 +642,13 @@ int PlusVehicle::Picture(int p_kind, int p_index, cModel*& p_model, Vector& p_po
 	return 1;
 }
 
+float PlusVehicle::PictureSize(int p_kind, float& p_hips)
+{
+	const sBeast* beast = s_Infos[p_kind].m_pBeast;
+	p_hips = beast ? beast->m_Hips * beast->m_MenuScale : 0.0f;
+	return beast ? beast->m_MenuScale : 1.0f;
+}
+
 // With the front end's bricks, since the renderer makes the vertex buffers at the end of the loading.
 void PlusVehicle::HoldPictures()
 {

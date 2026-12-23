@@ -355,6 +355,7 @@ public:
 	int m_BackgroundTexture;          // 0x2304 "icon_background" page, restored by Destroy; UNSURE-NAME
 	int m_IconsHidden;                // 0x2308 UNSURE-NAME
 	void ShowIcons(); // PS2 (no PC body; return type assumed)
+	void StartAt(int p_row); // PLUS: after Show: this row at once
 };
 
 #endif // SCROLLINGMENU_H

@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Core/maths.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Front End/Circular Thing.h"
 
 #include "Game Code/Front End/Menu.h"
@@ -546,6 +547,9 @@ int cCircularThing::SetUpIconsForMenu(eMenuType p_mode)
 		ids[2] = 0x109;
 		ids[4] = 0x10a;
 		ids[5] = 0x10b;
+		if (gTheGameManager.pMenuManager->GetParentMenuType() == tMenuPlusLobby && PlusSpecial::Kinds()) {
+			ids[5] = 0xff; // PLUS: the row is the special vehicles: the adventure's racer
+		}
 		break;
 	}
 

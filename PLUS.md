@@ -198,8 +198,7 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 
 ## Brick-built walkers (the red mech): decided, review
 
-- In car select it is LEFT of the first car, the last of the special vehicles there; in the lobby after the cars
-  ("CAR: RED MECH"); `/playas bricks` puts it
+- In car select and in the lobby it is under PLUS ("Lobby selection screens"); `/playas bricks` puts it
   in place of the chosen car (arcade, quick, league). Any race that has car select, split screen, battle and online.
 - Underneath it is a car: speed, steering, jumps, weapons, rage boost, repair lane, wreck and driver on foot are the car's
   own and so are the computer drivers' weapons against it. No start wheelie, engine, tyre marks or wheel dust.
@@ -225,11 +224,11 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - Sounds: no engine. The game has no sound named for a rocket; these are the two that the shuttle's own launch at Sandy Bay's rocket
   jump plays: `engines\rageboom` when it sets off and `engines\looped\rageloop` all the time, louder and higher with speed.
   They are also every car's rage boost, which the shuttle has on top.
-- In car select it is LEFT of the first car with the others, in the lobby "CAR: SHUTTLE"; `/playas shuttle`, `/netcar 103`.
+- In car select and in the lobby it is under PLUS with the others; `/playas shuttle`, `/netcar 103`.
 
 ## Berg and the blimp: decided, review
 
-- In car select, LEFT of the first car: Mars boulder, four-legged walker, red walker, 3-wheeler, sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
+- In car select and in the lobby, under PLUS, in this order: red mech, Berg, blimp, shuttle, T-Rex, stegosaurus, triceratops, pteranodon, sea plane, 3-wheeler, red walker, four-legged walker, Mars boulder.
   `/playas berg|blimp` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102` in a room.
   Everywhere a car can be chosen, split screen and online included.
 - Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
@@ -329,9 +328,9 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - On PLAYERS the leader makes somebody else the leader or removes him from the room; the removed cannot come back in that room
   (until they restart the game). When the leader leaves, the player with the lowest number leads.
 - Laps are the track's own (`/netlaps n` changes them).
-- YOUR RACER: left and right choose the name (from fixed words, for example TURBO FOX), one of eight drivers and one of all
-  worlds' 36 prebuilt cars. All worlds are open here, whatever the adventure has unlocked. BUILD DRIVER and BUILD OR LOAD CAR are
-  the game's builders. No typed name is shown to anybody.
+- YOUR RACER: left and right choose the name (from fixed words, for example TURBO FOX). CHOOSE DRIVER and CHOOSE CAR open the
+  adventure's screens ("Lobby selection screens"). All worlds are open here, whatever the adventure has unlocked. No typed name is
+  shown to anybody.
 - **Emotes** instead of chat: eight fixed phrases, on F1 to F8; T shows the wheel; on a pad the right stick points at one and
   letting go says it. Not remappable; a key or stick the player has bound to something else is left alone. One a second.
 - A choice that changes (mode, track) takes READY back. The race starts when all, two or more, are ready.
@@ -412,8 +411,8 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 Asked by the owner 2026-12-22: picked in car select and the lobby like the other special vehicles, drive like a car, no engine
 sound, online and split screen. Shrinking like Berg and the plane of bricks were proposals, not confirmed.
 
-- Five: T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. In car select five
-  steps LEFT of the first car, after the chopped vehicles, the plane first; in the lobby "CAR: T-REX" and so on. `/playas trex|stegosaurus|triceratops|pteranodon|plane`,
+- Five: T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. In car select
+  and in the lobby under PLUS. `/playas trex|stegosaurus|triceratops|pteranodon|plane`,
   `/netcar 104` to `108` in that order. All players need this version.
 - Left out: the three still dinosaurs that stand in Dino Island's foyer (the same animals, without bones to move), and the
   planes and the helicopter of the Arctic (not Dino Island).
@@ -438,8 +437,7 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 Asked by the owner 2026-12-22: drivable like the other special vehicles; the walkers big, "janky and kinda weird"; brick-built by
 chopping the game's own models into new bricks, if that works. It does, and all three are made that way: none has a stock piece.
 
-- In car select LEFT of the first car, after the Mars boulder: MARS CRAWLER (four legs), RED WALKER, 3-WHEELER. In the lobby "CAR: RED WALKER" and
-  so on. `/playas fourlegs|redwalker|3wheeler`, `/netcar 111|110|109`. All players need this version. The small brick red mech and
+- In car select and in the lobby under PLUS: 3-WHEELER, RED WALKER, MARS CRAWLER (four legs). `/playas fourlegs|redwalker|3wheeler`, `/netcar 111|110|109`. All players need this version. The small brick red mech and
   `/playas redmech|beast` are unchanged.
 - **Chopping**: when the vehicle is loaded, the game's model is sorted into what hangs together in it, large parts are cut at planes, and
   every chunk becomes a model of its own. The repository only has the numbers of the parts and the planes (`Plus Chop Table.h`).
@@ -458,7 +456,7 @@ chopping the game's own models into new bricks, if that works. It does, and all 
 
 ## Mars boulder (decided, review)
 - A boulder from the cave behind the waterfall on Mars (`waterfall_rock.md2`, at .72 of its size there), the driver on top.
-  In car select one step LEFT of the first car, all the others one step further than before; in the lobby "CAR: MARS BOULDER";
+  In car select and in the lobby under PLUS, the last;
   `/playas boulder`, `/netcar 112`. All players need this version. Split screen, online, arcade, quick and league races.
 - Underneath an ordinary car: speed, grip, weapons, pickups and health are a car's.
 - It rolls as far as it travels. The driver looks ahead and runs against the roll: backwards when it rolls forwards,
@@ -471,8 +469,19 @@ chopping the game's own models into new bricks, if that works. It does, and all 
   as an edge comes down. Dust behind it.
 - Camera further back and higher than a car's, so that the road shows over the driver.
 
-## Lobby selection screens (owner, 2026-12-22), to build after the boulder
-- Joining a lobby: minifig and car are picked in the fancier adventure-mode screens, not lobby rows.
-- Car: first the world (biome), then its prebuilt cars. No car building in the lobby, but players can bring cars they
-  have built (sent to the others).
-- The special vehicles go in their own "Plus" category beside the worlds.
+## Lobby selection screens (owner, 2026-12-22): built; the details decided, review
+
+- Asked for: minifig and car are picked in the fancier adventure-mode screens; car = first the world, then its prebuilt cars; no
+  building in the lobby, but players can bring cars they have built; the special vehicles in their own "Plus" category.
+- Who comes into a room gets the character builder, then CARS FROM (the five worlds and PLUS), then that world's cars in the car
+  builder's row, without the rest of the builder. It starts at the driver and car he had. The tick ends each.
+- Back (Esc, B, right click): from the driver or the worlds to the lobby, from the cars to the worlds. What was not finished
+  changes nothing. YOUR RACER > CHOOSE DRIVER / CHOOSE CAR open the same screens again.
+- Asked once in each room, not again after a race. Who comes in during a race watches first and is asked when he is back in the lobby.
+- **Own cars** stand behind their world's prebuilt ones: the garage of the save slot in play, and the car the adventure drives in
+  that world if it is not in the garage. The bricks go to the others; no player needs the other's save.
+- The lobby's rows for eight ready-made drivers and all cars in one line are gone.
+- **Car select** (arcade, quick, league, split screen) has a second row, "CARS: SANDY BAY" ... "CARS: PLUS": left and right (or a
+  click) change it; the row above goes through that category only. Under `/stretch` it is the original's one list, without PLUS.
+- Right click goes back in the character builder too, in the adventure as well; not under `/stretch`.
+- The special vehicles are shown without a driver on these screens, framed by their own size.

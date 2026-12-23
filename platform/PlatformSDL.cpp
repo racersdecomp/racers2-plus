@@ -837,6 +837,34 @@ void SetKey(int p_key, int p_down)
 	s_keys[p_key & (eKey_Count - 1)] = p_down ? 0x80 : 0;
 }
 
+void SetMouse(float p_x, float p_y, int p_button, int p_down)
+{
+	int width, height;
+	if (s_window && SDL_GetWindowSize(s_window, &width, &height)) {
+		s_pointerX = p_x * width;
+		s_pointerY = p_y * height;
+		s_mouseButtons[p_button & 3] = p_down ? 0x80 : 0;
+	}
+}
+
+void SetPad(int p_button, int p_down)
+{
+	static SDL_Joystick* s_pad;
+	if (!s_pad) {
+		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"); // several games on one screen
+		SDL_VirtualJoystickDesc desc;
+		SDL_INIT_INTERFACE(&desc);
+		desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+		desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+		desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+		desc.name = "Script";
+		s_pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
+	}
+	if (s_pad) {
+		SDL_SetJoystickVirtualButton(s_pad, p_button, p_down != 0);
+	}
+}
+
 int KeyHit(int p_key)
 {
 	if (Replay::Active()) {

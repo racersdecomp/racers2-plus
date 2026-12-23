@@ -7,6 +7,7 @@
 #include "Engine/Render/Lighting.h"
 #include "Engine/Render/Camera.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Core/Vec2.h"
 
@@ -110,9 +111,15 @@ void cCarSelect::Begin(int p_id, const sPoint& p_pos, float p_scale, int p_flag,
 }
 
 // FUNCTION: LEGORACERS2 0x42b900
-void cCarSelect::AddCar(sBrickCreationWrapper* p_model)
+void cCarSelect::AddCar(sBrickCreationWrapper* p_model, int p_category)
 {
+	if (m_Count == 0) { // PLUS
+		for (int i = 0; i < 6; i++) {
+			m_Last[i] = -1;
+		}
+	}
 	m_Models[m_Count] = p_model;
+	m_Categories[m_Count] = PlusSpecial::Kinds() ? p_category : 0; // PLUS: the original goes through all
 	m_Count = m_Count + 1;
 }
 
@@ -122,6 +129,21 @@ void cCarSelect::SetCurrCar(int p_index)
 	m_Current = p_index;
 	Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 	m_pView->SetNewCar(m_Models[m_Current], CarSelectPos, rot, 1);
+	m_Last[m_Categories[m_Current]] = m_Current; // PLUS
+}
+
+// PLUS
+void cCarSelect::SetCategory(int p_category)
+{
+	int car = m_Last[p_category];
+	for (int i = 0; car < 0 && i < m_Count; i++) {
+		if (m_Categories[i] == p_category && m_Models[i]->ActiveBricks) {
+			car = i;
+		}
+	}
+	if (car >= 0) {
+		SetCurrCar(car);
+	}
 }
 
 // FUNCTION: LEGORACERS2 0x42b990
@@ -153,11 +175,12 @@ int cCarSelect::Update(int& p_out, const sEdgeControlData& p_input)
 					}
 				}
 				cur = m_Current;
-			} while (m_Models[cur]->ActiveBricks == 0 && cur != start);
+			} while ((m_Models[cur]->ActiveBricks == 0 || m_Categories[cur] != m_Categories[start]) && cur != start); // PLUS: or another world's
 
 			if (m_Current != start) {
 				Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 				m_pView->SetNewCar(m_Models[m_Current], CarSelectPos, rot, 1);
+				m_Last[m_Categories[m_Current]] = m_Current; // PLUS
 				p_out = 3;
 			}
 		}

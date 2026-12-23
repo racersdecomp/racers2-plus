@@ -6,11 +6,14 @@
 #include "Engine/Collision/scInterface Implementation.h"
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Core/Text Case.h"
+#include "Engine/Render/Models.h"
 #include "Engine/Render/Render Object.h"
+#include "Engine/Render/Vertex Buffer.h"
 #include "Engine/Objects/Object Control.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Bricks/Unique Blocks.h"
+#include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Objects/Plus Brick Walker.h"
 #include "Game Code/Game Objects/Plus Chop.h"
@@ -141,6 +144,59 @@ int PlusSpecial::Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, 
 	}
 	p_model = p_bricks->GetUniqueModel(p_brick, 0);
 	return 1;
+}
+
+void PlusSpecial::Bounds(int p_kind, Vector& p_min, Vector& p_max)
+{
+	static struct {
+		int m_Known;
+		Vector m_Min, m_Max;
+	} s_Bounds[c_kinds];
+	if (!s_Bounds[p_kind].m_Known) {
+		cLegoUniqueBlocks* bricks = gTheGameManager.pSecondaryManager->pUniqueBlocksManager;
+		Vector low(1000.0f, 1000.0f, 1000.0f), high(-1000.0f, -1000.0f, -1000.0f);
+		int id;
+		cModel* model;
+		Vector place;
+		Quaternion turn;
+		float hips = 0.0f;
+		float size = Chop(p_kind) >= 0 || Brick(p_kind) >= 0 ? 1.0f : PlusVehicle::PictureSize(s_Order[p_kind], hips);
+		for (int i = 0; Standing(p_kind, i, bricks, id, model, place, turn); i++) {
+			if (!model) {
+				continue;
+			}
+			Matrix matrix;
+			matrix = turn;
+			for (int k = 0; k < (int) model->pDetailLevels->NumRenderGroups; k++) {
+				cVertexBuffer* points = model->pDetailLevels->pRenderGroups[k].pVertexBuffer;
+				int count = points->GetNumVertices();
+				if (points->Open(0, count, 0, 0) != 1) {
+					continue;
+				}
+				for (int v = 0; v < count; v++) {
+					points->SetVertex(v);
+					const float* at = (const float*) points->GetVector();
+					Vector point(at[0] * size, at[1] * size, at[2] * size); // a beast's skin is as it was made
+					point *= matrix;
+					point += place;
+					low.Set(point.x < low.x ? point.x : low.x, point.y < low.y ? point.y : low.y, point.z < low.z ? point.z : low.z);
+					high.Set(point.x > high.x ? point.x : high.x, point.y > high.y ? point.y : high.y, point.z > high.z ? point.z : high.z);
+				}
+				points->Close(0);
+			}
+		}
+		if (hips > 0.0f && low.y > place.y - 0.1f) { // made standing on its origin, but drawn with that at its hips
+			low.y -= hips;
+			high.y -= hips;
+		}
+		low.y -= 0.4f; // as cCarDisplay::BuildCar
+		high.y -= 0.4f;
+		s_Bounds[p_kind].m_Min = low;
+		s_Bounds[p_kind].m_Max = high;
+		s_Bounds[p_kind].m_Known = 1;
+	}
+	p_min = s_Bounds[p_kind].m_Min;
+	p_max = s_Bounds[p_kind].m_Max;
 }
 
 int PlusSpecial::LeavesNoTracks(const cLegoCar* p_car)

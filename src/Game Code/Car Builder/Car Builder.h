@@ -79,7 +79,8 @@ enum eCarBuilderRow {
 	CBR_Chassis = 3,     // first brick category (flag 0 = chassis)
 	CBR_UseCar = 9,      // id 0 takes the car being built / chosen, else keeps building
 	CBR_SaveCar = 10,    // id 0 saves into the first free garage slot
-	CBR_GarageCar = 11   // MakeGarageCarMenuItem
+	CBR_GarageCar = 11,  // MakeGarageCarMenuItem
+	CBR_PlusCar = 12     // PLUS: the special vehicles, in place of a world's cars
 };
 
 // UNSURE-NAME: GetState's codes, the point of the screen the NPC talks about (named from the NPC_PV_* text each shows).
@@ -104,7 +105,11 @@ public:
 	~cCarBuilderManager();
 
 	void Initialise(cFont* p_font, int p_a);
-	void Begin(int p_a, int p_b, int p_c);
+	// PLUS: p_choose: only a car that is there already is taken, nothing is built; the world is then PlusSpecial::Category or one
+	void Begin(int p_a, int p_b, int p_c, int p_choose = 0);
+	void ShowChosen(); // PLUS: its name
+	void PlaceTitle(); // PLUS
+	int CarsRow() { return m_Special ? CBR_PlusCar : CBR_PreBuiltCar; } // PLUS
 	int Update(float p_time, class cSecondaryControls* p_input);     // the per frame update
 	void LoadWheelModels();
 	void BuildScrollingMenu();
@@ -152,7 +157,8 @@ public:
 	int m_CountA;                      // 0x28
 	int m_CountB;                      // 0x2c
 	int m_Selected;                    // 0x30
-	sBrickCreationWrapper* m_List[16]; // 0x34
+	sBrickCreationWrapper* m_List[17]; // 0x34 PLUS: was 16; the last is the adventure's car
+	int m_Choose, m_Special;           // PLUS: Begin's p_choose; it is the special vehicles
 	cTextString* m_Texts[4];           // 0x74 the four positioned labels
 	cTextString* m_Counters[2];        // 0x84 the two counters (freed and cleared by their own loops)
 	cStaticOverlayManager m_MenuA;     // 0x8c

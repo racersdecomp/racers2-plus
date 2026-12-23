@@ -17,6 +17,7 @@ struct Vector;
 
 namespace PlusSpecial
 {
+enum { Category = 5 }; // beside the five worlds, where cars are chosen
 int Kinds();                                    // how many there are to choose; none in the original's mode ("/stretch")
 const char* Title(int p_kind);                  // "RED MECH"
 sBrickCreationWrapper* Set(int p_kind);         // its brick set
@@ -27,6 +28,9 @@ void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_
 // Standing still, for a picture in the menus: piece p_index and its place over the ground. 0: there are no more.
 int Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, int& p_brick, cModel*& p_model, Vector& p_pos,
 	Quaternion& p_rot);
+
+// The space it takes there, from p_pos of cCarDisplay::SetNewCar.
+void Bounds(int p_kind, Vector& p_min, Vector& p_max);
 
 int LeavesNoTracks(const cLegoCar* p_car); // it walks, hovers or flies: no tyre marks, no dust from wheels
 int Walks(const cLegoCar* p_car);          // no engine, no start wheelie

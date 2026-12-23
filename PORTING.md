@@ -105,7 +105,7 @@ Also worth a try: Alt-Tab away and back (sound effects mute without the focus), 
 
 ## Plus: walkers, Berg, the dinosaurs, the blimp, the shuttle and the sea plane
 
-Car select (LEFT of the first car) and the lobby (after the cars) offer Dino Island's sea plane and four dinosaurs, the
+Car select and the lobby offer, under PLUS, Dino Island's sea plane and four dinosaurs, the
 shuttle, the blimp, Berg and the brick-built red mech. They drive like a car. `/playas plane`, `trex`, `stegosaurus`, `triceratops`,
 `pteranodon`, `shuttle`, `blimp`, `berg` or `bricks` (the red mech) puts the player in one without choosing, in a one-player arcade, quick or league race. Rules: [PLUS.md](PLUS.md).
 

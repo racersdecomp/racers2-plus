@@ -2,6 +2,7 @@
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Character Builder/Builder Common.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Overlay/Font.h"
 #include "Engine/Core/Math Macros.h"
 
@@ -854,6 +855,15 @@ void cScrollingMenu::MoveDown(int p_row)
 	}
 }
 
+// PLUS
+void cScrollingMenu::StartAt(int p_row)
+{
+	m_Row = p_row;
+	m_pCurrent = m_Tiers[p_row].m_Cur[m_Tiers[p_row].m_Dir];
+	MakeSureCurrentItemIsEnabled();
+	m_Labels[0]->SetText(m_pCurrent->m_TextId != -1 ? m_pCurrent->m_TextId : m_Tiers[p_row].m_TextId, 0, 0);
+}
+
 // FUNCTION: LEGORACERS2 0x461aa0
 void cScrollingMenu::MakeSureCurrentItemIsEnabled()
 {
@@ -1448,6 +1458,18 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				pos.z = pos.z + p_item->m_Offset.z;
 				Quaternion quat;
 				CalculateRotationQuat(quat, p_item->m_Rotation);
+				int special = PlusSpecial::KindOf(*(sBrickCreationWrapper*) p_item->m_Creation);
+				if (special >= 0) { // PLUS: it is not where its bricks' box is
+					Vector low, high;
+					PlusSpecial::Bounds(special, low, high);
+					Vector middle((low.x + high.x) * 0.5f, 0.0f, (low.z + high.z) * 0.5f);
+					Matrix turn;
+					turn = quat;
+					middle *= turn;
+					pos.x -= center.x + middle.x;
+					pos.y -= center.y + (low.y + high.y) * 0.5f;
+					pos.z -= center.z + middle.z;
+				}
 				effect->SetNewCar((sBrickCreationWrapper*) p_item->m_Creation, pos, quat, 0, before ? &before->m_Place : 0); // PLUS: before
 				if (now) { // PLUS
 					now->m_Place = pos;

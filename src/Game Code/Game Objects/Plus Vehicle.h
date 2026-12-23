@@ -28,6 +28,7 @@ sBrickCreationWrapper* Set(int p_kind);
 int KindOf(const sBrickCreationWrapper& p_set); // -1: none of these
 // For the menus: model p_index and its place over the ground; 0: no more. The front end's bricks hold and release them.
 int Picture(int p_kind, int p_index, cModel*& p_model, Vector& p_pos, Quaternion& p_rot);
+float PictureSize(int p_kind, float& p_hips); // of its model's own, and a beast's hips over the ground at that size
 void HoldPictures();
 void ReleasePictures();
 

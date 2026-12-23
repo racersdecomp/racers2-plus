@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Screen Shape.h"
+#include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Character Builder/Character Builder.h"
 #include "Game Code/Game Objects/Minifigs.h"
@@ -188,7 +189,7 @@ int cCharacterBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			else if (select) {
 				idx = SelectBodyPart(selection);
 			}
-			else if (input.EdgeButtons & 0x202) {
+			else if ((input.EdgeButtons & 0x202) || (PlusSpecial::Kinds() && cursor && cursor->m_Active && (cursor->EdgeButtons & 2))) { // PLUS: right click
 				idx = 2;
 				if (selection.m_Row != 0) {
 					menu->MoveUp();

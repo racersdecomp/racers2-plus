@@ -85,6 +85,8 @@ void ReadKeyboard(unsigned char* p_keys); // eKey_Count bytes, 0x80 if down
 // 1 if it went down since the last call. Takes the system's events itself, for loops that do not call PollEvent.
 int KeyHit(int p_key);
 void SetKey(int p_key, int p_down); // netplay's test scripts
+void SetMouse(float p_x, float p_y, int p_button, int p_down); // the same: parts of the window's size; button 0 left, 1 right
+void SetPad(int p_button, int p_down); // the same, a pad of its own: 0 A, 1 B, 6 Start, 11 to 14 up, down, left, right (SDL's)
 // The same for A, B or Start of any recognised pad: skips a movie, as Escape does (a Steam Deck has no keyboard).
 int PadHit();
 

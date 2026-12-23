@@ -25,7 +25,9 @@ public:
 	virtual void SetClipWindow(const sPoint& p_min, const sPoint& p_max);           // 0x42bb00 slot 5
 
 	void Begin(int p_id, const sPoint& p_pos, float p_scale, int p_flag, int p_build, int p_wrap);
-	void AddCar(sBrickCreationWrapper* p_model);
+	void AddCar(sBrickCreationWrapper* p_model, int p_category = 0);
+	void SetCategory(int p_category); // PLUS: to its car last shown
+	int Category() const { return m_Categories[m_Current]; }
 	void SetCurrCar(int p_index);
 	int GetCCData(sBrickCreationWrapper*& p_out);
 	void SetUpLights();
@@ -34,6 +36,8 @@ public:
 
 	int m_HideArrows;                    // 0x48. UNSURE-NAME
 	sBrickCreationWrapper* m_Models[128];     // 0x4c PLUS: was 80; 36 prebuilt, 40 own, 2 to unlock, and the special vehicles
+	int m_Categories[128];            // PLUS: whose car each is; left and right stay with those of the current one
+	int m_Last[6];                    // PLUS: of each category, the one last shown; -1: none
 	int m_Count;                      // 0x18c
 	int m_Current;                    // 0x190
 	cCamera* m_pCamera;      // 0x194

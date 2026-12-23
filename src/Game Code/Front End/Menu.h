@@ -217,6 +217,8 @@ public:
 	int NumMenuOptions;               // 0x22c number of texts that hold something
 	cTextString* pStrings[14];    // 0x230
 	cOverlay* pTabOverlay;     // 0x268
+	int CarsFrom;                 // PLUS: in the lobby: whose cars are looked at, a world or PlusSpecial::Category
+	int ChooseCarsFrom(int p_step); // PLUS: the page CHOOSE CAR
 	enum { c_items = 21 };
 	cMenuItem* pMenuItems[c_items];  // 0x26c; PLUS: 18, and three more lists for the graphics page
 	int GetMenuPos(); // PS2, dead-stripped; STAND-IN body

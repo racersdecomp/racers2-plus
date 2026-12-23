@@ -240,13 +240,15 @@ python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # t
 python tools/netplay_test.py --sides linux,x86 --map 2 3 --ticks 9000 --speed 6 --lag 12 --loss 3   # crossplay
 python tools/netplay_test.py --sides linux,x86 --hitch 100 --races 3 --mode 1 --cut 150 --ticks 9000 -- /netfinish 0   # slow computers: races end, and are left, in frames of several ticks
 python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host; --side linux
-python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots
+python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots; also PAD, CLICK, RCLICK (port/netplay.cpp); a web side gets them as the browser's own
+python tools/netplay_test.py --keys host.txt join.txt --save 1 GameSave   # side 1 has a saved game: its garage's cars
 ```
 
 All show the lobby. Command line defaults for the leader's choices: `/netmode n` (0 race, 1 league, 2 tour),
-`/netmap world track`, `/netlaps n`, `/netfinish n` (seconds the others have after the first finisher, default 30, 0: no limit) and
+`/netmap world track` (world 0 to 4, track 1 to 4; anything else is an ERROR in the log and gives Sandy Bay 1), `/netlaps n`, `/netfinish n` (seconds the others have after the first finisher, default 30, 0: no limit) and
 `/netdelay n` (ticks of input delay; without it 2 to 5 by the longest round trip). Any side: `/netcar n`,
 `/netbind address`, `/netlag`, `/netjitter`, `/netloss`, `/netlog file`. `/netauto` readies and continues without a key.
+Who enters a room is asked for driver and car, but not under `/netauto`, `/netcar` or `/netkeys`, unless `/netpick` is there.
 `/netstates file` writes the hashes of every tick that is final; `netplay_test.py` compares the files tick by tick.
 On Linux the program is `LEGORacers2`; the game reads its command line in lower case, so paths in switches must be, too.
 

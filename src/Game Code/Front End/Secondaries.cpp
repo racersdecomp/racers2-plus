@@ -548,6 +548,9 @@ int cSecondaryManager::UpdateObject(float p_time)
 				}
 			}
 			else {
+				if (answer == -1 && gTheGameManager.pMenuManager->GetParentMenuType() == tMenuPlusLobby) {
+					gTheGameManager.pMenuManager->MenuDepth--; // PLUS: not on to the cars, back to the lobby
+				}
 				RestartMenu();
 			}
 		}
@@ -578,6 +581,9 @@ int cSecondaryManager::UpdateObject(float p_time)
 				}
 			}
 			else {
+				if (gTheGameManager.pMenuManager->GetParentMenuType() == tMenuPlusLobby) {
+					gTheGameManager.pMenuManager->MenuDepth--; // PLUS: from the worlds to the lobby; "back" leads to the worlds
+				}
 				RestartMenu();
 			}
 		}
@@ -692,6 +698,10 @@ void cSecondaryManager::UpdateMenu(sEdgeControlData* p_a, float p_time)
 		StartCharacterBuilder(~gTheGameManager.pMenuManager->ActivePlayers & 1);
 		break;
 	case tMenuReturnCarBuilder:
+		if (menu->GetParentMenuType() == tMenuPlusLobby) { // PLUS
+			StartCarBuilder(~menu->ActivePlayers & 1, menu->CarsFrom, 1);
+			break;
+		}
 		StartCarBuilder(~gTheGameManager.pMenuManager->ActivePlayers & 1, gpRaceData->WorldID);
 		break;
 	case tMenuReturnAdventure:
@@ -1771,14 +1781,14 @@ void cSecondaryManager::StartCharacterBuilder(int p_player)
 }
 
 // FUNCTION: LEGORACERS2 0x429750
-void cSecondaryManager::StartCarBuilder(int p_player, int p_b)
+void cSecondaryManager::StartCarBuilder(int p_player, int p_b, int p_choose)
 {
 	int flag = 1;
 	if (gpRaceData->AdventureMode && p_b) {
 		flag = 0;
 	}
 
-	pCarBuilder->Begin(p_player, p_b, flag);
+	pCarBuilder->Begin(p_player, p_b, flag, p_choose);
 	SecState = tSSCarBuilder;
 }
 

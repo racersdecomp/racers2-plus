@@ -1,5 +1,5 @@
 // PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
-// game's menu: the main one (mode and track, the leader's; ready; leave), YOUR RACER (name, driver, car, the builders) and
+// game's menu: the main one (mode and track, the leader's; ready; leave), YOUR RACER (name; driver and car, chosen in the adventure's screens) and
 // PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
 // port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
 #include "Engine/Render/Camera.h"
@@ -11,6 +11,7 @@
 #include "Game Code/Front End/Select Racer.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Plus Settings.h"
+#include "Game Code/Game Control/Story Control.h"
 #include "Game Code/Game Objects/Minifig Bodyparts.h"
 #include "Game Code/Game Objects/Plus Special.h"
 #include "Game Code/Overlay/Font.h"
@@ -27,17 +28,16 @@ using namespace Lobby;
 
 enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
-enum { eRowName, eRowDriver, eRowBuildDriver, eRowCar, eRowBuildCar, eRowBack }; // YOUR RACER
+enum { eRowName, eRowDriver, eRowCar, eRowBack = 5 }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
 enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
-enum eBuilding { eBuildNothing, eBuildDriver, eBuildCar };
-enum { c_drivers = 8, c_cars = 36, c_firstWalker = 100 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
+enum { eDriver = 1, eCar = 2 }; // to choose, in the screens the adventure has for it
+enum { c_drivers = 8, c_cars = 36, c_firstSpecial = 100 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
 sState s_state;
 ePage s_page;
-eBuilding s_building;
+int s_choosing;
 int s_looking = -1; // whose car and driver the page shows, -1: the own
-int s_driver, s_car = -1;
 int s_letter = -1; // of c_letters: what left and right have made of the next one of the code, -1: nothing yet
 const char* const c_letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // rooms/worker.js
 
@@ -168,26 +168,34 @@ int CarNumber(int p_index) // of the prebuilt cars, which are not all beside eac
 	return 0;
 }
 
-void WhichCar(char* p_out, int p_size)
+int SameCar(const sBrickCreationWrapper& p_a, const sBrickCreationWrapper* p_b)
 {
-	int index = s_car;
-	for (int world = 0; index >= 0 && world < 5; world++) {
-		if (index < NumCarsPerWorld[world]) {
-			snprintf(p_out, p_size, "CAR: %s %d", c_worlds[world], index + 1);
-			return;
-		}
-		index -= NumCarsPerWorld[world];
-	}
-	if (index >= 0 && index < PlusSpecial::Kinds()) {
-		snprintf(p_out, p_size, "CAR: %s", PlusSpecial::Title(index));
-		return;
-	}
-	snprintf(p_out, p_size, "CAR: YOUR OWN");
+	return p_b && !memcmp((const void*) &p_a, (const void*) p_b, sizeof(p_a));
 }
 
-int Cars() // to choose from: after the prebuilt ones the special vehicles
+// The world a car belongs to, or PlusSpecial::Category: where it is found again when another one is chosen.
+int WhichCar(const sBrickCreationWrapper& p_car, char* p_out, int p_size)
 {
-	return c_cars + PlusSpecial::Kinds();
+	int special = PlusSpecial::KindOf(p_car);
+	if (special >= 0 && special < PlusSpecial::Kinds()) {
+		snprintf(p_out, p_size, "%s", PlusSpecial::Title(special));
+		return PlusSpecial::Category;
+	}
+	int own = -1;
+	for (int world = 0; world < 5; world++) {
+		for (int i = 0; i < NumCarsPerWorld[world]; i++) {
+			if (SameCar(p_car, gTheGameManager.pSecondaryManager->pCarCreationData[FirstCarsPerWorld[world] + i])) {
+				snprintf(p_out, p_size, "%s %d", c_worlds[world], i + 1);
+				return world;
+			}
+		}
+		for (int k = 0; k < 8; k++) {
+			own = SameCar(p_car, &gpGameData->m_GarageCars[world * 8 + k]) ? world : own;
+		}
+		own = SameCar(p_car, gTheGameManager.pStoryManager->GetCarCreationData(0, world)) ? world : own;
+	}
+	snprintf(p_out, p_size, "YOUR OWN");
+	return own < 0 ? 0 : own;
 }
 
 int MayChoose() { return Leads() && !SeriesRunning(s_state.series); }
@@ -281,17 +289,13 @@ void Rows(cMenuManager* p_menu)
 		Set(p_menu, c_title, "YOUR RACER");
 		snprintf(text, sizeof(text), "NAME: %s", Name(Mine().loadout.name));
 		Set(p_menu, eRowName, text);
-		if (s_driver >= 0) {
-			snprintf(text, sizeof(text), "DRIVER: %d", s_driver + 1);
-		}
-		else {
-			snprintf(text, sizeof(text), "DRIVER: YOUR OWN");
-		}
-		Set(p_menu, eRowDriver, text);
-		Set(p_menu, eRowBuildDriver, "BUILD DRIVER");
-		WhichCar(text, sizeof(text));
+		Set(p_menu, eRowDriver, "CHOOSE DRIVER");
+		char car[40];
+		WhichCar(Mine().loadout.bricks, car, sizeof(car));
+		snprintf(text, sizeof(text), "CHOOSE CAR (%s)", car);
 		Set(p_menu, eRowCar, text);
-		Set(p_menu, eRowBuildCar, "BUILD OR LOAD CAR");
+		Set(p_menu, 3, "");
+		Set(p_menu, 4, "");
 		Set(p_menu, eRowBack, "BACK");
 	}
 	else {
@@ -510,7 +514,7 @@ void SetName(int p_name)
 int Change(int p_item, int p_step)
 {
 	sSeries& series = s_state.series;
-	sLoadout& own = Mine().loadout;
+	const sLoadout& own = Mine().loadout;
 	if (s_state.locked) {
 		return 0;
 	}
@@ -557,24 +561,35 @@ int Change(int p_item, int p_step)
 		SetName(own.name / c_nameWords * c_nameWords + second);
 		return 1;
 	}
-	if (p_item == eRowDriver) {
-		s_driver = s_driver < 0 ? (p_step > 0 ? 0 : c_drivers - 1) : (s_driver + p_step + c_drivers) % c_drivers;
-		own.character = ReadyMade(s_driver);
-		own.male = own.character.FaceID < 5 ? 1 : 0;
-		Mine().ready = 0;
-		return 1;
-	}
-	if (p_item == eRowCar) {
-		s_car = s_car < 0 ? (p_step > 0 ? 0 : Cars() - 1) : (s_car + p_step + Cars()) % Cars();
-		const sBrickCreationWrapper* car = s_car >= c_cars ? PlusSpecial::Set(s_car - c_cars) :
-			gTheGameManager.pSecondaryManager->pCarCreationData[CarNumber(s_car)];
-		if (car) {
-			own.bricks = *car;
-		}
-		Mine().ready = 0;
-		return 1;
-	}
 	return 0;
+}
+
+// The driver in the character builder, the car in the car builder's row of cars, its world before that. Whoever comes back
+// (MenuLayout) has what was chosen in the racer's data; going back out changes nothing.
+void StartChoosing(cMenuManager* p_menu, int p_what)
+{
+	sInitRacerData& racer = gpRaceData->RacerData[0];
+	Mine().ready = 0;
+	racer.Character = Mine().loadout.character;
+	racer.bMale = Mine().loadout.male;
+	racer.Bricks = Mine().loadout.bricks;
+	gpRaceData->RaceType = tRaceTypeInvalid;
+	s_choosing = p_what;
+	char name[40];
+	p_menu->CarsFrom = WhichCar(racer.Bricks, name, sizeof(name));
+	if (!(p_what & eDriver)) {
+		p_menu->PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
+		return;
+	}
+	p_menu->FinishMenu(0);
+	p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
+	if (p_what & eCar) { // the page the character builder comes back to (cSecondaryManager::UpdateObject)
+		int depth = ++p_menu->MenuDepth;
+		p_menu->Level(depth) = p_menu->Level(depth - 1);
+		p_menu->Level(depth).m_Screen = tMenuChooseWorld;
+		p_menu->Level(depth).m_Transient = 0;
+		p_menu->Selected(depth) = 0;
+	}
 }
 
 void AddLetter(char p_letter)
@@ -831,23 +846,18 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
 void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 {
 	sBrickCreationWrapper** cars = gTheGameManager.pSecondaryManager->pCarCreationData;
-	s_car = -1;
-	int walker = p_car - c_firstWalker;
-	if (walker >= 0 && walker < PlusSpecial::Kinds()) {
-		s_car = c_cars + walker;
-		p_car = 0;
-	}
-	else if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
-		s_car = (int) (p_random % c_cars);
-		p_car = CarNumber(s_car);
+	int special = p_car - c_firstSpecial;
+	if (special < 0 || special >= PlusSpecial::Kinds()) {
+		special = -1;
+		if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
+			p_car = CarNumber((int) (p_random % c_cars));
+		}
 	}
 	memset((void*) &p_loadout, 0, sizeof(p_loadout));
-	p_loadout.bricks = s_car >= c_cars ? *PlusSpecial::Set(walker) : *cars[p_car];
-	s_driver = -1;
+	p_loadout.bricks = special >= 0 ? *PlusSpecial::Set(special) : *cars[p_car];
 	p_loadout.character = gpGameData->m_StoredCharacters[0];
 	if (!ValidCharacter(p_loadout.character)) {
-		s_driver = (int) (p_random / 64 % c_drivers); // none built yet
-		p_loadout.character = ReadyMade(s_driver);
+		p_loadout.character = ReadyMade((int) (p_random / 64 % c_drivers)); // none built yet
 	}
 	p_loadout.male = p_loadout.character.FaceID < 5 ? 1 : 0;
 	p_loadout.name = PlusSettings::Get(PlusSettings::eNetName);
@@ -860,7 +870,7 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 void MenuText(cMenuManager* p_menu)
 {
 	memset(s_text, 0, sizeof(s_text));
-	if (s_building == eBuildNothing) {
+	if (!s_choosing) {
 		s_page = s_state.door ? ePageDoor : ePageMain;
 		s_looking = -1;
 	}
@@ -871,26 +881,20 @@ void MenuText(cMenuManager* p_menu)
 void MenuLayout(cMenuManager* p_menu)
 {
 	sInitRacerData& racer = gpRaceData->RacerData[0];
-	if (s_building != eBuildNothing) {
-		// Back from a builder: take what it left, if it is a car or a driver.
-		sLoadout built = Mine().loadout;
-		if (s_building == eBuildDriver) {
-			built.character = racer.Character;
-			built.male = racer.bMale != 0;
+	if (s_choosing) {
+		// Take what was chosen, if it is a driver and a car.
+		sLoadout chosen = Mine().loadout;
+		chosen.character = racer.Character;
+		chosen.male = racer.bMale != 0;
+		if (Valid(chosen)) {
+			Mine().loadout = chosen;
 		}
-		else {
-			built.bricks = racer.Bricks;
+		chosen = Mine().loadout;
+		chosen.bricks = racer.Bricks;
+		if (Valid(chosen)) {
+			Mine().loadout = chosen;
 		}
-		if (Valid(built)) {
-			if (!SameDriver(built.character, Mine().loadout.character)) {
-				s_driver = -1;
-			}
-			if (memcmp((const void*) &built.bricks, (const void*) &Mine().loadout.bricks, sizeof(built.bricks))) {
-				s_car = -1;
-			}
-			Mine().loadout = built;
-		}
-		s_building = eBuildNothing;
+		s_choosing = 0;
 	}
 
 	cFont* font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
@@ -915,6 +919,16 @@ void MenuLayout(cMenuManager* p_menu)
 
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
 	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
+}
+
+int Choosing()
+{
+	return s_choosing;
+}
+
+void ChooseAll(cMenuManager* p_menu)
+{
+	StartChoosing(p_menu, eDriver | eCar);
 }
 
 void Door()
@@ -1053,7 +1067,6 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 		(p_item == eRowLead ? s_state.promote : s_state.kick) = who;
 		return 1;
 	}
-	sInitRacerData& racer = gpRaceData->RacerData[0];
 	if (s_page == ePageRacer) {
 		switch (p_item) {
 		case eRowName: {
@@ -1062,20 +1075,11 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 			SetName((name / c_nameWords + 1) % c_nameWords * c_nameWords + name % c_nameWords);
 			return 1;
 		}
-		case eRowBuildDriver:
-			Mine().ready = 0;
-			racer.Character = Mine().loadout.character;
-			racer.bMale = Mine().loadout.male;
-			s_building = eBuildDriver;
-			p_menu->FinishMenu(0);
-			p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
+		case eRowDriver:
+			StartChoosing(p_menu, eDriver);
 			return 1;
-		case eRowBuildCar:
-			Mine().ready = 0;
-			racer.Bricks = Mine().loadout.bricks; // going back changes nothing
-			gpRaceData->RaceType = tRaceTypeInvalid;
-			s_building = eBuildCar;
-			p_menu->PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
+		case eRowCar:
+			StartChoosing(p_menu, eCar);
 			return 1;
 		}
 		return Change(p_item, 1);

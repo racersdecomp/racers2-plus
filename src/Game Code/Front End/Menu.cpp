@@ -138,7 +138,7 @@ FE_SIZE_CHECK(chkToggle, cOnOff, 0x50);
 FE_SIZE_CHECK(chkNumber, cNumberSelect, 0x5c);
 FE_SIZE_CHECK(chkList, cStringSelect, 0xac + 2 * 4 * (cStringSelect::c_max - 10));
 FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
-FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + 48 * 4); // PLUS: 48 more cars
+FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + (48 + 128 + 6) * 4); // PLUS: 48 more cars, whose each is, and the last of each
 FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
 // PLUS: cControllerConfig is not the original's and has no size to keep.
 FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);
@@ -162,7 +162,7 @@ cMenuManager::cMenuManager(sInitMenuManager* p_desc)
 	: cObject(tGeneral, p_desc, 0), MenuDepth(0), CurrMenuType(tMenuTypeInvalid), NextMenuType(tMenuTypeInvalid), MenuHasStarted(0), FadeMode(tMenuFadeModeNormal), MenuReturnVal(tMenuReturnNoAction),
 	  MenuHasTab(0), MenuFlags(0), MenuCancellable(0), MenuTransparent(0), m_LoadSaveState(tMenuLoadSaveInactive), m_YesNoSubMenuActive(0), m_pYesNoSubItem(0),
 	  m_LastYesNoMenuResult(0), m_YesNoSubMenuCurrTask(tYesNoSubMenuTaskNone), ActivePlayers(3), NextActivePlayers(0), MousePosition(-1.0f, -1.0f),
-	  MouseActiveItem(-1), NumMenuOptions(0), pTabOverlay(0)
+	  MouseActiveItem(-1), NumMenuOptions(0), pTabOverlay(0), CarsFrom(0)
 {
 	int i;
 	for (i = 0; i < 14; i++) {
@@ -583,6 +583,11 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			if (result != 0) {
 				goto finish;
 			}
+		}
+		if (CurrMenuType == tMenuChooseCar && cur == 1 && (rect.EdgeAxesBits & 3) != 0) { // PLUS
+			ChooseCarsFrom((rect.EdgeAxesBits & 2) != 0 ? 1 : -1);
+			PlayMenuSound(3);
+			goto finish;
 		}
 		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
 			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
@@ -1886,6 +1891,18 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			choice = 0;
 			break;
 		}
+		if (GetParentMenuType() == tMenuPlusLobby) { // PLUS: whose cars; the lobby's page is behind it (ESC, a pad's B, right click)
+			static const int Rows[6] = {0, 3, 1, 2, 4, 5};
+			choice = 0;
+			pStrings[6]->SetText((unsigned char*) "CARS FROM", 0, 0);
+			if (PlusSpecial::Kinds()) {
+				pStrings[5]->SetText((unsigned char*) "PLUS", 0, 0);
+			}
+			if (CarsFrom >= 0 && CarsFrom < (PlusSpecial::Kinds() ? 6 : 5)) {
+				p_selected = Rows[CarsFrom];
+				break;
+			}
+		}
 		if (GreyedOutOptions[choice] == 0) {
 			p_selected = choice;
 		}
@@ -2052,10 +2069,11 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			for (i = 0; i < 5; i++) {
 				sBrickCreationWrapper** model = gTheGameManager.pSecondaryManager->pCarCreationData + ids[i];
 				int n = counts[i];
+				static const int Worlds[5] = {tWorldSandyBay, tWorldDino, tWorldMars, tWorldArctic, tWorldXalax}; // PLUS
 				if (n > 0) {
 					total += n;
 					do {
-						blob->AddCar(*model);
+						blob->AddCar(*model, Worlds[i]); // PLUS: the world
 						model++;
 						n--;
 					} while (n != 0);
@@ -2065,7 +2083,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 				sBrickCreationWrapper* rec = gpGameData->m_GarageCars;
 				total += 0x28;
 				for (int n = 0x28; n != 0; n--) {
-					blob->AddCar(rec);
+					blob->AddCar(rec, (0x28 - n) / 8); // PLUS: the world
 					rec++;
 				}
 				cCarLockData* flags = &gpGameData->m_CarLockData;
@@ -2073,12 +2091,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 				for (i = 0; i < NumUnlockableCars; i++) {
 					int id = UnlockableCars[i];
 					if (flags->IsCarUnlocked(id) != 0) {
-						blob->AddCar(table[id]);
+						blob->AddCar(table[id], id == 15 ? tWorldArctic : tWorldXalax); // PLUS: the world
 						total++;
 					}
 				}
-				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS: last, so left of the first car
-					blob->AddCar(PlusSpecial::Set(i));
+				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS
+					blob->AddCar(PlusSpecial::Set(i), PlusSpecial::Category);
 					total++;
 				}
 			}
@@ -2087,6 +2105,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 				sel = 0;
 			}
 			blob->SetCurrCar(sel);
+			if (withExtras && PlusSpecial::Kinds()) {
+				ChooseCarsFrom(0); // PLUS
+			}
 		}
 		break;
 	}
@@ -2488,8 +2509,37 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		}
 		return;
 	}
+	if (p_screen == tMenuChooseCar && pStrings[1]->Text[0]) {
+		pStrings[1]->SetPosition(sPoint(MenuPos.m_X, 0.825f), 1); // PLUS: under the car
+	}
 	FindMenuBounds();
 	UpdateMenuTab(1);
+}
+
+// PLUS: the second row of CHOOSE CAR: only one world's cars, or the special vehicles, are gone through.
+int cMenuManager::ChooseCarsFrom(int p_step)
+{
+	static const char* const Names[6] = {"SANDY BAY", "DINO", "MARS", "ARCTIC", "XALAX", "PLUS"};
+	static const int Order[6] = {tWorldSandyBay, tWorldDino, tWorldMars, tWorldArctic, tWorldXalax, PlusSpecial::Category};
+	cCarSelect* cars = (cCarSelect*) pMenuItems[0xb]; // GetMenuItem finds only free ones
+	if (!cars->Active) {
+		return 0;
+	}
+	int at = 0;
+	while (at < 5 && Order[at] != cars->Category()) {
+		at++;
+	}
+	at = (at + p_step + 6) % 6;
+	if (p_step) {
+		cars->SetCategory(Order[at]);
+	}
+	char text[32];
+	snprintf(text, sizeof(text), "CARS: %s", Names[at]);
+	pStrings[1]->SetText((unsigned char*) text, 0, 0);
+	if (p_step) { // the text is set anew: its size and place too
+		pStrings[1]->SetPosition(sPoint(MenuPos.m_X, 0.825f), 1);
+	}
+	return 1;
 }
 
 // PLUS: the card page: each name with its description under it, then the cards held. The menu box is made to cover all
@@ -3409,6 +3459,12 @@ int cMenuManager::SelectMenuItem()
 				kind = tWorldSandyBay;
 				break;
 			}
+			if (GetParentMenuType() == tMenuPlusLobby) { // PLUS
+				CarsFrom = kind;
+				FinishMenu(0);
+				MenuReturnVal = tMenuReturnCarBuilder;
+				break;
+			}
 			if (gpRaceData->RaceType == tRaceTypeLeague) {
 				gpRaceData->LeagueWorldIDs[gpRaceData->CurrLeagueRace] = kind;
 			} else {
@@ -3425,10 +3481,7 @@ int cMenuManager::SelectMenuItem()
 				}
 			} else if (gpRaceData->RaceType == tRaceTypeBonusGame) {
 				PushMenu(tMenuChooseBonusGame, tMenuControlSameAsParent, 0);
-			} else if (GetParentMenuType() == tMenuBuilder || GetParentMenuType() == tMenuPlusLobby) {
-				if (GetParentMenuType() == tMenuPlusLobby) {
-					MenuDepth--; // PLUS: the builder goes back to the lobby, not to the worlds
-				}
+			} else if (GetParentMenuType() == tMenuBuilder) {
 				FinishMenu(0);
 				MenuReturnVal = tMenuReturnCarBuilder;
 			} else {
@@ -3437,6 +3490,12 @@ int cMenuManager::SelectMenuItem()
 			break;
 		}
 		case eChooseWorldItem_Back:
+			if (GetParentMenuType() == tMenuPlusLobby && PlusSpecial::Kinds()) { // PLUS: the row is PLUS there
+				CarsFrom = PlusSpecial::Category;
+				FinishMenu(0);
+				MenuReturnVal = tMenuReturnCarBuilder;
+				break;
+			}
 			PopMenu(1, 1);
 			break;
 		default:
@@ -3552,7 +3611,9 @@ int cMenuManager::SelectMenuItem()
 		}
 		break;
 	case tMenuChooseCar:
-		if (item == 0) {
+		if (item == 1) { // PLUS
+			result = ChooseCarsFrom(1);
+		} else if (item == 0) {
 			if (gpRaceData->RaceType == tRaceTypeLeague && !Tour::Active()) { // PLUS: a tour has no track list
 				if (gpRaceData->GameType == tGameTypeSplitScreen && ActivePlayers == 1) {
 					if (demos->StateMenu(2) != 0) {

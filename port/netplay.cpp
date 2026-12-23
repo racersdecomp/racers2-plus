@@ -393,6 +393,9 @@ void AtExit()
 
 extern const Room::sEvents c_events;
 
+int s_chosen; // in this room driver and car were chosen, or that was left
+unsigned int s_inRoomSince;
+
 // Netplay is on, in a room or on the way into one.
 void SwitchOn(int p_on)
 {
@@ -412,6 +415,8 @@ int Enter()
 		Log("cannot %s %s", s_setup.host ? "listen on" : "reach", s_setup.where);
 		return 0;
 	}
+	s_chosen = 0;
+	s_inRoomSince = 0;
 	Log("%s %s, version %08x", s_setup.host ? "hosting on" : "joining", s_setup.where, s_version);
 	Room::Link()->Simulate(s_lag, s_jitter, s_loss);
 	if (s_lag || s_jitter || s_loss) {
@@ -504,11 +509,11 @@ void Prepare(int p_host)
 		// "/netmap w t": the track is the next word
 		const char* line = strstr(g_appState.m_pCmdLine, "/netmap");
 		if (line && sscanf(line + 7, "%d %d", &s_world, &s_track) != 2) {
-			s_world = 0;
-			s_track = 1;
+			s_world = -1;
 		}
 	}
 	if (s_world < 0 || s_world > 4 || s_track < 1 || s_track > 4) {
+		Log("ERROR /netmap: a world from 0 to 4 and a track from 1 to 4; Sandy Bay 1 instead");
 		s_world = 0;
 		s_track = 1;
 	}
@@ -776,7 +781,8 @@ void RecordResult()
 }
 
 // /netkeys file: "seconds KEY" (UP DOWN LEFT RIGHT ENTER ESC SPACE), "seconds QUIT" or "seconds SHOT name", the seconds counted from the
-// lobby's first showing; the screenshot is a frame dump (LR2_GFX=sdl, LR2_FRAMEDUMP_DIR).
+// lobby's first showing, or "seconds PAD A" (B START UP DOWN LEFT RIGHT), "seconds CLICK 0.5/0.4", "seconds RCLICK 0.5/0.4" (parts of the
+// window; the pointer is there 0.1 s before); the screenshot is a frame dump (LR2_GFX=sdl, LR2_FRAMEDUMP_DIR).
 void RunScript(unsigned int p_now)
 {
 	struct sStep {
@@ -786,7 +792,8 @@ void RunScript(unsigned int p_now)
 	static sStep steps[256];
 	static int count = -1, next;
 	static unsigned int start, release;
-	static int down;
+	static int down, pad = -1, button = -1, pressed;
+	static float x, y;
 	static char shot[32];
 	if (count < 0) {
 		count = 0;
@@ -817,11 +824,24 @@ void RunScript(unsigned int p_now)
 		Platform::SetKey(down, 0);
 		down = 0;
 	}
+	if (pad >= 0 && p_now >= release) {
+		Platform::SetPad(pad, 0);
+		pad = -1;
+	}
+	if (button >= 0) {
+		if (p_now >= release) {
+			pressed = !pressed;
+			Platform::SetMouse(x, y, button, pressed);
+			release = p_now + 100;
+			button = pressed ? button : -1;
+		}
+		return;
+	}
 	if (!start && gTheGameManager.pMenuManager && (gTheGameManager.pMenuManager->CurrMenuType == tMenuPlusLobby ||
 			(s_phase == eOff && gTheGameManager.pMenuManager->CurrMenuType == tMenuMainMenu))) {
 		start = p_now;
 	}
-	if (!start || next >= count || (down && strcmp(steps[next].what, "SHOT")) || shot[0] || p_now - start < steps[next].at) {
+	if (!start || next >= count || ((down || pad >= 0) && strcmp(steps[next].what, "SHOT")) || shot[0] || p_now - start < steps[next].at) {
 		return;
 	}
 	const sStep& step = steps[next++];
@@ -833,6 +853,29 @@ void RunScript(unsigned int p_now)
 	if (!strcmp(step.what, "QUIT")) {
 		Log("quit");
 		cSecondaryManager::RequestExitGame();
+		return;
+	}
+	if (!strcmp(step.what, "PAD")) {
+		static const struct {
+			const char* name;
+			int button;
+		} buttons[] = {{"A", 0}, {"B", 1}, {"START", 6}, {"UP", 11}, {"DOWN", 12}, {"LEFT", 13}, {"RIGHT", 14}, {"NONE", 20}};
+		for (int i = 0; i < (int) (sizeof(buttons) / sizeof(buttons[0])); i++) {
+			if (!strcmp(step.name, buttons[i].name)) {
+				pad = buttons[i].button;
+				Platform::SetPad(pad, 1);
+				release = p_now + 120;
+			}
+		}
+		return;
+	}
+	if (!strcmp(step.what, "CLICK") || !strcmp(step.what, "RCLICK")) {
+		if (sscanf(step.name, "%f/%f", &x, &y) == 2) {
+			button = step.what[0] == 'R';
+			pressed = 0;
+			Platform::SetMouse(x, y, button, 0);
+			release = p_now + 100;
+		}
 		return;
 	}
 	if (!strcmp(step.what, "TYPE")) {
@@ -2543,6 +2586,32 @@ int ChooseDelay()
 	return delay < c_minDelay ? (int) c_minDelay : delay > c_maxDelay ? (int) c_maxDelay : delay;
 }
 
+// Who comes into a room chooses driver and car first. Not while a race runs that he will watch (its players say so within
+// half a second), nor when a switch or a script does the choosing.
+int MayChooseAll(unsigned int p_now)
+{
+	static int s_scripted = -1;
+	if (s_scripted < 0) {
+		s_scripted = !HasCommandLineSwitch("/netpick") && (Lobby::State().autoReady || s_car >= 0 || HasCommandLineSwitch("/netkeys"));
+	}
+	if (s_scripted || s_chosen || Room::Me() < 0) {
+		return 0;
+	}
+	if (!s_inRoomSince) {
+		s_inRoomSince = p_now;
+	}
+	if (p_now - s_inRoomSince < (Room::Leads() ? 600u : 1500u)) {
+		return 0;
+	}
+	for (int i = 0; i < c_players; i++) { // who is not heard yet may be racing
+		if (i != Room::Me() && Room::Member(i).present && !Room::Member(i).linked && p_now - s_inRoomSince < 5000) {
+			return 0;
+		}
+	}
+	s_chosen = 1;
+	return 1;
+}
+
 // The leader: everybody is ready, so this race, with these cars. -> 0: not yet
 int Offer(unsigned int p_now)
 {
@@ -3133,6 +3202,9 @@ public:
 		if (Room::Me() < 0 || Room::Count() < 2) {
 			lobby.locked = 0;
 			s_start.race = 0;
+			if (onPage && Room::Leads() && MayChooseAll(p_now)) {
+				::Lobby::ChooseAll(pages);
+			}
 			return;
 		}
 		if (AskToWatch(p_now, onPage)) {
@@ -3160,6 +3232,10 @@ public:
 			return;
 		}
 		if (!onPage) {
+			return;
+		}
+		if (MayChooseAll(p_now)) {
+			::Lobby::ChooseAll(pages);
 			return;
 		}
 		if (lobby.autoReady && ::Lobby::Picking() && p_now - s_menuSince > 1500) {
@@ -3249,6 +3325,11 @@ public:
 		int page = s_phase == eLobby && OnPage();
 		if (page) {
 			::Lobby::Draw();
+		}
+		else if (s_phase == eLobby && ::Lobby::Choosing() && ::Lobby::State().room && ::Lobby::State().room[0]) {
+			char text[48]; // the others may be waiting to be told
+			snprintf(text, sizeof(text), "ROOM %s", ::Lobby::State().room);
+			Screen::Text(text, 0.02f, 0.955f, 0.36f, 0xffffffffu, Screen::eLeft);
 		}
 		// The first is in: how long the others have.
 		int left = -1;
