@@ -348,7 +348,7 @@ void SetDown(sWalker& p_walker, int p_leg, const Vector& p_pos, const Vector& p_
 	step.m_Down = 1;
 	step.m_From = p_pos;
 	step.m_Up = p_normal;
-	Sound(p_walker, p_leg & 1, Clamp(0.45f + p_speed * 0.02f, 0.0f, 0.85f));
+	Sound(p_walker, p_leg & 1, Clamp(0.35f + p_speed * 0.009f, 0.0f, 0.6f));
 	const sPhysicalSurfaceProps& surface = p_walker.m_pCar->m_pRacer->m_Surface;
 	if (surface.m_EffectScale >= 0.1f) {
 		gpLegoCollisionEffects->SpawnSparks(&step.m_From, p_speed * 0.7f, surface.m_Colour, surface.m_EffectScale);
