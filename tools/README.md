@@ -10,6 +10,9 @@ maintained:
   They are not deleted: an old note that names one still leads to it. One line
   each: what it did and the notes that discuss it.
 
+The port's own tools (`port*.py`, `linux.py`, `web*`) are in [PORTING.md](../PORTING.md) "The checks", [LINUX.md](../LINUX.md) and
+[WEB.md](../WEB.md). The rest of this file comes from the preservation repository.
+
 Conventions:
 
 - Run from a worktree root, after `source tools/env.sh` (Git Bash). Many tools

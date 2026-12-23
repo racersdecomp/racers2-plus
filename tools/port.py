@@ -187,7 +187,7 @@ def jobs(args=()):
     return [] if any(x.startswith("-j") for x in args) else [f"-j{n}"]
 
 
-# The parts of SDL3 the game does not use yet. The next steps of PLAN.md's platform layer take theirs off this list;
+# The parts of SDL3 the game does not use yet. A step that starts to use one takes it off this list;
 # that builds another library next to the old one.
 SDL_OFF = ("RENDER CAMERA POWER SENSOR DIALOG TRAY OPENGL OPENGLES OFFSCREEN "
            "DUMMYVIDEO SHARED TEST_LIBRARY TESTS EXAMPLES").split()
@@ -392,7 +392,7 @@ class Run:
         h.update(rtobjects.TABLE.read_bytes())
         if getattr(a, "dirty_heap", False):
             h.update(b"dirty heap")
-        self.logs = [k for k in LOGS if getattr(a, k, False)]  # queue 24: draw hashes, sound calls
+        self.logs = [k for k in LOGS if getattr(a, k, False)]  # draw hashes, sound calls
         if self.logs:
             h.update(" ".join(self.logs).encode())
         if self.saves:
@@ -1350,7 +1350,7 @@ def cmd_gate(a):
             print((p.stdout + p.stderr).strip(), flush=True)
             worst = max(worst, p.returncode if p.returncode in (0, 1, 2) else 1)
         worst = max(worst, cmd_check(a))
-        if x87:  # pictures and sound where they are equal in every frame (PORT_QUEUE.md: the race is not yet)
+        if x87:  # pictures and sound where they are equal in every frame (on SSE2 the gate compares state only)
             worst = max(worst, cmd_check(argparse.Namespace(**{**vars(a), "scenario": list(GATE_PICTURES), "draws": True,
                                                                "sound": True, "dirty_heap": True})))
         else:

@@ -1,5 +1,5 @@
 // The browser build's stand-in for <dplay8.h>: only the names Engine/Networking/Network.h declares members with. There is
-// no network play (PLAN.md): the two DirectPlay units are left out and port/web/web_network.cpp answers instead.
+// no network play (PORTING.md "Scope"): the two DirectPlay units are left out and port/web/web_network.cpp answers instead.
 #ifndef WEB_DPLAY8_H
 #define WEB_DPLAY8_H
 

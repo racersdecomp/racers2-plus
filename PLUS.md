@@ -2,7 +2,7 @@
 
 This is the "plus" line: new features on top of the faithful port (`racers2-portable`, remote `upstream`).
 Merge upstream into plus only, never the other way. No game assets in the repo: new features use the player's own game data.
-What reading the code found is in `PLUS_RESEARCH.md`.
+What reading the code found is in [PLUS_RESEARCH.md](PLUS_RESEARCH.md); what is unchecked or open in [STATUS.md](STATUS.md) "Plus".
 
 ## v1 wishlist
 1. Widescreen and ultrawide, full native resolution.
@@ -109,7 +109,7 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - DRAW DISTANCE: how far away objects still appear, near (150) to furthest (8142); the original's detail levels give
   150 to 750. Far (750) is the default. Drawing only: races compute the same (near, far and furthest compared).
 - RENDERER: **SDL GPU is the default**, with Direct3D 8 to choose in the 32-bit Windows program (from the next start).
-  Every scenario was compared between them (GRAPHICS.md) and nothing speaks for Direct3D 8 as the default. If SDL cannot
+  Every scenario was compared between them (PORTING.md "Graphics") and nothing speaks for Direct3D 8 as the default. If SDL cannot
   open the graphics card, Direct3D 8 is used by itself. `LR2_GFX=d3d8|sdl` overrides the choice.
 - The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
   slider moved.
@@ -118,11 +118,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 ## High refresh rate: decided, review
 
 - **The simulation stays at 30 ticks a second.** It always was fixed: `GetPhysicsFPS` is 30, and the main loop runs as many
-  ticks as the clock asks for, whatever the frame rate. (PORT_QUEUE.md 55 said the step follows the frame time. It does
-  not in a race; menus and loading do go on by the frame.)
+  ticks as the clock asks for, whatever the frame rate. (Menus and loading
+  do go on by the frame.)
 - Why not 60 or 120: the driving is tuned for 30. With the tick rate changed and nothing else, the same keys give another
   game: the player's speed one second after the start is 6.0 at 30, 7.9 at 60, 9.9 at 120 (Sandy Bay), and the other worlds
-  are alike. It would also double what a rollback re-runs in the same time (ROLLBACK.md: 8 ticks in 8 to 12 ms).
+  are alike. It would also double what a rollback re-runs in the same time (NETWORKING.md "Rollback": 8 ticks in 8 to 12 ms).
 - **Pictures between ticks.** The original already draws cars, bricks, wheels and the camera between their last two ticks.
   Everything else stood still for a tick: at 90 a second, two pictures of three. Now particles, the pictures and texts over
   the race, bones, the sea and other water, rain, clouds, pickups, flames, weapon effects, spinning scenery and the camera's
