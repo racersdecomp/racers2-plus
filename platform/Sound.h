@@ -20,9 +20,13 @@ HRESULT SoundCreate(IDirectSound8** p_out);
 // For tests: before SoundCreate, p_use 0 opens no device, and SoundRender() is the only thing that plays.
 void SoundUseDevice(int p_use);
 
-// PLUS: 1: a 3D sound straight ahead at its minimum distance is as loud as a plain one; 0 (the default): 7.8 dB down, as
+// PLUS: how loud a 3D sound straight ahead at its minimum distance is against a plain one, dB. The default is -7.8, as
 // DirectSound has it.
-void Sound3DFullVolume(int p_full);
+void Sound3DCentre(float p_db);
+
+// PLUS: the mixer turns itself down while the sum's peaks are above p_peak (1 is full scale). 0, the default: never. What is
+// above full scale is the system's: Windows turns it down, elsewhere it may be cut off.
+void SoundLimit(float p_peak);
 
 // One streamed source beside the game's buffers, for the movies: p_read fills up to p_frames stereo frames (floats, left
 // then right) at p_rate and says how many; it is called from the mixer's thread. Full volume, with or without the focus.
@@ -36,6 +40,9 @@ void SoundRender(float* p_out, int p_frames, int p_rate);
 // For replays: a hash of what the game has asked of the mixer: the listener and every sound buffer's controls. The
 // streamed buffers are left out (their thread runs on its own), and so are the samples and the play positions.
 unsigned int SoundStateHash();
+
+// PLUS, for tests: how many of the game's sounds are playing (without the streamed buffers).
+int SoundPlaying();
 
 } // namespace Platform
 

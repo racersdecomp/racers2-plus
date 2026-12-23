@@ -50,13 +50,16 @@ cSound3D::~cSound3D()
 // SYNTHETIC: LEGORACERS2 0x4ef9b0
 // cSoundDevice::`scalar deleting destructor'
 
+// PLUS: HIGH quality against MEDIUM, dB (the original's HIGH is 14 to 20 under it)
+static const float c_plusCentre = -6.5f;
+
 // FUNCTION: LEGORACERS2 0x4ef9d0
 void cSound3D::Init(HWND p_hwnd)
 {
 	IDirectSound8** ds = &m_pDs;
 
 	if (Platform::SoundCreate(ds) >= 0) {
-		Platform::Sound3DFullVolume(!PlusSettings::Original()); // PLUS
+		Platform::Sound3DCentre(PlusSettings::Original() ? -7.8f : c_plusCentre); // PLUS
 		if ((*ds)->SetCooperativeLevel(p_hwnd, DSSCL_PRIORITY)) {
 			(*ds)->Release();
 			return;
@@ -347,7 +350,7 @@ static cPS2SoundInterface* s_updateManager = 0;
 
 // The 3D voices use a steeper volume curve than the mono / stereo ones (10, not 4).
 // PLUS: with that curve and DirectSound's 7.8 dB off every 3D sound, HIGH quality had the effects 14 to 20 dB under the
-// music and MEDIUM. Here HIGH is as loud as MEDIUM (Init takes care of the 7.8 dB); /stretch keeps the original's.
+// music and MEDIUM. Here the curve is MEDIUM's, and Init sets how far HIGH is under it; /stretch keeps the original's.
 static inline LONG VolumeToDb3D(float p_volume)
 {
 	if (!PlusSettings::Original()) {

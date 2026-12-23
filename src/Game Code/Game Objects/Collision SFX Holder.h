@@ -24,11 +24,14 @@ public:
 	// FUNCTION: LEGORACERS2 0x43ca00
 	virtual int GetObjectSize() { return sizeof(*this); }
 
-	void StartCollSFX(int p_index, Vector* p_pos, float p_speed);
+	void StartCollSFX(int p_index, Vector* p_pos, float p_speed, int p_racer); // PLUS: p_racer
 	float CalculateImpactVolume(float p_speed);
 
 	int m_Count;                  // 0x58
 	cSoundVoice* m_Voices[0x20];  // 0x5c
+	// PLUS: more of each sound: all cars share this object, and one car's impact cut off another's
+	enum { c_more = 3 };
+	cSoundVoice* m_More[c_more][14];
 	void CalculateSlideVolume(float); // PS2, dead-stripped; STAND-IN body
 };
 

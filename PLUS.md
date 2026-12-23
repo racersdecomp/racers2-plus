@@ -88,16 +88,27 @@ Connection design (agreed 2026-12-22):
 ## Sound quality HIGH
 
 The original's HIGH (3D sound) has the effects 14 to 20 dB under MEDIUM while the music stays (PORTING.md "Sound quality HIGH is
-quieter"), and the choice is kept in the save, so a game loaded later is quiet too. In plus HIGH uses MEDIUM's volume curve and does
-not lose the 7.8 dB of a DirectSound 3D source: as loud as MEDIUM, with 3D placement and doppler. `/stretch` keeps the original's.
+quieter"), and the choice is kept in the save, so a game loaded later is quiet too. In plus HIGH uses MEDIUM's volume curve and
+is about 5 dB under MEDIUM (the owner's choice, 2026-12-22): 6.5 in the menus, 3 to 6 where cars are near, as its distances work
+otherwise. `c_plusCentre` in `Sound 3D.cpp`. `/stretch` keeps the original's.
 The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` checks both, by the mixer's output.
 
 ## Checkpoint sound in a crowd
 
-The game plays the 12 most important sounds, by priority and distance. Sounds without a place (checkpoint, fanfares, countdown) count
+The original plays the 12 most important sounds, by priority and distance. Sounds without a place (checkpoint, fanfares, countdown) count
 as near, but the original ranks them by the distance an earlier sound in the same slot had, say an engine in the last race on
 another track. Then a dozen engine sounds nearby take all the places and the checkpoint is silent. In plus their distance is 0;
 `/stretch` keeps the original's.
+
+## More sounds at once
+
+Up to 64 sounds play at once, not 12 (`c_plusVoices`; `/stretch`: 12). A race of eight wants about 20, 32 at the most: every car has two
+engine sounds, so 12 were gone with six cars, and what came after was cut off for good (impacts, shots) or stuttered (engines).
+- An impact sound was one for all cars, and one car's cut off another's. There are four of each now, chosen by the car.
+- At a race's start more sounds add up to more; the mixer turns itself down there (`Platform::SoundLimit`), so it is as loud as before.
+- The table of loaded sounds has 512 places; a race of eight uses up to 468 of them. A car with many more sounds needs a bigger table
+  (`cPS2SoundInterface::m_Voices`, `c_voices` in `port/netplay.cpp`).
+- `tools/audio_test.py` counts the sounds at a race's start.
 
 ## The settings menu: decided, review
 

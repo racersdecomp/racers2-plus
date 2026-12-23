@@ -328,7 +328,7 @@ Equal in what the scenarios run, not proven equal: see "Floating point".
 
 ### Sound quality HIGH is quieter (as in the original)
 
-**Plus: only under `/stretch`.** Without it HIGH is as loud as MEDIUM (PLUS.md "Sound quality HIGH"). `tools/audio_test.py` holds
+**Plus: only under `/stretch`.** Without it HIGH is about 5 dB under MEDIUM (PLUS.md "Sound quality HIGH"). `tools/audio_test.py` holds
 the levels of what is heard, menu and race, on MEDIUM and HIGH; `--sound` compares only the calls.
 
 SOUND -> QUALITY is LOW / MEDIUM (default) / HIGH: the drivers `cSoundMono`, `cSoundStereo` and `cSound3D`
