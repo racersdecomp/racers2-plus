@@ -410,3 +410,6 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 - Taken to be the beige beast (/playas beast, now at 0.28): ORIGINAL SIZE. Janky and weird is wanted.
 - It must still get through start gates and count checkpoints (at full size it stuck at the gate). Selectable like the others.
 - Brick-built like the red mech if that works at this size.
+- Owner, later the same day: try the tall checkpoint gates the Mars boss race uses. Include the red walker too (taken:
+  big like the beast; the small brick red mech stays as it is). Where tracks assume car height (tunnels, arches,
+  gates), shrinking walkers to fit is fine. Goal: all of them brick-built, using the chop-into-new-bricks system if it works.
