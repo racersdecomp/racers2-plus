@@ -10,6 +10,17 @@
 #include <SDL3/SDL.h>
 #include <string.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+
+// A page may give a movie's file as an empty one and bring the contents only now, when it is wanted (WEB.md "Movies on demand").
+EM_ASYNC_JS(void, BringMovie, (const char* p_path), {
+	if (Module["bringMovie"]) {
+		await Module["bringMovie"](UTF8ToString(p_path));
+	}
+});
+#endif
+
 namespace Platform
 {
 
@@ -52,6 +63,11 @@ static int ReadAudio(void* p_movie, float* p_out, int p_frames)
 
 sMovie* MovieOpen(const char* p_path)
 {
+#ifdef __EMSCRIPTEN__
+	char path[1024];
+	ResolvePath(p_path, path, sizeof(path));
+	BringMovie(path);
+#endif
 	sFile* file = FileOpen(p_path, eOpen_Read);
 	if (!file) {
 		return NULL;

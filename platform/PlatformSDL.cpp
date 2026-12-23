@@ -488,6 +488,9 @@ int OpenWindow(const char* p_title, int p_x, int p_y, int p_width, int p_height,
 	else {
 		if (!Replay::Active()) {
 			flags = SDL_WINDOW_RESIZABLE; // PLUS: the back buffer follows (FollowWindowSize)
+#ifdef __EMSCRIPTEN__
+			flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY; // the screen's pixels, not the page's units
+#endif
 		}
 		p_x = p_x ? p_x : (int) SDL_WINDOWPOS_UNDEFINED;
 		p_y = p_y ? p_y : (int) SDL_WINDOWPOS_UNDEFINED;
