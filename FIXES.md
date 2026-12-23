@@ -135,6 +135,8 @@ Harness only (the game was right, the check was not)
   the start (PLUS.md "The settings menu").
 - Plus: what a tick moves without physics (particles, menus and HUD, water, bones, effects) is drawn between ticks above 30
   frames a second, and the shockwave's sparks stay in place above 60 (PLUS.md "High refresh rate").
+- Plus: the checkpoint sound (and others without a place) no longer goes missing with many cars near, a bug of the original's:
+  it was ranked by the distance an earlier sound had left in its slot (PLUS.md "Checkpoint sound in a crowd").
 - Plus: DISPLAY on the GRAPHICS page changes between full screen and a window while the game runs.
 - Plus: the first start asks for the game's files (a disc image, the disc or an installed folder) and sets them up; LINUX.md
   "First start".
