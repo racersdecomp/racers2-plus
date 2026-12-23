@@ -332,15 +332,13 @@ public:
 		int i, waits = 0;
 #ifdef __EMSCRIPTEN__
 		if (m_asking) {
-			// He may have gone and come back with another number. With nobody there the window stays: the answer serves the next one.
-			int answer = Online::Answer(), others = 0;
-			for (i = 0; i < c_maxPeers && Place(m_asking) < 0; i++) {
-				if (m_peers[i].id && !Reaches(m_peers[i])) {
-					m_asking = m_peers[i].id;
-				}
-				others |= m_peers[i].id;
+			// He may have come back with another number, while the service still holds the old one: one of this network who came later will do. With nobody there
+			// the window stays: the answer serves the next one.
+			int answer = Online::Answer(), settled = 0;
+			for (i = 0; i < c_maxPeers; i++) {
+				const sPeer& peer = m_peers[i];
+				settled |= peer.id && Reaches(peer) && (peer.id == m_asking || (Same(peer) && (int) (peer.met - m_askedAt) > 0));
 			}
-			int at = Place(m_asking);
 			if (answer != Online::eAskOpen) {
 				m_asking = 0;
 				Log("asked to show the address: %s", answer == Online::eAskYes ? "yes" : "no");
@@ -348,7 +346,7 @@ public:
 					Afresh(now);
 				}
 			}
-			else if (at >= 0 ? Reaches(m_peers[at]) : others) {
+			else if (settled) {
 				m_asking = 0;
 				Online::AskNoMore();
 			}
@@ -358,6 +356,7 @@ public:
 				if (Hidden(m_peers[i], now) && Online::Ask()) {
 					m_asking = m_peers[i].id;
 					m_asked = 1; // once a room
+					m_askedAt = now;
 					m_saidWait = now - c_waits;
 				}
 			}
@@ -430,7 +429,7 @@ private:
 		memset(m_ending, 0, sizeof(m_ending));
 		memset(m_forgotten, 0, sizeof(m_forgotten));
 		m_numForgotten = m_id = m_leader = m_handed = m_socket = m_welcome = m_final = m_join = m_reached = m_tries = m_unanswered = m_asking = m_asked = 0;
-		m_retryAt = m_pinged = m_told = m_seen = m_polled = m_failed = m_saidWait = 0;
+		m_retryAt = m_pinged = m_told = m_seen = m_polled = m_failed = m_askedAt = m_saidWait = 0;
 		m_budget = 0;
 		m_trouble = 0;
 		m_code[0] = m_key[0] = m_servers[0] = m_address[0] = 0;
@@ -1040,7 +1039,7 @@ private:
 	int m_join, m_reached;        // by a code; somebody has been reached
 	int m_tries, m_unanswered, m_final, m_block, m_budget;
 	int m_asking, m_asked;        // this player is asked to show the address, because of the one with this number; has been
-	unsigned int m_retryAt, m_pinged, m_told, m_seen, m_polled, m_failed, m_saidWait;
+	unsigned int m_retryAt, m_pinged, m_told, m_seen, m_polled, m_failed, m_askedAt, m_saidWait;
 	const char* m_trouble;
 	char m_code[16], m_key[32], m_servers[1024], m_address[64];
 };
