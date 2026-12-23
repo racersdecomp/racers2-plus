@@ -138,7 +138,7 @@ FE_SIZE_CHECK(chkToggle, cOnOff, 0x50);
 FE_SIZE_CHECK(chkNumber, cNumberSelect, 0x5c);
 FE_SIZE_CHECK(chkList, cStringSelect, 0xac + 2 * 4 * (cStringSelect::c_max - 10));
 FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
-FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8);
+FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + 48 * 4); // PLUS: 48 more cars
 FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
 // PLUS: cControllerConfig is not the original's and has no size to keep.
 FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);

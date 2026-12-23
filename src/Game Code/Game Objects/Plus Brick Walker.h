@@ -1,13 +1,13 @@
 #ifndef PLUS_BRICK_WALKER_H
 #define PLUS_BRICK_WALKER_H
 
-// PLUS: walkers, and the shuttle, built of the car builder's bricks (PLUS.md "Brick-built walkers" and "The shuttle"). Underneath each is an ordinary car: its
+// PLUS: walkers, the shuttle and the sea plane, built of the car builder's bricks (PLUS.md "Brick-built walkers", "The shuttle" and "Dino Island plane and dinosaurs"). Underneath each is an ordinary car: its
 // physics, health, brick manager, repair lane, weapons and wreck are the car's own. What differs:
 // - The brick set is ours. A racer whose set is one of ours (KindOf) drives that walker; so car select, the lobby, split
 //   screen and netplay carry it as they carry any car.
 // - Every brick is carried by a joint of the walker, and the joints are moved by our own legs: a foot on the ground stays
 //   where it was put down.
-// - The shuttle is one without legs: it hovers, and has rocket sounds for an engine's.
+// - The shuttle and the plane are ones without legs: they hover, and have sounds of their own for an engine's.
 // - Black bricks that cannot come off (the frame) are drawn in place of the chassis and wheels.
 // The walkers themselves are data: Plus Brick Walker Layout.h.
 // All state is per car, in this unit's statics, so netplay's snapshots have it. It is made in ticks only.

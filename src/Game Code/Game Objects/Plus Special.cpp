@@ -9,10 +9,34 @@
 #include "Game Code/Game Objects/Plus Brick Walker.h"
 #include "Game Code/Game Objects/Plus Vehicle.h"
 
-// In the order of the menus: the red mech, Berg, the blimp, the shuttle; later brick-built ones follow.
+// In the order of the menus and of "/netcar 100" and up. New ones go last.
+enum { c_brick = 100 };
+static const int s_Order[] = {
+	c_brick + 0, // the red mech
+	PlusVehicle::Berg,
+	PlusVehicle::Blimp,
+	c_brick + 1, // the shuttle
+	PlusVehicle::TRex,
+	PlusVehicle::Stegosaurus,
+	PlusVehicle::Triceratops,
+	PlusVehicle::Pteranodon,
+	c_brick + 2, // the sea plane
+};
+static const int c_kinds = sizeof(s_Order) / sizeof(s_Order[0]);
+
 static int Brick(int p_kind) // which brick-built one, -1: one of PlusVehicle's
 {
-	return p_kind == 0 ? 0 : p_kind > PlusVehicle::c_kinds ? p_kind - PlusVehicle::c_kinds : -1;
+	return s_Order[p_kind] - c_brick < 0 ? -1 : s_Order[p_kind] - c_brick;
+}
+
+static int Kind(int p_which)
+{
+	for (int i = 0; i < c_kinds; i++) {
+		if (s_Order[i] == p_which) {
+			return i;
+		}
+	}
+	return -1;
 }
 
 int PlusSpecial::Kinds()
@@ -21,27 +45,27 @@ int PlusSpecial::Kinds()
 	if (s_offered < 0) {
 		s_offered = !HasCommandLineSwitch("/stretch");
 	}
-	return s_offered ? PlusBrickWalker::Kinds() + PlusVehicle::c_kinds : 0;
+	return s_offered ? c_kinds : 0;
 }
 
 const char* PlusSpecial::Title(int p_kind)
 {
-	return Brick(p_kind) >= 0 ? PlusBrickWalker::Title(Brick(p_kind)) : PlusVehicle::Title(p_kind - 1);
+	return Brick(p_kind) >= 0 ? PlusBrickWalker::Title(Brick(p_kind)) : PlusVehicle::Title(s_Order[p_kind]);
 }
 
 sBrickCreationWrapper* PlusSpecial::Set(int p_kind)
 {
-	return Brick(p_kind) >= 0 ? PlusBrickWalker::Set(Brick(p_kind)) : PlusVehicle::Set(p_kind - 1);
+	return Brick(p_kind) >= 0 ? PlusBrickWalker::Set(Brick(p_kind)) : PlusVehicle::Set(s_Order[p_kind]);
 }
 
 int PlusSpecial::KindOf(const sBrickCreationWrapper& p_set)
 {
 	int kind = PlusBrickWalker::KindOf(p_set);
 	if (kind >= 0) {
-		return kind ? kind + PlusVehicle::c_kinds : 0;
+		return Kind(c_brick + kind);
 	}
 	kind = PlusVehicle::KindOf(p_set);
-	return kind < 0 ? -1 : kind + 1;
+	return kind < 0 ? -1 : Kind(kind);
 }
 
 int PlusSpecial::Switch()
@@ -51,7 +75,7 @@ int PlusSpecial::Switch()
 		return -1;
 	}
 	for (int i = 0; i < Kinds(); i++) {
-		if (StrCompareNoCase(name, Brick(i) >= 0 ? PlusBrickWalker::Name(Brick(i)) : PlusVehicle::Name(i - 1)) == 0) {
+		if (StrCompareNoCase(name, Brick(i) >= 0 ? PlusBrickWalker::Name(Brick(i)) : PlusVehicle::Name(s_Order[i])) == 0) {
 			return i;
 		}
 	}
@@ -76,7 +100,7 @@ int PlusSpecial::Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, 
 {
 	if (Brick(p_kind) < 0) {
 		p_brick = 0;
-		return PlusVehicle::Picture(p_kind - 1, p_index, p_model, p_pos, p_rot);
+		return PlusVehicle::Picture(s_Order[p_kind], p_index, p_model, p_pos, p_rot);
 	}
 	if (!PlusBrickWalker::Standing(Brick(p_kind), p_index, p_bricks, p_brick, p_pos, p_rot)) {
 		return 0;
@@ -92,7 +116,7 @@ int PlusSpecial::LeavesNoTracks(const cLegoCar* p_car)
 
 int PlusSpecial::Walks(const cLegoCar* p_car)
 {
-	return PlusBrickWalker::Is(p_car) || PlusVehicle::KindOf(p_car) == PlusVehicle::Berg;
+	return PlusBrickWalker::Is(p_car) || PlusVehicle::IsBeast(p_car);
 }
 
 void PlusSpecial::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)

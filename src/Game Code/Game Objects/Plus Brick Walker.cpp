@@ -68,7 +68,7 @@ struct sWalker {
 	Vector m_Pos, m_Vel; // the car's, a tick ago
 	float m_Phase, m_Lean, m_Roll, m_Crouch, m_Air, m_Time;
 	int m_Still;
-	float m_Rocket; // how loud the rockets are
+	float m_Rocket; // how loud its engine is
 	Vector m_Hit;   // in the car's frame, from the body's middle towards the last hit
 	float m_HitAge;
 };
@@ -335,7 +335,7 @@ void Reset(sWalker& p_walker)
 	}
 }
 
-// The shuttle: over the road at its height, nose up as it gains speed, over to the side in turns.
+// The shuttle and the plane: over the road at their height, nose up as it gains speed, over to the side in turns.
 void Hover(sWalker& p_walker, float p_time, float p_forward, float p_gain, float p_turn)
 {
 	const sLayout& layout = *p_walker.m_pLayout;
@@ -346,6 +346,16 @@ void Hover(sWalker& p_walker, float p_time, float p_forward, float p_gain, float
 	hips.m_Pos = Vector(0.0f, c_groundY + layout.m_FootHeight + layout.m_StandHeight + sinf(p_walker.m_Time * 2.5f) * 0.05f, 0.0f);
 	hips.m_Rot = Roll(-p_walker.m_Roll);
 	hips.m_Rot *= Pitch(-p_walker.m_Lean);
+	if (layout.m_Props > 0.0f) {
+		p_walker.m_Phase += p_time * layout.m_Props * Clamp(0.35f + p_forward * 0.02f, 0.2f, 1.0f);
+		if (p_walker.m_Phase >= 1.0f) {
+			p_walker.m_Phase -= 1.0f;
+		}
+		arms[0] = hips.m_Rot;
+		arms[0] *= Roll(2.0f * g_pi * p_walker.m_Phase);
+		arms[1] = hips.m_Rot;
+		arms[1] *= Roll(-2.0f * g_pi * p_walker.m_Phase);
+	}
 	Upper(layout, p_walker.m_Joints, hips.m_Rot, arms);
 }
 
@@ -753,14 +763,16 @@ void PlusBrickWalker::EngineSounds(cLegoCar* p_car, float p_speed)
 	float speed = p_speed < 0.0f ? -p_speed : p_speed;
 	if (walker->m_Still && speed > 6.0f) {
 		walker->m_Still = 0;
-		Sound(*walker, 1, 0.5f);
+		if (walker->m_pSounds[1]) {
+			Sound(*walker, 1, 0.5f);
+		}
 	}
 	else if (speed < 0.5f) {
 		walker->m_Still = 1;
 	}
 	walker->m_Rocket = Towards(walker->m_Rocket, Clamp(0.15f + speed * 0.006f, 0.0f, 0.5f), 0.1f);
 	walker->m_pSounds[0]->SetPitch(0.7f + Clamp(speed * 0.006f, 0.0f, 0.5f));
-	Sound(*walker, 0, walker->m_Rocket);
+	Sound(*walker, 0, walker->m_Rocket * walker->m_pLayout->m_Loudness);
 }
 
 void PlusBrickWalker::StopSounds(cLegoCar* p_car)

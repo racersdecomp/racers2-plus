@@ -152,13 +152,14 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
   after playing: no ice spikes and no shield, he is a car in all but looks, sound and how damage shows).
 - The owner's other wishes after playing (2026-12-22), all built: the shuttle of real bricks, with all its fins and rocket sounds;
   a higher camera for the red mech and Berg.
-- Built: the red mech ("Brick-built walkers"), the shuttle ("The shuttle"), Berg and the blimp ("Berg and the blimp").
+- Built: the red mech ("Brick-built walkers"), the shuttle ("The shuttle"), Berg and the blimp ("Berg and the blimp"), the plane
+  and the dinosaurs ("Dino Island plane and dinosaurs").
 - Mechs are built from real bricks and lose them like cars (owner likes the look). Next the hopper and beast (and the boss mech if the 35 loose brick limit allows). Berg instead shrinks with each hit until he pops into a
   minifig; popped or wrecked works like a car: on foot until a repair lane, which restores him.
 
 ## Brick-built walkers (the red mech): decided, review
 
-- In car select it is four steps LEFT of the first car (after the shuttle, the blimp and Berg), in the lobby after the cars
+- In car select it is LEFT of the first car, the last of the special vehicles there; in the lobby after the cars
   ("CAR: RED MECH"); `/playas bricks` puts it
   in place of the chosen car (arcade, quick, league). Any race that has car select, split screen, battle and online.
 - Underneath it is a car: speed, steering, jumps, weapons, rage boost, repair lane, wreck and driver on foot are the car's
@@ -185,11 +186,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Sounds: no engine. The game has no sound named for a rocket; these are the two that the shuttle's own launch at Sandy Bay's rocket
   jump plays: `engines\rageboom` when it sets off and `engines\looped\rageloop` all the time, louder and higher with speed.
   They are also every car's rage boost, which the shuttle has on top.
-- In car select it is the first to the LEFT of the first car, in the lobby "CAR: SHUTTLE"; `/playas shuttle`, `/netcar 103`.
+- In car select it is LEFT of the first car with the others, in the lobby "CAR: SHUTTLE"; `/playas shuttle`, `/netcar 103`.
 
 ## Berg and the blimp: decided, review
 
-- In car select, LEFT of the first car: shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
+- In car select, LEFT of the first car: sea plane, pteranodon, triceratops, stegosaurus, T-Rex, shuttle, blimp, Berg, red mech. In the lobby after the cars: "CAR: BERG" and so on.
   `/playas berg|blimp` puts one in place of the chosen car (arcade, quick, league), `/netcar 101|102` in a room.
   Everywhere a car can be chosen, split screen and online included.
 - Underneath each is an ordinary car, as with the red mech, and recognised in the same way, by a brick set of its own. So
@@ -367,6 +368,28 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Each slot has its own `.bak`: the file before this run's first save to it. `.previous`, the adventure a new game replaced, comes only
   with `/stretch` now: otherwise a new game takes a slot of its own. `/noautosave` turns it off.
 
-## Dino Island plane and dinosaurs playable (owner, 2026-12-22), to build after the vehicle feedback
-- Picked in car select and the lobby like the other special vehicles; drive like a car, no engine sound, online and split screen.
-- Proposed, not confirmed: dinosaurs shrink and pop like Berg; the plane is built from bricks like the shuttle.
+## Dino Island plane and dinosaurs: decided, review
+
+Asked by the owner 2026-12-22: picked in car select and the lobby like the other special vehicles, drive like a car, no engine
+sound, online and split screen. Shrinking like Berg and the plane of bricks were proposals, not confirmed.
+
+- Five: T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. In car select the
+  first five steps LEFT of the first car, the plane first; in the lobby "CAR: T-REX" and so on. `/playas trex|stegosaurus|triceratops|pteranodon|plane`,
+  `/netcar 104` to `108` in that order. All players need this version.
+- Left out: the three still dinosaurs that stand in Dino Island's foyer (the same animals, without bones to move), and the
+  planes and the helicopter of the Arctic (not Dino Island).
+- Underneath each is an ordinary car, as with Berg: it drives and fires like one, and every weapon acts on it as on one.
+- **The dinosaurs** are Berg's code with other figures: size is health, down to 0.4, then they pop into a puff in their colour and
+  the driver goes on on foot; the repair lane brings them back small and they grow there.
+- The T-Rex runs as its clip does. The stegosaurus and the triceratops only have a slow walk: at speed it is played faster, their legs
+  swing further than in the clip and they bound, a gallop. They stand on straight legs. The pteranodon flies low over
+  the road, banks in turns and flaps faster with speed; it is a car all the same, so it does not fly over anything.
+- Sounds: no engine. The game's own steps (those its T-Rex and stegosaurus tread with), and its roars and bird calls when they
+  are hit, when they pop and when a rage boost starts. The stegosaurus has the triceratops' roar, lower.
+- **The sea plane** is built of the car builder's bricks by the shuttle's code: 35 come off, 24 stay (keel, middle of the wing,
+  propellers, struts). After the plane at Dino Island, but shorter and with narrower wings, else it would be far larger than a car.
+  It hovers on its floats, the driver sits behind the windscreen and the propellers turn faster with speed.
+- Its sound is the one that plane has in the game (`engines\looped\planeidl`), louder and higher with speed. It is an engine's, but it is
+  the plane's own.
+- Cameras stand higher than a car's, so that the road shows over their backs.
+- Car select had room for 80 cars and could be given 82 (all prebuilt, 40 own, two unlocked, the special ones); now 128.

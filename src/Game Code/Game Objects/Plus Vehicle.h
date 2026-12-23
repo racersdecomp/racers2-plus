@@ -1,11 +1,12 @@
 #ifndef PLUS_VEHICLE_H
 #define PLUS_VEHICLE_H
 
-// PLUS: Berg and the blimp as cars (PLUS.md "Special vehicles"). Underneath each is an ordinary car: physics,
+// PLUS: Berg, the dinosaurs and the blimp as cars (PLUS.md "Special vehicles"). Underneath each is an ordinary car: physics,
 // health, weapons, repair lane and wreck are the car's own. What differs:
 // - The brick set is ours (KindOf); so car select, the lobby, split screen and netplay carry it as they carry any car.
 // - Models of the game's data are drawn in place of the bricks, the wheels and the seated driver.
-// - The blimp loses bricks as a car does. Berg has none: his size is his health, the collision box with it.
+// - The blimp loses bricks as a car does. Berg and the dinosaurs have none: their size is their health, the collision box
+//   with it.
 // All state is per car, in this unit's statics, so netplay's snapshots have it.
 
 class cLegoCar;
@@ -18,7 +19,7 @@ struct Vector;
 
 namespace PlusVehicle
 {
-enum eKind { Berg, Blimp, c_kinds };
+enum eKind { Berg, Blimp, TRex, Stegosaurus, Triceratops, Pteranodon, c_kinds };
 
 // The choice.
 const char* Name(int p_kind); // /playas
@@ -36,9 +37,14 @@ void Load(cLegoCar* p_car);   // at the end of a car's InitialiseObject
 void Unload(cLegoCar* p_car); // at the start of its ShutDownObject
 int KindOf(const cLegoCar* p_car);
 void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own
-void Wrecked(cLegoCar* p_car);              // his driver goes on on foot: Berg pops into a puff of snow
-void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // unchanged if it is not Berg
+void Wrecked(cLegoCar* p_car);              // the driver goes on on foot: a beast pops into a puff
+int IsBeast(const cLegoCar* p_car);         // Berg or a dinosaur: it runs or flies, without an engine
+void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // unchanged if it is not one of those
+
+// Their figures; only while there are any (in a race, or for the menus' pictures).
+extern int Figures;
 float SkinSize(const cSkeleton* p_skeleton); // drawn at this size; 1: not one of ours
+void Swing(const cSkeleton* p_skeleton, int p_bone, Quaternion& p_turn); // a dinosaur's legs swing further at speed
 
 // From cGeneralMobileFadable::Render, only while Count is set. 1: the object has been dealt with, do not draw it.
 int Draw(cObject* p_object);

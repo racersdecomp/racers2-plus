@@ -1,4 +1,4 @@
-// PLUS: Berg and the blimp as cars (Plus Vehicle.h).
+// PLUS: Berg, the dinosaurs and the blimp as cars (Plus Vehicle.h).
 
 #include "Game Code/Game Objects/Plus Vehicle.h"
 
@@ -16,9 +16,7 @@
 #include "Engine/Render/Vertex Buffer.h"
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Windows/Window Setup.h"
-#include "Game Code/AI/Berg AI.h"
 #include "Game Code/Game Control/Game Data.h"
-#include "Game Code/Game Objects/Lego Berg Racer.h"
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Game Objects/Lego Normal Racer.h"
 #include "Game Code/Game Objects/Lego Wheel.h"
@@ -31,6 +29,7 @@
 using namespace PlusMaths;
 
 int PlusVehicle::Count = 0;
+int PlusVehicle::Figures = 0;
 
 namespace
 {
@@ -51,9 +50,35 @@ struct sBrick {
 	Vector m_At;
 };
 
+enum eSound { StepSound, HurtSound, PopSound, CallSound, c_sounds };
+
+// A figure of bones and skin whose size is its health: Berg and the dinosaurs. Lengths are the model's own, at the size
+// 1; the race draws it at m_Scale.
+struct sBeast {
+	const char* m_File;  // in game data\\animation, without its ending
+	const char* m_Idle;  // clip; 0: it stands on straight legs in m_Run
+	const char* m_Run;
+	float m_Scale, m_MenuScale;
+	float m_Hips;        // the figure's origin over its soles; of one that flies, over the road
+	float m_Ahead;       // the figure's origin ahead of the car's middle
+	Vector m_Box;        // half of the collision box at full size, in the race: within what a car's may be (2, 1.5, 2)
+	float m_StrideSpeed; // how fast it goes at full size in the race when m_Run is played at its own pace
+	float m_Slowest, m_Fastest; // m_Run's pace
+	float m_Step1, m_Step2; // the frames of m_Run at which a foot comes down
+	int m_LegBones;      // bones 1 to this are legs, whose swing grows with the speed, up to
+	float m_Swing;       // this many times the clip's
+	float m_Bound;       // how high it bounds at speed
+	int m_Flies;
+	float m_LookUp, m_EyeUp; // the camera, higher than a car's: it sees the road over its back
+	float m_Voice;       // pitch of its calls at full size
+	unsigned int m_Puff; // the colour of what is left when it pops
+	const char* m_Sounds[c_sounds]; // 0: none
+};
+
 struct sInfo {
 	const char* m_Name; // /playas
 	const char* m_Title;
+	const sBeast* m_pBeast; // 0: the parts below
 	int m_Chassis;      // its index; the brick is never seen, but the engine's sound goes with it
 	int m_ChassisBrick;
 	const sBrick* m_pBricks; // what flies off
@@ -68,31 +93,29 @@ struct sInfo {
 
 #include "Game Code/Game Objects/Plus Vehicle Table.h"
 
-// Berg. At his smallest he is c_smallest of his full size; then the next hit pops him.
+// At its smallest a beast is c_smallest of its full size; then the next hit pops it.
 const float c_smallest = 0.4f;
-const Vector c_bergBox(1.35f, 1.5f, 1.2f); // half of his collision box at full size: within what a car's may be
-const float c_strideSpeed = 18.0f; // how fast he goes at full size when the run is played at its own pace
-const float c_step = 5.0f;         // frames of the run from one foot to the other
-const float c_lookUp = 1.2f, c_eyeUp = 1.8f; // the camera, higher than a car's: it sees the road over him
-const float c_hips = 1.85f;        // the figure's origin over its soles
+const int c_legBones = 12;
+const char* const c_soundNames[c_sounds] = {"BeastStep", "BeastHurt", "BeastPop", "BeastCall"};
 
-enum eSound { StepSound, HurtSound, PopSound, c_sounds };
-const char* const c_soundNames[c_sounds] = {"BergStep", "BergHurt", "BergPop"};
-const char* const c_soundFiles[c_sounds] = {"game data\\sounds\\footstep\\grass07.vag",
-	"game data\\sounds\\voices\\ingame char spots\\berg\\berg_ow.vag",
-	"game data\\sounds\\voices\\ingame char spots\\berg\\bergwoah.vag"};
+struct sFigure {
+	const sBeast* m_pBeast;
+	cSkeleton* m_pSkeleton;
+	float m_Swing; // of the legs: 1 as in the clip
+	Quaternion m_Straight[c_legBones]; // the leg bones' mean turns in the clip
+};
 
-struct sBerg {
-	cSkeleton* m_pFigure;
-	int m_Idle, m_Run;   // clips
-	float m_Width, m_Length; // his shadow at full size
+struct sCreature {
+	sFigure m_Figure;
+	float m_Width, m_Length; // the shadow, at the model's size
 	cSoundVoice* m_pSounds[c_sounds];
 	float m_Size, m_Boxed; // now, and when the box was made
 	float m_Running;  // 0 standing to 1 running
 	float m_Frame;    // of the run, a tick ago
-	float m_Lean, m_Roll;
+	float m_Lean, m_Roll, m_Lift;
 	float m_HurtWait;
 	float m_Speed, m_Air; // m_Air: seconds off the ground
+	int m_Boosting;
 	Quaternion m_Turn; // from the car's
 };
 
@@ -102,14 +125,14 @@ struct sVehicle {
 	cRenderObject* m_pParts[c_parts];
 	float m_Scale;
 	Vector m_Offset; // of the first part, from the car's body
-	sBerg m_Berg;
+	sCreature m_Creature;
 };
 
 sVehicle s_Vehicles[c_vehicles];
 sBrickCreationWrapper s_Sets[c_kinds];
 
 struct sPicture {
-	cSkeleton* m_pFigure;
+	sFigure m_Figure;
 	int m_Posed;
 	cRenderObject* m_pParts[c_parts];
 	Vector m_At[c_parts];
@@ -189,11 +212,46 @@ void FreeParts(const sInfo& p_info, cRenderObject** p_parts)
 	}
 }
 
-// Berg's figure: bones and skin. It moves nothing and touches nothing, and is drawn only by Draw.
-cSkeleton* LoadFigure(int& p_idle, int& p_run)
+// The mean turns of the clip's leg bones: legs that hang straight.
+void Straighten(const sAnimLoaderEntry& p_clip, sFigure& p_figure)
 {
-	cSkeleton* figure = new cSkeleton(BergInitSkel);
-	figure->Name = String24("PlusBerg");
+	for (int b = 0; b < p_figure.m_pBeast->m_LegBones; b++) {
+		Quaternion sum(Vector(0.0f, 0.0f, 0.0f), 0.0f), first;
+		for (int f = 0; f < p_clip.m_numFrames; f++) {
+			const char* frame = (const char*) p_clip.m_pData + f * p_clip.m_FrameSize; // two vectors, then the turns
+			Quaternion turn = ((const Quaternion*) (frame + 2 * sizeof(Vector)))[b + 1];
+			if (!f) {
+				first = turn;
+			}
+			float sign = turn.V.Dot(first.V) + turn.R * first.R < 0.0f ? -1.0f : 1.0f;
+			sum.V.AddScaled(turn.V, sign);
+			sum.R += turn.R * sign;
+		}
+		sum.Normalise();
+		p_figure.m_Straight[b] = sum;
+	}
+}
+
+// Bones and skin. It moves nothing and touches nothing, and is drawn only by Draw. Its clips: in slot 0 standing (if it has
+// one), in 1 running.
+void LoadFigure(const sBeast& p_beast, sFigure& p_figure)
+{
+	char files[2][128];
+	for (int i = 0; i < 2; i++) {
+		strcpy(files[i], "game data\\animation\\");
+		strcat(files[i], p_beast.m_File);
+		strcat(files[i], i ? ".bsb" : ".md2");
+	}
+	sInitSkeleton desc(sInitGeneralMobile(sInitCObject(cObjectControl(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), &String24("BEAST"), &String24("")),
+						   sInitMobilePhysics(sPlacementDesc(Vector(0.0f, 0.0f, 0.0f), sDescQuat(Vector(0.0f, 0.0f, 0.0f), 1.0f), 0.8f, 0.1f, 0),
+							   1000.0f, MatDiag(0.005f, 0.005f, 0.005f)),
+						   files[0], 1),
+		files[1], "");
+	cSkeleton* figure = new cSkeleton(desc);
+	figure->Name = String24("PlusBeast");
+	p_figure.m_pBeast = &p_beast;
+	p_figure.m_pSkeleton = figure;
+	p_figure.m_Swing = 1.0f;
 	figure->InitialiseObject();
 	figure->GetControl().SetNoAutoDelete(1);
 	figure->GetControl().SetPhysicsSleep(1);
@@ -201,170 +259,237 @@ cSkeleton* LoadFigure(int& p_idle, int& p_run)
 	cCollisionSystem::DisableCollisions(figure->GetCollisionObject());
 	cAnimMaster* anim = figure->m_pAnimMaster;
 	anim->m_Mode = 1;
-	p_idle = anim->FindAnimationID((char*) "IDLE_LOOP", 1);
-	p_run = anim->FindAnimationID((char*) "RUN_LOOP", 1);
-	anim->InitAnimIDIntoSlot(p_idle, 0);
-	anim->InitAnimIDIntoSlot(p_run, 1);
-	anim->SetManualParameters(0, 1.0f, 1.0f, 0);
-	anim->SetManualParameters(1, 1.0f, 0.0f, 0);
+	if (p_beast.m_Idle) {
+		anim->InitAnimIDIntoSlot(anim->FindAnimationID((char*) p_beast.m_Idle, 1), 0);
+	}
+	anim->InitAnimIDIntoSlot(anim->FindAnimationID((char*) p_beast.m_Run, 1), 1);
+	if (p_beast.m_LegBones) {
+		Straighten(*anim->m_Tracks[1]->m_pEntry, p_figure);
+		p_figure.m_Swing = 0.0f;
+	}
 	figure->pRenderObject->SetFading(0);
-	return figure;
+	PlusVehicle::Figures++;
 }
 
-void FreeFigure(cSkeleton* p_figure)
+void FreeFigure(sFigure& p_figure)
 {
-	p_figure->ShutDownObject();
-	delete p_figure;
+	p_figure.m_pSkeleton->ShutDownObject();
+	delete p_figure.m_pSkeleton;
+	memset((void*) &p_figure, 0, sizeof(p_figure));
+	PlusVehicle::Figures--;
 }
 
-// His size goes with his health.
+// Standing 0 to running 1.
+void Play(sFigure& p_figure, float p_running, float p_pace)
+{
+	cAnimMaster* anim = p_figure.m_pSkeleton->m_pAnimMaster;
+	if (p_figure.m_pBeast->m_Idle) {
+		anim->SetManualParameters(0, 1.0f, 1.0f - p_running, 0);
+		anim->SetManualParameters(1, p_pace, p_running, 0);
+	}
+	else {
+		anim->SetManualParameters(1, p_pace, 1.0f, 0);
+	}
+}
+
+// Whose skeleton it is, and the size at which it is drawn; 1: the model's own.
+const sFigure* FigureOf(const cSkeleton* p_skeleton, float& p_size)
+{
+	p_size = 1.0f;
+	int i;
+	for (i = 0; PlusVehicle::Count && i < c_vehicles; i++) {
+		if (s_Vehicles[i].m_pCar && s_Vehicles[i].m_Creature.m_Figure.m_pSkeleton == p_skeleton) {
+			p_size = s_Vehicles[i].m_Creature.m_Size * s_Vehicles[i].m_Creature.m_Figure.m_pBeast->m_Scale;
+			return &s_Vehicles[i].m_Creature.m_Figure;
+		}
+	}
+	for (i = 0; s_Holders && i < c_kinds; i++) {
+		if (s_Pictures[i].m_Figure.m_pSkeleton == p_skeleton) {
+			p_size = s_Pictures[i].m_Figure.m_pBeast->m_MenuScale;
+			return &s_Pictures[i].m_Figure;
+		}
+	}
+	return 0;
+}
+
+// Its size goes with its health.
 float SizeFor(const cLegoCar* p_car)
 {
 	return c_smallest + (1.0f - c_smallest) * Clamp(p_car->m_Health / p_car->m_maxHealth, 0.0f, 1.0f);
 }
 
-void MakeBox(cLegoCar* p_car, sBerg& p_berg)
+void MakeBox(cLegoCar* p_car, sCreature& p_creature)
 {
 	cCarShellManager* shell = p_car->m_pShellManager;
 	scOBox box = *shell->m_pBoundsShell->m_Shape.m_pBoxes;
-	box.m_Half = c_bergBox;
-	box.m_Half *= p_berg.m_Size;
+	box.m_Half = p_creature.m_Figure.m_pBeast->m_Box;
+	box.m_Half *= p_creature.m_Size;
 	box.m_Centre = Vector(0.0f, box.m_Half.y, 0.0f);
 	shell->m_pBoundsShell->ResetBoundingBox(box);
 	shell->SetShellSize();
-	p_berg.m_Boxed = p_berg.m_Size;
+	p_creature.m_Boxed = p_creature.m_Size;
 	if (p_car->m_pRacer->m_Mode != tRacerModeOnFoot && !p_car->m_pRacer->HasLeftRace()) {
 		cCollisionSystem::DisableCollisions(shell->m_pCarCollObject); // as the shell manager does for a brick
 		cCollisionSystem::EnableCollisions(shell->m_pCarCollObject);
 	}
 }
 
-void ResetBerg(cLegoCar* p_car, sBerg& p_berg)
+void ResetCreature(cLegoCar* p_car, sCreature& p_creature)
 {
-	p_berg.m_Size = SizeFor(p_car);
-	p_berg.m_Running = p_berg.m_Frame = p_berg.m_Lean = p_berg.m_Roll = 0.0f;
-	p_berg.m_HurtWait = p_berg.m_Speed = p_berg.m_Air = 0.0f;
-	p_berg.m_Turn = c_level;
-	cAnimMaster* anim = p_berg.m_pFigure->m_pAnimMaster;
-	anim->ResetAnimations();
-	anim->SetManualParameters(0, 1.0f, 1.0f, 0);
-	anim->SetManualParameters(1, 1.0f, 0.0f, 0);
-	MakeBox(p_car, p_berg);
+	sFigure& figure = p_creature.m_Figure;
+	p_creature.m_Size = SizeFor(p_car);
+	p_creature.m_Running = p_creature.m_Frame = p_creature.m_Lean = p_creature.m_Roll = p_creature.m_Lift = 0.0f;
+	p_creature.m_HurtWait = p_creature.m_Speed = p_creature.m_Air = 0.0f;
+	p_creature.m_Boosting = 0;
+	p_creature.m_Turn = c_level;
+	figure.m_Swing = figure.m_pBeast->m_LegBones ? 0.0f : 1.0f;
+	figure.m_pSkeleton->m_pAnimMaster->ResetAnimations();
+	Play(figure, 0.0f, 1.0f);
+	MakeBox(p_car, p_creature);
 }
 
-void Sound(sBerg& p_berg, int p_which, float p_volume)
+void Sound(sCreature& p_creature, int p_which, float p_volume)
 {
-	cSoundVoice* sound = p_berg.m_pSounds[p_which];
+	cSoundVoice* sound = p_creature.m_pSounds[p_which];
+	if (!sound) {
+		return;
+	}
+	float pitch = 1.0f + (1.0f - p_creature.m_Size) * 0.9f; // the smaller, the higher
 	sound->SetVol(p_volume, p_volume);
-	sound->SetPitch(1.0f + (1.0f - p_berg.m_Size) * 0.9f); // the smaller, the higher
+	sound->SetPitch(p_which == StepSound ? pitch : pitch * p_creature.m_Figure.m_pBeast->m_Voice);
 	sound->StartSound();
 }
 
-void Dust(const Vector& p_at, float p_strength)
+void LoadCreature(const sBeast& p_beast, cLegoCar* p_car, sCreature& p_creature)
 {
-	gpLegoCollisionEffects->SpawnSparks(&p_at, p_strength, cBGRA(0xffffffff), 0.5f);
-}
-
-void LoadBerg(cLegoCar* p_car, sBerg& p_berg)
-{
-	p_berg.m_pFigure = LoadFigure(p_berg.m_Idle, p_berg.m_Run);
-	cRenderObject* body = p_berg.m_pFigure->pRenderObject;
-	body->SetShadowable(1, (char*) "game data\\common\\effects\\shadow\\mini_shadow.tga", 0);
+	LoadFigure(p_beast, p_creature.m_Figure);
+	cRenderObject* body = p_creature.m_Figure.m_pSkeleton->pRenderObject;
+	body->SetShadowable(1, (char*) (p_beast.m_Flies ? "game data\\common\\effects\\shadow\\fly_shadow.tga" :
+		"game data\\common\\effects\\shadow\\mini_shadow.tga"), 0);
 	sShadowInfo* shadow = body->pModel->pShadowFaceInfo;
 	shadow->SetDimensions(*body->pModel->pBoundingBox, 0.8f, 1.25f);
 	shadow->SetNoOffset();
-	p_berg.m_Width = shadow->Width;
-	p_berg.m_Length = shadow->Length;
+	p_creature.m_Width = shadow->Width;
+	p_creature.m_Length = shadow->Length;
 	gTheGameManager.AddToShieldAnimator(body, 0);
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	for (int i = 0; i < c_sounds; i++) {
+		if (!p_beast.m_Sounds[i]) {
+			continue;
+		}
 		String24 name(c_soundNames[i]);
-		sInitSoundEffect desc(name, sFileName(c_soundFiles[i]), p_car->GetName());
+		sInitSoundEffect desc(name, sFileName(p_beast.m_Sounds[i]), p_car->GetName());
 		sound->SfxAddSound(&desc, p_car, 0);
-		p_berg.m_pSounds[i] = sound->SfxGetSound(p_car, &name);
-		p_berg.m_pSounds[i]->SetVol(0.5f, 0.5f);
-		p_berg.m_pSounds[i]->SetPitch(1.0f);
-		p_berg.m_pSounds[i]->SetFlags(0x180);
-		p_berg.m_pSounds[i]->StopSound();
+		p_creature.m_pSounds[i] = sound->SfxGetSound(p_car, &name);
+		p_creature.m_pSounds[i]->SetVol(0.5f, 0.5f);
+		p_creature.m_pSounds[i]->SetPitch(1.0f);
+		p_creature.m_pSounds[i]->SetFlags(0x180);
+		p_creature.m_pSounds[i]->StopSound();
 	}
-	ResetBerg(p_car, p_berg);
+	ResetCreature(p_car, p_creature);
 }
 
-void UnloadBerg(sBerg& p_berg)
+void UnloadCreature(sCreature& p_creature)
 {
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	for (int i = c_sounds - 1; i >= 0; i--) {
-		sound->SfxRemoveSound(p_berg.m_pSounds[i]);
+		if (p_creature.m_pSounds[i]) {
+			sound->SfxRemoveSound(p_creature.m_pSounds[i]);
+		}
 	}
-	cRenderObject* body = p_berg.m_pFigure->pRenderObject;
+	cRenderObject* body = p_creature.m_Figure.m_pSkeleton->pRenderObject;
 	gTheGameManager.RemoveFromShieldAnimator(body);
 	body->SetShadowable(0, 0, 1);
-	FreeFigure(p_berg.m_pFigure);
+	FreeFigure(p_creature.m_Figure);
 }
 
-void UpdateBerg(cLegoCar* p_car, sBerg& p_berg, float p_time)
+void UpdateCreature(cLegoCar* p_car, sCreature& p_creature, float p_time)
 {
+	const sBeast& beast = *p_creature.m_Figure.m_pBeast;
 	cLegoRacer* racer = p_car->m_pRacer;
 	const Matrix& m = *p_car->GetRotationMat();
 	Vector up, ahead, vel = p_car->GetVel();
 	m.Column(1, up);
 	m.Column(2, ahead);
 
-	// His size follows his health within a few ticks.
-	SubFrame::Track(&p_berg.m_Size, 1);
+	// The size follows the health within a few ticks.
+	SubFrame::Track(&p_creature.m_Size, 1);
 	float goal = SizeFor(p_car);
-	if (goal < p_berg.m_Size - 0.01f && p_berg.m_HurtWait <= 0.0f) {
-		p_berg.m_HurtWait = 0.5f;
-		Sound(p_berg, HurtSound, 0.8f);
+	if (goal < p_creature.m_Size - 0.01f && p_creature.m_HurtWait <= 0.0f) {
+		p_creature.m_HurtWait = 0.5f;
+		Sound(p_creature, HurtSound, 0.8f);
 	}
-	p_berg.m_HurtWait -= p_time;
-	p_berg.m_Size = Towards(p_berg.m_Size, goal, p_time * 8.0f);
-	if (fabsf(p_berg.m_Size - goal) < 0.002f) {
-		p_berg.m_Size = goal;
+	p_creature.m_HurtWait -= p_time;
+	p_creature.m_Size = Towards(p_creature.m_Size, goal, p_time * 8.0f);
+	if (fabsf(p_creature.m_Size - goal) < 0.002f) {
+		p_creature.m_Size = goal;
 	}
-	if (fabsf(p_berg.m_Size - p_berg.m_Boxed) > 0.01f || (p_berg.m_Size == goal && p_berg.m_Boxed != goal)) {
-		MakeBox(p_car, p_berg);
+	if (fabsf(p_creature.m_Size - p_creature.m_Boxed) > 0.01f || (p_creature.m_Size == goal && p_creature.m_Boxed != goal)) {
+		MakeBox(p_car, p_creature);
 	}
 
+	int boosting = racer->GetRageBoost() > 0.25f && racer->m_Mode != tRacerModeOnFoot;
+	if (boosting && !p_creature.m_Boosting) {
+		Sound(p_creature, CallSound, 0.8f);
+	}
+	p_creature.m_Boosting = boosting;
+
 	// Stand or run, the feet as fast as the ground goes by.
-	p_berg.m_Air = p_car->m_WheelsOnGround > 0 ? 0.0f : p_berg.m_Air + p_time;
-	int ground = p_berg.m_Air < 0.15f;
+	p_creature.m_Air = p_car->m_WheelsOnGround > 0 ? 0.0f : p_creature.m_Air + p_time;
+	int ground = p_creature.m_Air < 0.15f;
 	Vector flat = vel;
 	flat.AddScaled(up, -vel.Dot(up));
 	float speed = flat.GetLength(), forward = vel.Dot(ahead);
-	p_berg.m_Running = Clamp(p_berg.m_Running + (speed > 1.5f ? p_time * 5.0f : p_time * -3.0f), 0.0f, 1.0f);
-	float pace = Clamp(speed / (c_strideSpeed * p_berg.m_Size), 0.4f, 4.0f);
-	if (!ground) {
+	p_creature.m_Running = Clamp(p_creature.m_Running + (speed > 1.5f ? p_time * 5.0f : p_time * -3.0f), 0.0f, 1.0f);
+	float pace = Clamp(speed / (beast.m_StrideSpeed * p_creature.m_Size), beast.m_Slowest, beast.m_Fastest);
+	if (!ground && !beast.m_Flies) {
 		pace = 0.5f;
 	}
-	cAnimMaster* anim = p_berg.m_pFigure->m_pAnimMaster;
-	anim->SetManualParameters(0, 1.0f, 1.0f - p_berg.m_Running, 0);
-	anim->SetManualParameters(1, forward < -1.0f ? -pace : pace, p_berg.m_Running, 0);
-	float frame = anim->m_Tracks[1]->m_Pose.m_Frame;
-	if (p_berg.m_Running > 0.5f && ground
-		&& (frame < c_step) != (p_berg.m_Frame < c_step)) {
-		Sound(p_berg, StepSound, Clamp(0.2f + speed * 0.008f, 0.0f, 0.5f) * (0.4f + 0.6f * p_berg.m_Size));
+	const sAnimLoaderEntry& clip = *p_creature.m_Figure.m_pSkeleton->m_pAnimMaster->m_Tracks[1]->m_pEntry;
+	Play(p_creature.m_Figure, p_creature.m_Running, forward < -1.0f && !beast.m_Flies ? -pace : pace);
+	float fast = Clamp(speed / 30.0f, 0.0f, 1.0f);
+	if (beast.m_LegBones) {
+		p_creature.m_Figure.m_Swing = p_creature.m_Running * (1.0f + (beast.m_Swing - 1.0f) * fast);
+	}
+	float frame = p_creature.m_Figure.m_pSkeleton->m_pAnimMaster->m_Tracks[1]->m_Pose.m_Frame;
+	int stepped = (frame >= beast.m_Step1 && frame < beast.m_Step2)
+		!= (p_creature.m_Frame >= beast.m_Step1 && p_creature.m_Frame < beast.m_Step2);
+	if (p_creature.m_Running > 0.5f && ground && !beast.m_Flies && stepped) {
+		Sound(p_creature, StepSound, Clamp(0.2f + speed * 0.008f, 0.0f, 0.5f) * (0.4f + 0.6f * p_creature.m_Size));
 		Vector at = *p_car->GetPosition();
 		at.AddScaled(up, c_groundY);
 		const sPhysicalSurfaceProps& surface = racer->m_Surface;
 		if (surface.m_EffectScale >= 0.1f) {
-			gpLegoCollisionEffects->SpawnSparks(&at, speed * 0.7f * p_berg.m_Size, surface.m_Colour, surface.m_EffectScale);
+			gpLegoCollisionEffects->SpawnSparks(&at, speed * 0.7f * p_creature.m_Size, surface.m_Colour, surface.m_EffectScale);
 		}
 	}
-	p_berg.m_Frame = frame;
+	p_creature.m_Frame = frame;
+
+	// Fore and hind legs in turn, at speed.
+	float bound = beast.m_Bound * fast * (ground ? 1.0f : 0.0f), stride = frame * 4.0f * g_pi / clip.m_Length;
+	SubFrame::Track(&p_creature.m_Lift, 1);
+	p_creature.m_Lift = Towards(p_creature.m_Lift, (0.5f - 0.5f * cosf(stride)) * bound * p_creature.m_Size, 0.7f);
 
 	// Halfway between the road's upright and the world's, leaning into speed and turns.
-	float gain = (speed - p_berg.m_Speed) / (p_time > 0.001f ? p_time : 1.0f / 30.0f);
-	p_berg.m_Speed = speed;
-	p_berg.m_Lean = Towards(p_berg.m_Lean, Clamp(forward * 0.004f, -0.08f, 0.2f) + Clamp(gain * 0.004f, -0.16f, 0.12f), p_time * 5.0f);
-	p_berg.m_Roll = Towards(p_berg.m_Roll, Clamp(p_car->GetMobilePhysics()->w.Dot(up) * forward * 0.004f, -0.22f, 0.22f), p_time * 5.0f);
+	float gain = (speed - p_creature.m_Speed) / (p_time > 0.001f ? p_time : 1.0f / 30.0f);
+	p_creature.m_Speed = speed;
+	float lean = Clamp(forward * 0.004f, -0.08f, 0.2f) + Clamp(gain * 0.004f, -0.16f, 0.12f), roll = 0.22f;
+	if (beast.m_LegBones) {
+		lean = Clamp(gain * 0.003f, -0.1f, 0.08f); // on four legs it stays level
+		roll = 0.12f;
+	}
+	p_creature.m_Lean = Towards(p_creature.m_Lean, lean, p_time * 5.0f);
+	p_creature.m_Roll = Towards(p_creature.m_Roll,
+		Clamp(p_car->GetMobilePhysics()->w.Dot(up) * forward * (beast.m_Flies ? 0.008f : 0.004f), beast.m_Flies ? -0.5f : -roll,
+			beast.m_Flies ? 0.5f : roll), p_time * 5.0f);
 	Vector base(m.m[1][0], m.m[1][1], m.m[1][2]);
-	base = base.y > 0.3f ? Mix(Vector(0.0f, 1.0f, 0.0f), base, 0.5f) : Vector(0.0f, 1.0f, 0.0f);
-	base.x += p_berg.m_Roll;
-	base.z += p_berg.m_Lean;
+	float upright = beast.m_LegBones ? 0.9f : 0.5f; // four legs: with the road
+	base = base.y > 0.3f ? Mix(Vector(0.0f, 1.0f, 0.0f), base, 1.0f - upright) : Vector(0.0f, 1.0f, 0.0f);
+	base.x += p_creature.m_Roll;
+	base.z += p_creature.m_Lean + sinf(stride) * bound * 0.15f;
 	base *= 1.0f / base.GetLength();
-	SubFrame::TrackRotation(&p_berg.m_Turn.V.x);
-	p_berg.m_Turn = Upright(base, Vector(0.0f, 0.0f, 1.0f));
+	SubFrame::TrackRotation(&p_creature.m_Turn.V.x);
+	p_creature.m_Turn = Upright(base, Vector(0.0f, 0.0f, 1.0f));
 }
 
 // Drawn as the car's own instance would be: the shield, the tornado and stealth act on that.
@@ -391,6 +516,7 @@ int InView(cLegoCar* p_car, const cRenderObject* p_piece, const Vector& p_at)
 void DrawVehicle(sVehicle& p_vehicle)
 {
 	cLegoCar* car = p_vehicle.m_pCar;
+	const sBeast* beast = s_Infos[p_vehicle.m_Kind].m_pBeast;
 	cRenderObject* instance = car->pRenderObject;
 	Matrix turn;
 	turn = instance->Rot;
@@ -399,22 +525,23 @@ void DrawVehicle(sVehicle& p_vehicle)
 	drawn *= turn;
 	Vector body = instance->Pos;
 	body -= drawn;
-	if (!InView(car, p_vehicle.m_Kind == Berg ? p_vehicle.m_Berg.m_pFigure->pRenderObject : p_vehicle.m_pParts[0], body)) {
+	if (!InView(car, beast ? p_vehicle.m_Creature.m_Figure.m_pSkeleton->pRenderObject : p_vehicle.m_pParts[0], body)) {
 		return;
 	}
-	if (p_vehicle.m_Kind == Berg) {
-		sBerg& berg = p_vehicle.m_Berg;
-		cRenderObject* figure = berg.m_pFigure->pRenderObject;
-		Vector foot(0.0f, c_groundY + c_hips * berg.m_Size, 0.0f);
-		foot *= turn;
-		foot += body;
+	if (beast) {
+		sCreature& creature = p_vehicle.m_Creature;
+		cRenderObject* figure = creature.m_Figure.m_pSkeleton->pRenderObject;
+		float size = creature.m_Size * beast->m_Scale;
+		Vector at(0.0f, c_groundY + beast->m_Hips * size + creature.m_Lift, beast->m_Ahead * size);
+		at *= turn;
+		at += body;
 		Quaternion rot = instance->Rot;
-		rot *= berg.m_Turn;
+		rot *= creature.m_Turn;
 		figure->SetOrientation(rot);
-		figure->SetPosition(foot);
+		figure->SetPosition(at);
 		sShadowInfo* shadow = figure->pModel->pShadowFaceInfo;
-		shadow->Width = berg.m_Width * berg.m_Size;
-		shadow->Length = berg.m_Length * berg.m_Size;
+		shadow->Width = creature.m_Width * size;
+		shadow->Length = creature.m_Length * size;
 		DrawPiece(car, figure);
 		return;
 	}
@@ -490,19 +617,21 @@ int PlusVehicle::Picture(int p_kind, int p_index, cModel*& p_model, Vector& p_po
 {
 	sPicture& picture = s_Pictures[p_kind];
 	p_rot = c_level;
-	if (p_kind == Berg) {
-		if (p_index || !picture.m_pFigure) {
+	const sBeast* beast = s_Infos[p_kind].m_pBeast;
+	if (beast) {
+		cSkeleton* figure = picture.m_Figure.m_pSkeleton;
+		if (p_index || !figure) {
 			return 0;
 		}
 		if (!picture.m_Posed) {
 			picture.m_Posed = 1;
-			picture.m_pFigure->PreRenderFunc(); // "drawn": the next lines work the bones out
-			picture.m_pFigure->m_pAnimMaster->UpdateObject(1.0f / 30.0f);
-			picture.m_pFigure->UpdateObject(1.0f / 30.0f);
-			picture.m_pFigure->PreRenderFunc(); // the skin; it stays as it is
+			figure->PreRenderFunc(); // "drawn": the next lines work the bones out
+			figure->m_pAnimMaster->UpdateObject(1.0f / 30.0f);
+			figure->UpdateObject(1.0f / 30.0f);
+			figure->PreRenderFunc(); // the skin; it stays as it is
 		}
-		p_model = picture.m_pFigure->pRenderObject->pModel;
-		p_pos = Vector(0.0f, c_hips + 0.3f, 0.0f);
+		p_model = figure->pRenderObject->pModel;
+		p_pos = Vector(0.0f, beast->m_Hips * beast->m_MenuScale + 0.3f, beast->m_Ahead * beast->m_MenuScale);
 		return 1;
 	}
 	if (p_index >= s_Infos[p_kind].m_numParts || !picture.m_pParts[0]) {
@@ -522,11 +651,10 @@ void PlusVehicle::HoldPictures()
 	for (int k = 0; k < c_kinds; k++) {
 		const sInfo& info = s_Infos[k];
 		sPicture& picture = s_Pictures[k];
-		if (k == Berg) {
-			int idle, run;
-			picture.m_pFigure = LoadFigure(idle, run);
-			picture.m_pFigure->GetControl().SetUpdateSleep(1);
-			picture.m_pFigure->m_pAnimMaster->GetControl().SetUpdateSleep(1);
+		if (info.m_pBeast) {
+			LoadFigure(*info.m_pBeast, picture.m_Figure);
+			picture.m_Figure.m_pSkeleton->GetControl().SetUpdateSleep(1);
+			picture.m_Figure.m_pSkeleton->m_pAnimMaster->GetControl().SetUpdateSleep(1);
 			picture.m_Posed = 0;
 			continue;
 		}
@@ -548,9 +676,8 @@ void PlusVehicle::ReleasePictures()
 	}
 	for (int k = c_kinds - 1; k >= 0; k--) {
 		sPicture& picture = s_Pictures[k];
-		if (picture.m_pFigure) {
-			FreeFigure(picture.m_pFigure);
-			picture.m_pFigure = 0;
+		if (picture.m_Figure.m_pSkeleton) {
+			FreeFigure(picture.m_Figure);
 		}
 		if (picture.m_pParts[0]) {
 			FreeParts(s_Infos[k], picture.m_pParts);
@@ -562,8 +689,8 @@ void PlusVehicle::Load(cLegoCar* p_car)
 {
 	sVehicle* vehicle = Find(p_car);
 	if (vehicle) {
-		if (vehicle->m_Kind == Berg) {
-			ResetBerg(p_car, vehicle->m_Berg); // the race starts again
+		if (s_Infos[vehicle->m_Kind].m_pBeast) {
+			ResetCreature(p_car, vehicle->m_Creature); // the race starts again
 		}
 		return;
 	}
@@ -580,8 +707,8 @@ void PlusVehicle::Load(cLegoCar* p_car)
 	vehicle->m_pCar = p_car;
 	vehicle->m_Kind = kind;
 	Count++;
-	if (kind == Berg) {
-		LoadBerg(p_car, vehicle->m_Berg);
+	if (info.m_pBeast) {
+		LoadCreature(*info.m_pBeast, p_car, vehicle->m_Creature);
 		return;
 	}
 	LoadParts(info, p_car, info.m_Length, info.m_Height + c_groundY, vehicle->m_pParts, vehicle->m_Scale, vehicle->m_Offset);
@@ -596,8 +723,8 @@ void PlusVehicle::Unload(cLegoCar* p_car)
 	if (!vehicle) {
 		return;
 	}
-	if (vehicle->m_Kind == Berg) {
-		UnloadBerg(vehicle->m_Berg);
+	if (s_Infos[vehicle->m_Kind].m_pBeast) {
+		UnloadCreature(vehicle->m_Creature);
 	}
 	else {
 		vehicle->m_pParts[0]->SetShadowable(0, 0, 1);
@@ -616,43 +743,71 @@ int PlusVehicle::KindOf(const cLegoCar* p_car)
 void PlusVehicle::Update(cLegoCar* p_car, float p_time)
 {
 	sVehicle* vehicle = Find(p_car);
-	if (vehicle && vehicle->m_Kind == Berg) {
-		UpdateBerg(p_car, vehicle->m_Berg, p_time);
+	if (vehicle && s_Infos[vehicle->m_Kind].m_pBeast) {
+		UpdateCreature(p_car, vehicle->m_Creature, p_time);
 	}
+}
+
+int PlusVehicle::IsBeast(const cLegoCar* p_car)
+{
+	int kind = KindOf(p_car);
+	return kind >= 0 && s_Infos[kind].m_pBeast != 0;
 }
 
 void PlusVehicle::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
 {
-	if (KindOf(p_car) == Berg) {
-		p_lookUp = c_lookUp;
-		p_eyeUp = c_eyeUp;
+	int kind = KindOf(p_car);
+	const sBeast* beast = kind < 0 ? 0 : s_Infos[kind].m_pBeast;
+	if (beast) {
+		p_lookUp = beast->m_LookUp;
+		p_eyeUp = beast->m_EyeUp;
 	}
 }
 
 float PlusVehicle::SkinSize(const cSkeleton* p_skeleton)
 {
-	for (int i = 0; Count && i < c_vehicles; i++) {
-		if (s_Vehicles[i].m_pCar && s_Vehicles[i].m_Kind == Berg && s_Vehicles[i].m_Berg.m_pFigure == p_skeleton) {
-			return s_Vehicles[i].m_Berg.m_Size;
-		}
+	float size;
+	FigureOf(p_skeleton, size);
+	return size;
+}
+
+void PlusVehicle::Swing(const cSkeleton* p_skeleton, int p_bone, Quaternion& p_turn)
+{
+	float size;
+	const sFigure* figure = FigureOf(p_skeleton, size);
+	if (!figure || p_bone < 1 || p_bone > figure->m_pBeast->m_LegBones || figure->m_Swing == 1.0f) {
+		return;
 	}
-	return 1.0f;
+	// What the clip turns it by from its mean turn, m_Swing times.
+	Quaternion swing;
+	swing.SetConjugate(figure->m_Straight[p_bone - 1]);
+	swing *= p_turn;
+	if (swing.R < 0.0f) {
+		swing.V *= -1.0f;
+		swing.R = -swing.R;
+	}
+	swing.V *= figure->m_Swing;
+	Quaternion turn = figure->m_Straight[p_bone - 1];
+	turn *= swing;
+	turn.Normalise();
+	p_turn = turn;
 }
 
 void PlusVehicle::Wrecked(cLegoCar* p_car)
 {
 	sVehicle* vehicle = Find(p_car);
-	if (!vehicle || vehicle->m_Kind != Berg) {
+	if (!vehicle || !s_Infos[vehicle->m_Kind].m_pBeast) {
 		return;
 	}
-	Sound(vehicle->m_Berg, PopSound, 0.9f);
+	const sBeast& beast = *s_Infos[vehicle->m_Kind].m_pBeast;
+	Sound(vehicle->m_Creature, PopSound, 0.9f);
 	for (int i = 0; i < 12; i++) {
 		float angle = (float) i * (2.0f * g_pi / 12.0f);
 		Vector at = *p_car->GetPosition();
 		at.x += cosf(angle) * 0.9f;
 		at.y += (float) (i % 3) * 0.6f;
 		at.z += sinf(angle) * 0.9f;
-		Dust(at, 30.0f);
+		gpLegoCollisionEffects->SpawnSparks(&at, 30.0f, cBGRA(beast.m_Puff), 0.5f);
 	}
 }
 

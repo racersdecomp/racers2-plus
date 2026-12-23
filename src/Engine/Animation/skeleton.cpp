@@ -6,6 +6,7 @@
 #include "Engine/Animation/Anim Master.h"
 #include "Engine/Core/File Support.h"
 #include "Engine/Core/Memory.h"
+#include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
 
 #include <math.h>
@@ -198,7 +199,11 @@ void cSkeleton::RefreshSkeletonForNewFrame()
 			matrix = rot;
 			offset *= matrix;
 			offset += pos;
-			rot *= bone->m_Rot;
+			Quaternion turn = bone->m_Rot; // PLUS
+			if (PlusVehicle::Figures) {
+				PlusVehicle::Swing(this, i, turn);
+			}
+			rot *= turn;
 			i++;
 			bone->m_WorldRot = rot;
 			bone->m_WorldPos = offset;
