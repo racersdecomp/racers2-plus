@@ -266,6 +266,7 @@ public:
 
 	int ByCode() const { return 1; }
 	const char* Code() const { return m_code; }
+	int Known() const { return m_welcome; }
 
 	int Leader()
 	{
@@ -307,7 +308,7 @@ public:
 			p_final = 1;
 			return "CANNOT CONNECT TO THIS ROOM";
 		}
-		return m_on && !m_welcome ? (m_join ? "LOOKING FOR THE ROOM..." : "OPENING A ROOM...") : 0;
+		return 0;
 	}
 
 private:
@@ -401,7 +402,8 @@ private:
 		m_retryAt += !m_retryAt;
 		m_tries++;
 		if (!m_welcome) {
-			m_trouble = "CANNOT REACH THE ROOM SERVER";
+			m_final = m_tries > 2; // some four seconds
+			m_trouble = m_final ? "CANNOT REACH THE ROOM SERVER" : "NO CONNECTION YET: TRYING AGAIN";
 		}
 	}
 

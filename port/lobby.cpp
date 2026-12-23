@@ -1,11 +1,13 @@
 // PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
-// game's menu: the main one (mode and track, the leader's; ready; leave), YOUR RACER (name; driver and car, chosen in the adventure's screens) and
+// game's menu: the one before a room (ONLINE), the one on the way into it (with CANCEL), the main one (the room's code; mode and
+// track, the leader's; ready; leave), YOUR RACER (name; driver and car, chosen in the adventure's screens) and
 // PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
 // port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
 #include "Engine/Render/Camera.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 #include "Game Code/Car Builder/Car Display.h"
 #include "Game Code/Front End/Menu.h"
+#include "Game Code/Front End/Mouse Control.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Front End/Select Car.h"
 #include "Game Code/Front End/Select Racer.h"
@@ -18,6 +20,8 @@
 
 #include "lobby.h"
 #include "netplay_screen.h"
+#include "netplay_transport.h"
+#include "platform/Platform.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -26,7 +30,7 @@ namespace
 {
 using namespace Lobby;
 
-enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor };
+enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor, ePageWait };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
 enum { eRowName, eRowDriver, eRowCar, eRowBack = 5 }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
@@ -40,6 +44,27 @@ int s_choosing;
 int s_looking = -1; // whose car and driver the page shows, -1: the own
 int s_letter = -1; // of c_letters: what left and right have made of the next one of the code, -1: nothing yet
 const char* const c_letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // rooms/worker.js
+
+// A page that came by itself takes no choice for a moment: the second press of somebody who pressed twice was for the one before.
+enum { c_quiet = 400 };
+unsigned int s_quietUntil;
+int s_up;       // the page is laid out
+int s_copying;  // the room's code, to the clipboard
+const char* s_told; // about that
+unsigned int s_toldUntil;
+
+unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
+
+// The page to be shown: s_page unless something has happened.
+ePage Proper()
+{
+	if (s_state.door) {
+		return ePageDoor;
+	}
+	return !s_state.connected ? ePageWait : s_page == ePageDoor || s_page == ePageWait ? ePageMain : s_page;
+}
+
+int InRoomByCode() { return s_state.connected && s_state.room && s_state.room[0]; }
 
 // The page's models.
 cCarSelect* s_carView;
@@ -240,9 +265,9 @@ void MainRows(cMenuManager* p_menu)
 	}
 	else {
 		Set(p_menu, eRowTrack, text);
-		Set(p_menu, eRowRacer, "YOUR RACER");
+		Set(p_menu, eRowRacer, "DRIVER AND CAR");
 		Set(p_menu, eRowPlayers, "PLAYERS");
-		Set(p_menu, eRowReady, s_state.locked ? "HERE WE GO" : Mine().ready ? "READY - WAITING" : "READY?");
+		Set(p_menu, eRowReady, s_state.locked ? "HERE WE GO" : Mine().ready ? "YOU ARE READY" : "READY?");
 	}
 	Set(p_menu, eRowLeave, "LEAVE");
 }
@@ -275,9 +300,20 @@ void Rows(cMenuManager* p_menu)
 	if (s_page == ePageDoor) {
 		DoorRows(p_menu);
 	}
+	else if (s_page == ePageWait) {
+		snprintf(text, sizeof(text), s_state.opening ? "OPENING A ROOM" : s_state.room ? "JOINING ROOM %s" : "JOINING", s_state.room);
+		Set(p_menu, c_title, text);
+		for (int i = 0; i < eRowBack; i++) {
+			Set(p_menu, i, "");
+		}
+		Set(p_menu, eRowBack, "CANCEL");
+	}
 	else if (s_page == ePageMain) {
-		if (s_state.room && s_state.room[0]) {
-			snprintf(text, sizeof(text), "ROOM %s", s_state.room);
+		if (InRoomByCode()) { // wide apart, to be read out
+			int at = 0;
+			for (const char* c = s_state.room; *c && at < 80; c++) {
+				at += snprintf(text + at, sizeof(text) - at, at ? " %c" : "%c", *c);
+			}
 			Set(p_menu, c_title, text);
 		}
 		else {
@@ -347,7 +383,8 @@ void Grey(cMenuManager* p_menu)
 			p_menu->pStrings[i]->SetColour(cBGRA(0xff808080u));
 		}
 		else if (selected != i) {
-			p_menu->pStrings[i]->SetColour(cBGRA(0xffffffffu));
+			int ready = s_page == ePageMain && i == eRowReady && Mine().ready && !Picking();
+			p_menu->pStrings[i]->SetColour(cBGRA(ready ? 0xff60ff60u : 0xffffffffu));
 		}
 	}
 	if (!p_menu->IsOptionValid(selected)) {
@@ -373,12 +410,17 @@ void Lines(cMenuManager* p_menu)
 		Set(p_menu, c_result, "THE OTHERS IN A ROOM CAN FIND OUT YOUR NETWORK ADDRESS");
 		return;
 	}
+	if (s_page == ePageWait) {
+		Set(p_menu, c_note, note ? note : "PLEASE WAIT");
+		Set(p_menu, c_result, "");
+		return;
+	}
+	if (s_told && (int) (Now() - s_toldUntil) < 0) {
+		note = s_told;
+	}
 	if (!note) {
-		if (!s_state.connected) {
-			note = "CONNECTING...";
-		}
-		else if (Count() < 2) {
-			note = "WAITING FOR OTHER PLAYERS";
+		if (Count() < 2) {
+			note = InRoomByCode() && s_page == ePageMain ? "TELL THE OTHERS THIS CODE. C, OR A CLICK ON IT, COPIES IT" : "WAITING FOR OTHER PLAYERS";
 		}
 		else {
 			int waiting = 0, last = 0, racing = 0;
@@ -447,20 +489,57 @@ void Place(cMenuManager* p_menu, int p_which, float p_x, float p_y, float p_scal
 	text->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f));
 }
 
+const float c_top = 0.2f; // of the rows and of the players
+
 void Arrange(cMenuManager* p_menu)
 {
-	Place(p_menu, c_title, 0.5f, 0.06f, 0.9f, 1);
-	for (int i = 0; i < 6; i++) {
-		Place(p_menu, i, 0.07f, 0.17f + 0.052f * (float) i, 0.5f, 0);
-	}
-	Place(p_menu, c_note, 0.5f, 0.505f, 0.5f, 1);
+	int i;
 	Place(p_menu, c_result, 0.5f, 0.9f, 0.42f, 1);
+	if (s_page == ePageDoor || s_page == ePageWait) { // large: there is nothing else
+		static const float c_rows[6] = {0.25f, 0.39f, 0.48f, 0.5f, 0.5f, 0.75f};
+		Place(p_menu, c_title, 0.5f, 0.08f, s_page == ePageWait ? 0.85f : 1.0f, 1);
+		for (i = 0; i < 6; i++) {
+			Place(p_menu, i, 0.5f, c_rows[i], 0.75f, 1);
+		}
+		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.36f : 0.62f, s_page == ePageWait ? 0.6f : 0.5f, 1);
+		return;
+	}
+	if (s_page == ePageMain && InRoomByCode()) {
+		Place(p_menu, c_title, 0.5f, 0.056f, 1.35f, 1);
+	}
+	else {
+		Place(p_menu, c_title, 0.5f, 0.07f, 0.9f, 1);
+	}
+	for (i = 0; i < 6; i++) {
+		Place(p_menu, i, 0.07f, c_top + 0.05f * (float) i, 0.5f, 0);
+	}
+	Place(p_menu, c_note, 0.5f, 0.53f, 0.5f, 1);
+}
+
+void MakeViews()
+{
+	cFont* font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
+	s_carView = new cCarSelect;
+	s_carView->Initialise(font);
+	s_carView->Begin(0, sPoint(0.36f, 0.57f), 0.7f, 1, 1, 0);
+	Vector eye(116.0f, 8.4f, 10.0f);
+	Vector target = eye;
+	target += Vector(-16.2f, -6.0f, -10.0f);
+	s_carView->m_pCamera->PointAtThereFromHere(eye, target, Vector(0.0f, 1.0f, 0.0f));
+	s_driverView = new cMiniFigSelect;
+	s_driverView->Initialise(font);
+	s_driverView->Begin(0, sPoint(0.7f, 0.57f), 0.7f, 1, 0, 0);
+	s_shownCarSet = s_shownDriverSet = 0;
 }
 
 void Models()
 {
-	if (!s_carView) {
+	if (s_page == ePageDoor || s_page == ePageWait) {
+		Close();
 		return;
+	}
+	if (!s_carView) {
+		MakeViews();
 	}
 	const sPlayer& player = s_state.players[Looking()];
 	if (!player.known) {
@@ -502,6 +581,31 @@ void ToPage(cMenuManager* p_menu, ePage p_page, int p_row)
 	}
 	p_menu->Selected(p_menu->MenuDepth) = row;
 	p_menu->HighlightItem(row, 1);
+}
+
+// The room's code to the clipboard: C, or a click on it.
+void Copying(cMenuManager* p_menu)
+{
+	static unsigned char s_wasDown;
+	unsigned char keys[Platform::eKey_Count];
+	Platform::ReadKeyboard(keys);
+	int down = keys[0x2e] != 0, asked = down && !s_wasDown;
+	s_wasDown = (unsigned char) down;
+	const cMouseControl* mouse = gTheGameManager.pSecondaryManager->pMouseControl;
+	static unsigned int s_wasPressed;
+	if (mouse && mouse->m_Active) {
+		asked |= (mouse->Buttons & ~s_wasPressed & 1) && mouse->IsCursorWithinStringBounds(p_menu->pStrings[c_strings[c_title]]);
+		s_wasPressed = mouse->Buttons;
+	}
+	if (asked && s_page == ePageMain && InRoomByCode()) {
+		Screen::Copy(s_state.room);
+		s_copying = 1;
+	}
+	if (s_copying && Screen::Copied()) {
+		s_copying = 0;
+		s_told = Screen::Copied() > 0 ? "THE CODE IS COPIED: PASTE IT INTO A MESSAGE" : "COULD NOT COPY THE CODE";
+		s_toldUntil = Now() + 3000;
+	}
 }
 
 void SetName(int p_name)
@@ -577,19 +681,12 @@ void StartChoosing(cMenuManager* p_menu, int p_what)
 	s_choosing = p_what;
 	char name[40];
 	p_menu->CarsFrom = WhichCar(racer.Bricks, name, sizeof(name));
-	if (!(p_what & eDriver)) {
+	if (p_what == eCar) {
 		p_menu->PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 		return;
 	}
 	p_menu->FinishMenu(0);
 	p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
-	if (p_what & eCar) { // the page the character builder comes back to (cSecondaryManager::UpdateObject)
-		int depth = ++p_menu->MenuDepth;
-		p_menu->Level(depth) = p_menu->Level(depth - 1);
-		p_menu->Level(depth).m_Screen = tMenuChooseWorld;
-		p_menu->Level(depth).m_Transient = 0;
-		p_menu->Selected(depth) = 0;
-	}
 }
 
 void AddLetter(char p_letter)
@@ -871,7 +968,8 @@ void MenuText(cMenuManager* p_menu)
 {
 	memset(s_text, 0, sizeof(s_text));
 	if (!s_choosing) {
-		s_page = s_state.door ? ePageDoor : ePageMain;
+		s_page = ePageMain;
+		s_page = Proper();
 		s_looking = -1;
 	}
 	Rows(p_menu);
@@ -897,25 +995,14 @@ void MenuLayout(cMenuManager* p_menu)
 		s_choosing = 0;
 	}
 
-	cFont* font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
 	Rows(p_menu);
 	Lines(p_menu);
 	Arrange(p_menu);
 	p_menu->HighlightItem(p_menu->Selected(p_menu->MenuDepth), 1);
 
 	Close();
-	s_carView = new cCarSelect;
-	s_carView->Initialise(font);
-	s_carView->Begin(0, sPoint(0.36f, 0.57f), 0.7f, 1, 1, 0);
-	Vector eye(116.0f, 8.4f, 10.0f);
-	Vector target = eye;
-	target += Vector(-16.2f, -6.0f, -10.0f);
-	s_carView->m_pCamera->PointAtThereFromHere(eye, target, Vector(0.0f, 1.0f, 0.0f));
-	s_driverView = new cMiniFigSelect;
-	s_driverView->Initialise(font);
-	s_driverView->Begin(0, sPoint(0.7f, 0.57f), 0.7f, 1, 0, 0);
-	s_shownCarSet = s_shownDriverSet = 0;
 	Models();
+	s_up = 1;
 
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
 	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
@@ -924,11 +1011,6 @@ void MenuLayout(cMenuManager* p_menu)
 int Choosing()
 {
 	return s_choosing;
-}
-
-void ChooseAll(cMenuManager* p_menu)
-{
-	StartChoosing(p_menu, eDriver | eCar);
 }
 
 void Door()
@@ -964,9 +1046,12 @@ void Typed(unsigned int p_char)
 
 void Refresh(cMenuManager* p_menu)
 {
-	if (s_state.door != (s_page == ePageDoor)) {
-		ToPage(p_menu, s_state.door ? ePageDoor : ePageMain, s_state.door && s_state.code[0] ? eRowCode : 0); // to mend a wrong code
+	ePage page = Proper();
+	if (page != s_page) {
+		ToPage(p_menu, page, page == ePageDoor && s_state.code[0] ? eRowCode : 0); // to mend a wrong code
+		s_quietUntil = Now() + c_quiet;
 	}
+	Copying(p_menu);
 	if (s_page != ePageMain && Picking()) {
 		ToPage(p_menu, ePageMain, eRowRacer); // the card first
 	}
@@ -979,7 +1064,8 @@ void Refresh(cMenuManager* p_menu)
 
 void Remove(cMenuManager* p_menu)
 {
-	if (s_carView) {
+	if (s_up) {
+		s_up = 0;
 		for (int i = 0; i < 14; i++) {
 			if (i < 6 || i > 8) {
 				p_menu->pStrings[i]->SetScale(1.0f);
@@ -1012,6 +1098,10 @@ int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
 
 int MenuBack(cMenuManager* p_menu)
 {
+	if (s_page == ePageWait) {
+		s_state.wish = eWishCancel;
+		return 1;
+	}
 	if (s_page == ePageDoor) {
 		if (p_menu->Selected(p_menu->MenuDepth) != eRowCode || !TakeLetterBack()) {
 			s_state.leave = 1;
@@ -1027,8 +1117,11 @@ int MenuBack(cMenuManager* p_menu)
 
 int MenuSelect(cMenuManager* p_menu, int p_item)
 {
-	if (s_state.locked) {
+	if (s_state.locked || (int) (Now() - s_quietUntil) < 0) {
 		return 0;
+	}
+	if (s_page == ePageWait) {
+		return MenuBack(p_menu);
 	}
 	if (s_page == ePageMain && Picking() && p_item >= eRowRacer && p_item <= eRowReady) {
 		Pick(p_item - eRowRacer);
@@ -1105,12 +1198,23 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 // A line for each player: name, who leads, what he does, the connection, the points.
 void Draw()
 {
-	if (s_page == ePageDoor) {
+	if (s_page == ePageWait) {
+		// Something moves: the game has not stopped.
+		unsigned int step = Now() / 180 % 5;
+		for (unsigned int k = 0; k < 5; k++) {
+			float x = 0.5f + 0.045f * ((float) k - 2.0f);
+			Screen::Box(x - 0.014f, 0.5f, x + 0.014f, 0.537f, k == step ? 0xffffd820u : 0x50ffffffu);
+		}
+	}
+	if (s_page == ePageDoor || s_page == ePageWait) {
 		return;
+	}
+	if (s_page == ePageMain && InRoomByCode()) {
+		Screen::Text("ROOM CODE", 0.5f, 0.032f, 0.4f, 0xffffffffu, Screen::eCentre);
 	}
 	const sSeries& series = s_state.series;
 	int points = series.count > 0 && series.round > 0;
-	float y = 0.17f;
+	float y = c_top;
 	for (int i = 0; i < c_players; i++) {
 		const sPlayer& player = s_state.players[i];
 		if (!player.present) {
@@ -1119,21 +1223,25 @@ void Draw()
 		char text[64];
 		unsigned int colour = i == s_state.me ? 0xffffd820u : 0xffffffffu;
 		if (s_page == ePagePlayers && i == Looking()) {
-			Screen::Box(0.5f, y - 0.004f, 0.945f, y + 0.036f, 0x60ffffffu);
+			Screen::Box(0.485f, y - 0.004f, 0.945f, y + 0.036f, 0x60ffffffu);
 		}
 		snprintf(text, sizeof(text), i == s_state.leader ? "%d %s *" : "%d %s", i + 1, PlayerName(i));
-		Screen::Text(text, 0.505f, y, 0.34f, colour, Screen::eLeft);
-		const char* what = player.away ? "RACING" : i != s_state.me && !player.linked ? "CONNECTING" : player.ready ? "READY" : "-";
-		Screen::Text(what, 0.825f, y, 0.3f, player.ready ? 0xff60ff60u : 0xffc0c0c0u, Screen::eCentre);
+		Screen::Text(text, 0.49f, y, 0.33f, colour, Screen::eLeft);
+		int ready = player.ready && !player.away;
+		if (ready) {
+			Screen::Box(0.75f, y - 0.004f, 0.865f, y + 0.032f, 0xff108030u);
+		}
+		const char* what = player.away ? "RACING" : i != s_state.me && !player.linked ? "CONNECTING" : ready ? "READY" : "NOT READY";
+		Screen::Text(what, 0.807f, y + 0.002f, 0.27f, ready ? 0xffffffffu : 0xffc0c0c0u, Screen::eCentre);
 		if (points) {
 			snprintf(text, sizeof(text), "%d", series.points[i]);
 			Screen::Text(text, 0.94f, y, 0.38f, colour, Screen::eRight);
 		}
 		else if (i != s_state.me && player.rtt > 0) {
 			snprintf(text, sizeof(text), "%d MS", player.rtt);
-			Screen::Text(text, 0.94f, y, 0.28f, player.rtt > 150 ? 0xffff8060u : 0xffc0c0c0u, Screen::eRight);
+			Screen::Text(text, 0.94f, y + 0.003f, 0.25f, player.rtt > 150 ? 0xffff8060u : 0xffc0c0c0u, Screen::eRight);
 		}
-		y += 0.04f;
+		y += 0.039f;
 	}
 }
 

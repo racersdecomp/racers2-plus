@@ -16,6 +16,20 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/em_js.h>
+// clang-format off
+EM_JS(void, ScreenCopy, (const char* p_text), {
+  Module.copied = 0;
+  const copy = navigator.clipboard ? navigator.clipboard.writeText(UTF8ToString(p_text)) : Promise.reject();
+  copy.then(() => Module.copied = 1, () => Module.copied = -1);
+});
+EM_JS(int, ScreenCopied, (), { return Module.copied | 0; });
+// clang-format on
+#else
+extern "C" bool SDL_SetClipboardText(const char* p_text);
+#endif
+
 namespace Screen
 {
 namespace
@@ -111,6 +125,15 @@ int UpdateWheel(unsigned int p_now, int p_mayOpen)
 	s_saidAt = p_now;
 	return said;
 }
+
+#ifdef __EMSCRIPTEN__
+void Copy(const char* p_text) { ScreenCopy(p_text); }
+int Copied() { return ScreenCopied(); }
+#else
+static int s_copied;
+void Copy(const char* p_text) { s_copied = SDL_SetClipboardText(p_text) ? 1 : -1; }
+int Copied() { return s_copied; }
+#endif
 
 // --- drawing
 

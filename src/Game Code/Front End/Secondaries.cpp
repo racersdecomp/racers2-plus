@@ -512,6 +512,9 @@ int cSecondaryManager::UpdateObject(float p_time)
 					BootState = tSecBSFinished;
 				}
 
+				if (gpNetplay && gpNetplay->BackToLobby()) { // PLUS: after a race; the main menu was there for a second
+					message = tMenuPlusLobby;
+				}
 				StartMenu(message);
 				if (message == tMenuBootCheckSpace) {
 					CheckMemCardSpace();

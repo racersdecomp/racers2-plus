@@ -591,7 +591,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		}
 		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
 			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
-			if ((side && gpNetplay->MenuSide(this, cur, side)) || ((rect.EdgeButtons & 0x202) != 0 && gpNetplay->MenuBack(this))) {
+			if ((side && gpNetplay->MenuSide(this, cur, side)) || (((rect.EdgeButtons & 0x202) != 0 || clickRight != 0) && gpNetplay->MenuBack(this))) {
 				PlayMenuSound(side ? 3 : 1);
 				goto finish;
 			}
@@ -1273,6 +1273,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 {
 	int style = -1;
 	int i;
+	if (p_screen == tMenuPostRace || p_screen == tMenuTourCard) {
+		cMouseControl::InRace(1); // PLUS
+	}
 
 	ActivePlayers = Level(MenuDepth).m_Style;
 	MenuPos = StandardMenuPos;
@@ -2681,6 +2684,7 @@ void cMenuManager::RemoveMenu(int p_flag)
 	}
 
 	int i;
+	cMouseControl::InRace(0); // PLUS
 	if (gpNetplay) {
 		gpNetplay->MenuRemove(this); // PLUS
 	}
