@@ -3348,7 +3348,7 @@ public:
 		}
 		if (s_watch && s_phase == eRace && !s_catchingUp) {
 			char text[64];
-			snprintf(text, sizeof(text), "< WATCHING %s >", RacerName(s_view));
+			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
 		}
 	}
