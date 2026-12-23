@@ -3,7 +3,7 @@
 
   python tools/netplay_test.py [--players N] [--sides SIDE,SIDE...] [--ticks 1800] [--lag MS] [--jitter MS] [--loss PCT]
                                [--delay N] [--map W T] [--laps N] [--mode 0|1|2] [--races N] [--cut TICKS]
-                               [--each K "SWITCHES"]... [--gone K,K...] [--keys FILE FILE...] [--unlike [WHAT]] [--speed N]
+                               [--each K "SWITCHES"]... [--gone K,K...] [--keys FILE FILE...] [--unlike [WHAT]] [--speed N] [--hitch MS]
                                [--seed N] [--show] [-- extra game switches]
 
 The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86, linux or web; fewer
@@ -136,6 +136,8 @@ def start(index, a, rt, game_args):
             "/netbot", path(port.ROOT / "tools/steer" / a.steer)]
     if a.speed > 1:
         net += ["/netspeed", str(a.speed)]
+    if a.hitch:
+        net += ["/nethitch", str(a.hitch)]
     if a.races:
         net += ["/netraces", str(a.races)]
     if a.cut:
@@ -241,6 +243,7 @@ def main():
                    help="the joiners have other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
     p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
+    p.add_argument("--hitch", type=int, default=0, help="ms that every frame of a race takes longer: from 34 on it runs several ticks")
     p.add_argument("--sides", default="x86,x86", help="the builds: x86, linux (tools/linux.py), or web with --code (tools/web.py)")
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
     p.add_argument("--late", type=int, default=0, help="the last side starts this many seconds later: it watches the first race and drives in the next; use --races 2")

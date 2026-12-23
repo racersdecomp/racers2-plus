@@ -238,6 +238,7 @@ python tools/netplay_test.py --players 8 --sides linux,x86 --lag 40 --loss 2    
 python tools/netplay_test.py --players 5 --each 1 "/netvanish 500" --gone 1              # the leader dies in the race
 python tools/netplay_test.py --unlike --laps 1 --speed 4 --lag 15 --loss 2   # the joiners' settings and window differ
 python tools/netplay_test.py --sides linux,x86 --map 2 3 --ticks 9000 --speed 6 --lag 12 --loss 3   # crossplay
+python tools/netplay_test.py --sides linux,x86 --hitch 100 --races 3 --mode 1 --cut 150 --ticks 9000 -- /netfinish 0   # slow computers: races end, and are left, in frames of several ticks
 python tools/netplay_fuzz.py lobby                             # a hostile peer; also race, silent, host; --side linux
 python tools/netplay_test.py --port 47811 --keys host.txt join.txt   # menu key scripts with screenshots
 ```

@@ -27,7 +27,8 @@
 //   or a little after the race), /netvanish ticks (exit without a word), /netbye ticks (leave properly in mid race), /netunlike n (settings unlike the other side's,
 //   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, all sides),
 //   /netseed n (host), /netcut ticks (all sides: racer 1's race is over at that tick; without /netfinish everybody's), /netdata n (pretend to have other game data),
-//   /netdesync ticks (this side's state is changed at that tick), /netshaky (with /netbot: steers with a hand that never rests)
+//   /netdesync ticks (this side's state is changed at that tick), /netshaky (with /netbot: steers with a hand that never rests),
+//   /nethitch ms (a slow computer: every frame of a race takes that much longer, so that it runs several ticks)
 
 #define private public
 #define protected public
@@ -203,6 +204,7 @@ unsigned int s_cut, s_desync;
 unsigned int s_seed, s_version, s_end, s_vanish, s_bye;
 int s_ownDetail = -1, s_ownCatchUp, s_ownTrackLaps;
 int s_speed = 1;
+int s_hitch; // /nethitch
 int s_configured, s_ready; // the switches are read; online play is possible
 int s_lag, s_jitter, s_loss;
 Room::sSetup s_setup;
@@ -485,6 +487,7 @@ void Prepare(int p_host)
 	if (s_speed < 1 || s_speed > 16) {
 		s_speed = 1;
 	}
+	s_hitch = Switch("/nethitch", 0);
 	s_racesWanted = Switch("/netraces", 0);
 	s_wantDelay = Switch("/netdelay", -1);
 	if (s_wantDelay > 16) {
@@ -565,6 +568,13 @@ void Configure()
 cRaceManager* RaceManager()
 {
 	return gTheGameManager.GameState == tGSRace ? gTheGameManager.pRaceManager : 0;
+}
+
+// The race has been left or starts over: there may be no racers any more. A tick can do that, so every one asks again.
+int RaceGone()
+{
+	cRaceManager* race = RaceManager();
+	return !race || race->m_State == tRaceManagerStateStart;
 }
 
 void SetSeeds()
@@ -3264,8 +3274,7 @@ public:
 		if (s_phase != eSync && s_phase != eRace && s_phase != eFree) {
 			return 0;
 		}
-		cRaceManager* race = RaceManager();
-		if (!race || race->m_State == tRaceManagerStateStart) {
+		if (RaceGone()) {
 			if (s_phase == eRace && !s_watch) {
 				Alone("THE RACE ENDED");
 			}
@@ -3282,6 +3291,9 @@ public:
 			return 1;
 		}
 
+		if (s_hitch > 0) {
+			Platform::Delay(s_hitch);
+		}
 		double now = Ms();
 		if (s_phase == eRace && s_rollback < s_next) {
 			Rollback(p_list, p_timer, p_tickTime);
@@ -3292,7 +3304,7 @@ public:
 		const double perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
 		unsigned int target = s_first + (unsigned int) ((now - s_clockStart) / perTick) + 1;
 		int ran = 0;
-		while (s_next < target && ran < 4) {
+		while (s_next < target && ran < 4 && !RaceGone()) { // gone: Detach, in the next frame
 			if (s_phase == eRace && s_finish) {
 				if (s_confirmed < s_finish) {
 					break; // the end of the race is a guess until the controls up to it are here
