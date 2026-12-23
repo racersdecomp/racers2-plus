@@ -416,3 +416,7 @@ sound, online and split screen. Shrinking like Berg and the plane of bricks were
 - Owner, later the same day: try the tall checkpoint gates the Mars boss race uses. Include the red walker too (taken:
   big like the beast; the small brick red mech stays as it is). Where tracks assume car height (tunnels, arches,
   gates), shrinking walkers to fit is fine. Goal: all of them brick-built, using the chop-into-new-bricks system if it works.
+
+## Mars boulder playable (owner, 2026-12-22), to build after the walkers and 3-wheeler
+- One of the boulders from the water cave on Mars. The minifig runs on top, logrolling: kicks backwards to roll it
+  forwards, and so on. Selectable like the other special vehicles.
