@@ -20,12 +20,13 @@ namespace
 {
 
 const char* const c_names[eCount] = {"uioffset", "width", "height", "framelimit", "drawdistance", "renderer", "sfxvolume",
-	"musicvolume", "detail", "quality", "compression", "windowed", "netname", "slot"};
+	"musicvolume", "detail", "quality", "compression", "windowed", "netname", "slot", "launcher"};
 const int c_ranges[eCount][2] = {{0, c_maxUiOffset}, {0, 16384}, {0, 16384}, {c_noLimit, 1000}, {0, eDistance_Count - 1},
-	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}, {0, 575}, {1, 8}};
+	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}, {0, 575}, {1, 8}, {0, 1}};
 const int c_distances[eDistance_Count] = {150, 400, 750, 8142}; // 750: the original's at the highest detail level
 int s_values[eCount];
 int s_read;
+char s_rooms[c_roomsLength];
 
 void Path(char* p_path, int p_size)
 {
@@ -46,7 +47,7 @@ void Read()
 	}
 	char path[1024];
 	Path(path, sizeof(path));
-	char text[1024] = "";
+	char text[2048] = "";
 	Platform::sFile* file = Platform::FileOpen(path, Platform::eOpen_Read);
 	Platform::FileRead(file, text, sizeof(text) - 1);
 	Platform::FileClose(file);
@@ -56,6 +57,9 @@ void Read()
 			continue;
 		}
 		*space = 0;
+		if (!strcmp(line, "rooms")) {
+			snprintf(s_rooms, sizeof(s_rooms), "%s", space + 1);
+		}
 		for (i = 0; i < eCount; i++) {
 			int value = atoi(space + 1);
 			if (!strcmp(line, c_names[i]) && value >= c_ranges[i][0] && value <= c_ranges[i][1]) {
@@ -63,6 +67,23 @@ void Read()
 			}
 		}
 	}
+}
+
+void Write()
+{
+	char path[1024];
+	Path(path, sizeof(path));
+	char text[2048];
+	int length = 0;
+	for (int i = 0; i < eCount; i++) {
+		if (s_values[i] != c_unset) {
+			length += snprintf(text + length, sizeof(text) - length, "%s %d\n", c_names[i], s_values[i]);
+		}
+	}
+	if (s_rooms[0]) {
+		length += snprintf(text + length, sizeof(text) - length, "rooms %s\n", s_rooms);
+	}
+	Platform::SaveFile(path, text, length);
 }
 
 } // namespace
@@ -100,16 +121,41 @@ void Set(eSetting p_setting, int p_value)
 		return;
 	}
 	s_values[p_setting] = p_value;
+	Write();
+}
+
+int Exists()
+{
 	char path[1024];
 	Path(path, sizeof(path));
-	char text[1024];
-	int length = 0;
-	for (int i = 0; i < eCount; i++) {
-		if (s_values[i] != c_unset) {
-			length += snprintf(text + length, sizeof(text) - length, "%s %d\n", c_names[i], s_values[i]);
-		}
+	return Platform::PathExists(path);
+}
+
+const char* Rooms()
+{
+	Read();
+	return s_rooms;
+}
+
+void SetRooms(const char* p_address)
+{
+	Read();
+	if (strcmp(s_rooms, p_address)) {
+		snprintf(s_rooms, sizeof(s_rooms), "%s", p_address);
+		Write();
 	}
-	Platform::SaveFile(path, text, length);
+}
+
+int Language()
+{
+	int language = tLanguageAmerican; // as InitialiseGameData
+	gTheGameManager.LanguageSetting(0, &language);
+	return language;
+}
+
+void SetLanguage(int p_language)
+{
+	gTheGameManager.LanguageSetting(1, &p_language);
 }
 
 void ApplyToGame()

@@ -144,7 +144,7 @@ Harness only (the game was right, the check was not)
   tick above 30 frames a second when the car changes or the row moves; plus's own blending did it (PLUS.md "High refresh rate").
 - Plus: DISPLAY on the GRAPHICS page changes between full screen and a window while the game runs.
 - Plus: the first start asks for the game's files (a disc image, the disc or an installed folder) and sets them up; LINUX.md
-  "First start".
+  "The launcher".
 - Plus: a UI OFFSET setting (GRAPHICS > MORE, 0 - 10, kept in `plus.cfg`) brings the race HUD in from the screen's edges.
 - The exe gets the original's icons and dialog from your own copy of the game at build time (`port.py build <iso>`).
 

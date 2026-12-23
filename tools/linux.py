@@ -147,6 +147,7 @@ def package():
         port.die(f"the program asks for glibc {needs}: more than the Steam Runtime's 2.31")
     shutil.copy2(BUILD / "netplay_ranges.txt", out)  # stripping moves nothing
     shutil.copy2(ROOT / "port/linux/lr2.sh", out)
+    shutil.copy2(ROOT / "port/linux/launcher.sh", out)
     shutil.copy2(ROOT / "port/linux/README.txt", out)
     commit = subprocess.run(["git", "-C", str(ROOT), "describe", "--always", "--dirty"], capture_output=True, text=True)
     (out / "VERSION").write_text(f"LEGO Racers 2 for Linux, {commit.stdout.strip()}\n")

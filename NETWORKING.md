@@ -369,12 +369,12 @@ says how).
 | `port/netplay_rtc.cpp` | `Net::cTransport` by room code: who is there, one connection for each pair, passing on for others |
 | `port/online/` | WebRTC and the WebSocket on Windows and Linux: `lr2online.dll` / `liblr2online.so`, built by `tools/online.py` |
 | `port/web/web_online.cpp` | the same interface in the browser, in JavaScript |
-| `port/online/server.h` | the room service's address. Empty: ONLINE says that it is not set up |
+| `port/online/server.h` | the built-in address of the room service, for all but the web build. Empty: ONLINE says that it is not set up |
 | `tools/rooms.py` | the service on this computer in Cloudflare's `workerd`, and its test |
 
 ```
 /netroom host | CODE        open a room or join one from the command line; the menu's way is MULTIPLAYER > ONLINE
-/roomserver URL             another room service, ws:// or wss://; also the environment's LR2_ROOMS
+/roomserver URL             another room service, ws:// or wss://; then the environment's LR2_ROOMS, the launcher's (plus.cfg), the built-in one
 LR2_RELAY="URL USER PASSWORD"   one more STUN or TURN server for this player; the service gives its own list
 /netblock n                 testing: no direct connection with number n
 python3 tools/netplay_test.py --code --sides linux,x86,web --lag 15 --loss 2          # a race through a local service

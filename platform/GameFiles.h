@@ -2,8 +2,8 @@
 #define PLATFORM_GAMEFILES_H
 
 // PLUS: finding the player's own copy of the game and setting it up (port/setup.cpp is the screen for it). A source is an
-// installed folder, the game's disc in a drive, or an image of the disc (.iso, .bin, .img, .mdf, .nrg). Nothing here ever
-// changes or deletes a source. Paths are UTF-8, with '/' between the parts.
+// installed folder, the game's disc in a drive, or an image of the disc (.iso, .bin, .img, .mdf, .nrg). The files may lie there
+// as they are or in the installer's archives (platform/Cabinet.h), or some of each. Nothing here ever changes or deletes a source. Paths are UTF-8, with '/' between the parts.
 
 namespace GameFiles
 {
@@ -14,7 +14,7 @@ enum eKind {
 	eKind_None,      // no copy of the game
 	eKind_Folder,    // a folder with the game's files
 	eKind_Image,     // an image of the disc
-	eKind_Packed,    // the installer's packed archives only: they need the installer
+	eKind_Packed,    // packed for the installer in a way that Cabinet.cpp cannot read
 	eKind_Damaged    // the game's files, but cut off
 };
 
@@ -23,12 +23,14 @@ struct sSource {
 	char m_Path[c_path];
 	char m_Folder[c_path]; // eKind_Folder: where GAMEDATA.GTC is (the disc has it further down)
 	int m_InPlace;         // the game can run from m_Folder as it is: no disc, and nothing lies elsewhere
+	int m_Packed;          // how many of its files are in the installer's archives
 	int m_Movies, m_Music; // how many
 	long long m_Size;      // of what a copy takes, in bytes
 };
 
 int IsGameFolder(const char* p_folder); // GAMEDATA.GTC and its two lists are in it
 int HasGameData(const char* p_folder);  // PLUS: GAMEDATA.GTC or the unpacked GAMEDATA.DAT is
+unsigned int Languages(const char* p_folder); // PLUS: a bit for each of the game's nine (eLanguageType) that it has the texts of
 int Look(const char* p_path, sSource* p_source); // 0: nothing of the game there (eKind_None)
 int IsImageName(const char* p_name);
 

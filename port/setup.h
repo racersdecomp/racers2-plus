@@ -1,8 +1,8 @@
 #ifndef PORT_SETUP_H
 #define PORT_SETUP_H
 
-// PLUS: before the game starts: where its files are. With none to be found a screen of our own asks for a disc image or an
-// installed folder, by pad, keyboard or mouse (LINUX.md "First start").
+// PLUS: before the game starts: where its files are. At the first start, and with "/setup", the launcher comes first: the disc, an
+// image of it or an installed folder; the settings; the room service; PLAY. By pad, keyboard or mouse (LINUX.md "The launcher").
 namespace Setup
 {
 #ifdef __EMSCRIPTEN__ // the page asks (WEB.md)

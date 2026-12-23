@@ -56,6 +56,7 @@ void FollowWindowSize(); // PLUS: Secondaries.cpp
 int GameMain(char* p_cmdLine)
 {
 	// PLUS: where the game's files are; asks the player if there are none
+	SetWinMainArgs(p_cmdLine); // the launcher asks for switches
 	int found = Setup::Run(p_cmdLine);
 	if (found != Setup::eRun_Here) {
 		return found == Setup::eRun_Failed ? c_startFailed : found;

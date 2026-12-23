@@ -78,7 +78,7 @@ Connection design (agreed 2026-12-22):
 - Find out how many racers a track can hold before designing the 8-player lobby.
 - In-game settings menu: resolution, renderer, frame limit, volumes, draw distance; no config files or variables needed.
   Built (2026-12-22): "The settings menu" below.
-- First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "First start". Decided, review: a
+- First-run setup: point at a disc image or installed folder. Built (2026-12-22): LINUX.md "The launcher". Decided, review: a
   folder set up this way needs no disc in the drive on Windows either.
 - High refresh rate (90 fps and up) with a fixed simulation rate; design together with multiplayer.
   Built (2026-12-22): "High refresh rate" below.
@@ -143,6 +143,24 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
 - The detail level applies from the start. The original showed 10 on the page but drew at 8 until a save was loaded or the
   slider moved.
 - `/stretch` (the harness) keeps the original menu page, sizes, distances and Direct3D 8.
+
+## The launcher: decided, review
+
+Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and the room service's address. How it works: LINUX.md "The launcher".
+
+- It is the program itself, not a second one: one download, one place for each setting, and no pad code twice. `/setup` opens it;
+  `launcher.sh` (Linux package) and `Launcher.cmd` (beside the Windows program) do so without typing.
+- It comes by itself once, until PLAY: with no game files, or with files but no `plus.cfg` and no switch. Who has played before does not
+  see it. In Steam with launch options and files already there it does not come either; add `launcher.sh` for that.
+- The owner's disc needs no unpacking: the game lies loose on it. The archives are read all the same, for editions that differ.
+- What was chosen in the launcher goes before a `game` folder beside the program (it was the other way round).
+- A program that lies in the installed game's folder always uses that folder; the launcher then does not offer another.
+- **Language**: the disc has the texts of all nine, but the American program never offered them. The launcher does, when the files have
+  more than one. Plus's own words stay English. The game's menu still has no row for it.
+- **Room service**: `wss://rooms.goldenbrick.racing` is built in (desktop only; the site tells the web build). Order: `/roomserver`,
+  `LR2_ROOMS`, `plus.cfg` (`rooms ADDRESS`), built in. Nothing is asked until the player checks, or opens or joins a room.
+- An address without `wss://` gets it; `https://` becomes `wss://`.
+- Tests cannot reach the real service: a script's run asks only one on the same computer.
 
 ## Car shadows end at the ground: decided, review
 
@@ -356,7 +374,8 @@ Sandy Bay 4 make 1526, and the race crashed while loading. Now 4000 (`GetMaxcObj
   never showed it; SPLIT SCREEN is what MULTIPLAYER was. Under `/stretch` the menu is as it was.
 - ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM and BACK. The code is typed, or set with left and right for a pad.
 - The room's code is the lobby's title. LEAVE gives the main menu.
-- Until the room service's address is in `port/online/server.h` the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
+- The room service is `wss://rooms.goldenbrick.racing`, or what the launcher says ("The launcher"). Without an address (the web build on a site
+  that names none) the page says ONLINE PLAY IS NOT SET UP IN THIS VERSION.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
 - The players of a room learn each other's internet addresses. ONLINE and the Linux package's README say so.
 - Libraries, beside the program: `lr2online.dll` / `liblr2online.so` and `cacert.pem`. Without them all else works.
