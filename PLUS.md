@@ -459,3 +459,9 @@ chopping the game's own models into new bricks, if that works. It does, and all 
 ## Mars boulder playable (owner, 2026-12-22), to build after the walkers and 3-wheeler
 - One of the boulders from the water cave on Mars. The minifig runs on top, logrolling: kicks backwards to roll it
   forwards, and so on. Selectable like the other special vehicles.
+
+## Lobby selection screens (owner, 2026-12-22), to build after the boulder
+- Joining a lobby: minifig and car are picked in the fancier adventure-mode screens, not lobby rows.
+- Car: first the world (biome), then its prebuilt cars. No car building in the lobby, but players can bring cars they
+  have built (sent to the others).
+- The special vehicles go in their own "Plus" category beside the worlds.
