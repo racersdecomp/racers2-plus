@@ -133,6 +133,8 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - Still in steps of 1/30 s: animated textures (picture by picture), lightning, tyre marks, the thunderball's blast and shooting
   stars.
 - The original's shockwave sparks flew off above 60 frames a second (each drawing moved them on from the last); mended.
+- A picture's colour is blended only while it stays the same picture: the menus' backgrounds change both at once, and flashed red or
+  yellow for a frame. Test: `tools/flash_test.py` looks at every frame of a walk through the menus.
 - Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
   state of every tick.
 
@@ -323,6 +325,11 @@ The volumes in `plus.cfg` count from the first sound on. `tools/audio_test.py` c
 - The last race is on Rocket Racer's track, without him.
 - Standings are points over the five races, for each race the number of racers finished behind. The most points win the tour.
 - Driver and car may be changed between races once the card is taken.
+
+## Save slots (asked by owner 2026-12-22, design proposed, not yet built)
+- Several saves, picked from the menu: new, load, copy, delete (with a confirm), each with its own autosave and backups.
+- A slot is labelled by its minifig and progress (golden bricks, world, date), so no typing is needed.
+- The existing GameSave becomes slot 1, untouched. Slots are plain files that can be copied in and out.
 
 ## Autosave: decided, review
 
