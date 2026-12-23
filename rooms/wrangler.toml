@@ -2,8 +2,9 @@
 name = "lr2-rooms"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-workers_dev = true
+workers_dev = false # the address below only: it can move to another Worker later, and games out there keep finding it
 preview_urls = false
+routes = [{ pattern = "rooms.goldenbrick.racing", custom_domain = true }]
 
 [vars]
 # STUN and TURN servers for the players, one a line: "URL" or "URL USER PASSWORD". A relay (TURN) would go here.

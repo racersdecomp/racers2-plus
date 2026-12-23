@@ -4,6 +4,10 @@ tools/port_replay.py); the game state (all random streams) and sound state of ev
 dumped frames pixel for pixel.
 
   python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N] [--native linux|x86] [--plus]
+                             [--site classic|plus [--native-of DIR]]
+
+--site: not the development page but the public site (site/), as `site.mjs local` runs it at --port: its programs and its packed
+game files. Classic is compared with the Linux build of racers2-portable's checkout: --native-of DIR.
 
 Scenarios and keys are tools/rt.py's; a save fixture is put into the page's file system, in a user directory of its own.
 Both get the same switches (tools/port.py OUR_ARGS): "/stretch" sets how many sounds play at once, and the picture's shape
@@ -73,10 +77,14 @@ def main():
     ap.add_argument("--edge", action="store_true")
     ap.add_argument("--native", choices=["linux", "x86"], default="x86" if sys.platform == "win32" else "linux")
     ap.add_argument("--present", action="store_true", help="Linux: draw every frame, not only the dumped ones")
+    ap.add_argument("--site", choices=["classic", "plus"])
+    ap.add_argument("--native-of", type=Path, help="--site: the checkout whose Linux build is the native side")
     ap.add_argument("--plus", action="store_true", help='both sides without "/stretch": Plus as it is played')
     a = ap.parse_args()
     if a.plus:
         port.OUR_ARGS = [x for x in port.OUR_ARGS if x != "/stretch"]
+    if a.native_of:
+        port_replay.BUILDS["linux"] = a.native_of.resolve() / "build-linux"
     os.environ["LR2_SHARED"] = port.config()["shared"]
     import rt
     if a.scenario not in rt.SCENARIOS:
@@ -132,17 +140,21 @@ def main():
     query = ["env=" + urllib.parse.quote(f"{k}={v}", safe=":,/=") for k, v in env.items()]
     query.append("args=" + ",".join(port.OUR_ARGS))
 
-    server = subprocess.Popen([sys.executable, str(ROOT / "tools/web.py"), "serve", "--port", str(a.port)],
-                              stdout=subprocess.DEVNULL)
+    first = []
+    if a.site:
+        query.append("stay")
+        first = ["wait:2", f"eval:[...document.querySelectorAll('button')].find(b => b.textContent.startsWith('Run {a.site.title()}')).click()"]
+    server = None if a.site else subprocess.Popen([sys.executable, str(ROOT / "tools/web.py"), "serve", "--port", str(a.port)],
+                                                  stdout=subprocess.DEVNULL)
     try:
         for _ in range(100):
             try:
                 urllib.request.urlopen(f"http://127.0.0.1:{a.port}/", timeout=1).close()
                 break
             except OSError:
-                server.poll() is None or port.die("the server did not start")
+                server and server.poll() is None or port.die("the server did not start")
         # each "until" gives up after 300 s
-        steps = ["until:main returned|^Failed:|^Uncaught|THE TAB CRASHED"] * (1 + frames // 4000)
+        steps = first + ["until:main returned|the game ended|^crashed|^Failed:|^Uncaught|THE TAB CRASHED"] * (1 + frames // 4000)
         steps += [f"get:/dump/frame-{n:06d}.bmp:{out / f'frame-{n:06d}.bmp'}" for n in shots]
         steps.append(f"get:/replay.txt:{out / 'replay.txt'}")
         p = subprocess.run([str(web.NODE), str(ROOT / "tools/web_browser.mjs"), *(["--edge"] if a.edge else []),
@@ -150,7 +162,8 @@ def main():
                            capture_output=True, text=True, errors="replace")
         (out / "console.log").write_text(p.stdout, errors="replace")
     finally:
-        server.kill()  # ours, by its handle
+        if server:
+            server.kill()  # ours, by its handle
 
     state = out / "replay.txt"
     lines = state.read_text().splitlines() if state.exists() else []

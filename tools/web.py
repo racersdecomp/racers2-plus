@@ -26,7 +26,7 @@ import port
 
 TOOLS = tc.DEST
 BUILD = ROOT / "build-web"
-EMSDK = TOOLS / "emscripten"
+EMSDK = (TOOLS / "emscripten").resolve()  # one name for it, or two checkouts that share it clear each other's cache
 if sys.platform == "win32":
     CMAKE, NINJA = TOOLS / "cmake/bin/cmake.exe", TOOLS / "ninja/ninja.exe"
     NODE = TOOLS / "node/node.exe"

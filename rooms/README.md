@@ -18,35 +18,21 @@ python3 tools/netplay_test.py --code --sides linux,linux   # a race through it
 
 ## Putting it on Cloudflare
 
-Needed: a Cloudflare account (the free plan will do) and Node.js 22 or newer.
+It goes up together with the website, at `rooms.goldenbrick.racing`: [site/README.md](../site/README.md), or by itself with
+`node site.mjs deploy --only rooms` there. The address is in `wrangler.toml` (`routes`); it can move to another Worker later without a new
+game. For an address of your own, change it there. The site's games ask the site for the address (`ROOMS` in `site/wrangler.toml`).
 
-1. In this folder (`rooms/`):
-
-   ```
-   npx wrangler@4.177.0 login      # opens the browser: allow it
-   npx wrangler@4.177.0 deploy
-   ```
-
-   The first time it asks for a `workers.dev` name for the account. That name is public: it is in the address below and in
-   every copy of the game. It ends with an address such as `https://lr2-rooms.NAME.workers.dev`.
-2. Check: `curl https://lr2-rooms.NAME.workers.dev/` answers `LEGO Racers 2 plus: rooms, version 1`.
-3. Try it before building anything: start the game with `/roomserver wss://lr2-rooms.NAME.workers.dev`, then MULTIPLAYER >
+1. Check: `curl https://rooms.goldenbrick.racing/` answers `LEGO Racers 2 plus: rooms, version 1`.
+2. Try it before building anything: start the game with `/roomserver wss://rooms.goldenbrick.racing`, then MULTIPLAYER >
    ONLINE > OPEN A ROOM, and join from another computer, best on another internet connection (a phone's hotspot).
-4. Put the address into `port/online/server.h`:
+3. For the desktop builds put the address into `port/online/server.h`:
 
    ```
-   #define NETPLAY_ROOMS "wss://lr2-rooms.NAME.workers.dev"
+   #define NETPLAY_ROOMS "wss://rooms.goldenbrick.racing"
    ```
 
-   Build and package again (`python3 tools/linux.py package`, `python tools/port.py build`, `python tools/web.py build`) and
-   commit it. From then on ONLINE works without a switch.
-
-An address of your own instead, if the domain is on Cloudflare: add to `wrangler.toml`, before `[vars]`, and deploy again.
-It can be moved later without a new game, which a `workers.dev` address cannot.
-
-```
-routes = [{ pattern = "rooms.example.com", custom_domain = true }]
-```
+   Build and package again (`python3 tools/linux.py package`, `python tools/port.py build`) and commit it. From then on ONLINE works
+   without a switch.
 
 ## Afterwards
 
