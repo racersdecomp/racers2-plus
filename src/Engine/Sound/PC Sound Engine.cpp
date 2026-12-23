@@ -445,6 +445,11 @@ void cPS2SoundInterface::UpdateVoices()
 				continue;
 			}
 		}
+		else {
+			// PORT: not in the world, so no distance. The original leaves what an earlier sound in this slot (an engine of the last
+			// race) had, and then a dozen cars nearby take all the voices: the checkpoint sound was missing in a crowd.
+			voice->m_Distance = 0.0f;
+		}
 
 		cSoundVoice** link = &m_pList;
 		for (int j = 0; j < m_maxVoices; j++) {
