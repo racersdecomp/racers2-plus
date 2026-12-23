@@ -50,6 +50,18 @@ const sJoin s_FourLegsJoins[] = {
 	{22, 21},
 };
 
+// The boulder: the model's faces in their order, two for each side and one for each of the six of its top and bottom. A chip is a
+// face or two and what is under them, down to a core which is the same rock, smaller.
+const short s_BoulderChips[] = {
+	0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+};
+const sLoose s_BoulderLoose[] = {
+	{0, 'A', 1}, {1, 'B', 1}, {2, 'C', 1}, {3, 'D', 1}, {4, 'E', 1}, {5, 'F', 1}, {6, 'G', 1}, {7, 'H', 1}, {8, 'I', 1}, {9, 'J', 1},
+	{10, 'K', 1}, {11, 'L', 1}, {12, 'M', 1}, {13, 'N', 1}, {14, 'O', 1}, {15, 'P', 1}, {16, 'Q', 1}, {17, 'R', 1}, {18, 'S', 1},
+	{19, 'T', 1}, {20, 'U', 1}, {21, 'V', 1}, {22, 'W', 1}, {23, 'X', 1},
+};
+const short s_BoulderFrame[] = {24};
+
 #define SIZE(p_array) p_array, sizeof(p_array) / sizeof(p_array[0])
 #define MARS "game data\\sounds\\mars\\bluemech\\"
 
@@ -70,4 +82,9 @@ const sGiant s_Giants[] = {
 		SIZE(s_FourLegsCuts), SIZE(s_FourLegsLoose), SIZE(s_FourLegsFrame), SIZE(s_FourLegsGone), SIZE(s_FourLegsJoins), 0, 0,
 		0xfc0001f8, 0x90000120, 1.8f, 1.0f, 8.0f, 2.4f, 0.0f, 17, Vector(0.6f, 9.6f, -6.2f), 26.0f, 27.0f, 11.0f, -9.0f, 7.0f, 8.0f, 11.0f,
 		{MARS "foot.vag", MARS "pressure.vag"}},
+	// One of the loose boulders in the cave behind the waterfall on Mars. Its driver runs on top of it.
+	{"boulder", "MARS BOULDER", "game data\\lom\\objects\\models\\waterfall_rock.md2", 0, 0, 0.72f, 0.8f, 0,
+		0, 0, SIZE(s_BoulderLoose), SIZE(s_BoulderFrame), 0, 0, 0, 0, 0, 0,
+		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, Vector(0.0f, 0.0f, 0.0f), 0.0f, 13.0f, 2.0f, 2.6f, 0.0f, 4.4f, 4.4f,
+		{"game data\\sounds\\car effects\\looped\\grass.vag", "game data\\sounds\\impacts\\col06.vag"}, s_BoulderChips, 0.78f},
 };

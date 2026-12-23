@@ -2,15 +2,17 @@
 #define PLUS_CHOP_H
 
 // PLUS: vehicles cut out of the game's own models (PLUS.md "Chopped vehicles"): the three-wheeler of Mars and its two big
-// walkers. Underneath each is an ordinary car, as for the other special vehicles. What differs:
+// walkers, and a boulder. Underneath each is an ordinary car, as for the other special vehicles. What differs:
 // - At loading the model is cut into chunks (Plus Chop Table.h says where; nothing of the model is in this source). Up to 35
 //   of them are the car's bricks: they fall off, lie on the road and come back in the repair lane. The rest is the frame.
 // - The walkers' joints move as in the clip of the game's data, the legs further at speed.
 // - Where something is low over the road (a tunnel, an arch), a walker shrinks until it fits.
+// - The boulder rolls under its driver, who runs on top of it against the roll.
 // What a race changes is per car, in this unit's statics, so netplay's snapshots have it. It is made in ticks only.
 
 class cLegoCar;
 class cLegoCarBrick;
+class cLegoMiniFig;
 class cLegoRacer;
 class cModel;
 class cObject;
@@ -35,11 +37,14 @@ extern int Count; // how many cars are vehicles of these
 void Load(cLegoCar* p_car);   // at the end of a car's InitialiseObject
 void Unload(cLegoCar* p_car); // at the start of its ShutDownObject
 int KindOf(const cLegoCar* p_car);
-int Walks(const cLegoCar* p_car);
+int Walks(const cLegoCar* p_car); // or rolls: no engine and no wheels
 void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own
 float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // -> its size; unchanged if it is not one of those
 int Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot); // where a brick on the car is, in the world
 int Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn);    // the driver's, in the car's frame
+int RunOnTop(cLegoMiniFig* p_figure, float p_time); // the boulder's driver, in place of his driving. 0: another's
+void RollSounds(cLegoCar* p_car, float p_speed); // from cLegoCar::ProcessSounds, in place of the engine's
+void StopSounds(cLegoCar* p_car);
 void HitFrom(cLegoCar* p_car, const Vector& p_direction); // the world's: bricks on that side go first
 void HitAt(const Vector& p_pos);
 int NextOff(const cLegoCar* p_car); // -1: not one of these

@@ -3,12 +3,15 @@
 tools/port_replay.py); the game state (all random streams) and sound state of every frame are compared bit for bit, and
 dumped frames pixel for pixel.
 
-  python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N] [--native linux|x86] [--site classic|plus]
+  python tools/web_replay.py SCENARIO [--frames N] [--shot N,N] [--port N] [--native linux|x86] [--plus]
+                             [--site classic|plus [--native-of DIR]]
 
 --site: not the development page but the public site (site/), as `site.mjs local` runs it at --port: its programs and its packed
-game files. Classic has to be compared from racers2-portable's checkout: --native-of DIR.
+game files. Classic is compared with the Linux build of racers2-portable's checkout: --native-of DIR.
 
 Scenarios and keys are tools/rt.py's; a save fixture is put into the page's file system, in a user directory of its own.
+Both get the same switches (tools/port.py OUR_ARGS): "/stretch" sets how many sounds play at once, and the picture's shape
+decides which effects are in view, which draw from the cosmetic random streams. --plus: without "/stretch", Plus as played.
 Build first: tools/web.py build, and tools/port.py build (Windows) or tools/linux.py build (Linux). Needs Chrome or Edge
 (--edge); on Linux the pinned Chrome (fetch_portable_toolchain.py --web), whose software Vulkan driver (SwiftShader) then
 draws the native side too: two rasterisers differ in more edge pixels than the limit allows. Everything is written under
@@ -76,7 +79,10 @@ def main():
     ap.add_argument("--present", action="store_true", help="Linux: draw every frame, not only the dumped ones")
     ap.add_argument("--site", choices=["classic", "plus"])
     ap.add_argument("--native-of", type=Path, help="--site: the checkout whose Linux build is the native side")
+    ap.add_argument("--plus", action="store_true", help='both sides without "/stretch": Plus as it is played')
     a = ap.parse_args()
+    if a.plus:
+        port.OUR_ARGS = [x for x in port.OUR_ARGS if x != "/stretch"]
     if a.native_of:
         port_replay.BUILDS["linux"] = a.native_of.resolve() / "build-linux"
     os.environ["LR2_SHARED"] = port.config()["shared"]
@@ -132,9 +138,7 @@ def main():
                     "lr2Tick.port1.onmessage = () => lr2Waiting.shift()(performance.now());\n"
                     "window.requestAnimationFrame = f => { lr2Waiting.push(f); lr2Tick.port2.postMessage(0); };\n")
     query = ["env=" + urllib.parse.quote(f"{k}={v}", safe=":,/=") for k, v in env.items()]
-    if shots:  # the native window's picture is smaller than 640x480 by its frame: the same size here
-        width, height, _ = pixels(native_shots / f"frame-{shots[0]:06d}.bmp")
-        query.append(f"args=/width,{width},/height,{height}")
+    query.append("args=" + ",".join(port.OUR_ARGS))
 
     first = []
     if a.site:
