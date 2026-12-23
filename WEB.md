@@ -47,7 +47,7 @@ installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB
 `Module.bringMovie(path)`, if the page defines it, and waits for its promise before it opens that movie. A file that is still
 empty then is a movie that is skipped. `shell.html` does not use it; the public site does.
 
-Query parameters: `?asyncify`, `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
+Query parameters: `?asyncify`, `?perf` ("Measuring"), `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
 ## How far it gets
 
@@ -78,9 +78,33 @@ On Linux (2026-12-22, headless Chrome 159 with SwiftShader, the native Linux bui
 scenarios that apply to a browser, 139,290 frames: state, random streams and sound equal in every frame, 179 pictures equal
 pixel for pixel.
 
+## Sound
+
+The page's thread runs the game and the mixer. `web_sound.js` keeps a queue of mixed sound, which an AudioWorklet plays: 60 ms, more (to
+200 ms) after gaps, less again when it is never half empty. Only a page that is busy for longer than the queue is heard, as a short silence
+that fades. Loading a level may be that long. The music's file is read as its buffer plays, from the mixer.
+
+## Measuring
+
+`?perf` in the page's address (the public site's too, before the version is chosen) shows, in the corner and every five seconds in the
+console: pictures a second, the time between two, the page's own work, waits for the graphics card, gaps in the sound, the time from a key to
+the picture that was made with it. `copy(lr2Perf.report())` in the console copies all of it, with the times when the page was held up over 50 ms.
+
+Software drawing (headless Chrome here) says nothing about a real card's frame rate. Its counts and the page's own work do carry over.
+2026-12-23, Sandy Bay race at 320 x 240, 8 s each, before and after the sound queue and the new order of a frame:
+
+| | before | after |
+|---|---|---|
+| a page held up 150 ms, 12 times | old sound repeated 12 times, 725 ms | 2 gaps, 11 ms |
+| music read while the page is held up (22.1 KB/s is right) | 17.7 KB/s: behind for good | 22.4 KB/s |
+| from reading the keys to handing the picture over | 61 ms (a whole frame) | 4.5 ms |
+| timers waited for, a frame | 20 | 2.5 |
+| writes of uniform buffers, a frame | 506 | 5 |
+| mixing, Plus | 55 ms a second | 35 ms |
+
 ## Frame rate
 
-One frame per screen refresh (`WaitForAnimationFrame`): 100 fps on this machine's 100 Hz screen (GeForce RTX 40
+One frame per screen refresh (`gfx::WaitForScreen`, after the present): 100 fps on this machine's 100 Hz screen (GeForce RTX 40
 series) during the race, in Chrome (JSPI and Asyncify) and Edge, with 3 to 5 ms of main-thread time a frame. Measured
 with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has been tried.
 
@@ -89,7 +113,7 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 - **Not tried**: what the 40 scenarios do not reach, the folder picker and drag and drop, gamepads, a visible (not
   headless) window.
 - **Not checked**: sound and music by ear (the mixer's state equals the native one's; nobody has listened), the
-  movies' sound.
+  movies' sound. No gaps were counted in either.
 - Network play is by room code only ([NETWORKING.md](NETWORKING.md) "Playing by room code"); `web_network.cpp` stands in for the
   DirectPlay units. Tried in headless Chrome only.
 - The main loop should return to the browser each frame instead of relying on JSPI / Asyncify.
@@ -99,7 +123,8 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 - No CD check: `cSecondaryManager::DoCDCheck` answers yes, a page has no drive to look at.
 - Always windowed (the canvas), and no `/options` dialog. Full screen is the browser's: F11, or the page's own `requestFullscreen`; the
   game leaves both alone.
-- The music's refill runs from the frame's event pump, not from a thread.
+- The music's refill runs with the mixer (`web_sound.cpp`), not from a thread. From the frame it lost refills: an event set twice
+  between two frames counts once.
 - Indexed triangle strips are drawn as lists (below).
 - GAME OPTIONS > GRAPHICS has no SCREEN RESOLUTION slider (three rows, the native build has four). The game shows it
   only with more than one display mode, and SDL's browser driver lists one. `web_replay.py` refuses `resolution` and
@@ -129,7 +154,10 @@ Fixed in a copy of its source at build time (`SDL_FIXES` in `tools/web.py`):
 - making a window that is not full screen ended the full screen of any element of the page;
 - F11 was taken from the browser (`preventDefault`), as every key is;
 - closing the sound device left its callback in place: one more call, on freed memory, once the game had opened the device again. On a busy
-  computer about every third start crashed ("function signature mismatch", "table index is out of bounds").
+  computer about every third start crashed ("function signature mismatch", "table index is out of bounds"). The game no longer uses SDL's
+  sound driver here ("Sound");
+- with two frames under way it asked for the next one with timers, 4 ms and more apart and away from the screen's refresh: at the next refresh;
+- each setting of a draw's uniforms was a write of its own, some hundreds a frame: one for each buffer.
 
 Worked around in `gfx/DeviceSDL.cpp`:
 
