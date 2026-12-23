@@ -148,6 +148,10 @@ public:
 	void PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_titleScale); // PLUS
 	void SavePlusGraphics();
 	void LayoutSlots(int p_slot, const char* p_note);
+	int CheatsInPause(); // PLUS: the pause menu has a row for them
+	void LayoutCheats(const char* p_note); // tMenuPlusSwitches and tMenuPlusUnlock
+	int ChangeCheat(int p_row, int p_step); // left, right or select on a row. 1: it was one of these
+	void Unlock();
 	void RemoveMenu(int p_flag);
 	cMenuItem* GetMenuItem(int p_screen);
 	int SelectMenuItem();

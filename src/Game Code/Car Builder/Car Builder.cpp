@@ -35,6 +35,7 @@
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Car Builder/Car Builder Menu.h"
 #include "Game Code/Car Builder/Car Builder Overlays.h"
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 
 
@@ -1396,6 +1397,11 @@ void cCarBuilderManager::SetUpMiniFig()
 {
 	if (m_MiniFigHandle == -1) {
 		m_MiniFigHandle = gTheGameManager.pSecondaryManager->GetMiniFig(m_pMiniFig);
+	}
+	if (PlusCheats::AlienInMenus()) { // PLUS
+		m_pMiniFig = PlusCheats::Figure();
+		m_pMiniFig->ChangeMiniFigMode(4);
+		return;
 	}
 	sCharacterInfo rect = gpRaceData->RacerData[m_Racer].Character;
 	int head = rect.HeadID;

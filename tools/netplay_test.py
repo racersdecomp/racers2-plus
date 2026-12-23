@@ -259,8 +259,8 @@ def main():
     p.add_argument("--players", type=int, default=0, help="default: as many as --sides names")
     p.add_argument("--each", nargs=2, action="append", default=[], metavar=("K", "SWITCHES"), help="switches for side K, from 1")
     p.add_argument("--gone", default="", help="sides that do not finish, from 1: 3,4")
-    p.add_argument("--unlike", type=int, nargs="?", const=63, default=0,
-                   help="the joiners have other settings (/netunlike in port/netplay.cpp; 32: another window size); all without a number")
+    p.add_argument("--unlike", type=int, nargs="?", const=127, default=0,
+                   help="the joiners have other settings (/netunlike in port/netplay.cpp; 32: another window size, 64: every cheat of the CHEATS page the other way); all without a number")
     p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
     p.add_argument("--hitch", type=int, default=0, help="ms that every frame of a race takes longer: from 34 on it runs several ticks")

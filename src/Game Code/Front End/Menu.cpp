@@ -5,6 +5,7 @@
 #include "Engine/Windows/Window Setup.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Overlay/Font.h"
 #include "Engine/Render/Display Options.h"
@@ -493,6 +494,14 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 				}
 				result = tMenuReturnNoAction;
 				break;
+			case tYesNoSubMenuTaskUnlock: // PLUS
+				if (m_LastYesNoMenuResult != 0) {
+					Unlock();
+				} else {
+					LayoutCheats(0);
+				}
+				result = tMenuReturnNoAction;
+				break;
 			default:
 				result = tMenuReturnFinished;
 				break;
@@ -535,7 +544,8 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 				clickRight = 1;
 			}
 			for (int i = 0; i <= 5; i++) {
-				if (IsOptionValid(i) != 0 && mouse->IsCursorWithinStringBounds(pStrings[i]) != 0) {
+				if (IsOptionValid(i) != 0 && (mouse->IsCursorWithinStringBounds(pStrings[i]) != 0
+					|| (i < 5 && (CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock) && mouse->IsCursorWithinStringBounds(pStrings[9 + i]) != 0))) { // PLUS
 					MouseActiveItem = i;
 					break;
 				}
@@ -587,6 +597,12 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		if (CurrMenuType == tMenuChooseCar && cur == 1 && (rect.EdgeAxesBits & 3) != 0) { // PLUS
 			ChooseCarsFrom((rect.EdgeAxesBits & 2) != 0 ? 1 : -1);
 			PlayMenuSound(3);
+			goto finish;
+		}
+		if ((CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock) && (rect.EdgeAxesBits & 3) != 0) { // PLUS
+			if (ChangeCheat(cur, (rect.EdgeAxesBits & 2) != 0 ? 1 : -1)) {
+				PlayMenuSound(3);
+			}
 			goto finish;
 		}
 		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
@@ -1103,6 +1119,40 @@ extern const sLanguageEntry LanguageTablePAL[8] = {
 // GLOBAL: LEGORACERS2 0x5302f0
 extern const sLanguageEntry LanguageTableNTSC[1] = {{3, 574}};
 
+// PLUS: the pages of cheats. Rows on the left, what each is set to on the right (pStrings[9] onwards), a line about the selected one below.
+static const struct {
+	eLegoCheats cheat;
+	const char* name;
+	const char* note;
+	const char* pauseNote; // in a race or a world; 0: the same
+} c_switches[5] = {
+	{tLegoCheatBeMartian, "ALWAYS ALIEN", "YOU ARE AN ALIEN, IN EVERY WORLD AND ONLINE", "FROM THE NEXT RACE OR WORLD ON"},
+	{tLegoCheatWideAngleCam, "WIDE ANGLE", "YOU SEE MORE, AND THE MORE THE FASTER YOU GO", 0},
+	{tLegoCheatTopDown, "VIEW FROM ABOVE", "THE CAMERA LOOKS DOWN ON YOUR CAR", 0},
+	{tLegoCheatMirrorMode, "MIRRORED", "LEFT IS RIGHT. NOT IN ONLINE RACES", 0},
+	{tLegoCheatSuperSpeed, "SUPER SPEED", "THE BEST ENGINE AND TYRES. NOT IN ONLINE RACES", "FROM THE NEXT RACE OR WORLD ON"},
+};
+enum { eUnlock_Everything, eUnlock_Tracks, eUnlock_Bonus, eUnlock_Upgrades, eUnlock_Bricks };
+static const struct {
+	const char* name;
+	const char* note;
+	int adventure; // only there
+} c_unlocks[5] = {
+	{"EVERYTHING", "ALL TRACKS, BONUS GAMES AND CARS", 0},
+	{"TRACKS", "LEFT AND RIGHT: WHICH WORLD", 0},
+	{"BONUS GAMES", "ALL BONUS GAMES", 0},
+	{"CAR UPGRADES", "ALL ENGINES, TYRES AND SHIELDS", 1},
+	{"HIDDEN BRICKS", "ALL HIDDEN GOLDEN BRICKS", 1},
+};
+static const struct {
+	eLegoCheats cheat;
+	const char* name;
+} c_unlockWorlds[5] = {{tLegoCheatUnlockAllTracks, "ALL"}, {tLegoCheatUnlockDino, "DINO ISLAND"}, {tLegoCheatUnlockMars, "MARS"},
+	{tLegoCheatUnlockArctic, "ARCTIC"}, {tLegoCheatUnlockXalax, "XALAX"}};
+static int s_unlockWorld;
+static const char* s_cheatNote; // instead of the row's; until another row is selected
+static int s_cheatNoteRow;
+
 // PLUS: the graphics page. The rows' lists are pMenuItems[9] and [18] onwards, by row.
 enum { ePlusRow_Display, ePlusRow_Size, ePlusRow_Limit, ePlusRow_Distance, ePlusRow_More, ePlusRow_Back };
 enum { ePlusRow_Renderer = 4 }; // on the page behind MORE
@@ -1392,6 +1442,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (cApplication::GetApp()->IsNTSCBuild() == 0) {
 			pStrings[3]->SetText(0x23d, 0, 0);
 		}
+		else if (!PlusSettings::Original()) {
+			pStrings[3]->SetText((unsigned char*) "CHEATS", 0, 0); // PLUS: this version has no page of languages
+		}
 		pStrings[4]->SetText(10, 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
@@ -1571,6 +1624,33 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		PlusGraphicsPage(rowGap, MenuPos.m_Y + titleOffset + titleGap, titleScale);
+		break;
+	case tMenuPlusCheats: // PLUS
+		MenuPos = gPauseMode.m_Paused ? PauseMenuPos : sPoint(0.5f, 0.5f);
+		style = gPauseMode.m_Paused ? 1 : 0;
+		pStrings[6]->SetText((unsigned char*) "CHEATS", 0, 0);
+		pStrings[0]->SetText((unsigned char*) "SWITCH ON OR OFF", 0, 0);
+		pStrings[1]->SetText((unsigned char*) "UNLOCK AND AWARD", 0, 0);
+		pStrings[5]->SetText(6, 0, 0);
+		if (!gPauseMode.m_Paused) {
+			pStrings[8]->SetText(0xa8, 0, 0);
+		}
+		break;
+	case tMenuPlusSwitches: // PLUS
+	case tMenuPlusUnlock:
+		MenuPos = sPoint(0.5f, 0.5f);
+		style = gPauseMode.m_Paused ? 1 : 0;
+		pStrings[6]->SetText((unsigned char*) (p_screen == tMenuPlusSwitches ? "CHEATS" : "UNLOCK AND AWARD"), 0, 0);
+		for (i = 0; i < 5; i++) {
+			pStrings[i]->SetText((unsigned char*) (p_screen == tMenuPlusSwitches ? c_switches[i].name : c_unlocks[i].name), 0, 0);
+			GreyedOutOptions[i] = p_screen == tMenuPlusUnlock && c_unlocks[i].adventure && !gpRaceData->AdventureMode;
+		}
+		pStrings[5]->SetText(6, 0, 0);
+		if (!gPauseMode.m_Paused) {
+			pStrings[8]->SetText(0xa8, 0, 0);
+		}
+		s_cheatNote = 0;
+		s_unlockWorld = 0;
 		break;
 	case tMenuLanguage: {
 		MenuPos = sPoint(0.5f, 0.5f);
@@ -2129,7 +2209,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			at.m_X = at.m_X + 0.125f;
 			at.m_Y = at.m_Y + 0.09f;
 			choice->Begin(-1, at, 0.5f, 1, 0, 1);
-			choice->AddMiniFig(player->Character);
+			choice->AddMiniFig(PlusCheats::AlienInMenus() ? PlusCheats::AlienCharacter() : player->Character); // PLUS: player->Character
 			choice->SetCurrMiniFig(0);
 			choice->NeedsMenuBox = 1;
 		}
@@ -2162,6 +2242,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (gpRaceData->AdventureMode != 0 && gpRaceData->RaceType == tRaceTypeFoyer) {
 			pStrings[4]->SetText(0x19, 0, 0);
 		}
+		else if (CheatsInPause()) {
+			pStrings[4]->SetText((unsigned char*) "CHEATS", 0, 0); // PLUS
+		}
 		int id = 0x239;
 		if (gpRaceData->RaceType == tRaceTypeBattle) {
 			id = 0x33c;
@@ -2180,6 +2263,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[1]->SetText(8, 0, 0);
 		pStrings[2]->SetText(9, 0, 0);
 		pStrings[3]->SetText(0x19, 0, 0);
+		if (CheatsInPause()) {
+			pStrings[4]->SetText((unsigned char*) "CHEATS", 0, 0); // PLUS
+		}
 		int id;
 		if (gTheGameManager.pFoyerManager->m_ExploreMode != 0) {
 			id = 0x247;
@@ -2506,6 +2592,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		LayoutSlots(s_slotShown >= 0 ? s_slotShown : SaveSlots::InPlay(), 0); // PLUS
 		return;
 	}
+	if (p_screen == tMenuPlusSwitches || p_screen == tMenuPlusUnlock) {
+		LayoutCheats(0); // PLUS
+		return;
+	}
 	if (p_screen == tMenuPlusLobby) {
 		if (gpNetplay) {
 			gpNetplay->MenuLayout(this); // PLUS
@@ -2582,6 +2672,89 @@ void cMenuManager::LayoutTourCards()
 		MenuBoundMax.m_X = high.m_X > MenuBoundMax.m_X ? high.m_X : MenuBoundMax.m_X;
 		MenuBoundMax.m_Y = high.m_Y > MenuBoundMax.m_Y ? high.m_Y : MenuBoundMax.m_Y;
 	}
+}
+
+int cMenuManager::CheatsInPause()
+{
+	return !PlusSettings::Original() && !NetRacers() && !(gpNetplay && gpNetplay->InLobbyRace());
+}
+
+// PLUS: every frame the page is up. The game keeps the texts' pointers, so they are all literals.
+void cMenuManager::LayoutCheats(const char* p_note)
+{
+	int i;
+	int unlock = Screen() == tMenuPlusUnlock;
+	int row = Selected(MenuDepth);
+	const float left = 0.2f;
+	const float right = 0.64f;
+	s_cheatNote = p_note && row == s_cheatNoteRow ? p_note : 0;
+	pStrings[6]->SetPosition(sPoint(0.5f, 0.23f), 1);
+	for (i = 0; i < 6; i++) {
+		pStrings[i]->SetPosition(sPoint(left, 0.33f + 0.065f * (float) i), 0);
+	}
+	const char* note = 0;
+	for (i = 0; i < 5; i++) {
+		const char* value = "";
+		if (!unlock) {
+			value = PlusCheats::On(c_switches[i].cheat) ? "ON" : "OFF";
+		}
+		else if (i == eUnlock_Tracks) {
+			value = c_unlockWorlds[s_unlockWorld].name;
+		}
+		else if (GreyedOutOptions[i]) {
+			value = "IN ADVENTURE";
+		}
+		cTextString* text = pStrings[9 + i];
+		text->SetText((unsigned char*) value, 0, 0);
+		text->SetScale(GreyedOutOptions[i] ? 0.6f : 1.0f);
+		text->SetColour(GreyedOutOptions[i] ? GreyedOutColour : cBGRA(0xffffffffu));
+		text->SetPosition(sPoint(right, 0.33f + 0.065f * (float) i), 0);
+		if (i == row) {
+			note = unlock ? (i == eUnlock_Everything && gpRaceData->AdventureMode ? "THE WHOLE ADVENTURE, HIDDEN BRICKS TOO" : c_unlocks[i].note) : gPauseMode.m_Paused && c_switches[i].pauseNote ? c_switches[i].pauseNote : c_switches[i].note;
+		}
+	}
+	note = s_cheatNote ? s_cheatNote : note ? note : "";
+	pStrings[7]->SetText((unsigned char*) note, 0, 0);
+	pStrings[7]->SetScale(0.6f);
+	pStrings[7]->SetPosition(sPoint(0.5f, 0.74f), 1);
+	MenuBoundMin = sPoint(0.14f, 0.21f);
+	MenuBoundMax = sPoint(0.86f, 0.78f);
+}
+
+int cMenuManager::ChangeCheat(int p_row, int p_step)
+{
+	if (p_row < 0 || p_row > 4) {
+		return 0;
+	}
+	if (Screen() == tMenuPlusUnlock) {
+		if (p_row != eUnlock_Tracks) {
+			return 0;
+		}
+		s_unlockWorld = (s_unlockWorld + p_step + 5) % 5;
+	}
+	else {
+		PlusCheats::Set(c_switches[p_row].cheat, !PlusCheats::On(c_switches[p_row].cheat));
+	}
+	LayoutCheats(0);
+	return 1;
+}
+
+// PLUS: the button code's own way (cLegoCheatDetector::ActivateCheat): in an adventure its story, else what the menus offer.
+void cMenuManager::Unlock()
+{
+	static const eLegoCheats c_cheats[5] = {tLegoCheatAwardEverything, tLegoCheatUnlockAllTracks, tLegoCheatUnlockBonusGames,
+		tLegoCheatAwardCarUpgrades, tLegoCheatFindAllHiddenGoldenBricks};
+	cLegoCheatDetector* cheats = gTheGameManager.pSecondaryManager->m_pCheatDetector;
+	int row = Selected(MenuDepth);
+	if (row < 0 || row > 4) {
+		return;
+	}
+	cheats->ActivateCheat(row == eUnlock_Tracks ? c_unlockWorlds[s_unlockWorld].cheat : c_cheats[row]);
+	if (row == eUnlock_Everything && !gpRaceData->AdventureMode) {
+		cheats->ActivateCheat(tLegoCheatUnlockBonusGames); // outside the adventure the code leaves them out
+	}
+	s_cheatNoteRow = row;
+	LayoutCheats(gpRaceData->AdventureMode ? "DONE" : "DONE. KEEP IT WITH LOAD / SAVE, SAVE GAME");
 }
 
 // PLUS: the slots page: rows on the left, on the right who drives in the slot shown and how far he has come. Called again when
@@ -2935,7 +3108,7 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(HasCommandLineSwitch("/stretch") ? tMenuGraphics : tMenuPlusGraphics, tMenuControlSameAsParent, 0); // PLUS
 			break;
 		case eGameOptionsItem_Language:
-			PushMenu(tMenuLanguage, tMenuControlSameAsParent, 0);
+			PushMenu(cApplication::GetApp()->IsNTSCBuild() ? tMenuPlusCheats : tMenuLanguage, tMenuControlSameAsParent, 0); // PLUS
 			break;
 		case eGameOptionsItem_CatchUp:
 			PushMenu(tMenuCatchUp, tMenuControlSameAsParent, 0);
@@ -3067,6 +3240,34 @@ int cMenuManager::SelectMenuItem()
 		default:
 			result = 0;
 			break;
+		}
+		break;
+	case tMenuPlusCheats: // PLUS
+		switch (item) {
+		case 0:
+		case 1:
+			PushMenu(item ? tMenuPlusUnlock : tMenuPlusSwitches, tMenuControlSameAsParent, 0);
+			break;
+		case 5:
+			PopMenu(1, 1);
+			break;
+		default:
+			result = 0;
+			break;
+		}
+		break;
+	case tMenuPlusSwitches: // PLUS
+	case tMenuPlusUnlock:
+		if (item == 5) {
+			PopMenu(1, 1);
+		}
+		else if (Screen() == tMenuPlusUnlock) {
+			m_YesNoSubMenuCurrTask = tYesNoSubMenuTaskUnlock;
+			StartYesNoSubMenu(sPoint(0.5f, 0.5f), 0, -1, -1,
+				gpRaceData->AdventureMode ? PlusText::eUnlockAdventureSure : PlusText::eUnlockSure, 0x1b);
+		}
+		else {
+			result = ChangeCheat(item, 1);
 		}
 		break;
 	case tMenuPlusGraphics: // PLUS
@@ -3702,6 +3903,10 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuPauseSFXAdjust, tMenuControlSameAsParent, 0);
 			break;
 		case eRacePauseItem_Save:
+			if (CheatsInPause() && gpRaceData->RaceType != tRaceTypeFoyer) { // PLUS
+				PushMenu(gpRaceData->AdventureMode ? tMenuPlusCheats : tMenuPlusSwitches, tMenuControlSameAsParent, 0);
+				break;
+			}
 			if (gpRaceData->AdventureMode != 0) {
 				m_LoadSaveState = tMenuLoadSaveSavingAdventure;
 			} else {
@@ -3741,6 +3946,9 @@ int cMenuManager::SelectMenuItem()
 				m_LoadSaveState = tMenuLoadSaveSavingOptions;
 			}
 			PushMenu(tMenuLoadSaveYesNo, tMenuControlSameAsParent, 0);
+			break;
+		case 4: // PLUS
+			PushMenu(tMenuPlusCheats, tMenuControlSameAsParent, 0);
 			break;
 		case eFoyerPauseItem_Quit:
 			PushMenu(tMenuPauseQuitYesNo, tMenuControlSameAsParent, 0);
@@ -4225,6 +4433,10 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData& p_input)
 			}
 			break;
 		}
+		case tMenuPlusSwitches: // PLUS: a button code may have changed one
+		case tMenuPlusUnlock:
+			LayoutCheats(s_cheatNote);
+			break;
 		case tMenuChooseSession:
 			SetUpNetworkSessionsMenu();
 			break;
@@ -4643,7 +4855,7 @@ void cMenuManager::StartYesNoSubMenu(const sPoint& p_a, int p_b, int p_c, int p_
 void cMenuManager::SetMenuClipWindow(const sPoint& p_min, const sPoint& p_max)
 {
 	int i;
-	for (i = 0; i < (CurrMenuType == tMenuPlusSlots ? 13 : 8); i++) { // PLUS: 8
+	for (i = 0; i < (CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock ? 14 : CurrMenuType == tMenuPlusSlots ? 13 : 8); i++) { // PLUS: 8
 		if (i == 8) {
 			continue; // the help text outside the box
 		}

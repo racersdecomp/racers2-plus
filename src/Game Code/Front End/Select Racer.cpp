@@ -8,6 +8,7 @@
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Render/Camera.h"
 #include "Engine/Core/Vec2.h"
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 
 // 0x42c0a0 (jmp thunk) / 0x42c0b0: compiler-generated dynamic initialiser of this unit's copy of
@@ -194,6 +195,22 @@ void cMiniFigSelect::End()
 // FUNCTION: LEGORACERS2 0x42c810
 void cMiniFigSelect::PickMiniFigParts(int p_index)
 {
+	cLegoMiniFig* alien = PlusCheats::Figure(); // PLUS
+	if (alien) {
+		const sCharacterInfo& looks = PlusCheats::AlienCharacter();
+		const sCharacterInfo& entry = m_Entries[p_index];
+		int isAlien = entry.FaceID == looks.FaceID && entry.HeadID == looks.HeadID && entry.TorsoID == looks.TorsoID;
+		cLegoMiniFig* figure = isAlien ? alien : gTheGameManager.pSecondaryManager->pMiniFig;
+		if (figure != m_pSprite) {
+			m_pSprite->ChangeMiniFigMode(5);
+			m_pSprite = figure;
+			m_pSprite->ChangeMiniFigMode(6);
+			m_pSprite->m_pBody->SetPosition(MiniFigPos);
+		}
+		if (isAlien) {
+			return;
+		}
+	}
 	m_pSprite->PickHead(m_Entries[p_index].HeadID);
 	m_pSprite->PickFace(m_Entries[p_index].FaceID);
 	m_pSprite->PickExpression(0);

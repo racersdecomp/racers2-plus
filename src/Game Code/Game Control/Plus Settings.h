@@ -18,6 +18,7 @@ enum eSetting {
 	eNetName,            // online: the name's two words (port/lobby.cpp)
 	eSlot,               // the save slot last loaded or written, from 1 (Save Slots.h)
 	eLauncher,           // 1: PLAY was chosen in the launcher (port/setup.cpp), which then no longer comes by itself
+	eAlien, eTopDown, eMirror, eWideAngle, eSuperSpeed, // the lasting cheats: 0 or 1 (Plus Cheats.h)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };

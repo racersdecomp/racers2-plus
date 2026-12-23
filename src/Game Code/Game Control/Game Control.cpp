@@ -58,6 +58,7 @@
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Collision/scInterface.h"
 #include "Engine/Windows/Window Setup.h"
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 2 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -655,6 +656,7 @@ void cGameManager::ReinitialiseObjectsAndManagers()
 // FUNCTION: LEGORACERS2 0x408710
 void cGameManager::LoadWorld()
 {
+	PlusCheats::TakeLook(); // PLUS
 	gpRenderer->SetVideoRAMScheme(gpGameData->m_vRAMSchemeGame);
 	gpRenderer->SetLoadingState(0);
 	cLoadingScreensManager* progress = gTheGameManager.pLoadingScreensManager;
@@ -1375,6 +1377,9 @@ void cGameManager::FixUpFonts()
 void cGameManager::CachePlayerExpressions(int p_player)
 {
 	int id = gpRaceData->RacerData[LocalRacer()].Character.FaceID; // PLUS
+	if (PlusCheats::Alien(LocalRacer())) {
+		return; // PLUS
+	}
 	if (id >= 0) {
 		for (int i = 0; i < 8; i++) {
 			pBodypartManager->CacheFace(id, i, p_player);

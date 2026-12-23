@@ -320,7 +320,7 @@ Asked by the owner on 2026-12-23: takes the disc, sets the first settings, and t
 - Everybody uses player one's keys and devices.
 - Input delay 2 to 5 ticks (67 to 167 ms) by the longest round trip, rollback window 8 ticks. The leader's delay and graphics
   detail level apply.
-- Cheats and catch-up are off. Force feedback only for the own car.
+- Catch-up is off, and so are the cheats that touch the race ("Cheats"). Force feedback only for the own car.
 - **Finish**: once the first is in, the others have 30 s, with a countdown; then the race ends and the places are as they are.
   **Grid**: the first race's is drawn, after that as the last race ended, the winner in front. Who was not in that race stands behind.
 - No pause while others are racing. After the finish each goes back to the lobby; once all others are gone, the game goes on alone
@@ -517,3 +517,30 @@ chopping the game's own models into new bricks, if that works. It does, and all 
   click) change it; the row above goes through that category only. Under `/stretch` it is the original's one list, without PLUS.
 - Right click goes back in the character builder too, in the adventure as well; not under `/stretch`.
 - The special vehicles are shown without a driver on these screens, framed by their own size.
+
+## Cheats (asked by owner 2026-12-23: a menu, "always alien", wide angle by default): built; the details decided, review
+
+- Where: GAME OPTIONS > CHEATS (the row the European versions have for LANGUAGE), and CHEATS in the pause menu of a race or an adventure
+  world. SWITCH ON OR OFF has the lasting ones, UNLOCK AND AWARD the ones that happen once; a race's pause menu goes to the
+  switches directly. Keyboard, pad, mouse (a click on the name or on ON / OFF).
+- Switches: ALWAYS ALIEN, WIDE ANGLE, VIEW FROM ABOVE, MIRRORED, SUPER SPEED. Kept in `plus.cfg` at once (`alien`, `wideangle`,
+  `topdown`, `mirror`, `superspeed`, 0 or 1), not in the save: they are the player's, not the adventure's. The button codes still work,
+  change the same settings, and the page shows it. The mirror's code still needs the original's `/fol`; the page does not. The camera's
+  and the mirror change in the middle of a race; the alien and super speed from the next race or world on (the page says so).
+- WIDE ANGLE is on until the player turns it off, which is kept; a `plus.cfg` from before counts as never chosen. `/stretch` is the
+  original: all cheats off at the start, codes only, nothing kept, Mars only for the alien, no page. The gate and the comparisons with
+  the original run with `/stretch`, so the new default does not reach them.
+- ALWAYS ALIEN is off by default. It is the alien the original's cheat takes, in every world: races (both players of a split screen, a time
+  attack's ghost), adventure, on foot, cutscenes, the page before a race, the car builder, the lobby. Looks only: name, voice, car and save
+  stay the player's. So on Mars too he keeps his car; the original also gave him a Martian one. The driver himself is still
+  shown where he is chosen or told apart: CHOOSE RACER, the character builder, the save slots. Text boxes show no portrait for an alien.
+- Unlocks: EVERYTHING, TRACKS (left and right: ALL or one world), BONUS GAMES, CAR UPGRADES, HIDDEN BRICKS; the last two only in an
+  adventure. Each asks first, NO is preselected. They do what the codes do: in an adventure they change it (autosave writes that), elsewhere what
+  the menus offer, which LOAD / SAVE > SAVE GAME keeps. EVERYTHING in the menus adds the bonus games, which the code forgets.
+- Left out: the stream replay and store codes, which are developer's tools.
+- Online: WIDE ANGLE and VIEW FROM ABOVE are each player's own. They move only the camera; two players with different ones stay equal in
+  every tick (`tools/netplay_test.py --unlike 64`: the joiners have every cheat the other way). MIRRORED and SUPER SPEED are off in an online
+  race and back after it: the one turns the steering of all racers inside the tick, the other is a better car. The alien goes with
+  driver and car, so all see it; YOUR RACER has a row for it. Codes do nothing in an online race, and its pause menu has no CHEATS.
+- Code: `Front End/Plus Cheats.h`. Test: `tools/cheats_test.py` (pages, codes, `/stretch`, unlocks and saves, and that the camera's cheats and
+  the alien leave the racers as they are, to the bit).

@@ -259,6 +259,9 @@ int cSecondaryBackGroundManager::GetNextMenuBackGround()
 		return 3;
 	case tMenuButtonSymbols: // PLUS
 	case tMenuPlusGraphics:
+	case tMenuPlusCheats:
+	case tMenuPlusSwitches:
+	case tMenuPlusUnlock:
 	case tMenuVibration:
 		return 3;
 	case tMenuSplitScreen:

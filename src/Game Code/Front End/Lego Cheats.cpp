@@ -13,6 +13,8 @@
 #include "Engine/Terrain/Terrain.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Engine/Sound/PC Sound Engine.h"
+#include "Engine/Core/Net Play.h" // PLUS
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 // 0x417550 (jmp thunk) / 0x417560: dynamic initialiser of this unit's TWOPI (0x56115c), from
 // maths.h. Not annotated. 0x417570 / 0x4175a0 are the thunks of the initialisers 0x417580 and
@@ -119,7 +121,7 @@ void cLegoCheatDetector::Initialise()
 			m_LegoCheats[i].m_pLast = step;
 		}
 	}
-	m_CheatsActivated = 0;
+	m_CheatsActivated = PlusCheats::Chosen(); // PLUS: 0
 }
 
 // FUNCTION: LEGORACERS2 0x417630
@@ -275,6 +277,9 @@ void cLegoCheatDetector::CheckForCheatsActivated()
 // FUNCTION: LEGORACERS2 0x4178a0
 void cLegoCheatDetector::ActivateCheat(eLegoCheats p_cheat)
 {
+	if (NetRacers()) {
+		return; // PLUS: not in a race of netplay
+	}
 	if (gpRaceData->AdventureMode != 0 && gTheGameManager.pStoryManager->ActivateCheat(p_cheat) != 0) {
 		goto notify;
 	}
@@ -321,6 +326,7 @@ void cLegoCheatDetector::ActivateCheat(eLegoCheats p_cheat)
 		else {
 			m_CheatsActivated = active | bit;
 		}
+		PlusCheats::Keep(m_CheatsActivated); // PLUS
 		break;
 	}
 	default:

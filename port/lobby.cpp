@@ -6,6 +6,7 @@
 #include "Engine/Render/Camera.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 #include "Game Code/Car Builder/Car Display.h"
+#include "Game Code/Front End/Plus Cheats.h"
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Front End/Mouse Control.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -32,7 +33,7 @@ using namespace Lobby;
 
 enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor, ePageWait };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
-enum { eRowName, eRowDriver, eRowCar, eRowBack = 5 }; // YOUR RACER
+enum { eRowName, eRowDriver, eRowCar, eRowAlien, eRowBack = 5 }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
 enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
 enum { eDriver = 1, eCar = 2 }; // to choose, in the screens the adventure has for it
@@ -330,7 +331,7 @@ void Rows(cMenuManager* p_menu)
 		WhichCar(Mine().loadout.bricks, car, sizeof(car));
 		snprintf(text, sizeof(text), "CHOOSE CAR (%s)", car);
 		Set(p_menu, eRowCar, text);
-		Set(p_menu, 3, "");
+		Set(p_menu, eRowAlien, Mine().loadout.alien ? "ALWAYS ALIEN: ON" : "ALWAYS ALIEN: OFF");
 		Set(p_menu, 4, "");
 		Set(p_menu, eRowBack, "BACK");
 	}
@@ -555,8 +556,9 @@ void Models()
 		Quaternion rot(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 		s_carView->m_pView->SetNewCar(&s_shownCar, Vector(100.0f, 0.0f, 0.0f), rot, 1);
 	}
-	if (!s_shownDriverSet || !SameDriver(s_shownDriver, player.loadout.character)) {
-		s_shownDriver = player.loadout.character;
+	const sCharacterInfo& driver = player.loadout.alien ? PlusCheats::AlienCharacter() : player.loadout.character;
+	if (!s_shownDriverSet || !SameDriver(s_shownDriver, driver)) {
+		s_shownDriver = driver;
 		s_shownDriverSet = 1;
 		s_driverView->m_Count = 0;
 		s_driverView->AddMiniFig(s_shownDriver);
@@ -663,6 +665,10 @@ int Change(int p_item, int p_step)
 	if (p_item == eRowName) {
 		int second = (own.name % c_nameWords + p_step + c_nameWords) % c_nameWords;
 		SetName(own.name / c_nameWords * c_nameWords + second);
+		return 1;
+	}
+	if (p_item == eRowAlien) {
+		PlusCheats::Set(tLegoCheatBeMartian, !own.alien); // Refresh takes it from there
 		return 1;
 	}
 	return 0;
@@ -812,7 +818,8 @@ int FrontEnd()
 int Valid(const sLoadout& p_loadout)
 {
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
-	if (!menu || !menu->pUniqueBlocksManager || (p_loadout.male != 0 && p_loadout.male != 1) || p_loadout.name < 0 ||
+	if (!menu || !menu->pUniqueBlocksManager || (p_loadout.male != 0 && p_loadout.male != 1) ||
+		(p_loadout.alien != 0 && p_loadout.alien != 1) || p_loadout.name < 0 ||
 		p_loadout.name >= c_nameWords * c_nameWords) {
 		return 0;
 	}
@@ -957,6 +964,7 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 		p_loadout.character = ReadyMade((int) (p_random / 64 % c_drivers)); // none built yet
 	}
 	p_loadout.male = p_loadout.character.FaceID < 5 ? 1 : 0;
+	p_loadout.alien = PlusCheats::On(tLegoCheatBeMartian);
 	p_loadout.name = PlusSettings::Get(PlusSettings::eNetName);
 	if (p_loadout.name < 0 || p_loadout.name >= c_nameWords * c_nameWords) {
 		p_loadout.name = (int) (p_random / 1024 % (c_nameWords * c_nameWords));
@@ -1052,6 +1060,9 @@ void Refresh(cMenuManager* p_menu)
 		s_quietUntil = Now() + c_quiet;
 	}
 	Copying(p_menu);
+	if (!s_state.locked) {
+		Mine().loadout.alien = PlusCheats::On(tLegoCheatBeMartian); // a button code may have changed it
+	}
 	if (s_page != ePageMain && Picking()) {
 		ToPage(p_menu, ePageMain, eRowRacer); // the card first
 	}

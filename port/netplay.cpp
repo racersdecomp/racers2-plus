@@ -50,6 +50,7 @@
 #include "Engine/Sound/Wav Stream.h"
 #include "Game Code/Car Builder/Car Builder Entry.h"
 #include "Game Code/Effects/Effects Manager.h"
+#include "Game Code/Front End/Plus Cheats.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -691,7 +692,7 @@ void StartRace()
 	s_inRace = 1; // the set-up asks LocalRacer and Racers
 	Lobby::Close();
 	Screen::Message("", 0);
-	menu->m_pCheatDetector->m_CheatsActivated = 0; // they change the simulation
+	menu->m_pCheatDetector->m_CheatsActivated = PlusCheats::Online(); // the others change the simulation
 	s_ownDetail = gpGameData->m_DetailLevel;
 	s_ownCatchUp = gpGameData->m_CatchUp;
 	gpGameData->m_CatchUp = 0;
@@ -727,7 +728,7 @@ void StartRace()
 		racer.ControlType = tRacerControlHuman;
 		racer.RacerType = tRacerTypeNormal;
 		racer.Bricks = loadouts[i].bricks;
-		racer.Character = loadouts[i].character;
+		racer.Character = loadouts[i].alien ? PlusCheats::AlienCharacter() : loadouts[i].character;
 		racer.bMale = loadouts[i].male;
 		int chassis = racer.Bricks.VersionNumber < 3 ? 0 : racer.Bricks.ChassisIndex;
 		racer.pWheelData = &WheelData[chassis];
@@ -2703,6 +2704,10 @@ void Unlike()
 		gpGameData->m_SFXVolume = 0.0f;
 		gpGameData->m_MusicVolume = 0.0f;
 	}
+	static const eLegoCheats c_lasting[] = {tLegoCheatBeMartian, tLegoCheatTopDown, tLegoCheatMirrorMode, tLegoCheatWideAngleCam, tLegoCheatSuperSpeed};
+	for (int i = 0; (what & 64) && i < 5; i++) {
+		PlusCheats::Set(c_lasting[i], !PlusCheats::On(c_lasting[i]));
+	}
 }
 
 void EnterSync(cGameLoopTimeController* p_timer)
@@ -2756,6 +2761,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_loadedAt = s_progress = (unsigned int) Ms();
 	s_lastSent = 0;
 	Log("loaded: first tick %u, laps %d, %d of %u objects", s_first, gpRaceData->NumberOfLaps, cObjectList::NumOfWorldObjects, cObjectList::MaxObjects);
+	Log("own cheats: %x of %x", gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated, PlusCheats::Chosen());
 	if (NumActive() < 2 && Room::Count() < 2) {
 		Alone("THE OTHERS HAVE LEFT");
 	}
@@ -2798,6 +2804,7 @@ void Detach(cGameLoopTimeController* p_timer)
 	}
 	// Back to the lobby, with those who are left.
 	Tour::NetEnd();
+	PlusCheats::Restore();
 	s_phase = eLobby;
 	s_inRace = 0;
 	s_start.race = 0;

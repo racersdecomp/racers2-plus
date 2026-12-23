@@ -17,6 +17,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "Game Code/Front End/Menu.h"
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 // Static initialisers: 0x4377b0 / 0x4377c0 (2 pi, from maths.h), then the globals below in order
 // (0x4377d0 - 0x437950, one jmp thunk and one initialiser each).
@@ -297,6 +298,9 @@ void cTextBox::Begin(wchar_t* p_text, const sPoint& p_pos, const sPoint& p_size,
 	int icon;
 	if (p_speaker == tNPCTypePlayer1 || p_speaker == tNPCTypePlayer2) {
 		icon = res->GetPlayerFaceIndex(&gpRaceData->RacerData[p_speaker - tNPCTypePlayer1].Character);
+		if (PlusCheats::Alien(p_speaker - tNPCTypePlayer1)) {
+			icon = -1; // PLUS: the game has no picture of an alien's face
+		}
 	} else {
 		icon = g_textBoxSpeakers[p_speaker].m_Icon;
 	}

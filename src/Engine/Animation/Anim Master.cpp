@@ -191,6 +191,12 @@ void cAnimMaster::InitAnimIntoSlot(char* p_name, int p_track)
 {
 	cAnimPlayer* track = m_Tracks[p_track];
 	int anim = FindAnimationID(p_name, 1);
+	if (anim < 0) { // PLUS: an alien driver lacks some that the scripts of other worlds than Mars name; the entry before the first was read
+		anim = FindAnimationID((char*) "IDLE_LOOP", 1);
+		if (anim < 0) {
+			return;
+		}
+	}
 	track->Activate(&m_pCache->m_Entries[anim], 1.0f, 1.0f);
 }
 

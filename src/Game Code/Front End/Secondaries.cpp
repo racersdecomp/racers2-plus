@@ -54,6 +54,7 @@
 #include "Engine/Core/Speed Conversion.h" // before Game Statics.h: the order of their constants in .rdata (0x5304c4)
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
 
 inline void IQuiteEnjoyedThatSoLetsDoItAgain() { gTheGameManager.pNetControl->IQuiteEnjoyedThatSoLetsDoItAgain(); }
 inline void LetsGoNextRaceDriverTypePeople() { gTheGameManager.pNetControl->LetsGoNextRaceDriverTypePeople(); }
@@ -320,6 +321,7 @@ void cSecondaryManager::ShutDownObject()
 		pAmbLight = 0;
 	}
 
+	PlusCheats::DropFigure(); // PLUS
 	if (pMiniFig) {
 		pMiniFig->ShutDownObject();
 		delete pMiniFig;
@@ -1423,6 +1425,9 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo* p_characters, int* p_mode
 		}
 	}
 
+	if (!PlusSettings::Original()) {
+		return 0; // PLUS: in every world, and the car stays the player's (Plus Cheats.h)
+	}
 	if (gpRaceData->WorldID != tWorldMars || !(m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatBeMartian))) {
 		return 0;
 	}
@@ -1518,6 +1523,7 @@ void cSecondaryManager::ReturnMiniFig(cLegoMiniFig*& p_out, int p_unused)
 	p_out = 0;
 	pMiniFig->ChangeMiniFigMode(5);
 	pMiniFig->m_pBody->HeadOverride(0);
+	PlusCheats::HideFigure(); // PLUS
 }
 
 // FUNCTION: LEGORACERS2 0x429220
@@ -1871,6 +1877,7 @@ void cSecondaryManager::StartFrontEnd(int p_world)
 	sInitLegoMiniFig figure(0, 5, 0, 0, 0, NoName);
 	pMiniFig = new cLegoMiniFig(figure);
 	pMiniFig->InitialiseObject();
+	PlusCheats::MakeFigure(); // PLUS
 	progress->SetLoadingProgress(0.33f);
 	progress->Update(0);
 
@@ -2006,6 +2013,7 @@ void cSecondaryManager::FinishFrontEnd(int p_a)
 			pAmbLight = 0;
 		}
 
+		PlusCheats::DropFigure(); // PLUS
 		if (pMiniFig) {
 			pMiniFig->ShutDownObject();
 			delete pMiniFig;

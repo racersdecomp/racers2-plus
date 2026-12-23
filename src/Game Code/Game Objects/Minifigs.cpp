@@ -33,6 +33,8 @@
 #include "Game Code/AI/Berg AI.h"
 #include "Game Code/Game Objects/Plus Chop.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "Game Code/Front End/Plus Cheats.h" // PLUS
+#include "Game Code/Game Control/Plus Settings.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 17 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -114,10 +116,11 @@ void cLegoMiniFig::InitialiseObject()
 		created = 1;
 		if (m_pRacer) {
 			int idx = m_pRacer->m_RacerID;
-			m_HeadID = gpRaceData->RacerData[idx].Character.HeadID;
-			m_FaceID = gpRaceData->RacerData[idx].Character.FaceID;
-			m_TorsoID = gpRaceData->RacerData[idx].Character.TorsoID;
-			m_LegsID = gpRaceData->RacerData[idx].Character.LegsID;
+			const sCharacterInfo& looks = PlusCheats::Alien(idx) ? PlusCheats::AlienCharacter() : gpRaceData->RacerData[idx].Character; // PLUS
+			m_HeadID = looks.HeadID;
+			m_FaceID = looks.FaceID;
+			m_TorsoID = looks.TorsoID;
+			m_LegsID = looks.LegsID;
 		}
 		else {
 			m_HeadID = m_DescHeadID;
@@ -255,7 +258,8 @@ void cLegoMiniFig::ShutDownObject()
 				db->CacheLegs(gpRaceData->RacerData[index].Character.LegsID, 0);
 			}
 
-			db->CacheTorso(gpRaceData->RacerData[index].Character.TorsoID, m_RaceType, 0);
+			db->CacheTorso(PlusCheats::Alien(index) ? PlusCheats::AlienCharacter().TorsoID : gpRaceData->RacerData[index].Character.TorsoID, // PLUS
+				m_RaceType, 0);
 		}
 		else {
 			if (m_RaceType == tRaceHuman) {
@@ -389,6 +393,9 @@ void cLegoMiniFig::PickLegs(int p_legs)
 // FUNCTION: LEGORACERS2 0x44f650
 void cLegoMiniFig::PickExpression(int p_expression)
 {
+	if (m_RaceType != tRaceHuman && !PlusSettings::Original()) {
+		return; // PLUS: only the human heads have faces to change
+	}
 	cBodypartManager* db = gTheGameManager.pBodypartManager;
 	int texture = db->GetFaceTextureID(m_FaceID, p_expression);
 	cModel* model = m_pHead->pRenderObject->pModel;

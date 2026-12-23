@@ -21,6 +21,7 @@ struct sLoadout {
 	sBrickCreationWrapper bricks;
 	sCharacterInfo character;
 	int male;
+	int alien; // 1: shown as one, whoever character is
 	int name; // two words of a fixed list: nothing that a player typed is ever shown to another
 };
 
