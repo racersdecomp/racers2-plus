@@ -74,7 +74,7 @@ One frame per screen refresh (`gfx::WaitForScreen`, after the present).
 
 ## Open
 
-- **Not tried**: the folder picker and drag and drop, gamepads, Firefox and Safari, phones.
+- **Not tried**: the folder picker and drag and drop, gamepads, Safari, phones. Firefox 162 (Linux, SwiftShader) runs the menus and gets into rooms; a race of 900 ticks with Chrome was equal.
 - Network play is by room code only ([NETWORKING.md](NETWORKING.md) "Playing by room code"); `web_network.cpp` stands in for the
   DirectPlay units.
 - The main loop should return to the browser each frame instead of relying on JSPI / Asyncify.

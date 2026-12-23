@@ -11,7 +11,7 @@
 
 namespace Online
 {
-enum { c_version = 1, c_maxText = 8192 }; // no event is larger
+enum { c_version = 2, c_maxText = 8192 }; // no event is larger
 
 enum eEvent {
 	eNothing,
@@ -22,7 +22,9 @@ enum eEvent {
 	eCandidate,    // the same: the mid, a line end, the candidate
 	eOpen,         // the channel is there. data: how, for the log: "host", "srflx", "relay" ...
 	eMessage,
-	eClosed        // it failed or the other side ended it; nothing more comes from it
+	eClosed,       // it failed or the other side ended it; nothing more comes from it
+	eStage         // how far it is, one byte: '0' the other side's description is taken in, '1' a network path is found, '2' it is encrypted;
+	               // 'n' or 'f': the other's hidden local name was not found (yet), or found. Only a browser tells
 };
 
 struct sEvent {

@@ -208,7 +208,15 @@ int Connect(const char* p_servers, int p_offer, const char* p_address)
 		peer->onLocalCandidate([number](rtc::Candidate p_candidate) {
 			Happened(eCandidate, number, p_candidate.mid() + "\n" + p_candidate.candidate());
 		});
+		peer->onIceStateChange([number](rtc::PeerConnection::IceState p_state) {
+			if (p_state == rtc::PeerConnection::IceState::Connected || p_state == rtc::PeerConnection::IceState::Completed) {
+				Happened(eStage, number, "1");
+			}
+		});
 		peer->onStateChange([number](rtc::PeerConnection::State p_state) {
+			if (p_state == rtc::PeerConnection::State::Connected) {
+				Happened(eStage, number, "2");
+			}
 			if (p_state == rtc::PeerConnection::State::Failed || p_state == rtc::PeerConnection::State::Closed) {
 				Happened(eClosed, number, "connection");
 			}
@@ -251,6 +259,7 @@ void Describe(int p_connection, const char* p_type, const char* p_sdp)
 	try {
 		if (connection) {
 			connection->peer->setRemoteDescription(rtc::Description(p_sdp, std::string(p_type)));
+			Happened(eStage, p_connection, "0");
 		}
 	}
 	catch (const std::exception& error) {

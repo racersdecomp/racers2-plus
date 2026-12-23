@@ -161,6 +161,7 @@ void Emote(int p_emote);              // the own one
 void ReadEmote(int p_slot, int p_count, int p_emote);
 void WriteEmote(cOut& p_out);
 
+const char* Readout(); // why the last pair by room code did not connect, in a few words; ""
 void Note(const char* p_text, unsigned int p_ms); // the lobby's line about the connection; 0 ms: it stays
 void Log(const char* p_format, ...);
 extern unsigned int g_noteUntil;

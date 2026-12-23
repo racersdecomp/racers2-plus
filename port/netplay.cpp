@@ -3391,11 +3391,13 @@ public:
 
 	void ToDoor(const char* p_why)
 	{
-		static char s_why[64];
+		static char s_why[64], s_detail[128];
 		snprintf(s_why, sizeof(s_why), "%s", p_why ? p_why : "");
+		snprintf(s_detail, sizeof(s_detail), "%s", p_why ? Room::Readout() : "");
 		Room::Close(1);
 		::Lobby::Door();
 		::Lobby::State().note = p_why ? s_why : 0;
+		::Lobby::State().detail = *s_detail ? s_detail : 0;
 		if (OnPage()) {
 			::Lobby::Refresh(gTheGameManager.pMenuManager);
 		}

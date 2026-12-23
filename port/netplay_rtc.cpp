@@ -48,6 +48,7 @@ enum {
 	c_retry = 12000,    // and this long before it starts afresh
 	c_giveUp = 25000,   // a player who wants in and reaches nobody
 	c_idle = 30000,     // the leader: a caller who does not ask for anything
+	c_tell = 10000,     // the leader hears so long of somebody who cannot connect
 	c_last = 400,       // a channel stays this long after the last words
 	c_budget = 1024     // events between two Polls
 };
@@ -219,6 +220,17 @@ public:
 		}
 		unsigned int now = Now();
 		int i;
+		if (m_polled && now - m_polled > 2000) {
+			// This program stood still, not the others: what waits for them gets the time back.
+			unsigned int gap = now - m_polled;
+			m_seen += m_seen ? gap : 0;
+			for (i = 0; i < c_maxPeers; i++) {
+				m_peers[i].since += gap;
+				m_peers[i].begun += gap;
+				m_peers[i].asked += gap;
+			}
+		}
+		m_polled = now;
 		for (i = 0; i < c_maxPeers; i++) {
 			if (m_ending[i].connection && (int) (now - m_ending[i].at) >= 0) {
 				m_api->Disconnect(m_ending[i].connection);
@@ -292,6 +304,9 @@ public:
 		if (m_trouble) {
 			return m_trouble;
 		}
+		if (m_failed && Now() - m_failed < c_tell) {
+			return "A PLAYER CANNOT CONNECT";
+		}
 		if (m_welcome && m_join && m_seen && !m_reached && Now() - m_seen > c_giveUp) {
 			p_final = 1;
 			return "CANNOT CONNECT TO THIS ROOM";
@@ -299,8 +314,30 @@ public:
 		return 0;
 	}
 
+	// Of the pair with the leader, else of the first that has no way to each other.
+	const char* Readout()
+	{
+		int at = Place(m_leader);
+		for (int i = 0; i < c_maxPeers && (at < 0 || !m_leader || Reaches(m_peers[at])); i++) {
+			if (m_peers[i].id && !Reaches(m_peers[i])) {
+				at = i;
+			}
+		}
+		if (!m_on || at < 0 || !m_leader || !m_peers[at].id) {
+			return "";
+		}
+		return Describe(m_peers[at]);
+	}
+
 private:
 	enum { c_forgotten = 64, c_codeSize = 6 };
+
+	enum eStage { eNoAnswer, eNotTaken, eNoPath, eNoKey, eNoChannel, eNoReply };
+	enum { eName = 1, eLocal = 2, ePublic = 4, eRelay = 8 };
+	struct sOffers {
+		int kinds;       // eName ...
+		char seen[46]; // the public address, only to compare it with the other's: never shown or logged
+	};
 
 	struct sPeer {
 		int id;         // in the room service; 0: the place is free
@@ -316,6 +353,9 @@ private:
 		unsigned int heard;   // on the channel
 		unsigned int asked;   // his last datagram for netplay
 		unsigned int sendMs, sendAt; // the echo for his clock
+		int stage;           // the farthest that any attempt came: eStage
+		sOffers mine, his;   // what the two could be reached by
+		char name;           // 'f': his hidden name was found, 'n': not, 0: not known
 		int numLinks;
 		struct {
 			int id, rtt;
@@ -332,7 +372,7 @@ private:
 		memset(m_ending, 0, sizeof(m_ending));
 		memset(m_forgotten, 0, sizeof(m_forgotten));
 		m_numForgotten = m_id = m_leader = m_handed = m_socket = m_welcome = m_final = m_join = m_reached = m_tries = m_unanswered = 0;
-		m_retryAt = m_pinged = m_told = m_seen = 0;
+		m_retryAt = m_pinged = m_told = m_seen = m_polled = m_failed = 0;
 		m_budget = 0;
 		m_trouble = 0;
 		m_code[0] = m_key[0] = m_servers[0] = m_address[0] = 0;
@@ -576,6 +616,7 @@ private:
 			peer.attempt = p_attempt;
 			peer.begun = Now();
 			peer.connection = m_api->Connect(m_servers, 0, m_address);
+			Reached(peer, eNotTaken);
 			m_api->Describe(peer.connection, "offer", p_text);
 		}
 		else if (!strcmp(p_what, "again") && p_id > m_id) {
@@ -588,12 +629,14 @@ private:
 			return;
 		}
 		else if (!strcmp(p_what, "answer") && p_id > m_id) {
+			Reached(peer, eNotTaken);
 			m_api->Describe(peer.connection, "answer", p_text);
 		}
 		else if (!strcmp(p_what, "candidate")) {
 			char* candidate = strchr(p_text, '\n');
 			if (candidate) {
 				*candidate++ = 0;
+				Note(peer.his, candidate);
 				m_api->Candidate(peer.connection, p_text, candidate);
 			}
 		}
@@ -610,9 +653,19 @@ private:
 			}
 		}
 		else if (p_type == Online::eCandidate) {
+			Note(peer.mine, p_text);
 			Signal(peer, "candidate", p_text);
 		}
+		else if (p_type == Online::eStage) {
+			if (*p_text == 'n' || *p_text == 'f') {
+				peer.name = peer.name == 'f' ? 'f' : *p_text;
+			}
+			else {
+				Reached(peer, *p_text == '2' ? eNoChannel : *p_text == '1' ? eNoKey : eNoPath);
+			}
+		}
 		else if (p_type == Online::eOpen) {
+			Reached(peer, eNoReply);
 			peer.open = m_reached = 1;
 			peer.via = -1;
 			peer.heard = Now();
@@ -635,6 +688,59 @@ private:
 				}
 			}
 		}
+	}
+
+	static void Reached(sPeer& p_peer, int p_stage)
+	{
+		p_peer.stage = p_stage > p_peer.stage ? p_stage : p_peer.stage;
+	}
+
+	// "...candidate:1 1 UDP 1685987327 ADDRESS PORT typ srflx ...": the kind of it, and the public address to compare
+	static void Note(sOffers& p_offers, const char* p_candidate)
+	{
+		char address[64], kind[16];
+		const char* from = strstr(p_candidate, "candidate:");
+		if (!from || sscanf(from, "%*s %*s %*s %*s %63s %*s typ %15s", address, kind) != 2) {
+			return;
+		}
+		size_t length = strlen(address);
+		if (!strcmp(kind, "host")) {
+			p_offers.kinds |= length > 6 && !strcmp(address + length - 6, ".local") ? eName : eLocal;
+		}
+		else if (!strcmp(kind, "relay")) {
+			p_offers.kinds |= eRelay;
+		}
+		else {
+			p_offers.kinds |= ePublic;
+			if (!strchr(address, ':')) {
+				snprintf(p_offers.seen, sizeof(p_offers.seen), "%s", address);
+			}
+		}
+	}
+
+	static const char* Kinds(const sOffers& p_offers, char* p_out, int p_size)
+	{
+		static const char* const c_kinds[] = {"NAME", "LOCAL", "PUBLIC", "RELAY"};
+		int at = 0;
+		p_out[0] = 0;
+		for (int i = 0; i < 4; i++) {
+			if (p_offers.kinds >> i & 1) {
+				at += snprintf(p_out + at, p_size - at, at ? "+%s" : "%s", c_kinds[i]);
+			}
+		}
+		return at ? p_out : "NOTHING";
+	}
+
+	static const char* Describe(const sPeer& p_peer)
+	{
+		static const char* const c_stages[] = {"NO ANSWER", "ANSWER NOT TAKEN", "NO PATH", "NO KEY", "NO CHANNEL", "NO REPLY"};
+		static char s_text[128];
+		char mine[32], his[32];
+		int same = *p_peer.mine.seen && !strcmp(p_peer.mine.seen, p_peer.his.seen);
+		snprintf(s_text, sizeof(s_text), "%s. YOU: %s. OTHER: %s%s%s", c_stages[p_peer.stage], Kinds(p_peer.mine, mine, sizeof(mine)),
+			Kinds(p_peer.his, his, sizeof(his)), same ? ". SAME ADDRESS" : "",
+			!(p_peer.his.kinds & eName) || !p_peer.name ? "" : p_peer.name == 'f' ? ". NAME FOUND" : ". NAME NOT FOUND");
+		return s_text;
 	}
 
 	void Count(sPeer& p_peer, const char* p_what)
@@ -806,6 +912,15 @@ private:
 			}
 		}
 		if (!Reaches(peer) && p_now - peer.since > 15000) {
+			if (!peer.counted) {
+				Log("no way to number %d: %s", peer.id, Describe(peer));
+#ifdef __EMSCRIPTEN__
+				printf("no connection to number %d: %s\n", peer.id, Describe(peer)); // the page's console: a player has no other log
+#endif
+				if (m_leader == m_id) {
+					m_failed = p_now;
+				}
+			}
 			Count(peer, "failed");
 		}
 		if (m_leader == m_id && !peer.accepted && p_now - peer.asked > c_idle) {
@@ -824,7 +939,7 @@ private:
 	int m_socket, m_welcome;      // open or opening; it has let us in once
 	int m_join, m_reached;        // by a code; somebody has been reached
 	int m_tries, m_unanswered, m_final, m_block, m_budget;
-	unsigned int m_retryAt, m_pinged, m_told, m_seen;
+	unsigned int m_retryAt, m_pinged, m_told, m_seen, m_polled, m_failed;
 	const char* m_trouble;
 	char m_code[16], m_key[32], m_servers[1024], m_address[64];
 };

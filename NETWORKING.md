@@ -196,9 +196,40 @@ because by code the players wait in the lobby for different times. The wind (`cE
 therefore start afresh with the race. Anything else of the kind needs the same; `--late` tests it.
 
 **The browser.** The globals' ranges come from the WebAssembly link map. The game's `operator new` has a name of its own there
-(`web_compat.h`), so that Emscripten's WebGPU library does not allocate from the game's heap. A hidden tab is slowed down by the browser and counts as
-gone after a while (not tried). It may offer its local address under a made-up name (mDNS), which the others' system must resolve;
-if it cannot, the pair needs STUN or a third player.
+(`web_compat.h`), so that Emscripten's WebGPU library does not allocate from the game's heap.
+
+**A hidden page** (another tab, a window in front of it, full screen on another desk) gets no animation frames and its timers once a second. Until 12-23 the game stood
+still then: whoever opened a room and switched to another window to pass on the code answered nobody, and the others read "CANNOT CONNECT TO THIS ROOM". From the first
+socket to `Shutdown` a worker's clock now stands in for both while the page is hidden (`web_online.cpp`), so the room and the race go on. Time in which a program stood
+still all the same (a computer asleep) does not count against the way in.
+
+**Two browsers behind one router** may find no way to each other. A page is not told its computer's address: the browser offers a made-up name
+(`….local`) instead, which the other one's system must look up on the local network (mDNS). If that fails, only the public address is left, and that needs a router
+that sends its own network's packets back in ("hairpin"), which many do not. The game can do nothing about either. The name is not found when multicast is blocked between
+the two: a guest network or "client isolation", a VPN, a firewall (Windows: the network is set to "public"), or macOS not allowing the browser
+"Local Network" (Privacy & Security). A desktop build at either end does not hide its address: such a pair needs neither.
+
+**When it does not work** the page shows a line, the browser's console and the log have it too. It says how far the pair came and what each side offered:
+
+```
+NO PATH. YOU: NAME+PUBLIC. OTHER: NAME+PUBLIC. SAME ADDRESS. NAME NOT FOUND
+```
+
+| Word | Meaning |
+| --- | --- |
+| NO ANSWER | the other game did not answer the offer: it stands still, or is gone |
+| ANSWER NOT TAKEN | the other's description arrived, the browser or library refused it: its console says why |
+| NO PATH | both know each other's addresses, no packet came through (ICE) |
+| NO KEY, NO CHANNEL | packets come through; the encryption (DTLS) or the channel did not come about |
+| NO REPLY | the channel was there; the game at the other end did not let this one in |
+| NAME, LOCAL | a hidden local address, an open one |
+| PUBLIC | what STUN found. Missing: STUN did not answer (UDP blocked) |
+| RELAY | a TURN server |
+| SAME ADDRESS | the public address of both is the same: one router (or one provider's shared address) |
+| NAME NOT FOUND, NAME FOUND | the other's hidden local address could not be looked up; or it could, and the packets did not come through. Only a browser says so |
+
+NO PATH with SAME ADDRESS is the case above. NO PATH with PUBLIC on both sides and different addresses is the table in "Which pairs connect directly". Anything else is worth a
+look at the code.
 
 ### Playing by address
 

@@ -8,6 +8,53 @@
 EM_JS(void, OnlineStart, (), {
   if (Module.online) return;
   const o = Module.online = { events: [], connections: new Map(), last: 0, socket: null, text: new TextEncoder() };
+  // A hidden page (another tab, a window in front of it) gets no animation frames and its timers once a second: the game would stand
+  // still, answer nobody and never open the door to those who have its code. From the first socket to Shutdown a worker's clock, which is not
+  // slowed down, stands in for both while the page is hidden.
+  const frame = globalThis.requestAnimationFrame, noFrame = globalThis.cancelAnimationFrame;
+  const timer = globalThis.setTimeout, noTimer = globalThis.clearTimeout;
+  const late = new Map(); // id -> { at, run, frame }
+  let clock = null, ids = 0;
+  const look = () => {
+    const stand = !!o.awake && document.hidden;
+    clock?.postMessage(stand);
+    if (stand) return;
+    for (const [id, w] of [...late]) if (!w.frame && late.delete(id)) timer.call(globalThis, w.run, w.at - performance.now()); // shown again: the browser's own
+  };
+  const tick = () => {
+    if (!document.hidden) return;
+    const now = performance.now();
+    for (const [id, w] of [...late]) if (w.at <= now && late.delete(id)) { if (w.frame) noFrame.call(globalThis, id); w.run(now); }
+  };
+  document.addEventListener('visibilitychange', look);
+  o.stayAwake = on => {
+    o.awake = on;
+    if (on && !clock) {
+      try {
+        const source = 'let t; onmessage = e => { clearInterval(t); if (e.data) t = setInterval(() => postMessage(0), 4); };';
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        clock = new Worker(url);
+        clock.onmessage = tick;
+        clock.onerror = () => { clock = null; };
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        clock = null;
+      }
+    }
+    look();
+  };
+  globalThis.requestAnimationFrame = f => {
+    const id = frame.call(globalThis, t => { late.delete(id); f(t); });
+    if (o.awake) late.set(id, { at: performance.now() + 16, run: f, frame: true });
+    return id;
+  };
+  globalThis.cancelAnimationFrame = id => { late.delete(id); noFrame.call(globalThis, id); };
+  globalThis.setTimeout = (f, ms, ...rest) => {
+    if (!o.awake || !clock || !document.hidden || typeof f !== 'function') return timer.call(globalThis, f, ms, ...rest);
+    late.set(--ids, { at: performance.now() + (ms || 0), run: () => f(...rest) });
+    return ids;
+  };
+  globalThis.clearTimeout = id => late.delete(id) || noTimer.call(globalThis, id);
   // [type, connection, text or bytes]; the numbers are eEvent's
   o.tell = (type, connection, data) => {
     const bytes = typeof data === 'string' ? o.text.encode(data) : data;
@@ -50,6 +97,7 @@ EM_JS(void, OnlineSocket, (const char* p_url), {
     return o.tell(3, 0, String(e));
   }
   o.socket = s;
+  o.stayAwake(true);
   s.onopen = () => o.socket === s && o.tell(1, 0, '');
   s.onmessage = e => o.socket === s && typeof e.data === 'string' && o.tell(2, 0, e.data);
   s.onclose = e => o.socket === s && o.tell(3, 0, 'closed ' + e.code);
@@ -80,11 +128,31 @@ EM_JS(int, OnlineConnect, (const char* p_servers, int p_offer), {
   c.then = step => c.work = c.work.then(() => mine() && step()).catch(e => console.log('connection: ' + e));
   peer.onicecandidate = e => mine() && e.candidate && e.candidate.candidate &&
     o.tell(5, number, (e.candidate.sdpMid ?? '0') + '\n' + e.candidate.candidate);
-  peer.onconnectionstatechange = () => mine() && peer.connectionState === 'failed' && o.tell(8, number, 'connection');
+  peer.oniceconnectionstatechange = () => mine() && /^(connected|completed)$/.test(peer.iceConnectionState) && o.tell(9, number, '1');
+  peer.onconnectionstatechange = () => {
+    if (!mine()) return;
+    if (peer.connectionState === 'connected') o.tell(9, number, '2');
+    if (peer.connectionState === 'failed') o.tell(8, number, 'connection');
+  };
   c.describe = async () => {
     await peer.setLocalDescription();
     if (mine()) o.tell(4, number, peer.localDescription.type + '\n' + peer.localDescription.sdp);
   };
+  // A hidden name that was looked up is an address to try: a pair with the other's local candidate is there.
+  const probe = async () => {
+    if (!mine() || c.open) return;
+    try {
+      const stats = await peer.getStats();
+      let named = false, found = false;
+      for (const s of stats.values()) {
+        if (s.type === 'candidate-pair' && /^(host|prflx)$/.test(stats.get(s.remoteCandidateId)?.candidateType)) found = true;
+        if (s.type === 'candidate-pair') named = true;
+      }
+      if (mine() && (named || found)) o.tell(9, number, found ? 'f' : 'n');
+    } catch {}
+    setTimeout(probe, 1500);
+  };
+  setTimeout(probe, 1500);
   if (p_offer) {
     o.watch(number, c, peer.createDataChannel('lr2', { ordered: false, maxRetransmits: 0 }));
     c.then(c.describe);
@@ -99,6 +167,7 @@ EM_JS(void, OnlineDescribe, (int p_connection, const char* p_type, const char* p
   const type = UTF8ToString(p_type), sdp = UTF8ToString(p_sdp);
   if (c) c.then(async () => {
     await c.peer.setRemoteDescription({ type, sdp });
+    Module.online.tell(9, p_connection, '0');
     if (type === 'offer') await c.describe();
   });
 });
@@ -139,6 +208,7 @@ EM_JS(int, OnlinePoll, (int* p_event, void* p_data, int p_size), {
 
 EM_JS(void, OnlineShutdown, (), {
   const o = Module.online, old = [...o.connections.values()];
+  o.stayAwake(false);
   o.connections.clear();
   o.events = [];
   setTimeout(() => old.forEach(c => c.peer.close()), 100); // the last words go out first

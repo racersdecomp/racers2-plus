@@ -63,6 +63,7 @@ struct sState {
 	int connected;    // in a room; until then a page says so and has CANCEL
 	int locked;       // a race is about to start: nothing may change
 	const char* note; // a line about the connection, or 0
+	const char* detail; // a smaller one below it, or 0
 	int leave;        // the player chose LEAVE
 	int kick, promote; // the leader chose this slot, or -1
 	int autoReady;    // /netauto

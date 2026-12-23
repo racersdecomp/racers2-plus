@@ -48,6 +48,7 @@ unsigned int s_outAt[Net::c_maxPeers];
 int s_goodbye = -1;     // the slot that is being removed because it said so
 int s_inside;           // once in a room, until out of it: the service may go away meanwhile
 unsigned int s_since;   // on the way in
+unsigned int s_ran;     // the last frame
 
 unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
 
@@ -503,6 +504,11 @@ void LogRaw(const char* p_text)
 	}
 }
 
+const char* Readout()
+{
+	return s_link ? s_link->Readout() : "";
+}
+
 void Note(const char* p_text, unsigned int p_ms)
 {
 	static char s_note[64];
@@ -511,6 +517,7 @@ void Note(const char* p_text, unsigned int p_ms)
 	}
 	snprintf(s_note, sizeof(s_note), "%s", p_text ? p_text : "");
 	Lobby::State().note = p_text ? s_note : 0;
+	Lobby::State().detail = 0;
 	g_noteUntil = p_text && p_ms ? Now() + p_ms : 0;
 }
 
@@ -557,6 +564,7 @@ static void Alone()
 	s_room = 0;
 	s_inside = 0;
 	s_since = Now();
+	s_ran = 0;
 	Lobby::State().connected = 0;
 	if (s_setup.host) {
 		s_me = s_leader = 0;
@@ -948,11 +956,17 @@ void Frame(unsigned int p_now)
 		Note(0, 0);
 	}
 	if (s_link->ByCode()) {
+		// Time in which this program stood still (a computer that slept, a page the browser stopped) is nobody's silence.
+		if (s_ran && p_now - s_ran > 2000) {
+			s_since += p_now - s_ran;
+		}
+		s_ran = p_now;
 		int final;
 		const char* trouble = s_link->Trouble(final);
 		if (trouble && (s_me < 0 || Count() < 2) && !s_final) {
 			s_final = final;
 			Note(trouble, final ? 0 : 1500);
+			Lobby::State().detail = Readout();
 		}
 		lobby.room = s_link->Code();
 		if (!s_inside && !s_final) {

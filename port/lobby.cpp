@@ -404,7 +404,7 @@ void Lines(cMenuManager* p_menu)
 	int i;
 	if (s_page == ePageDoor) {
 		Set(p_menu, c_note, note ? note : "");
-		Set(p_menu, c_result, "");
+		Set(p_menu, c_result, note && s_state.detail ? s_state.detail : "");
 		return;
 	}
 	if (s_page == ePageWait) {
@@ -476,7 +476,7 @@ void Lines(cMenuManager* p_menu)
 			}
 		}
 	}
-	Set(p_menu, c_result, text);
+	Set(p_menu, c_result, s_state.note && s_state.detail && *s_state.detail ? s_state.detail : text);
 }
 
 void Place(cMenuManager* p_menu, int p_which, float p_x, float p_y, float p_scale, int p_align)
