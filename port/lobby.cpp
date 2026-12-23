@@ -1226,7 +1226,7 @@ void Draw()
 			Screen::Box(0.485f, y - 0.004f, 0.945f, y + 0.036f, 0x60ffffffu);
 		}
 		snprintf(text, sizeof(text), i == s_state.leader ? "%d %s *" : "%d %s", i + 1, PlayerName(i));
-		Screen::Text(text, 0.49f, y, 0.33f, colour, Screen::eLeft);
+		Screen::Text(text, 0.49f, y, 0.315f, colour, Screen::eLeft);
 		int ready = player.ready && !player.away;
 		if (ready) {
 			Screen::Box(0.75f, y - 0.004f, 0.865f, y + 0.032f, 0xff108030u);

@@ -74,12 +74,10 @@ void cMouseControl::InRace(int p_on)
 	}
 	s_on = p_on;
 	if (p_on) {
-		gTheGameManager.pOverlayTextureManager->LoadMouseCursorTextures();
-		mouse->Begin();
+		mouse->Begin(); // its picture came with the HUD's
 	}
 	else {
 		mouse->End();
-		gTheGameManager.pOverlayTextureManager->RemoveMouseCursorTextures();
 	}
 }
 
