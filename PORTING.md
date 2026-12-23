@@ -103,11 +103,11 @@ listen for:
 
 Also worth a try: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size.
 
-## Plus: walkers, Berg, the blimp and the shuttle
+## Plus: walkers, Berg, the dinosaurs, the blimp, the shuttle and the sea plane
 
-Car select (LEFT of the first car) and the lobby (after the cars) offer the shuttle, the blimp, Berg and the brick-built red
-mech. They drive like a car. `/playas shuttle`, `blimp`, `berg` or `bricks` (the red mech) puts the player in one without
-choosing, in a one-player arcade, quick or league race. Rules: [PLUS.md](PLUS.md).
+Car select (LEFT of the first car) and the lobby (after the cars) offer Dino Island's sea plane and four dinosaurs, the
+shuttle, the blimp, Berg and the brick-built red mech. They drive like a car. `/playas plane`, `trex`, `stegosaurus`, `triceratops`,
+`pteranodon`, `shuttle`, `blimp`, `berg` or `bricks` (the red mech) puts the player in one without choosing, in a one-player arcade, quick or league race. Rules: [PLUS.md](PLUS.md).
 
 `/playas mech` (the Mars boss mech), `redmech`, `hopper` or `beast` (the other Martian walkers) are real walkers, in the same
 races only. In the "Play it" commands above: `-ArgumentList "/windowed /playas mech"`. Up runs, Left / Right turn, Space

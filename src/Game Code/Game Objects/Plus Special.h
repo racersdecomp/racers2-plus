@@ -2,8 +2,8 @@
 #define PLUS_SPECIAL_H
 
 // PLUS: the special vehicles to choose in car select and the lobby (PLUS.md "Special vehicles"): the brick-built red mech
-// and shuttle (Plus Brick Walker.h), Berg and the blimp (Plus Vehicle.h). Each is a brick set of its own on an
-// ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
+// and the brick-built shuttle and sea plane (Plus Brick Walker.h), Berg, the dinosaurs and the blimp (Plus Vehicle.h). Each is a
+// brick set of its own on an ordinary car, known again by its bricks; so menus, saves, split screen and netplay carry it as they carry any car.
 
 class cLegoCar;
 class cLegoUniqueBlocks;
@@ -25,7 +25,7 @@ void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_
 int Standing(int p_kind, int p_index, cLegoUniqueBlocks* p_bricks, int& p_brick, cModel*& p_model, Vector& p_pos,
 	Quaternion& p_rot);
 
-int LeavesNoTracks(const cLegoCar* p_car); // it walks or hovers: no tyre marks, no dust from wheels
+int LeavesNoTracks(const cLegoCar* p_car); // it walks, hovers or flies: no tyre marks, no dust from wheels
 int Walks(const cLegoCar* p_car);          // no engine, no start wheelie
 void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // how much higher than a car's it looks and stands
 } // namespace PlusSpecial
