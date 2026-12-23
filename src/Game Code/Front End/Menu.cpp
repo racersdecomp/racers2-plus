@@ -280,6 +280,9 @@ void cMenuManager::DestroyMenuItems(eMenuMode p_flag)
 }
 
 static int s_slotShown = -1; // PLUS: the slot on the slots page; -1: the one in play
+static const char* s_slotNote; // PLUS: what the slots page says when it comes back
+static int s_slotTo;         // PLUS: the slot on the page behind it, where the save goes
+static int s_slotMove;
 
 // FUNCTION: LEGORACERS2 0x41c750
 void cMenuManager::CreateUbiquitousMenuItems()
@@ -491,6 +494,14 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 					LayoutSlots(s_slotShown, SaveSlots::Delete(s_slotShown) ? "DELETED" : "COULD NOT DELETE IT");
 				} else {
 					LayoutSlots(s_slotShown, 0);
+				}
+				result = tMenuReturnNoAction;
+				break;
+			case tYesNoSubMenuTaskReplaceSlot: // PLUS
+				if (m_LastYesNoMenuResult != 0) {
+					PlaceSlot();
+				} else {
+					LayoutSlots(s_slotTo, 0);
 				}
 				result = tMenuReturnNoAction;
 				break;
@@ -1467,11 +1478,23 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[0]->SetText(PlusText::eSlot, 0, 0);
 		pStrings[1]->SetText(0x83, 0, 0);
 		pStrings[2]->SetText(0x19, 0, 0);
-		pStrings[3]->SetText(PlusText::eCopy, 0, 0);
+		pStrings[3]->SetText(PlusText::eCopyMove, 0, 0);
 		pStrings[4]->SetText(PlusText::eDelete, 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		break;
+	case tMenuPlusSlotTo: { // PLUS
+		char title[32];
+		snprintf(title, sizeof(title), "COPY / MOVE SLOT %d", s_slotShown + 1);
+		style = 0;
+		pStrings[6]->SetText((unsigned char*) title, 0, 0);
+		pStrings[0]->SetText(PlusText::eTo, 0, 0);
+		pStrings[1]->SetText(PlusText::eCopy, 0, 0);
+		pStrings[2]->SetText(PlusText::eMove, 0, 0);
+		pStrings[5]->SetText(6, 0, 0);
+		pStrings[8]->SetText(0xa8, 0, 0);
+		break;
+	}
 	case tMenuChooseMCSlot: {
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 0;
@@ -2598,7 +2621,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		return;
 	}
 	if (p_screen == tMenuPlusSlots) {
-		LayoutSlots(s_slotShown >= 0 ? s_slotShown : SaveSlots::InPlay(), 0); // PLUS
+		LayoutSlots(s_slotShown >= 0 ? s_slotShown : SaveSlots::InPlay(), s_slotNote); // PLUS
+		s_slotNote = 0;
+		return;
+	}
+	if (p_screen == tMenuPlusSlotTo) {
+		LayoutSlots(s_slotTo, 0); // PLUS
 		return;
 	}
 	if (p_screen == tMenuPlusSwitches || p_screen == tMenuPlusUnlock) {
@@ -2772,22 +2800,26 @@ void cMenuManager::Unlock()
 	LayoutCheats(gpRaceData->AdventureMode ? "DONE" : "DONE. NOT SAVED YET");
 }
 
-// PLUS: the slots page: rows on the left, on the right who drives in the slot shown and how far he has come. Called again when
-// another slot is chosen or its file has changed.
+// PLUS: the slots page, and the one behind it that asks for the slot to copy or move to, which has no row for the slot it comes from:
+// rows on the left, on the right who drives in the slot shown and how far he has come. Called again when another slot is chosen or
+// its file has changed.
 void cMenuManager::LayoutSlots(int p_slot, const char* p_note)
 {
 	int i;
 	static SaveSlots::sInfo s_info; // of the slot shown
-	s_slotShown = p_slot;
+	int target = Screen() == tMenuPlusSlotTo;
+	(target ? s_slotTo : s_slotShown) = p_slot;
 	SaveSlots::GetInfo(p_slot, s_info);
 	int empty = s_info.m_State == SaveSlots::eEmpty;
 	int inPlay = p_slot == SaveSlots::InPlay();
 
-	pStrings[1]->SetText(empty ? 0xac : 0x83, 0, 0);
-	GreyedOutOptions[1] = s_info.m_State == SaveSlots::eDamaged;
-	GreyedOutOptions[2] = !inPlay;
-	GreyedOutOptions[3] = s_info.m_State != SaveSlots::eGood || SaveSlots::FirstEmpty() < 0;
-	GreyedOutOptions[4] = empty;
+	if (!target) {
+		pStrings[1]->SetText(empty ? 0xac : 0x83, 0, 0);
+		GreyedOutOptions[1] = s_info.m_State == SaveSlots::eDamaged;
+		GreyedOutOptions[2] = !inPlay;
+		GreyedOutOptions[3] = s_info.m_State != SaveSlots::eGood;
+		GreyedOutOptions[4] = empty;
+	}
 	for (i = 0; i < 5; i++) {
 		pStrings[i]->SetColour(GreyedOutOptions[i] ? GreyedOutColour : cBGRA(0xffffffffu));
 	}
@@ -2802,20 +2834,24 @@ void cMenuManager::LayoutSlots(int p_slot, const char* p_note)
 	const float right = 0.68f;
 	pStrings[6]->SetPosition(sPoint(0.5f, 0.2f), 1);
 	for (i = 0; i < 6; i++) {
-		pStrings[i]->SetPosition(sPoint(i ? left : left - 0.09f, 0.31f + 0.075f * (float) i), 1);
+		pStrings[i]->SetPosition(sPoint(i ? left : left - 0.09f, 0.31f + 0.075f * (float) (target && i == 5 ? 3 : i)), 1);
 	}
 	cStringSelect* list = (cStringSelect*) pMenuItems[9];
 	if (!list->Active) {
 		int labels[SaveSlots::c_count];
+		int count = 0;
 		for (i = 0; i < SaveSlots::c_count; i++) {
+			if (target && i == s_slotShown) {
+				continue;
+			}
 			char number[8];
 			snprintf(number, sizeof(number), "%d / %d", i + 1, SaveSlots::c_count);
 			PlusText::SetOwn(i, number);
-			labels[i] = PlusText::eOwn + i;
+			labels[count++] = PlusText::eOwn + i;
 		}
-		list->Begin(0, sPoint(left + 0.07f, 0.31f), labels, SaveSlots::c_count, p_slot, 0, 1, 1.0f, 0.12f, 1);
+		list->Begin(0, sPoint(left + 0.07f, 0.31f), labels, count, target && p_slot > s_slotShown ? p_slot - 1 : p_slot, 0, 1, 1.0f, 0.12f, 1);
 	}
-	else if (list->m_Selected != p_slot) {
+	else if (!target && list->m_Selected != p_slot) {
 		list->m_Selected = p_slot;
 		list->SetText(p_slot);
 	}
@@ -2857,6 +2893,20 @@ void cMenuManager::LayoutSlots(int p_slot, const char* p_note)
 	MenuBoundMin = sPoint(0.1f, 0.18f); // the same box for every slot
 	MenuBoundMax = sPoint(0.9f, 0.82f);
 	pStrings[8]->SetPosition(DefaultHelpTextOutMenuPos, 1);
+}
+
+// PLUS
+void cMenuManager::PlaceSlot()
+{
+	static char s_note[32];
+	if (!(s_slotMove ? SaveSlots::Move(s_slotShown, s_slotTo) : SaveSlots::Copy(s_slotShown, s_slotTo))) {
+		LayoutSlots(s_slotTo, s_slotMove ? "COULD NOT MOVE IT" : "COULD NOT COPY IT");
+		return;
+	}
+	snprintf(s_note, sizeof(s_note), "%s FROM SLOT %d", s_slotMove ? "MOVED" : "COPIED", s_slotShown + 1);
+	s_slotNote = s_note;
+	s_slotShown = s_slotTo;
+	PopMenu(1, 1);
 }
 
 // FUNCTION: LEGORACERS2 0x420be0
@@ -3179,13 +3229,13 @@ int cMenuManager::SelectMenuItem()
 			m_LoadSaveState = tMenuLoadSaveSavingOptions;
 			PushMenu(tMenuLoadSaveYesNo, tMenuControlSameAsParent, 0);
 			break;
-		case 3: {
-			int to = SaveSlots::Copy(slot);
-			char note[32];
-			snprintf(note, sizeof(note), "COPIED FROM SLOT %d", slot + 1);
-			LayoutSlots(to < 0 ? slot : to, to < 0 ? "COULD NOT COPY IT" : note);
+		case 3:
+			s_slotTo = SaveSlots::FirstEmpty();
+			if (s_slotTo < 0) {
+				s_slotTo = (slot + 1) % SaveSlots::c_count;
+			}
+			PushMenu(tMenuPlusSlotTo, tMenuControlSameAsParent, 0);
 			break;
-		}
 		case 4:
 			pMenuItems[10]->End(); // the driver would stand in front of the question
 			m_YesNoSubMenuCurrTask = tYesNoSubMenuTaskDeleteSlot;
@@ -3200,6 +3250,49 @@ int cMenuManager::SelectMenuItem()
 		}
 		break;
 	}
+	case tMenuPlusSlotTo: // PLUS
+		switch (item) {
+		case 1:
+		case 2: {
+			s_slotMove = item == 2;
+			SaveSlots::sInfo info; // what would be lost
+			SaveSlots::GetInfo(s_slotTo, info);
+			if (info.m_State == SaveSlots::eEmpty && !SaveSlots::Unsaved(s_slotTo)) {
+				PlaceSlot();
+				break;
+			}
+			char name[12];
+			char line[40];
+			int i;
+			for (i = 0; i < 11 && info.m_Name[i]; i++) {
+				name[i] = (char) info.m_Name[i];
+			}
+			name[i] = 0;
+			if (info.m_State != SaveSlots::eGood) {
+				snprintf(line, sizeof(line), "%s", info.m_State == SaveSlots::eEmpty ? "NOT SAVED YET" : "THIS FILE IS DAMAGED");
+			}
+			else if (!info.m_Adventure) {
+				snprintf(line, sizeof(line), "%s: NO ADVENTURE YET", name);
+			}
+			else {
+				snprintf(line, sizeof(line), "%s: %d OF 35 BRICKS", name, info.m_Bricks);
+			}
+			PlusText::SetOwn(SaveSlots::c_count + 1, line);
+			snprintf(line, sizeof(line), "REPLACE SLOT %d?", s_slotTo + 1);
+			PlusText::SetOwn(SaveSlots::c_count, line);
+			pMenuItems[10]->End(); // the driver would stand in front of the question
+			m_YesNoSubMenuCurrTask = tYesNoSubMenuTaskReplaceSlot;
+			StartYesNoSubMenu(sPoint(0.5f, 0.5f), 0, -1, -1, PlusText::eOwn + SaveSlots::c_count, PlusText::eOwn + SaveSlots::c_count + 1);
+			break;
+		}
+		case 5:
+			PopMenu(1, 1);
+			break;
+		default:
+			result = 0;
+			break;
+		}
+		break;
 	case tMenuChooseMCSlot:
 		switch (item) {
 		case 0:
@@ -4461,6 +4554,14 @@ void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData& p_input)
 			}
 			break;
 		}
+		case tMenuPlusSlotTo: { // PLUS
+			int slot = ((cStringSelect*) pMenuItems[9])->m_Selected;
+			slot += slot >= s_slotShown;
+			if (slot != s_slotTo) {
+				LayoutSlots(slot, 0);
+			}
+			break;
+		}
 		case tMenuPlusSwitches: // PLUS: a button code may have changed one
 		case tMenuPlusUnlock:
 			LayoutCheats(s_cheatNote);
@@ -4883,7 +4984,7 @@ void cMenuManager::StartYesNoSubMenu(const sPoint& p_a, int p_b, int p_c, int p_
 void cMenuManager::SetMenuClipWindow(const sPoint& p_min, const sPoint& p_max)
 {
 	int i;
-	for (i = 0; i < (CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock ? 14 : CurrMenuType == tMenuPlusSlots ? 13 : 8); i++) { // PLUS: 8
+	for (i = 0; i < (CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock ? 14 : CurrMenuType == tMenuPlusSlots || CurrMenuType == tMenuPlusSlotTo ? 13 : 8); i++) { // PLUS: 8
 		if (i == 8) {
 			continue; // the help text outside the box
 		}

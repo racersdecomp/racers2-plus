@@ -23,15 +23,15 @@ const wchar_t* const PlusText::c_texts[PlusText::eEnd - PlusText::eFirst] = {L"G
 	L"STEAM DECK ~~@0c0~~@0c1~~@0c8~~@0c9", L"KEYBOARD",
 	L"FRAME LIMIT", L"DRAW DISTANCE", L"RENDERER", L"MORE", L"UI OFFSET", L"SCREEN'S RATE", L"30 FPS", L"60 FPS", L"90 FPS", L"120 FPS",
 	L"144 FPS", L"165 FPS", L"240 FPS", L"NO LIMIT", L"NEAR", L"MEDIUM", L"FAR", L"FURTHEST", L"SDL", L"DIRECT3D 8", L"RENDERER: FROM THE NEXT START", L"DISPLAY", L"FULL SCREEN", L"WINDOW",
-	L"SLOT", L"COPY", L"DELETE", L"DELETE THIS SAVE?",
+	L"SLOT", L"COPY", L"DELETE", L"COPY / MOVE", L"MOVE", L"TO", L"DELETE THIS SAVE?",
 	L"UNLOCK IT FOR GOOD?", L"CHANGE YOUR ADVENTURE?"};
 
-wchar_t PlusText::g_own[PlusText::eOwnCount][24];
+wchar_t PlusText::g_own[PlusText::eOwnCount][40];
 
 void PlusText::SetOwn(int p_index, const char* p_text)
 {
 	int i = 0;
-	for (; p_text[i] && i < 23; i++) {
+	for (; p_text[i] && i < 39; i++) {
 		g_own[p_index][i] = (unsigned char) p_text[i];
 	}
 	g_own[p_index][i] = 0;

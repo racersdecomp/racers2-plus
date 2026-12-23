@@ -98,12 +98,26 @@ typing. The existing GameSave is slot 1, untouched; slots are plain files.
 
 - LOAD / SAVE is one page with eight slots. Files: `Saved Games/GameSave`, `GameSave2` to `GameSave8`. The slot last loaded or saved is loaded at the
   next start (`slot` in `plus.cfg`).
-- SAVE GAME writes the slot in play only; COPY goes to the first empty slot.
+- SAVE GAME writes the slot in play only.
 - NEW GAME in 1 PLAYER goes to the slot in play if that has no adventure yet, else to the first empty one, and starts with nothing
   won; settings stay. With all eight full it cannot be chosen (ALL SLOTS ARE IN USE). On the LOAD / SAVE page it goes to the empty slot shown.
 - A new adventure is saved as soon as its world is there. One that is left before that leaves the slot in play as it was.
 - Nothing is destroyed: DELETE moves the files to `Saved Games/Old saves/`, with date and time in the name. A damaged file is shown as such, cannot
   be loaded, and is moved there before anything is written in its place.
+
+### Copy and move (decided, review)
+
+Asked for: "can we add a "copy/move save to slot"". In the game (LOAD / SAVE > COPY / MOVE) and on the site's Saves page.
+
+- The page shows what is in the slot chosen; it opens with the first empty one. A slot with a save asks REPLACE SLOT 3? with that save's name
+  and golden bricks, NO first. What is replaced goes to `Old saves` with its backups. A damaged save can be replaced, not copied or moved.
+- **Move** takes the slot's `.bak` and `.previous` along and leaves the old slot empty. **Copy** takes the save alone: the backups are the history of
+  the slot it came from, and the new one starts its own with its first save.
+- The slot in play and `slot` in `plus.cfg` follow a move: the game goes on, and saves by itself, where the save is now. A copy changes neither.
+- If the slot in play is the one replaced, it stays in play and what is in it now is loaded; else the next autosave would bring the old one back.
+- What is there is put aside first, then the save is renamed (move) or written whole (copy). If a step fails, all is put back. If the program ends in
+  between, every save is still in a slot or in `Old saves`; the next start may then load another slot.
+- The site's mark "Classic" follows a move, on the page and in the game there. The desktop's Classic and the original always read slot 1.
 
 ## Autosave (review)
 

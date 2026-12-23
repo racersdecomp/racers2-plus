@@ -93,8 +93,28 @@ int CopyFile(const char* p_from, const char* p_to)
 	return good;
 }
 
+// The files that a copy or a move has renamed so far, to put them back if it cannot be finished.
+struct sRenamed {
+	enum { c_max = 6 };
+	char m_From[c_max][c_path];
+	char m_To[c_max][c_path];
+	int m_Count;
+};
+
+int Rename(const char* p_from, const char* p_to, sRenamed* p_done)
+{
+	if (!Platform::RenameFile(p_from, p_to)) {
+		return 0;
+	}
+	if (p_done && p_done->m_Count < sRenamed::c_max) {
+		strcpy(p_done->m_From[p_done->m_Count], p_from);
+		strcpy(p_done->m_To[p_done->m_Count++], p_to);
+	}
+	return 1;
+}
+
 // Moves a slot's file to "Old saves", under a name nothing has. 1: done, or there is none.
-int SetAside(int p_slot, const char* p_suffix)
+int SetAside(int p_slot, const char* p_suffix, sRenamed* p_done = 0)
 {
 	if (!Exists(p_slot, p_suffix)) {
 		return 1;
@@ -115,7 +135,7 @@ int SetAside(int p_slot, const char* p_suffix)
 		snprintf(to + length, sizeof(to) - length, "\\%04d-%02d-%02d %02d.%02d.%02d-%d %s%s%s", now.m_Year, now.m_Month, now.m_Day,
 			now.m_Hour, now.m_Minute, now.m_Second, i, g_saveFileName, number, p_suffix);
 		if (!Platform::PathExists(to)) {
-			return Platform::RenameFile(from, to);
+			return Rename(from, to, p_done);
 		}
 	}
 	return 0;
@@ -257,21 +277,75 @@ int Load()
 	return 1;
 }
 
-int Copy(int p_slot)
+static int Place(int p_from, int p_to, int p_move)
 {
-	int to = FirstEmpty();
-	if (to < 0 || Read(p_slot, s_buffer) != eGood) {
-		return -1;
+	if (p_from == p_to || Read(p_from, s_buffer) != eGood) {
+		return 0;
 	}
-	char source[c_path];
-	char target[c_path];
-	Path(source, p_slot, "");
-	Path(target, to, "");
-	if (!CopyFile(source, target)) {
-		return -1;
+	static const char* const c_files[3] = {"", c_backups[0], c_backups[1]};
+	static sRenamed s_done;
+	s_done.m_Count = 0;
+	int i;
+	int good = 1;
+	for (i = 0; i < 3 && good; i++) {
+		good = SetAside(p_to, c_files[i], &s_done); // backups that were left without their save, too
 	}
-	s_backedUp[to] = 0;
-	return to;
+	char from[c_path];
+	char to[c_path];
+	if (!p_move && good) {
+		Path(from, p_from, "");
+		Path(to, p_to, "");
+		good = CopyFile(from, to);
+		if (!good) {
+			SetAside(p_to, ""); // written, but not what it should be
+		}
+	}
+	for (i = 0; i < 3 && p_move && good; i++) { // the save first: if the program ends here, only a backup is left behind
+		if (Exists(p_from, c_files[i])) {
+			Path(from, p_from, c_files[i]);
+			Path(to, p_to, c_files[i]);
+			good = Rename(from, to, &s_done);
+		}
+	}
+	if (!good) {
+		while (s_done.m_Count > 0) {
+			s_done.m_Count--;
+			Platform::RenameFile(s_done.m_To[s_done.m_Count], s_done.m_From[s_done.m_Count]);
+		}
+		return 0;
+	}
+
+	s_backedUp[p_to] = p_move && s_backedUp[p_from];
+	if (p_move) {
+		s_backedUp[p_from] = 0;
+		if (PlusSettings::Get(PlusSettings::eSlot) == p_from + 1) {
+			PlusSettings::Set(PlusSettings::eSlot, p_to + 1);
+		}
+	}
+	if (p_move && p_from == s_inPlay) {
+		s_inPlay = p_to; // the game's data goes on as it is
+	}
+	else if (p_to == s_inPlay) {
+		// The next autosave would write the replaced one over it.
+		LoadNext(p_to);
+		gTheGameManager.pSecondaryManager->ReadSaveGameFile();
+	}
+	return 1;
+}
+
+int Copy(int p_from, int p_to)
+{
+	return Place(p_from, p_to, 0);
+}
+
+int Move(int p_from, int p_to)
+{
+	return Place(p_from, p_to, 1);
+}
+
+int Unsaved(int p_slot)
+{
+	return p_slot == s_inPlay && s_unsaved;
 }
 
 int Delete(int p_slot)
