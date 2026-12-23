@@ -684,6 +684,43 @@ static int TestMovies(char* p_files)
 	return failed;
 }
 
+#ifdef _WIN32
+static bool Above(HWND p_a, HWND p_b)
+{
+	for (HWND window = GetTopWindow(NULL); window; window = GetWindow(window, GW_HWNDNEXT)) {
+		if (window == p_a || window == p_b) {
+			return window == p_a;
+		}
+	}
+	return false;
+}
+
+// Alt-Tab from full screen, twice: the window gone to is seen, and the game's comes back over it.
+static void TestSwitch()
+{
+	CHECK(Platform::OpenWindow("platform test", 0, 0, 0, 0, 1));
+	HWND game = (HWND) SDL_GetPointerProperty(SDL_GetWindowProperties((SDL_Window*) Platform::SdlWindow()),
+		SDL_PROP_WINDOW_WIN32_HWND_POINTER, NULL);
+	HWND other = CreateWindowA("STATIC", "another program", WS_POPUP | WS_VISIBLE, 50, 50, 300, 200, NULL, NULL, NULL, NULL);
+	for (int i = 0; i < 4; i++) {
+		HWND to = i & 1 ? game : other, from = i & 1 ? other : game;
+		BringWindowToTop(to); // Windows does both in one; Wine without a window manager only gives the focus
+		SetForegroundWindow(to);
+		for (int k = 0; k < 20; k++) {
+			Pump();
+			SDL_Delay(5);
+		}
+		if (GetForegroundWindow() != to) {
+			printf("platform test: Alt-Tab not tried: Windows does not give the foreground to this program\n");
+			break;
+		}
+		CHECK(Above(to, from));
+	}
+	DestroyWindow(other);
+	Platform::CloseWindow();
+}
+#endif
+
 int GameMain(char* p_cmdLine)
 {
 	if (!Platform::Init()) {
@@ -698,6 +735,9 @@ int GameMain(char* p_cmdLine)
 	TestMouse();
 	TestGamepad();
 	TestFiles();
+#ifdef _WIN32
+	TestSwitch();
+#endif
 	TestSound();
 	TestStream();
 	Platform::Quit();
