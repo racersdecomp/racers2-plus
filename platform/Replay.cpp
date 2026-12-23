@@ -197,6 +197,19 @@ void RunTimers()
 	s_in = 0;
 }
 
+enum { c_mixed = 1470 }; // a step at 44100 Hz
+
+FILE* s_audio;
+
+void Hear(int p_frames)
+{
+	static float s_mix[c_mixed * 2];
+	Platform::SoundRender(s_mix, p_frames, 44100);
+	if (s_audio) {
+		fwrite(s_mix, 2 * sizeof(float), p_frames, s_audio);
+	}
+}
+
 #ifdef _WIN32
 // A crash as addresses of the exe (at its preferred base, for llvm-symbolizer), in the state file.
 LONG CALLBACK Crash(EXCEPTION_POINTERS* p_info)
@@ -256,6 +269,10 @@ void Start()
 	if (perTick) {
 		sscanf(perTick, "%u,%u", &s_perTick, &s_perTickFrom);
 		s_perTick = SDL_clamp(s_perTick, 1u, 100u);
+	}
+	const char* audio = getenv("LR2_REPLAY_AUDIO");
+	if (audio) {
+		s_audio = fopen(audio, "wb");
 	}
 	ParseKeys(getenv("LR2_REPLAY_KEYS"));
 	ParsePads(getenv("LR2_REPLAY_PADS"), getenv("LR2_REPLAY_PAD"));
@@ -437,12 +454,14 @@ void Frame()
 	s_us += s_part ? c_step / parts : c_step - c_step / parts * (parts - 1);
 	if (between) {
 		RunTimers();
+		if (s_audio) {
+			Hear(c_mixed / parts);
+		}
 		return;
 	}
 	s_frames++;
 	RunTimers();
-	static float s_mixed[1470 * 2]; // a frame at 44100 Hz
-	Platform::SoundRender(s_mixed, 1470, 44100);
+	Hear(s_audio ? c_mixed - c_mixed / parts * (parts - 1) : c_mixed);
 	fprintf(s_file, "%u ", s_frames);
 	if (s_writer) {
 		s_writer(s_file);
@@ -455,6 +474,9 @@ void Frame()
 	if (s_stop && s_frames >= s_stop) {
 		fprintf(s_file, "end %u\n", s_frames);
 		fclose(s_file);
+		if (s_audio) {
+			fclose(s_audio);
+		}
 		_exit(0); // not the game's shutdown: what is compared is done
 	}
 }

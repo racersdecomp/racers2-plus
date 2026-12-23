@@ -20,6 +20,10 @@ HRESULT SoundCreate(IDirectSound8** p_out);
 // For tests: before SoundCreate, p_use 0 opens no device, and SoundRender() is the only thing that plays.
 void SoundUseDevice(int p_use);
 
+// PLUS: 1: a 3D sound straight ahead at its minimum distance is as loud as a plain one; 0 (the default): 7.8 dB down, as
+// DirectSound has it.
+void Sound3DFullVolume(int p_full);
+
 // One streamed source beside the game's buffers, for the movies: p_read fills up to p_frames stereo frames (floats, left
 // then right) at p_rate and says how many; it is called from the mixer's thread. Full volume, with or without the focus.
 // Opens the audio device if the game's sound has not. 0 without a device; the one stream before it stops.

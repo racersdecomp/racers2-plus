@@ -32,6 +32,7 @@ enum { c_deviceRate = 48000, c_block = 480, c_notifies = 16 };
 SDL_Mutex* s_lock;
 SDL_AudioStream* s_stream;
 int s_useDevice = 1;
+float s_centre = c_centre; // PLUS: Sound3DFullVolume
 int s_focus = 1;
 
 struct sLocked {
@@ -560,7 +561,7 @@ struct Buffer : public IDirectSoundBuffer {
 		if (kept > 0) {
 			gain *= p.m_Min / kept;
 		}
-		gain *= powf(10.0f, c_centre / 20);
+		gain *= powf(10.0f, s_centre / 20);
 
 		const D3DVECTOR& top = s_listener.m_Top;
 		const D3DVECTOR& front = s_listener.m_Front;
@@ -834,6 +835,9 @@ ULONG Device::Release()
 
 bool SDLCALL FocusWatch(void*, SDL_Event* p_event)
 {
+	if (!s_useDevice) {
+		return true; // a replay hears itself whatever window is in front
+	}
 	if (p_event->type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
 		s_focus = 1;
 	}
@@ -946,6 +950,11 @@ void StreamStop(void* p_user)
 		s_source.m_Read = NULL;
 	}
 	CloseOutput(); // not under the lock: it waits for the mixer's thread
+}
+
+void Sound3DFullVolume(int p_full)
+{
+	s_centre = p_full ? 0.0f : c_centre;
 }
 
 void SoundUseDevice(int p_use)
