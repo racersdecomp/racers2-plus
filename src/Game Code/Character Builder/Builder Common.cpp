@@ -19,6 +19,7 @@
 #include "Game Code/Game Control/Game View.h"
 #include "Engine/Render/Render Object.h"
 #include "Engine/Physics/Rigid Physics.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include <stdio.h>
 
 #include <math.h>
@@ -239,6 +240,8 @@ cScrollingMenu::cScrollingMenu(int p_capacity)
 	  m_pCurrent(0), m_Icons()
 {
 	int i;
+
+	m_numShown[0] = m_numShown[1] = 0; // PLUS
 
 	for (i = 0; i < 0x32; i++) {
 		m_Objects[i] = 0;
@@ -1008,6 +1011,7 @@ int cScrollingMenu::Update(float p_dt)
 	m_numObjects = 0;
 	m_numCarDisplays = 0;
 	m_numTexts = 0;
+	ShownBegin(); // PLUS
 	if (m_Time > p_dt) {
 		m_Time = m_Time - p_dt;
 		switch (m_State) {
@@ -1210,6 +1214,55 @@ void cScrollingMenu::InitIconCarDisplays()
 	}
 }
 
+// PLUS
+void cScrollingMenu::ShownBegin()
+{
+	memcpy((void*) m_Shown[0], (const void*) m_Shown[1], m_numShown[1] * sizeof(sShownItem));
+	m_numShown[0] = m_numShown[1];
+	m_numShown[1] = 0;
+}
+
+// PLUS: 0: it was not to be seen. A row that goes round can have the item twice: the nearer one.
+const cScrollingMenu::sShownItem* cScrollingMenu::ShownBefore(sMenuItemInternal* p_item, float p_x)
+{
+	const sShownItem* found = 0;
+	float nearest = cScrollingMenu::ICON_SIZE + cScrollingMenu::ICON_SPACING; // a tick moves it less than that
+	for (int i = 0; i < m_numShown[0]; i++) {
+		float distance = fabsf(m_Shown[0][i].m_X - p_x);
+		if (m_Shown[0][i].m_pItem == p_item && distance < nearest) {
+			nearest = distance;
+			found = &m_Shown[0][i];
+		}
+	}
+	return found;
+}
+
+// PLUS: 0: not kept
+cScrollingMenu::sShownItem* cScrollingMenu::ShownNow(sMenuItemInternal* p_item, float p_x, float p_y)
+{
+	if (!SubFrame::On() || m_numShown[1] == 0x40) {
+		return 0;
+	}
+	sShownItem* now = &m_Shown[1][m_numShown[1]++];
+	now->m_pItem = p_item;
+	now->m_X = p_x;
+	now->m_Y = p_y;
+	return now;
+}
+
+// PLUS: p_object is at p_place's item now
+static void BlendIcon(cGeneralStatic* p_object, const Vector& p_place, const Vector* p_before)
+{
+	cRenderObject* icon = p_object->pRenderObject;
+	Vector from = icon->Pos;
+	if (p_before) {
+		from += *p_before;
+		from -= p_place;
+	}
+	SubFrame::CameFrom(&icon->Pos.x, p_before ? &from.x : 0, 3);
+	SubFrame::CameFrom(&icon->Rot.V.x, 0, 4);
+}
+
 // FUNCTION: LEGORACERS2 0x4626e0
 void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, float p_x, float p_y)
 {
@@ -1228,6 +1281,8 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 			if (0.5f - cScrollingMenu::SCALE_AREA_X <= x && x <= cScrollingMenu::SCALE_AREA_X + 0.5f) {
 				size = (((cScrollingMenu::SCALE_AREA_X - AbsBits(x - 0.5f)) * cScrollingMenu::INV_SCALE_AREA_X) * (cScrollingMenu::ENLARGED_ICON_SIZE - cScrollingMenu::ICON_SIZE)) + cScrollingMenu::ICON_SIZE;
 			}
+			const sShownItem* before = ShownBefore(p_item, x); // PLUS
+			sShownItem* now = ShownNow(p_item, x, y);           // PLUS
 			if (p_item->m_Type == eScrollingMenuItemType_Sprite) {
 				cOverlay* sprite = m_Sprites[m_numSprites];
 				{
@@ -1243,6 +1298,15 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				ssize.m_X = size;
 				sprite->SetSize(ssize);
 				sprite->SetVisibility(1);
+				if (now) { // PLUS
+					now->m_Look = sprite->Desc;
+					if (before) {
+						SubFrame::CameFrom(sprite, before->m_Look);
+					}
+					else {
+						SubFrame::Fresh(sprite);
+					}
+				}
 			}
 			else if (p_item->m_Type == eScrollingMenuItemType_Model) {
 				cGeneralStatic* obj = m_Objects[m_numObjects];
@@ -1273,6 +1337,10 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				CalculateRotationQuat(quat, p_item->m_Rotation);
 				obj->SetOrientation(quat);
 				ShowObject(obj);
+				if (now) { // PLUS
+					now->m_Place = pos;
+					BlendIcon(obj, pos, before ? &before->m_Place : 0);
+				}
 
 				int index = p_item->m_ChassisIndex;
 				if (index != -1) {
@@ -1338,6 +1406,9 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 							obj->SetPosition(wv);
 							if (i & 1) obj->SetOrientation(quat);
 							else obj->SetOrientation(flip);
+							if (now) { // PLUS
+								BlendIcon(obj, pos, before ? &before->m_Place : 0);
+							}
 							if (entry->m_Type <= 8) {
 								ShowObject(obj);
 							}
@@ -1377,7 +1448,10 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				pos.z = pos.z + p_item->m_Offset.z;
 				Quaternion quat;
 				CalculateRotationQuat(quat, p_item->m_Rotation);
-				effect->SetNewCar((sBrickCreationWrapper*) p_item->m_Creation, pos, quat, 0);
+				effect->SetNewCar((sBrickCreationWrapper*) p_item->m_Creation, pos, quat, 0, before ? &before->m_Place : 0); // PLUS: before
+				if (now) { // PLUS
+					now->m_Place = pos;
+				}
 			}
 
 			if (p_item->m_Values[dir] >= 0) {
@@ -1397,6 +1471,14 @@ void cScrollingMenu::SetTierIconPositions(int p_row, sMenuItemInternal* p_item, 
 				tpos.m_Y = y - 0.04f;
 				text->SetPosition(tpos, -1);
 				text->SetText((unsigned char*) name.Name, 9, 0);
+				if (now) { // PLUS
+					sPoint from = text->Desc.Position;
+					if (before) {
+						from.m_X += before->m_X - x;
+						from.m_Y += before->m_Y - y;
+					}
+					SubFrame::CameFrom(text, from);
+				}
 			}
 		}
 		float limit = 1.1f - step;

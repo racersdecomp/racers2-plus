@@ -140,6 +140,8 @@ Harness only (the game was right, the check was not)
   frames a second, and the shockwave's sparks stay in place above 60 (PLUS.md "High refresh rate").
 - Plus: the checkpoint sound (and others without a place) no longer goes missing with many cars near, a bug of the original's:
   it was ranked by the distance an earlier sound had left in its slot (PLUS.md "Checkpoint sound in a crowd").
+- Plus: cars to choose from (CHOOSE CAR, the lobby, the car builder) and the builders' rows of icons no longer come apart for a
+  tick above 30 frames a second when the car changes or the row moves; plus's own blending did it (PLUS.md "High refresh rate").
 - Plus: DISPLAY on the GRAPHICS page changes between full screen and a window while the game runs.
 - Plus: the first start asks for the game's files (a disc image, the disc or an installed folder) and sets them up; LINUX.md
   "First start".

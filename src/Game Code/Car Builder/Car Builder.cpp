@@ -20,6 +20,7 @@
 #include "Game Code/Bricks/Brick Builder.h"
 #include "Game Code/Bricks/Unique Blocks.h"
 #include "Game Code/Car Builder/Car Display.h"
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 
 #include "Game Code/Game Objects/Minifigs.h"
@@ -323,6 +324,7 @@ void cCarBuilderManager::Initialise(cFont* p_font, int p_player)
 	m_pObject = new cBrickManager(&desc);
 	m_pObject->InitialiseObject();
 
+	m_pFramedCar = 0; // PLUS
 	m_pCarDisplay = new cCarDisplay(m_pObject->m_pUniqueBricks);
 	m_pCarDisplay->Initialise();
 	m_MenuA.Build(CarBuilderProps, NumCarBuilderProps);
@@ -1510,6 +1512,14 @@ void cCarBuilderManager::UpdateCameras(float p_dt)
 	Vector target = off;
 	target += ThreeDCameraTargetOffset;
 	m_Ptrs2[1]->PointAtThereFromHere(eye, target, ThreeDCameraUpDir);
+	if (SubFrame::On() && !(m_Flags & 4) && m_pFramedCar != m_pCarDisplay->m_pNewCar) { // PLUS: at the new car at once, not in a tick
+		m_pFramedCar = m_pCarDisplay->m_pNewCar;
+		for (int i = 0; i < 2; i++) {
+			if (m_Ptrs2[i]->pPhysicsObject) {
+				m_Ptrs2[i]->pPhysicsObject->StoreOldPQ();
+			}
+		}
+	}
 	m_OrbitAngle = p_dt * m_OrbitSpeed + m_OrbitAngle;
 }
 

@@ -142,6 +142,9 @@ another track. Then a dozen engine sounds nearby take all the places and the che
 - The original's shockwave sparks flew off above 60 frames a second (each drawing moved them on from the last); mended.
 - A picture's colour is blended only while it stays the same picture: the menus' backgrounds change both at once, and flashed red or
   yellow for a frame. Test: `tools/flash_test.py` looks at every frame of a walk through the menus.
+- What a menu's slot shows is blended from where that thing was, not from what the slot showed before: cars to choose from came
+  apart, bricks jumping up and down, whenever the car changed or the builder's row moved on. A car not there a tick ago is not
+  blended, nor are the builder's cameras and driver when the car changes. Test: `tools/carselect_test.py`.
 - Off under `/stretch`. Test: `tools/rate_test.py` runs the same race with one and with several frames a tick and compares the
   state of every tick.
 
