@@ -93,7 +93,7 @@ void Block(float p_x, float p_y, float p_width, float p_height, unsigned int p_c
 }
 
 // The loading screen's brick (its "equaliser <world>.tga"): a flat square with two short studs, a colour per world.
-// The same shapes in the same proportions, drawn here because that art is only loaded while loading.
+// The same shapes, the body a little shorter, drawn here because that art is only loaded while loading.
 unsigned int BrickColour()
 {
 	switch (gpRaceData->WorldID) { // 0xRRGGBB
@@ -114,13 +114,13 @@ unsigned int BrickColour()
 // The brick standing on p_bottom, p_squash times its height (and as much wider).
 void Brick(float p_centre, float p_bottom, float p_squash, unsigned int p_colour, cTextureBlends& p_state)
 {
-	const float side = 0.052f; // of the width; the art's body is 40 x 40 texels
+	const float side = 0.052f; // of the width, for 40 texels: the art's body is 40 x 40, this one 40 x 32
 	float width = side * (2.0f - p_squash);
 	float texelX = width / 40.0f;
 	float texelY = side * (4.0f / 3.0f) * p_squash / 40.0f;
 	float left = p_centre - width * 0.5f;
-	float top = p_bottom - 40.0f * texelY;
-	Block(left, top, width, 40.0f * texelY, p_colour, p_state);
+	float top = p_bottom - 32.0f * texelY;
+	Block(left, top, width, 32.0f * texelY, p_colour, p_state);
 	for (int i = 0; i < 2; i++) {
 		Block(left + (3.0f + i * 20.0f) * texelX, top - 8.0f * texelY, 14.0f * texelX, 6.0f * texelY, p_colour, p_state);
 	}
