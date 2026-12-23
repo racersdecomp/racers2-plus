@@ -81,6 +81,11 @@ SDL_FIXES = {
         ("    return prevent_default;\n}\n\nstatic EM_BOOL Emscripten_HandleKeyPress(",
          "    return prevent_default && scancode != SDL_SCANCODE_F11;\n}\n\nstatic EM_BOOL Emscripten_HandleKeyPress("),
     ],
+    "src/audio/emscripten/SDL_emscriptenaudio.c": [
+        # an event still waiting when the device was closed ran on the freed device once another was open
+        ("SDL3.audio_playback.scriptProcessorNode.disconnect();",
+         "SDL3.audio_playback.scriptProcessorNode['onaudioprocess'] = null; SDL3.audio_playback.scriptProcessorNode.disconnect();"),
+    ],
 }
 
 
