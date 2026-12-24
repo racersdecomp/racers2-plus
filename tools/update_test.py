@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LINUX = ROOT / "port/linux"
-SCRIPTS = ("lr2.sh", "play.sh", "update.sh", "launcher.sh")
+SCRIPTS = ("lr2.sh", "play.sh", "update.sh", "launcher.sh", "add-to-steam.sh")
 # The stand-in: writes down what was started, then does what its version is for.
 PROGRAM = """#!/bin/sh
 here=$(dirname "$(readlink -f "$0")")
@@ -591,6 +591,8 @@ def real(tmp, shell, game, upstream):
         sys.exit("--real needs a display")
     source = ROOT / "build-linux/lr2-plus-linux"
     files = {f.relative_to(source).as_posix(): f.read_bytes() for f in source.rglob("*") if f.is_file()}
+    if files["BUILD"].split()[2] != b"site":
+        sys.exit("--real needs a package that follows the site: python3 tools/linux.py package --site")
     first = files | {"BUILD": b"0123456789abcdef 1000 site\n"}
     p = Player(tmp, shell, {k: v for k, v in first.items() if "/" not in k}, "lr2-plus-linux")
     shutil.rmtree(p.dir / "game")

@@ -22,6 +22,17 @@
 #else
 #include <unistd.h>
 #endif
+#ifdef __linux__
+#define SETUP_STEAM // the package's part for Steam's library
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <stdarg.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <time.h>
+#endif
 
 using GameFiles::c_path;
 
@@ -490,11 +501,11 @@ struct sItem {
 	char m_Value[64];      // ePage_Settings: what left and right change
 	int m_Id;
 };
-enum { eId_Play = -20, eId_Files, eId_Settings, eId_Online, eId_Address, eId_Usual, eId_Check };
+enum { eId_Play = -20, eId_Files, eId_Settings, eId_Online, eId_Address, eId_Usual, eId_Check, eId_Steam, eId_SteamAdd, eId_SteamRemove };
 enum { eId_Browse = -1, eId_Again = -2, eId_Quit = -3, eId_Up = -4, eId_Use = -5, eId_Copy = -6, eId_Back = -7, eId_Start = -8, eId_Skip = -9 };
 
 enum ePage { ePage_Home, ePage_Settings, ePage_Online, ePage_Type, ePage_Search, ePage_Places, ePage_Folder, ePage_Found, ePage_Copy, ePage_Message,
-	ePage_Update };
+	ePage_Update, ePage_Steam };
 ePage s_page;
 ePage s_from; // the page the player came from to ePage_Found or a message: the search, the places or a folder
 int s_again;  // the message is about a copy: back to ePage_Found
@@ -551,6 +562,65 @@ void AddItem(int p_id, const char* p_label, const char* p_detail)
 	item->m_Value[0] = 0;
 }
 
+#ifdef SETUP_STEAM
+// In headers for the file list's sake: port/CMakeLists.txt is part of netplay's version (tools/netplay_build.py), and a player's program
+// need not become another version over Steam's pictures.
+#include "port/linux/steam_art.h"
+#include "port/linux/steam_shortcut.h"
+
+// --- The page for Steam's library
+
+Uint64 s_steamLook; // when to look again whether it was done: something waits for Steam to close; 0: nothing does
+
+void SteamPage(const char* p_text)
+{
+	int plain;
+	int there = InSteam(&plain);
+	ClearList("Steam's library", p_text ? p_text : there ? "It is in the library." : "");
+	AddItem(eId_SteamAdd, there ? "Do it again" : "Add to Steam", "");
+	if (there) {
+		AddItem(eId_SteamRemove, "Remove from Steam", "");
+	}
+	AddItem(eId_Back, "Back", "");
+	s_page = ePage_Steam;
+}
+
+void SteamDo(int p_flags)
+{
+	s_steamLook = 0;
+	s_quiet = 1;
+	int result = SteamShortcut(s_game, p_flags);
+	s_quiet = 0;
+	SDL_Log("launcher: Steam: %s", s_told);
+	if (result == eResult_SteamRuns) {
+		// Something else waits for it: this program ends with Steam, if Steam started it.
+		char script[c_path];
+		const char* own = SDL_GetBasePath();
+		SDL_snprintf(script, sizeof(script), "%sadd-to-steam.sh", own ? own : "");
+		const char* arguments[] = {"sh", script, "--later", p_flags & eSteam_Remove ? "--remove" : NULL, NULL};
+		SDL_Process* process = SDL_CreateProcess(arguments, false);
+		int code = -1;
+		if (process) {
+			SDL_WaitProcess(process, true, &code);
+			SDL_DestroyProcess(process);
+		}
+		char text[1024];
+		if (code) {
+			SDL_snprintf(text, sizeof(text), "Steam is running. Close it, start launcher.sh from the desktop and do this again.");
+		}
+		else {
+			SDL_snprintf(text, sizeof(text), "Steam is running. %s when it closes.\nGaming Mode: STEAM button > Power > Switch to Desktop\nDesktop: Steam > Exit\n"
+				"Not if the computer is restarted or switched off instead.", p_flags & eSteam_Remove ? "Removed" : "Added");
+			s_steamLook = SDL_GetTicks() + 1000;
+		}
+		SteamPage(text);
+		return;
+	}
+	SteamPage(result == eResult_Done ? p_flags & eSteam_Remove ? "Removed. Steam shows it from its next start." :
+		"Done. Steam shows it from its next start." : result == eResult_NoSteam ? "No Steam was found here that somebody has signed in to." : s_told);
+}
+#endif
+
 // --- The first page
 
 void SettingText(int p_setting, char* p_out, int p_size);
@@ -576,6 +646,16 @@ void HomePage(int p_mark)
 	AddItem(eId_Settings, "Settings", detail);
 	const char* rooms = Net::RoomService();
 	AddItem(eId_Online, "Online play", *rooms ? rooms : "No room service is set");
+#ifdef SETUP_STEAM
+	char target[c_path];
+	if (SteamTarget(target)) {
+		FindSteamUsers();
+		if (s_userCount) {
+			int plain;
+			AddItem(eId_Steam, "Add to Steam", InSteam(&plain) ? "In the library" : "");
+		}
+	}
+#endif
 	AddItem(eId_Quit, "Quit", "");
 	for (int i = 0; i < s_count; i++) {
 		if (s_items[i].m_Id == p_mark) {
@@ -1315,6 +1395,9 @@ void Finish(const char* p_folder)
 {
 	SDL_strlcpy(s_game, p_folder, sizeof(s_game));
 	GameFiles::Remember(p_folder); // failing that, it asks again next time
+#ifdef SETUP_STEAM
+	RenewPlainPictures(p_folder);
+#endif
 	HomePage(eId_Play);
 	SDL_strlcpy(s_status, "The game's files are set up.", sizeof(s_status));
 }
@@ -1386,6 +1469,9 @@ void Back()
 	case ePage_Online:
 		StopCheck();
 		HomePage(eId_Online);
+		break;
+	case ePage_Steam:
+		HomePage(eId_Steam);
 		break;
 	case ePage_Search:
 		HomePage(eId_Files);
@@ -1462,6 +1548,15 @@ void Choose()
 	case eId_Online:
 		OnlinePage();
 		return;
+#ifdef SETUP_STEAM
+	case eId_Steam:
+		SteamPage(NULL);
+		return;
+	case eId_SteamAdd:
+	case eId_SteamRemove:
+		SteamDo(id == eId_SteamRemove ? eSteam_Remove : 0);
+		return;
+#endif
 	case eId_Address:
 		StopCheck();
 		TypePage();
@@ -1808,6 +1903,16 @@ void Work()
 	if (s_online) {
 		WorkOnCheck();
 	}
+#ifdef SETUP_STEAM
+	if (s_page == ePage_Steam && s_steamLook && SDL_GetTicks() > s_steamLook) {
+		s_steamLook = SDL_GetTicks() + 1000;
+		if (!SteamRuns()) {
+			s_steamLook = 0;
+			SDL_Delay(1500); // the other one is at it
+			SteamPage(NULL);
+		}
+	}
+#endif
 	if (s_page == ePage_Update) {
 		s_dirty = 1;
 	}
@@ -1971,6 +2076,24 @@ int Take(const char* p_folder)
 	SDL_strlcpy(s_game, p_folder, sizeof(s_game));
 	return 1;
 }
+
+// The game's files outside the launcher: s_game. p_base: the package's folder, with a "/". -> 1: there are some; *p_known: they were chosen once.
+int FindGame(const char* p_base, int* p_known)
+{
+	char folder[c_path];
+	char remembered[c_path];
+	SDL_snprintf(folder, sizeof(folder), "%sgame", p_base);
+	*p_known = GameFiles::Remembered(remembered);
+	// What was chosen in the launcher goes before a folder that lies beside the program.
+	return Take(SDL_getenv("LR2_GAME_DIR")) || (*p_known && Take(remembered)) || Take(p_base) || Take(folder);
+}
+
+void PackageFolder(char* p_out)
+{
+	const char* install = SDL_getenv("LR2_INSTALL"); // an updated version lies further down
+	const char* own = SDL_GetBasePath();
+	SDL_snprintf(p_out, c_path, "%s%s", install ? install : own ? own : "", install ? "/" : "");
+}
 } // namespace
 
 int Chosen()
@@ -1989,6 +2112,18 @@ int Run(const char* p_cmdLine)
 		s_updating = 1;
 		return Screen() < 0 ? eRun_Failed : 0;
 	}
+#ifdef SETUP_STEAM
+	const char* steam = SDL_strcasestr(p_cmdLine, "/steamshortcut"); // add-to-steam.sh, without a window
+	if (steam) {
+		char base[c_path];
+		int known;
+		PackageFolder(base);
+		FindGame(base, &known);
+		const char* images = SDL_getenv("LR2_STEAM_IMAGES");
+		return images ? WriteArt(s_game, images) : SteamShortcut(s_game, (SDL_strcasestr(steam, "remove") ? eSteam_Remove : 0) |
+			(SDL_strcasestr(steam, "dry") ? eSteam_Dry : 0) | (SDL_strcasestr(steam, "wait") ? eSteam_Wait : 0));
+	}
+#endif
 	int asked = SDL_strcasestr(p_cmdLine, "/setup") != NULL;
 	int plain = !p_cmdLine[strspn(p_cmdLine, " ")];
 	if (GameFiles::HasGameData(".")) {
@@ -2003,16 +2138,10 @@ int Run(const char* p_cmdLine)
 		asked = 1;
 	}
 	else {
-		char folder[c_path];
-		char remembered[c_path];
 		char base[c_path];
-		const char* install = SDL_getenv("LR2_INSTALL"); // an updated version lies further down
-		const char* own = SDL_GetBasePath();
-		SDL_snprintf(base, sizeof(base), "%s%s", install ? install : own ? own : "", install ? "/" : "");
-		SDL_snprintf(folder, sizeof(folder), "%sgame", base);
-		int known = GameFiles::Remembered(remembered);
-		// What was chosen in the launcher goes before a folder that lies beside the program.
-		if (Take(SDL_getenv("LR2_GAME_DIR")) || (known && Take(remembered)) || Take(base) || Take(folder)) {
+		int known;
+		PackageFolder(base);
+		if (FindGame(base, &known)) {
 			asked |= plain && !known && FirstTime();
 		}
 		else {

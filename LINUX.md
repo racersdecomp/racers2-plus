@@ -95,6 +95,29 @@ check opens the service's `/v1/check`, which it refuses with a "no": that proves
 `python3 tools/setup_test.py --game DIR [--disc IMAGE]` goes through all of it by scripted pad, with images and archives it makes itself
 (`tools/make_cabinet.py`). A script's run never asks a room service that is not on this computer (`Net::MayAskRooms`).
 
+## Steam's library
+
+`add-to-steam.sh` and the launcher's "Add to Steam" (shown when a Steam with a user is there) make the game a non-Steam game with a name, an icon and pictures.
+Both run the same code, `port/linux/steam_shortcut.h` and `steam_art.h`; `LEGORacers2 /steamshortcut:dry,remove,wait` needs no display.
+
+- **The list**, `userdata/USER/config/shortcuts.vdf`, of every user of every Steam in the home folder (its own, Flatpak, Snap). Other entries are copied byte for
+  byte, which is checked before anything is written; a file that is not understood to its last byte is left alone. The new one is written beside it,
+  read again and renamed over it; the one before stays as `shortcuts.vdf.before-lr2-DATE`. After a removal those behind move up by one.
+- **An entry that starts this `lr2.sh`** is used and not doubled: only name and icon change, not its number, launch options, times or tags. Of several, the one
+  with our name, else the one that Steam named after the file, else the first.
+- **Steam running**: it reads the list at its start and writes all of it whenever something in it changes (starting such a game does). So nothing is written then:
+  exit code 3 and what to do. `--wait` waits for Steam to close; `--later` does so as a systemd unit of the user (`lr2-add-to-steam`), which outlives the
+  launcher that Steam started. A restart of the computer ends it. Nothing ever stops Steam.
+- **The pictures**, in `config/grid/` by the entry's number: 600x900, 920x430, 1920x620, the logo and the icon. They are drawn at the player's from `GAMEDATA.GTC` (the
+  logo without its ground, the menu's bricks and signs). **Neither the source nor the package has any of the game's art**, and `linux.py package` lets no picture in.
+  Without the game's files: plain ones of our own, which the launcher replaces once the files are set up. Our files have a remark in them; others are never
+  replaced or removed.
+- After an update `play.sh` puts the script beside `lr2.sh` if it is not there; it runs the version in use. An update alone never changes anything of Steam's.
+- The code is in headers, taken in by `port/setup.cpp`, because `port/CMakeLists.txt` is part of netplay's version.
+
+`python3 tools/linux.py package`, then `python3 tools/steam_test.py [--launcher] --game DIR`: half a minute, against made-up Steam folders. `add-to-steam.sh --pictures DIR`
+writes the five to look at. The rules about Steam's files are from what is known of them, not from Valve's documentation.
+
 ## What differs from the Windows build
 
 - Full screen is a borderless window over the desktop; the desktop's mode is not changed and the picture is scaled. Without

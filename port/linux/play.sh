@@ -11,6 +11,9 @@ if [ -n "$game" ] && [ -z "$(find -L "$game" -maxdepth 1 -iname gamedata.gtc 2>/
 	exit 78 # lr2.sh says so
 fi
 
+# An update brings add-to-steam.sh, which a person looks for beside lr2.sh. (That one runs the version in use's.)
+[ "$here" != "$install" ] && [ ! -e "$install/add-to-steam.sh" ] && cp -p "$here/add-to-steam.sh" "$install/" 2>/dev/null
+
 log=$install/lr2.log
 if ! touch "$log" 2>/dev/null; then
 	log=${XDG_CACHE_HOME:-$HOME/.cache}/lr2.log
