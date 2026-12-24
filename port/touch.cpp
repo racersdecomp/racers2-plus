@@ -1,6 +1,7 @@
 // touch.h.
 #include "port/touch.h"
 
+#include "Engine/Core/Net Play.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/Pause.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -81,7 +82,10 @@ void Apply(cController* p_controller)
 		if (touch.m_Steer != 0.0f) {
 			data.SetAxis(0, touch.m_Steer);
 		}
-		for (i = 0; i < 10; i++) {
+		// Not pause (9), which the menus' controller has as well, read live: the racers' data is played back a little later, and in
+		// slow frames it came after the pause, which then began again.
+		int buttons = gpNetplay && gpNetplay->Active() ? 10 : 9; // online nothing pauses, and who watches leaves with it
+		for (i = 0; i < buttons; i++) {
 			if (touch.m_Race >> i & 1) {
 				data.SetButton(i, 1.0f);
 			}
