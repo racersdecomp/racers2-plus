@@ -750,7 +750,7 @@ int HasRow(int p_row)
 // Each row is a list of values: how many, and which is chosen.
 int RowCount(int p_row)
 {
-	static const int c_counts[eRow_Count] = {2, 0, SDL_arraysize(c_limits), PlusSettings::eDistance_Count, 2, 11, 11, 9, 2};
+	static const int c_counts[eRow_Count] = {2, 0, SDL_arraysize(c_limits), PlusSettings::eDistance_Count, 2, 11, 11, 9};
 	return p_row == eRow_Size ? s_sizeCount : c_counts[p_row];
 }
 
