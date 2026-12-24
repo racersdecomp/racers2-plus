@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LINUX = ROOT / "port/linux"
-SCRIPTS = ("lr2.sh", "play.sh", "update.sh", "launcher.sh")
+SCRIPTS = ("lr2.sh", "play.sh", "update.sh", "launcher.sh", "add-to-steam.sh")
 # The stand-in: writes down what was started, then does what its version is for.
 PROGRAM = """#!/bin/sh
 here=$(dirname "$(readlink -f "$0")")

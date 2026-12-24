@@ -135,7 +135,7 @@ def glibc_needed(exe):
 
 # All that may be in a package (a "+" at the end: may be missing) and the most bytes of it. The game's own files must never get in.
 CONTENTS = {"LEGORacers2": 8e6, "liblr2online.so+": 6e6, "cacert.pem+": 4e5, "netplay_ranges.txt": 1e5, "lr2.sh": 2e4, "play.sh": 2e4,
-            "update.sh": 2e4, "launcher.sh": 2e4, "README.txt": 3e4, "VERSION": 200, "BUILD": 200}
+            "update.sh": 2e4, "launcher.sh": 2e4, "add-to-steam.sh": 2e4, "README.txt": 3e4, "VERSION": 200, "BUILD": 200}
 
 
 def check_contents(out):
@@ -178,7 +178,7 @@ def package(site=False):
     if not (2, 0) < needs <= (2, 31):
         port.die(f"the program asks for glibc {needs}: more than the Steam Runtime's 2.31")
     shutil.copy2(BUILD / "netplay_ranges.txt", out)  # stripping moves nothing
-    for name in ("lr2.sh", "play.sh", "update.sh", "launcher.sh", "README.txt"):
+    for name in ("lr2.sh", "play.sh", "update.sh", "launcher.sh", "add-to-steam.sh", "README.txt"):
         shutil.copy2(ROOT / "port/linux" / name, out)
     # As the site's build says it (goldenbrick.racing, tools/linux.mjs, which compares).
     (out / "VERSION").write_text(f"LEGO Racers 2 for Linux, {git('describe', '--always', '--dirty', '--exclude=*')}\n")

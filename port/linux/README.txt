@@ -30,14 +30,28 @@ Steam Deck
 ----------
 1. Desktop Mode: put lr2-plus-linux.tar.gz into Downloads, and in a terminal (Konsole): tar -xzf ~/Downloads/lr2-plus-linux.tar.gz -C ~
    That makes the folder /home/deck/lr2-plus-linux, or renews the one that is there; a Steam shortcut to it stays as it is. Put the image of the game's disc into Downloads, or have it on a memory card.
-2. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set the file type at its bottom to All
-   Files). Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
+2. In the same terminal:  ~/lr2-plus-linux/add-to-steam.sh --later   then close Steam (its menu: Steam > Exit) and start it again.
+   "LEGO Racers 2 Plus" is in the library now, with an icon and pictures. ("In Steam's library" below has more.)
+   Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
 3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start opens the launcher: d-pad,
-   A to choose, B to go back. No keyboard or mouse is needed. To have the launcher in the library too, add launcher.sh.
+   A to choose, B to go back. No keyboard or mouse is needed. To have the launcher in the library too: Steam > Games > Add a
+   Non-Steam Game > Browse > launcher.sh (if the list is empty, set the file type at its bottom to All Files).
 4. If lr2.sh does not start, in a terminal (Konsole):
    chmod +x ~/lr2-plus-linux/*.sh ~/lr2-plus-linux/LEGORacers2
 5. You may leave the network off: it plays. Updates come at the next start with a connection.
 Hints show the Deck's own buttons; with another pad connected, that pad's.
+
+In Steam's library
+------------------
+launcher.sh > Add to Steam, or add-to-steam.sh in a terminal (over SSH too), gives the game its name, an icon and pictures in Steam's
+library, for everybody who has signed in to Steam here. The pictures are made on your computer from your own game files; before
+those are set up there are plain ones, and the launcher changes them by itself later.
+A shortcut to lr2.sh that you made before is used: its launch options, playing time and collections stay. (If it had another name,
+choose its controller layout again if need be: Steam may remember that by the name.) Pictures of your own stay as well.
+Steam must be closed for it, because it would write its own list over the new one. If it is running, the launcher (or
+add-to-steam.sh --later) waits in the background until it closes. In Gaming Mode: STEAM button > Power > Switch to Desktop. Do not
+restart the Deck instead: that ends what is waiting. Steam's list as it was before is kept beside the new one.
+add-to-steam.sh --dry-run only says what it would do, --remove takes it out again.
 
 A folder named "game" beside lr2.sh with the game's files, as earlier versions wanted it, still works.
 
