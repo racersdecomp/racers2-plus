@@ -11,7 +11,7 @@ On Linux, no root; needs python3, cmake and ninja.
 python3 -I tools/fetch_portable_toolchain.py --linux   # once: llvm-mingw, SDL3's source, the Steam Runtime's SDK (pinned, SHA-256 checked)
 python3 tools/linux.py build                           # build-linux/LEGORacers2; the first time also SDL3 (under a minute)
 python3 tools/linux.py test                            # the platform layer's test (needs a display: Xvfb will do)
-python3 tools/linux.py package                         # build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz, for players (--site: "Updates")
+python3 tools/linux.py package                         # build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz, for players
 python3 tools/linux.py symbolize lr2.log               # the functions of a crash in a player's log (same build)
 ```
 
@@ -28,34 +28,15 @@ driver, the exit code and the addresses of a crash.
 
 ## Install
 
-`curl -fsSL https://goldenbrick.racing/linux/install.sh | sh` (`port/linux/install.sh`): fetches the site's package, checks it, puts it into `~/lr2-plus-linux`, into the
-applications menu and, where there is Steam, into its library (`add-to-steam.sh --later`). Over an older one it renews the files and leaves the rest. `install.desktop` runs
-the same from a double click. The site gives out both beside the package. `python3 tools/update_test.py install` tries it.
+The package is not published anywhere. Build it, copy `lr2-plus-linux.tar.gz` to the machine and unpack it over the folder, for a Deck:
 
-## Updates
+```
+scp build-linux/lr2-plus-linux.tar.gz deck@steamdeck:
+ssh deck@steamdeck 'tar -xzf lr2-plus-linux.tar.gz -C ~'
+```
 
-The package follows goldenbrick.racing, so that Linux and web players always have the same netplay version. The site's build makes the package
-(`linux.py package --site`) from the same checkout as its web programs and refuses to deploy when they differ. It stops as well when anything but the
-program is in the package (`CONTENTS` in `tools/linux.py`): never the game's files.
-
-- **`lr2.sh`**, which Steam's shortcut names, never changes by an update. It runs `update.sh` of the version in use (150 seconds at most, whatever happens),
-  picks the version, starts its `play.sh`, and goes back when needed.
-- **`update.sh`** reads `https://goldenbrick.racing/linux/latest.txt` (3 seconds to connect, 5 in all), downloads `lr2-plus-linux.VERSION.tar.gz` (90 seconds, or 15
-  without data; after that not again for two hours; what is there already is kept, if the site can send the rest), compares size and SHA-256, unpacks to `updates/new` and renames that to `updates/VERSION`. It needs the system's
-  `curl`, `flock`, `timeout`, `tar` and `sha256sum`, which SteamOS has; without them there are no updates.
-- The switch is `updates/state`, one line that is replaced as a whole: the version put there by hand, the one in use, the one before, whether it is known to run, a bad one.
-- **It follows the site back too**: another version, not only a newer one. One that is still there is not downloaded again.
-- A package made by hand (without `--site`) stays until the site has a later commit, so that it can be tried before a deploy. Extracting a package over the
-  folder always wins over the updates.
-- **Does it run?** The program makes the file `LR2_STARTED` once it has shown pictures for ten seconds. If a new version ends with an error before that, `lr2.sh` starts the one before at
-  once and does not fetch the bad one again. If it was stopped from outside twice before that (it hangs, the battery), the third start goes back. If the one before does not
-  run either, the new one is not blamed. A crash later on changes nothing.
-- While it loads, the installed program shows it (`/updating`, `port/setup.cpp`), by pad as well: Game Mode has nothing else. Without a picture the update goes on all the same.
-- Off: the launcher's Settings > Updates, or a file `updates/off`. The version in use stays.
-- **Trust**: https, that host only, no forwarding. The SHA-256 comes from the same site: it finds damage, not malice. Whoever controls the site, its Cloudflare account or the
-  computer that deploys can run a program as the player on every installed copy. A signature with a key kept elsewhere would be the next step; there is none.
-
-`python3 tools/update_test.py` tries all of this on this computer; `--real` with the package and the game itself, `--site` with a running `site.mjs local`.
+It does not update itself: a newer one is copied over the same way. Saves, settings, game files, the Steam shortcut and `launch-options` (switches for
+every start, beside `lr2.sh`) stay. Online play needs the same netplay version on both sides.
 
 ## The launcher (Windows too)
 
@@ -112,7 +93,6 @@ Both run the same code, `port/linux/steam_shortcut.h` and `steam_art.h`; `LEGORa
   logo without its ground, the menu's bricks and signs). **Neither the source nor the package has any of the game's art**, and `linux.py package` lets no picture in.
   Without the game's files: plain ones of our own, which the launcher replaces once the files are set up. Our files have a remark in them; others are never
   replaced or removed.
-- After an update `play.sh` puts the script beside `lr2.sh` if it is not there; it runs the version in use. An update alone never changes anything of Steam's.
 - The code is in headers, taken in by `port/setup.cpp`, because `port/CMakeLists.txt` is part of netplay's version.
 
 `python3 tools/linux.py package`, then `python3 tools/steam_test.py [--launcher] --game DIR`: half a minute, against made-up Steam folders. `add-to-steam.sh --pictures DIR`

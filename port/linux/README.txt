@@ -14,23 +14,12 @@ installed folder can also be used where it is. "Settings" has the screen, the vo
 
 From then on lr2.sh starts the game at once. launcher.sh opens the launcher again.
 
-Updates
--------
-At each start lr2.sh asks https://goldenbrick.racing whether there is another version (5 seconds at most), fetches it (about 4 MB,
-with a picture that shows how far it is; A or B plays without waiting) and starts it. So the game always is the one that the site has,
-and you can race with those who play there. Without a connection, or when anything goes wrong, the version you have starts. If a new
-version does not run, the one before comes back by itself.
-Your saves, settings, buttons, the game's files and the Steam shortcut are not touched. Updates lie in the folder "updates" here.
-This means trust: whoever runs that site, or gets into it, decides what program runs here with your rights. To turn it off:
-launcher.sh > Settings > Updates, or make an empty file named "off" in "updates".
-
 If an image cannot be read: install the game (Windows or Wine) and choose the installed folder.
 
 Steam Deck
 ----------
-1. Desktop Mode: put the image of the game's disc into Downloads, or have it on a memory card. Open a terminal (Konsole) and type:
-   curl -fsSL https://goldenbrick.racing/linux/install.sh | sh
-   That fetches this package into /home/deck/lr2-plus-linux, or renews the one that is there, and puts it into Steam's library. By hand instead:
+1. Desktop Mode: put the image of the game's disc into Downloads, or have it on a memory card, and this package into Downloads too.
+   Open a terminal (Konsole) and type:
    tar -xzf ~/Downloads/lr2-plus-linux.tar.gz -C ~   and   ~/lr2-plus-linux/add-to-steam.sh --later
 2. Close Steam (its menu: Steam > Exit) and start it again. "LEGO Racers 2 Plus" is in the library now, with an icon and pictures. ("In
    Steam's library" below has more.)
@@ -40,7 +29,6 @@ Steam Deck
    Non-Steam Game > Browse > launcher.sh (if the list is empty, set the file type at its bottom to All Files).
 4. If lr2.sh does not start, in a terminal (Konsole):
    chmod +x ~/lr2-plus-linux/*.sh ~/lr2-plus-linux/LEGORacers2
-5. You may leave the network off: it plays. Updates come at the next start with a connection.
 Hints show the Deck's own buttons; with another pad connected, that pad's.
 
 In Steam's library
@@ -80,6 +68,7 @@ are kept as soon as they are changed.
 
 Switches (in Steam: the game's Properties > Launch Options): /windowed (with /width 1024 /height 768), /skipintro,
 /tour (a series of races with upgrade cards, in Arcade's place in the menu).
+Switches written into a file "launch-options" beside lr2.sh are used at every start as well.
 Saves and settings: ~/.local/share/LEGO Media/LEGO Racers 2/ (a deleted or replaced save is moved to "Old saves" beside the others)
 
 Playing with others (two to eight)
@@ -95,5 +84,5 @@ keeps none of it. Some networks let no connection through; then the two play thr
 Without a room server, by address: one starts lr2.sh with /host, the others with /join ADDRESS. That uses UDP port 47624,
 which the host's router must let in unless all are in one house.
 
-If something goes wrong, lr2.log beside lr2.sh says what happened, also with the updates.
+If something goes wrong, lr2.log beside lr2.sh says what happened.
 Licences: the folder "licenses".

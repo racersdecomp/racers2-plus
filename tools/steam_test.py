@@ -447,26 +447,6 @@ def case_disk(new):
     return f"{done} of 40 were done before the end came"
 
 
-def case_versions(new):
-    """After an update the script beside lr2.sh runs the new version's; a program that cannot do it is not started"""
-    d = new()
-    ident = (d.dir / "BUILD").read_text().split()[0]
-    other = d.dir / "updates" / ident
-    shutil.copytree(PACKAGE, other)
-    os.unlink(d.dir / "LEGORacers2")
-    (d.dir / "LEGORacers2").write_text("#!/bin/sh\necho the launcher opens; exit 9\n")
-    (d.dir / "LEGORacers2").chmod(0o755)
-    assert "cannot do this" in d.run(want=4)
-    (d.dir / "updates/state").write_text(f"0123456789abcdef {ident} 0123456789abcdef ok -\n")
-    d.run()
-    assert value(d.ours(), b"Exe") == d.target
-    assert "already" in d.run(script=other / "add-to-steam.sh")
-    # play.sh of an update puts it beside lr2.sh when it is not there yet.
-    (d.dir / "add-to-steam.sh").unlink()
-    subprocess.run([d.shell, str(other / "play.sh"), "/steamshortcut:dry"], env=d.env(LR2_INSTALL=str(d.dir)), timeout=20, check=True)
-    assert "already" in d.run()
-
-
 def case_pictures(new):
     d = new()
     d.run("--pictures", "my pictures", cwd=d.home)

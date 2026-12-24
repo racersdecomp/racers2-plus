@@ -42,8 +42,8 @@ static void CloseApp()
 	Platform::CloseWindow();
 }
 
-// PORT: what the program ends with if it cannot start. Linux: port/linux/lr2.sh tells the player; 64-bit Windows: port/windows/start.cpp,
-// for which 1 is a program that somebody stopped.
+// PORT: what the program ends with if it cannot start. Linux: port/linux/lr2.sh tells the player; 64-bit Windows: not 1, which is also what
+// a program that somebody stopped ends with.
 #ifdef _WIN64
 enum { c_startFailed = 3 };
 #elif defined(_WIN32)

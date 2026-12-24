@@ -1,8 +1,7 @@
 #ifndef PLATFORM_INFLATE_H
 #define PLATFORM_INFLATE_H
 
-// PLUS: unpacks raw deflate (RFC 1951) from memory to memory. For the installer's archives (Cabinet.cpp) and for the updates of the Windows
-// package (port/windows/start.cpp). Every file that includes this has its own copy.
+// PLUS: unpacks raw deflate (RFC 1951) from memory to memory. For the installer's archives (Cabinet.cpp).
 
 #include <string.h>
 
