@@ -314,7 +314,7 @@ def case_bad_downloads(new):
     data = tarball(good)
     p.site.offer(good, data)
     p.site.cut = 100000
-    assert p.start() == [A] and "goes on" in p.told(), p.told()
+    assert p.start() == [A] and "download failed" in p.told(), p.told()
     p.site.cut = None
     p.site.asked.clear()
     assert p.start() == [B] and p.site.asked[-1][1] == "bytes=100000-", "goes on where it stopped"
@@ -355,6 +355,11 @@ def case_slow_and_skipped(new):
     p.site.offer(package("B"))
     p.site.silent = ".gz"
     assert p.start() == [A] and 14 < p.took < 25, p.took  # 15 seconds without a byte
+    p.site.silent = None
+    p.site.loads()
+    assert p.start() == [A] and p.site.loads() == 0 and "two hours" in p.told(), "not again at once"
+    os.utime(p.dir / "updates/late", (time.time() - 7300,) * 2)
+    assert p.start() == [B] and p.rest() == []
 
 
 def case_disk_full(new):
@@ -643,4 +648,6 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    sys.stdout.flush()
+    os._exit(code)  # not through OpenSSL's cleaning up, while threads of the stand-in sites may still be in it (once: "double free")

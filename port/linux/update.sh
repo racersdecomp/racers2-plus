@@ -67,7 +67,13 @@ for old in "$LR2_INSTALL" "$updates/$version"; do # the one before, when the sit
 	[ "$v" = "$version" ] && [ -x "$old/LEGORacers2" ] && take
 done
 
-# The download goes on where an earlier one stopped.
+# It took too long a short while ago: do not make the player wait at every start.
+late=$updates/late
+if [ -f "$late" ] && read -r v <"$late" && [ "$v" = "$version" ] && [ -n "$(find "$late" -mmin -120)" ]; then
+	stop "version $version took too long to load less than two hours ago"
+fi
+
+# The download goes on where an earlier one stopped, if the site can do that; else it begins again.
 file=$updates/$version.tar.gz
 for old in "$updates"/*.tar.gz; do
 	[ "$old" = "$file" ] || rm -f "$old"
@@ -103,7 +109,8 @@ if [ "$(have)" -lt "$size" ]; then
 		result=$?
 	fi
 	[ $result -eq 23 ] && rm -f "$file" # the disk is full: leave no more behind
-	[ $result -eq 0 ] || stop "the download failed ($result); it goes on at the next start"
+	[ $result -eq 28 ] && echo "$version" >"$late"
+	[ $result -eq 0 ] || stop "the download failed ($result)"
 fi
 found=$(sha256sum <"$file")
 if [ "${found%% *}" != "$sha" ]; then
@@ -125,5 +132,5 @@ read -r v _ <"$new/BUILD"
 sync -f "$new/LEGORacers2" # on the disk before anything names it
 rm -rf "${updates:?}/$version"
 mv "$new" "$updates/$version" || stop "it cannot be put in its place"
-rm -f "$file"
+rm -f "$file" "$late"
 take

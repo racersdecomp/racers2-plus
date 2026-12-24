@@ -35,7 +35,7 @@ program is in the package (`CONTENTS` in `tools/linux.py`): never the game's fil
 - **`lr2.sh`**, which Steam's shortcut names, never changes by an update. It runs `update.sh` of the version in use (150 seconds at most, whatever happens),
   picks the version, starts its `play.sh`, and goes back when needed.
 - **`update.sh`** reads `https://goldenbrick.racing/linux/latest.txt` (3 seconds to connect, 5 in all), downloads `lr2-plus-linux.VERSION.tar.gz` (90 seconds, or 15
-  without data; it goes on at the next start), compares size and SHA-256, unpacks to `updates/new` and renames that to `updates/VERSION`. It needs the system's
+  without data; after that not again for two hours; what is there already is kept, if the site can send the rest), compares size and SHA-256, unpacks to `updates/new` and renames that to `updates/VERSION`. It needs the system's
   `curl`, `flock`, `timeout`, `tar` and `sha256sum`, which SteamOS has; without them there are no updates.
 - The switch is `updates/state`, one line that is replaced as a whole: the version put there by hand, the one in use, the one before, whether it is known to run, a bad one.
 - **It follows the site back too**: another version, not only a newer one. One that is still there is not downloaded again.
