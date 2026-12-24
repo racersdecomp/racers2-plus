@@ -4,6 +4,7 @@
 #include "platform/Sound.h"
 #include "platform/Platform.h"
 #include "port/player_name.h"
+#include "port/profile.h"
 
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -762,6 +763,54 @@ static void TestNames()
 	CHECK(!strcmp(shown, "PLAYER 4 #4"));
 }
 
+// The player's profile as text (port/profile.h): what is written is read again, and what is damaged is no more than left out.
+static Profile::eRead ReadProfile(Profile::sProfile& p_to, const char* p_text)
+{
+	static char s_text[Profile::c_textSize * 2];
+	snprintf(s_text, sizeof(s_text), "%s", p_text);
+	return Profile::Read(p_to, s_text);
+}
+
+static void TestProfile()
+{
+	Profile::sProfile one, two;
+	memset(&one, 0, sizeof(one));
+	strcpy(one.name, "J\xdcRGEN");
+	one.hasDriver = one.hasCar = 1;
+	for (int i = 0; i < 5; i++) {
+		one.driver[i] = i - 1;
+	}
+	one.world = 4;
+	for (int i = 0; i < Profile::c_words; i++) {
+		one.car[i] = 0xffffffffu - i * 0x01234567u;
+	}
+	char text[Profile::c_textSize], cut[Profile::c_textSize];
+	int length = Profile::Write(one, text);
+	CHECK(length == (int) strlen(text) && length > 1000);
+	CHECK(ReadProfile(two, text) == Profile::eRead_Good && !memcmp(&one, &two, sizeof(one)));
+	for (int i = 0; i < length; i++) {
+		memcpy(cut, text, i);
+		cut[i] = 0;
+		Profile::eRead how = ReadProfile(two, cut);
+		CHECK(how == (i < 7 ? Profile::eRead_Unknown : i == length - 1 ? Profile::eRead_Good : Profile::eRead_Partly) || two.hasCar);
+		CHECK(!two.hasCar || i >= length - 9); // the last word may have lost letters and be one all the same
+		for (int k = 0; k < 256; k += 5) { // any letter another one
+			memcpy(cut, text, length + 1);
+			cut[i] = (char) k;
+			ReadProfile(two, cut);
+			CHECK(!two.name[sizeof(two.name) - 1] && !two.vehicle[sizeof(two.vehicle) - 1] && two.world >= 0 && two.world <= 4);
+		}
+	}
+	strcpy(one.vehicle, "SEA PLANE");
+	Profile::Write(one, text);
+	CHECK(ReadProfile(two, text) == Profile::eRead_Good && !two.hasCar && !strcmp(two.vehicle, "SEA PLANE"));
+	CHECK(ReadProfile(two, "racer 1\r\nname FOX\r\ndriver 1 2 3 4 0\r\nvehicle BERG\r\n") == Profile::eRead_Good && !strcmp(two.vehicle, "BERG"));
+	CHECK(ReadProfile(two, "racer 1\nname fox\ndriver 1 2 3 4 0\nvehicle BERG\n") == Profile::eRead_Partly && !strcmp(two.name, "FOX") && two.hasDriver);
+	CHECK(ReadProfile(two, "racer 1\nname FOX\ndriver 1 2 3 4 0 5\nvehicle A TITLE THAT IS LONGER THAN ANY OF THEM\n") == Profile::eRead_Partly && !two.hasDriver && !two.vehicle[0]);
+	CHECK(ReadProfile(two, "racer 2\nname FOX\n") == Profile::eRead_Unknown && !two.name[0]);
+	CHECK(ReadProfile(two, "") == Profile::eRead_Unknown);
+}
+
 int GameMain(char* p_cmdLine)
 {
 	if (!Platform::Init()) {
@@ -772,6 +821,7 @@ int GameMain(char* p_cmdLine)
 		return TestMovies(p_cmdLine + 8);
 	}
 	TestNames();
+	TestProfile();
 	TestKeyboard();
 	TestText();
 	TestMouse();

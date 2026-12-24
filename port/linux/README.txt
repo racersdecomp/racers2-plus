@@ -59,7 +59,8 @@ Playing with others (two to eight)
 ----------------------------------
 MULTIPLAYER in the main menu has the split screen and ONLINE. There one player opens a room and tells the others its code of
 six letters (C, or a click on it, copies it; COPY INVITE LINK copies a link that
-opens the room in a browser); they type it, or set it with left and right, and join. All need the same version of this program. The room server is
+opens the room in a browser); they type it, or set it with left and right, and join.
+YOUR RACER there has your name, driver and car (profile.cfg, beside the settings). All need the same version of this program. The room server is
 rooms.goldenbrick.racing; launcher.sh > "Online play" checks whether it answers and can name another one.
 To see how to connect, players' programs tell each other their internet addresses. The room server passes that on and
 keeps none of it. Some networks let no connection through; then the two play through a third player, if there is one.

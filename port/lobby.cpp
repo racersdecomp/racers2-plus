@@ -1,6 +1,7 @@
 // PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
 // game's menu: the one before a room (ONLINE), the one on the way into it (with CANCEL), the main one (the room's code and invite link; mode and
-// track, the leader's; ready; leave), YOUR RACER (name, driver and car, each in the screen the game has for it; the names above the cars) and
+// track, the leader's; ready; leave), YOUR RACER (the player's profile: name, driver and car, each in the screen the game has for it; the names
+// above the cars; from ONLINE too) and
 // PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
 // port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
 #include "Engine/Render/Camera.h"
@@ -13,6 +14,7 @@
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Front End/Select Car.h"
 #include "Game Code/Front End/Select Racer.h"
+#include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Plus Settings.h"
 #include "Game Code/Game Control/Story Control.h"
@@ -24,6 +26,7 @@
 #include "netplay_screen.h"
 #include "netplay_transport.h"
 #include "port/name_tags.h"
+#include "port/profile.h"
 #include "platform/Platform.h"
 
 #include <stdio.h>
@@ -37,13 +40,14 @@ enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor, ePageWait };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave, eRowInvite /* beside the code */ }; // the main page
 enum { eRowName, eRowDriver, eRowCar, eRowAlien, eRowTags, eRowBack }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
-enum { eRowOpen, eRowCode, eRowJoin, eRowOwnName };                                         // ONLINE
+enum { eRowOpen, eRowCode, eRowJoin, eRowProfile };                                         // ONLINE
 enum { eDriver = 1, eCar = 2, eName = 3 }; // to choose, in the screens the adventure has for it
 enum { c_drivers = 8, c_cars = 36, c_firstSpecial = 100 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
 sState s_state;
 ePage s_page;
 int s_choosing;
+int s_early;        // YOUR RACER was opened on the page ONLINE: there is no room
 int s_looking = -1; // whose car and driver the page shows, -1: the own
 int s_letter = -1; // of c_letters: what left and right have made of the next one of the code, -1: nothing yet
 const char* const c_letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // rooms/worker.js
@@ -62,7 +66,7 @@ unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
 ePage Proper()
 {
 	if (s_state.door) {
-		return ePageDoor;
+		return s_page == ePageRacer && s_early ? ePageRacer : ePageDoor;
 	}
 	return !s_state.connected ? ePageWait : s_page == ePageDoor || s_page == ePageWait ? ePageMain : s_page;
 }
@@ -193,6 +197,50 @@ sCharacterInfo ReadyMade(int p_index)
 		parts->m_TorsoCount - c_drivers + p_index, parts->m_LegCount - c_drivers + p_index);
 }
 
+int ByChance(const char* p_name) // it is two of the words, not one that he typed
+{
+	for (int i = 0; i < c_nameWords; i++) {
+		int length = (int) strlen(c_first[i]);
+		for (int k = 0; k < c_nameWords && !strncmp(p_name, c_first[i], length) && p_name[length] == ' '; k++) {
+			if (!strcmp(p_name + length + 1, c_second[k])) {
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+
+// The profile (port/profile.h), as it is in the file or will be. Not simply the loadout: /netcar changes only that.
+Profile::sProfile s_profile;
+int s_strange; // there is a file, but not all of it could be read: it is put aside before another one is written
+typedef char CarHasThatManyWords[sizeof(sBrickCreationWrapper) == sizeof(s_profile.car) ? 1 : -1];
+
+void ProfilePath(char* p_path, int p_size, const char* p_name)
+{
+	gTheGameManager.GetUserDataPath(p_path, 0, p_size);
+	Platform::MakeDirectory(p_path);
+	strcat(p_path, p_name);
+}
+
+void KeepProfile()
+{
+	if (PlusSettings::Original()) {
+		return;
+	}
+	char path[1024], text[Profile::c_textSize];
+	ProfilePath(path, sizeof(path), "\\profile.cfg");
+	if (s_strange) {
+		char old[1024];
+		ProfilePath(old, sizeof(old), "\\profile.old");
+		if (!Platform::PathExists(old) && !Platform::RenameFile(path, old)) { // the first one put aside is the one that is kept
+			return;
+		}
+		s_strange = 0;
+	}
+	int length = Profile::Write(s_profile, text);
+	Platform::SaveFile(path, text, length);
+}
+
 int CarNumber(int p_index) // of the prebuilt cars, which are not all beside each other
 {
 	for (int world = 0; world < 5; world++) {
@@ -236,8 +284,87 @@ int WhichCar(const sBrickCreationWrapper& p_car, char* p_out, int p_size)
 		return PlusSpecial::Category;
 	}
 	snprintf(p_out, p_size, "YOUR OWN");
-	return own < 0 ? 0 : own;
+	return own < 0 ? s_profile.world : own; // no longer in this save: where it was
 }
+
+// The driver and the car of the profile are copies: whatever becomes of the save that they are from, they stay as they are.
+void DriverToProfile(const sLoadout& p_loadout)
+{
+	const sCharacterInfo& who = p_loadout.character;
+	const int driver[5] = {who.HeadID, who.FaceID, who.TorsoID, who.LegsID, p_loadout.male};
+	memcpy(s_profile.driver, driver, sizeof(driver));
+	s_profile.hasDriver = 1;
+}
+
+void CarToProfile(const sLoadout& p_loadout)
+{
+	char name[40];
+	int world = WhichCar(p_loadout.bricks, name, sizeof(name));
+	s_profile.vehicle[0] = 0;
+	s_profile.hasCar = world != PlusSpecial::Category;
+	if (s_profile.hasCar) {
+		s_profile.world = world;
+		memcpy(s_profile.car, (const void*) &p_loadout.bricks, sizeof(s_profile.car));
+	}
+	else { // by its title: a later version may build it of other bricks
+		snprintf(s_profile.vehicle, sizeof(s_profile.vehicle), "%s", name);
+	}
+}
+
+// What of the profile is a name, a driver, a car -> p_loadout; the rest of it stays as it is there, and goes into the profile.
+void FromProfile(sLoadout& p_loadout)
+{
+	char path[1024], text[Profile::c_textSize] = "";
+	ProfilePath(path, sizeof(path), "\\profile.cfg");
+	int none = !Platform::PathExists(path);
+	Platform::sFile* file = none ? 0 : Platform::FileOpen(path, Platform::eOpen_Read);
+	int length = file ? Platform::FileRead(file, text, sizeof(text)) : 0;
+	Platform::FileClose(file);
+	text[length > 0 && length < (int) sizeof(text) ? length : 0] = 0; // none is as long as that
+	int partly = Profile::Read(s_profile, text) != Profile::eRead_Good;
+
+	if (s_profile.name[0]) {
+		memcpy(p_loadout.name, s_profile.name, sizeof(p_loadout.name));
+	}
+	sLoadout had = p_loadout;
+	if (s_profile.hasDriver) {
+		const int* d = s_profile.driver;
+		had.character = sCharacterInfo(d[0], d[1], d[2], d[3]);
+		had.male = d[4];
+	}
+	if (s_profile.hasDriver && Valid(had)) {
+		p_loadout = had;
+	}
+	else {
+		partly = 1;
+	}
+	had = p_loadout;
+	int found = s_profile.hasCar;
+	if (found) {
+		memcpy((void*) &had.bricks, s_profile.car, sizeof(had.bricks));
+	}
+	for (int i = 0; i < PlusSpecial::Kinds() && s_profile.vehicle[0] && !found; i++) {
+		if (!strcmp(PlusSpecial::Title(i), s_profile.vehicle)) {
+			had.bricks = *PlusSpecial::Set(i);
+			found = 1;
+		}
+	}
+	if (found && Valid(had)) {
+		p_loadout = had;
+	}
+	else {
+		partly = 1;
+	}
+	memcpy(s_profile.name, p_loadout.name, sizeof(s_profile.name));
+	DriverToProfile(p_loadout);
+	CarToProfile(p_loadout);
+	s_strange = partly && !none;
+	if (none) {
+		KeepProfile(); // from now on he is who he is now
+	}
+}
+
+sBrickCreationWrapper s_kept; // KeptCar's
 
 int MayChoose() { return Leads() && !SeriesRunning(s_state.series); }
 
@@ -307,8 +434,8 @@ void DoorRows(cMenuManager* p_menu)
 	}
 	Set(p_menu, eRowCode, text);
 	Set(p_menu, eRowJoin, "JOIN THIS ROOM");
-	snprintf(text, sizeof(text), "NAME: %s", OwnName());
-	Set(p_menu, eRowOwnName, text);
+	snprintf(text, sizeof(text), "YOUR RACER: %s", OwnName());
+	Set(p_menu, eRowProfile, text);
 	Set(p_menu, 4, "");
 	Set(p_menu, eRowBack, "BACK");
 }
@@ -437,6 +564,11 @@ void Lines(cMenuManager* p_menu)
 		Set(p_menu, c_result, "");
 		return;
 	}
+	if (s_state.door) { // YOUR RACER
+		Set(p_menu, c_note, "");
+		Set(p_menu, c_result, "");
+		return;
+	}
 	if (s_told && (int) (Now() - s_toldUntil) < 0) {
 		note = s_told;
 	}
@@ -540,7 +672,7 @@ void Arrange(cMenuManager* p_menu)
 			Place(p_menu, i, 0.5f, c_rows[i], 0.75f, 1);
 		}
 		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.4f : 0.598f, s_page == ePageWait ? 0.6f : 0.5f, 1);
-		Narrow(p_menu->pStrings[eRowOwnName], 0.78f);
+		Narrow(p_menu->pStrings[eRowProfile], 0.78f);
 		return;
 	}
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
@@ -555,7 +687,13 @@ void Arrange(cMenuManager* p_menu)
 	for (i = 0; i < 6; i++) {
 		Place(p_menu, i, 0.07f, c_top + 0.05f * (float) i, 0.5f, 0);
 	}
-	if (s_page != ePageMain) {
+	if (s_state.door) { // YOUR RACER, without the list
+		for (i = 0; i < 6; i++) {
+			Place(p_menu, i, 0.5f, 0.19f + 0.06f * (float) i, 0.65f, 1);
+		}
+		Narrow(p_menu->pStrings[eRowName], 0.78f);
+	}
+	else if (s_page != ePageMain) {
 		Narrow(p_menu->pStrings[s_page == ePageRacer ? (int) eRowName : (int) eRowWho], 0.325f); // the list is beside it
 	}
 	Place(p_menu, c_note, 0.5f, 0.53f, 0.5f, 1);
@@ -745,7 +883,6 @@ void StartNaming(cMenuManager* p_menu)
 {
 	Mine().ready = 0;
 	s_choosing = eName;
-	s_letter = -1; // of the room's code: only looked at, not chosen
 	p_menu->PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
 }
 
@@ -833,10 +970,10 @@ wchar_t* NameToEnter()
 		return 0;
 	}
 	// One that the player never chose is not in the way of his own.
-	char own[::PlayerName::c_size];
-	::PlayerName::Clean(own, PlusSettings::Name(), PlusSettings::c_nameLength);
+	const char* own = ByChance(s_profile.name) ? "" : s_profile.name;
+	int length = (int) strlen(own);
 	for (int i = 0; i < ::PlayerName::c_size; i++) {
-		s_name[i] = (unsigned char) own[i];
+		s_name[i] = i < length ? (unsigned char) own[i] : 0;
 	}
 	return s_name;
 }
@@ -850,9 +987,32 @@ void NameEntered(const wchar_t* p_name)
 	::PlayerName::Clean(name, typed, sizeof(typed));
 	if (name[0]) {
 		memcpy(Mine().loadout.name, name, sizeof(name));
-		PlusSettings::SetName(name);
+		memcpy(s_profile.name, name, sizeof(name));
+		KeepProfile();
 	}
 }
+
+sBrickCreationWrapper* KeptCar() { return &s_kept; }
+
+int OfferKeptCar(int p_world)
+{
+	char name[40];
+	if (s_choosing != eCar || p_world != s_profile.world || WhichCar(Mine().loadout.bricks, name, sizeof(name)) != p_world || strcmp(name, "YOUR OWN")) {
+		return 0;
+	}
+	for (int i = 0; i < 8; i++) { // it stands there already
+		if (SameCar(Mine().loadout.bricks, &gpGameData->m_GarageCars[p_world * 8 + i])) {
+			return 0;
+		}
+	}
+	if (SameCar(Mine().loadout.bricks, gTheGameManager.pStoryManager->GetCarCreationData(0, p_world))) {
+		return 0;
+	}
+	s_kept = Mine().loadout.bricks;
+	return 1;
+}
+
+int ChoosingDriver() { return s_choosing == eDriver; }
 
 int Naming()
 {
@@ -1032,15 +1192,8 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
 void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 {
 	sBrickCreationWrapper** cars = gTheGameManager.pSecondaryManager->pCarCreationData;
-	int special = p_car - c_firstSpecial;
-	if (special < 0 || special >= PlusSpecial::Kinds()) {
-		special = -1;
-		if (p_car < 0 || p_car >= 0x2e || !cars[p_car]) {
-			p_car = CarNumber((int) (p_random % c_cars));
-		}
-	}
 	memset((void*) &p_loadout, 0, sizeof(p_loadout));
-	p_loadout.bricks = special >= 0 ? *PlusSpecial::Set(special) : *cars[p_car];
+	p_loadout.bricks = *cars[CarNumber((int) (p_random % c_cars))];
 	p_loadout.character = gpGameData->m_StoredCharacters[0];
 	if (!ValidCharacter(p_loadout.character)) {
 		p_loadout.character = ReadyMade((int) (p_random / 64 % c_drivers)); // none built yet
@@ -1054,6 +1207,15 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 			words = (int) (p_random / 1024 % (c_nameWords * c_nameWords));
 		}
 		snprintf(p_loadout.name, sizeof(p_loadout.name), "%s %s", c_first[words / c_nameWords], c_second[words % c_nameWords]);
+	}
+	FromProfile(p_loadout);
+	// For this run only:
+	int special = p_car - c_firstSpecial;
+	if (special >= 0 && special < PlusSpecial::Kinds()) {
+		p_loadout.bricks = *PlusSpecial::Set(special);
+	}
+	else if (p_car >= 0 && p_car < 0x2e && cars[p_car]) {
+		p_loadout.bricks = *cars[p_car];
 	}
 	Mine().known = 1;
 }
@@ -1082,13 +1244,17 @@ void MenuLayout(cMenuManager* p_menu)
 		sLoadout chosen = Mine().loadout;
 		chosen.character = racer.Character;
 		chosen.male = racer.bMale != 0;
-		if (Valid(chosen)) {
+		if (s_choosing == eDriver && Valid(chosen) && (chosen.male != Mine().loadout.male || !SameDriver(chosen.character, Mine().loadout.character))) {
 			Mine().loadout = chosen;
+			DriverToProfile(chosen);
+			KeepProfile();
 		}
 		chosen = Mine().loadout;
 		chosen.bricks = racer.Bricks;
-		if (Valid(chosen)) {
+		if (s_choosing == eCar && Valid(chosen) && !SameCar(chosen.bricks, &Mine().loadout.bricks)) {
 			Mine().loadout = chosen;
+			CarToProfile(chosen);
+			KeepProfile();
 		}
 		s_choosing = 0;
 	}
@@ -1115,6 +1281,7 @@ void Door()
 	s_state.wish = eWishNothing;
 	s_state.room = 0;
 	s_state.connected = 0;
+	s_early = 0;
 	s_letter = -1;
 }
 
@@ -1158,7 +1325,7 @@ void Refresh(cMenuManager* p_menu)
 	if (!s_state.locked) {
 		Mine().loadout.alien = PlusCheats::On(tLegoCheatBeMartian); // a button code may have changed it
 	}
-	if (s_page != ePageMain && Picking()) {
+	if (s_state.connected && s_page != ePageMain && Picking()) {
 		ToPage(p_menu, ePageMain, eRowRacer); // the card first
 	}
 	Rows(p_menu);
@@ -1218,6 +1385,11 @@ int MenuBack(cMenuManager* p_menu)
 	if (s_page == ePageMain) {
 		return 0;
 	}
+	if (s_state.door) {
+		s_early = 0;
+		ToPage(p_menu, ePageDoor, eRowProfile);
+		return 1;
+	}
 	ToPage(p_menu, ePageMain, s_page == ePageRacer ? eRowRacer : eRowPlayers);
 	return 1;
 }
@@ -1241,8 +1413,10 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 		else if (p_item == eRowBack) {
 			s_state.leave = 1;
 		}
-		else if (p_item == eRowOwnName) {
-			StartNaming(p_menu);
+		else if (p_item == eRowProfile) {
+			s_early = 1;
+			s_letter = -1; // of the room's code: only looked at, not chosen
+			ToPage(p_menu, ePageRacer, eRowName);
 		}
 		else if (p_item == eRowCode && strlen(s_state.code) < c_code) {
 			if (s_letter < 0) {
@@ -1316,7 +1490,7 @@ void Draw()
 			Screen::Box(x - 0.014f, 0.54f, x + 0.014f, 0.577f, k == step ? 0xffffd820u : 0x50ffffffu);
 		}
 	}
-	if (s_page == ePageDoor || s_page == ePageWait) {
+	if (s_state.door || s_page == ePageWait) {
 		return;
 	}
 	if (s_page == ePageMain && InRoomByCode()) {

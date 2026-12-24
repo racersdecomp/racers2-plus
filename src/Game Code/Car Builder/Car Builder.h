@@ -160,6 +160,7 @@ public:
 	sBrickCreationWrapper* m_List[80]; // 0x34 PLUS: was 16; after a world's cars the adventure's own one; or the special vehicles
 	int m_Choose, m_Special;           // PLUS: Begin's p_choose; m_List is the special vehicles
 	int OwnCar() { return m_CountA + 8; } // PLUS: where in m_List the adventure's own car is
+	int KeptCar() { return m_CountA + 9; } // PLUS: and the one of the player's profile, which the save no longer has
 	void OfferOwnCar(int p_column);       // PLUS
 	void ListCars(int p_special);         // PLUS: the other row's cars into m_List
 	void ScaleSpecials();                 // PLUS

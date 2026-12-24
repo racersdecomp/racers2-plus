@@ -2,7 +2,7 @@
 #define PLUSSETTINGS_H
 
 // PLUS: what the player sets in the menus and the original does not keep, or keeps only in a save. In plus.cfg in the user's
-// folder, a line "name number" each (the room service's address: "rooms ADDRESS"; the player's name online: "name NAME"), written as soon as something is changed (the save's format stays the game's). Under
+// folder, a line "name number" each (the room service's address: "rooms ADDRESS"; the player's name online of before there were profiles: "name NAME"), written as soon as something is changed (the save's format stays the game's). Under
 // "/stretch" (the original's picture and menus, as the test harness asks for) only the UI offset is read.
 namespace PlusSettings
 {
@@ -40,10 +40,10 @@ enum { c_roomsLength = 200 };
 const char* Rooms();
 void SetRooms(const char* p_address);
 
-// The name the player typed for playing online, "" if he never did. As it is in the file, which anybody can edit: PlayerName::Clean.
+// The name for playing online that was kept here before it moved to the profile (port/profile.h), which takes it over; "" if there is none. As it is in
+// the file, which anybody can edit: PlayerName::Clean.
 enum { c_nameLength = 40 };
 const char* Name();
-void SetName(const char* p_name);
 
 // The game's language (eLanguageType). Not in plus.cfg: the original keeps it by itself, and reads it at the start.
 int Language();

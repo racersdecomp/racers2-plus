@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "port/lobby.h" // PLUS
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Character Builder/Character Builder.h"
 #include "Game Code/Game Objects/Minifigs.h"
@@ -211,8 +212,10 @@ int cCharacterBuilderManager::Update(float p_time, cSecondaryControls* p_input)
 			player->Character = m_Character;
 			player->bMale = m_Male;
 			int who = m_Player;
-			gpGameData->m_StoredCharacters[who] = m_Character;
-			gpGameData->m_LastSelectedCharacter[m_Player] = who + 8;
+			if (!Lobby::ChoosingDriver()) { // PLUS: the one for online play is not the save's
+				gpGameData->m_StoredCharacters[who] = m_Character;
+				gpGameData->m_LastSelectedCharacter[m_Player] = who + 8;
+			}
 		}
 	}
 
@@ -277,7 +280,20 @@ void cCharacterBuilderManager::Begin(int p_player)
 	pos.m_X = k_promptShadowOffset + k_secondPromptX;
 	pos.m_Y = k_secondPromptY + k_promptShadowOffset;
 	m_pSecondPromptShadow->SetPosition(pos, -1);
-	m_pPlayerNameText->SetText(gpGameData->m_PlayerName[m_Player].Chars, 9, 0);
+	if (Lobby::ChoosingDriver()) { // PLUS
+		m_pPlayerNameText->SetText((unsigned char*) Lobby::Mine().loadout.name, 9, 0);
+		if (m_pPlayerNameText->StringWidth > 0.27f) { // as wide as the window behind it
+			m_pPlayerNameText->SetScale(0.6857143f * 0.27f / m_pPlayerNameText->StringWidth);
+		}
+		m_pPlayerNameText->SetPosition(sPoint(0.225f, 0.9f), -1);
+	}
+	else {
+		if (PlusSpecial::Kinds()) {
+			m_pPlayerNameText->SetScale(0.6857143f);
+			m_pPlayerNameText->SetPosition(sPoint(0.225f, 0.9f), -1);
+		}
+		m_pPlayerNameText->SetText(gpGameData->m_PlayerName[m_Player].Chars, 9, 0);
+	}
 	m_ApplyPending = 1;
 }
 
@@ -359,7 +375,7 @@ void cCharacterBuilderManager::SetUpMiniFig()
 	m_FirstHeadID = db->m_HeadCount - 8;
 	m_FirstFaceID = db->m_FaceGroupCount - 8;
 	sCharacterInfo* sel = &gpGameData->m_StoredCharacters[m_Player];
-	sCharacterInfo entry = *sel;
+	sCharacterInfo entry = Lobby::ChoosingDriver() ? Lobby::Mine().loadout.character : *sel; // PLUS
 	int head = entry.HeadID - m_FirstHeadID;
 	int face = entry.FaceID - m_FirstFaceID;
 	int selection2 = entry.TorsoID - m_FirstTorsoID;

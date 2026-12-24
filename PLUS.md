@@ -434,13 +434,12 @@ How it works: [NETWORKING.md](NETWORKING.md).
 Asked for: no delay and no unasked jump to the driver and car screens.
 
 - **MULTIPLAYER in the main menu opens a page with SPLIT SCREEN and ONLINE** (the original's page, which it never showed).
-- ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM, NAME and BACK. The code is typed, or set with left and right for a pad. Without a room service the page says ONLINE PLAY IS NOT
+- ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM, YOUR RACER ("The profile") and BACK. The code is typed, or set with left and right for a pad. Without a room service the page says ONLINE PLAY IS NOT
   SET UP IN THIS VERSION.
 - Both answer at once: a page OPENING A ROOM or JOINING ROOM ABCDEF with something that moves and CANCEL. A second press does nothing. If it fails, back to
   ONLINE with the reason; a typed code is still there.
 - Then the lobby, and it stays: the code large at the top, C or a click copies it, the invite link beside it (below); the players, each READY (green) or NOT READY.
-- Without a choice a player has the driver last built (or a ready-made one) and a prebuilt car by chance, so READY is possible at once. The choice stays until
-  the game ends.
+- A player comes with the name, driver and car of the profile, so READY is possible at once.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
 - The players of a room learn each other's internet addresses. The site's Read Me and the Linux package's README say so.
 
@@ -477,19 +476,40 @@ Asked for: "let's add invite links": a friend clicks one and lands in the room.
 Asked for: minifig and car are picked in the adventure's screens; first the world, then its prebuilt cars; no building in the lobby, but players can bring cars they have
 built; the special vehicles in their own "Plus" category.
 
-- YOUR RACER: NAME ("Player names"). CHOOSE DRIVER opens the character builder; CHOOSE CAR opens CARS FROM (the five
+- YOUR RACER, in the lobby and on ONLINE: NAME ("Player names"). CHOOSE DRIVER opens the character builder; CHOOSE CAR opens CARS FROM (the five
   worlds and PLUS), then that world's cars in the car builder's row. Each starts at the driver or car he had. The tick ends it.
 - Back: from the driver or the worlds to the lobby, from the cars to the worlds. What was not finished changes nothing.
 - **Own cars** stand behind their world's prebuilt ones: the garage of the save slot in play, and the car the adventure drives in that world. The bricks go to
   the others; no player needs the other's save.
 - **Car select** (arcade, quick, league, split screen) has a second row, "CARS: SANDY BAY" ... "CARS: PLUS"; the row above goes through that category only.
 
+### The profile (decided, review)
+
+"Let's add the ability to set up a multiplayer profile that persists (separately from the save, so it doesn't break compat with classic), with
+name/minifig/car".
+
+- One profile: name, minifig, car. It is a file of its own, `profile.cfg` beside `plus.cfg` (`port/profile.h`), **never in a save**.
+- **Where**: YOUR RACER, on the ONLINE page (no room needed) and in the lobby. What is chosen is kept at once. Opening or joining a room, by code or by an invite
+  link, uses it; nobody is asked anything.
+- **The first time** online it is made from what there is: the name of before (`plus.cfg`; else two words by chance), the minifig last built in the save (else a
+  ready-made one), a car by chance. From then on the player is the same each time. Before, driver and car were forgotten when the game ended.
+- **The minifig is the player's online only.** Building one there used to replace the one in the save's settings, which the next SAVE GAME then wrote; that is over.
+- **A built car or minifig is a copy.** What happens to the save later (car changed or deleted, slot deleted, moved or replaced) does not change the profile; to take
+  the newer one, choose it again. A car that the save in play no longer has still stands behind its world's cars in CHOOSE CAR, as YOUR OWN. A PLUS vehicle is
+  kept by its name, so a later version's shape of it is taken.
+- **A damaged file**: each part that is no good is the one of a first time, the others stay. It is not written over until the player chooses something; then it is
+  put aside as `profile.old`. So is one of a later version.
+- ALWAYS ALIEN and NAME TAGS stay in `plus.cfg`: they are not online play's alone. The rating too.
+- The website: "Download everything" and Upload have it; Classic never gets it, and copying, moving or deleting saves leaves it alone.
+- Not in it: more than one profile. Split screen and single player do not use it.
+- What the others send is checked as before; the own file goes through the same checks.
+
 ### Player names (decided, review)
 
 "Since we're doing room codes (no matchmaking or anything) I think we can let folks type a name, and maybe show names above cars in-game?"
 
-- **Typing one**: NAME on the ONLINE page and in the lobby's YOUR RACER opens the game's own ENTER NAME page, as for a new adventure, with 14 letters instead of 8. By
-  keyboard, by pad or mouse on its letters, by touch on a panel like the one for a room's code. Kept in `plus.cfg` (`name`), so it is asked for once.
+- **Typing one**: NAME in YOUR RACER opens the game's own ENTER NAME page, as for a new adventure, with 14 letters instead of 8. By
+  keyboard, by pad or mouse on its letters, by touch on a panel like the one for a room's code. Kept in the profile.
 - **Nobody is asked.** Without a name a player has two words by chance, as before (TURBO FOX); an invite link and a room's code lead straight into the lobby. The page is
   empty the first time and has the current name after that. An empty one changes nothing.
 - **Letters**: A to Z, 0 to 9, space, `- . ' ! ?` and the accented capitals that the game's font has. Small ones become capitals; everything else is left out. What comes from

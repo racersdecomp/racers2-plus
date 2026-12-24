@@ -104,7 +104,7 @@ return to the lobby; each counts the points from its own simulation, and the lea
 use: brick ids against the brick list and each rotation's model, the chassis brick last and nowhere else, chassis number,
 positions and bounds finite, driver part indices against the part lists, mode, world, track, laps, cards,
 points, slots and grid. A name is 16 bytes of Latin-1 that are cut to 14 letters of a fixed set before anything else sees them
-(`port/player_name.h`); it is only drawn, never a format, a path or a part of a hash. The room service does not get it, and `/netlog` leaves it out. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
+(`port/player_name.h`; the own one is in the profile, `port/profile.h`); it is only drawn, never a format, a path or a part of a hash. The room service does not get it, and `/netlog` leaves it out. A car or driver that fails is not shown and cannot start a race. There is still no encryption or
 authentication: whoever knows the address and port of a waiting room can join it, and the leader can remove him; a removed
 player's key is refused until the room closes, but a restarted game has another key.
 

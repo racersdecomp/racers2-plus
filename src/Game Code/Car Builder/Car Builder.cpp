@@ -25,6 +25,7 @@
 
 #include "Game Code/Game Objects/Minifigs.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "port/lobby.h" // PLUS
 #include "Game Code/Game Control/Story Control.h" // PLUS
 #include "Game Code/Car Builder/Car Builder Entry.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -537,11 +538,9 @@ void cCarBuilderManager::Begin(int p_a, int p_b, int p_c, int p_choose)
 	ScaleSpecials(); // PLUS
 	if (m_Choose) { // PLUS: at the row of cars, before the one he has
 		m_Selected = 0;
-		if (!m_Special && m_List[limit] == gTheGameManager.pStoryManager->GetCarCreationData(0, m_Player)) {
-			numTotal = limit + 1;
-		}
-		for (i = 0; i < numTotal; i++) {
-			if (m_List[i] && !memcmp((const void*) m_List[i], (const void*) &gpRaceData->RacerData[m_Racer].Bricks, sizeof(sBrickCreationWrapper))) {
+		int there = m_Special ? numTotal : KeptCar() + 1;
+		for (i = 0; i < there; i++) {
+			if ((i < numTotal || i >= limit) && m_List[i] && !memcmp((const void*) m_List[i], (const void*) &gpRaceData->RacerData[m_Racer].Bricks, sizeof(sBrickCreationWrapper))) {
 				m_Selected = i;
 			}
 		}
@@ -562,7 +561,7 @@ void cCarBuilderManager::OfferOwnCar(int p_column)
 		return;
 	}
 	if (!PlusSpecial::Kinds()) {
-		m_List[OwnCar()] = 0;
+		m_List[OwnCar()] = m_List[KeptCar()] = 0;
 		return;
 	}
 	sBrickCreationWrapper* driven = gTheGameManager.pStoryManager->GetCarCreationData(0, m_Player);
@@ -572,6 +571,9 @@ void cCarBuilderManager::OfferOwnCar(int p_column)
 	}
 	m_List[OwnCar()] = own ? driven : 0;
 	m_MenuB.SetItemEnabled(CBR_PreBuiltCar, OwnCar(), own, p_column);
+	int kept = m_Choose && Lobby::OfferKeptCar(m_Player);
+	m_List[KeptCar()] = kept ? Lobby::KeptCar() : 0;
+	m_MenuB.SetItemEnabled(CBR_PreBuiltCar, KeptCar(), kept, p_column);
 }
 
 // PLUS
@@ -1141,6 +1143,8 @@ void cCarBuilderManager::BuildScrollingMenu()
 			}
 			if (PlusSpecial::Kinds()) { // PLUS
 				MakePreBuiltCarMenuItem(last - first + 1 + 8, 0x25, gTheGameManager.pStoryManager->GetCarCreationData(0, world), desc);
+				m_MenuB.AddItem(desc, mask);
+				MakePreBuiltCarMenuItem(last - first + 1 + 9, 0x25, Lobby::KeptCar(), desc);
 				m_MenuB.AddItem(desc, mask);
 			}
 		}

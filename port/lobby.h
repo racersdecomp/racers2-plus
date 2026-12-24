@@ -86,8 +86,8 @@ int Valid(const sLoadout& p_loadout);
 int ValidSeries(const sSeries& p_series);
 void TakeSeries(const sSeries& p_series); // the leader's
 int FrontEnd(); // the front end is up
-// The loadout of a player who chose nothing; p_car: a prebuilt car's number, 100 and up: a special vehicle, -1: one by
-// p_random.
+// The loadout of this player's profile, which is made from what there is if he has none yet: the name from plus.cfg, the driver last built, a car
+// by p_random. p_car: another one for this run: a prebuilt car's number, 100 and up: a special vehicle, -1: none.
 void Default(sLoadout& p_loadout, int p_car, unsigned int p_random);
 // The leader: the races of a new series from the choice, unless one is running.
 void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
@@ -123,6 +123,10 @@ int Choosing();                     // the driver's or the car's screens are up 
 void Draw();                        // the list of players, over the page
 void Door();                        // to the page before the room
 int Typing();                       // the code's row is selected there
+int ChoosingDriver();
+// The profile's car, if it was built by the player and the save in play no longer has it: a place for it beside p_world's cars.
+int OfferKeptCar(int p_world);
+sBrickCreationWrapper* KeptCar();   // where it then is
 int Naming();                       // the page for the name is up
 void Typed(unsigned int p_char);
 } // namespace Lobby

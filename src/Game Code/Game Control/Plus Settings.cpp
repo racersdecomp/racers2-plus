@@ -162,15 +162,6 @@ const char* Name()
 	return s_name;
 }
 
-void SetName(const char* p_name)
-{
-	Read();
-	if (strcmp(s_name, p_name) && !Original()) {
-		snprintf(s_name, sizeof(s_name), "%s", p_name);
-		Write();
-	}
-}
-
 int Language()
 {
 	int language = tLanguageAmerican; // as InitialiseGameData

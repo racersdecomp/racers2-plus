@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MARK = "g_netplayMark"
 # What the simulation is compiled from, or how. Not port/web, port/linux, gfx/ or the tools: they differ by system anyway.
 SOURCES = ["src", "third_party/core-math", "port/include", "cmake/lr2_sources.cmake", "port/CMakeLists.txt", "port/roundeven.c",
-           "port/netplay.cpp", "port/netplay_room.cpp", "port/netplay_room.h", "port/netplay_history.cpp", "port/netplay_history.h", "port/netplay_screen.cpp", "port/netplay_screen.h", "port/netplay_transport.h", "port/netplay_socket.cpp", "port/netplay_rtc.cpp", "port/online/online.h", "port/lobby.cpp", "port/lobby.h", "port/player_name.h", "port/rating.h",
+           "port/netplay.cpp", "port/netplay_room.cpp", "port/netplay_room.h", "port/netplay_history.cpp", "port/netplay_history.h", "port/netplay_screen.cpp", "port/netplay_screen.h", "port/netplay_transport.h", "port/netplay_socket.cpp", "port/netplay_rtc.cpp", "port/online/online.h", "port/lobby.cpp", "port/lobby.h", "port/player_name.h", "port/profile.h", "port/rating.h",
            "port/input.cpp", "port/input.h", "port/sub_frame.cpp", "port/limits.cpp", "port/port_stubs.cpp", "port/static_order.cpp"]
 SUFFIXES = {".cpp", ".c", ".h", ".inc", ".cmake", ".txt"}
 

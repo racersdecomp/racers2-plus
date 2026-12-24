@@ -130,6 +130,8 @@ def start(index, a, rt, game_args):
     own += [f"name {a.names[index]}"] if any(getattr(a, "names", [])[index:index + 1]) else []
     if own:
         (docs / "Games/LEGO Racers 2/plus.cfg").write_text("\n".join(own) + "\n", encoding="latin-1")
+    if any(getattr(a, "profiles", [])[index:index + 1]):
+        shutil.copyfile(a.profiles[index], docs / "Games/LEGO Racers 2/profile.cfg")
     env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"), LR2_LIMITS_LOG=path(d / "limits.log"))
     if windows:
         syms = port.our_symbols()
@@ -308,7 +310,9 @@ def main():
     p.add_argument("--rating", default="", help="the players' ratings at the start, by side: 1000,1200 (not on the web)")
     p.add_argument("--window", type=int, nargs=2, default=[640, 480], metavar=("WIDTH", "HEIGHT"))
     p.add_argument("--names", default="", help="the players' own names, by side: FOX,OWL (not on the web)")
+    p.add_argument("--profiles", default="", help="the players' profiles, by side: FILE,FILE (not on the web)")
     a, extra = p.parse_known_args()
+    a.profiles = a.profiles.split(",")
     a.names = a.names.split(",")
     a.rating = {i: int(x) for i, x in enumerate(a.rating.split(",")) if x}
     if not (0 <= a.map[0] <= 4 and 1 <= a.map[1] <= 4):
