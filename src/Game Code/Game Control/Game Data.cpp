@@ -12,6 +12,7 @@
 #include "Game Code/Load World.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Sound/PC Sound Engine.h"
+#include "port/touch.h" // PORT
 
 // The unit starts with maths.h's TWOPI initialiser (0x40a870 jmp -> 0x40a880, not annotated),
 // followed by compiler-generated initialisers of derived constants and of a static String24
@@ -178,6 +179,9 @@ void sGameData::SetPlayerName(const sPlayerName& p_name, int p_index)
 // FUNCTION: LEGORACERS2 0x40ad60
 void sLegoControllerMappings::MapController(cController* p_controller)
 {
+	if (this == &gpGameData->m_ControllerMappings[0]) {
+		Touch::Attach(p_controller, Touch::eRole_Driver); // PORT
+	}
 	cControllerMapper binding;
 	p_controller->NumMappings = 0;
 	binding.SetDevice(m_ChosenDevice, m_JoystickDeviceIndex);

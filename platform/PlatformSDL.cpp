@@ -4,6 +4,9 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h> // the system's entry point: calls main() below
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,6 +31,9 @@ static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel;
 static float s_mousePart[3]; // what is left of each below one, where the system reports fractions
 static unsigned char s_mouseButtons[4];
 static int s_padPressed; // since the last PadHit
+static float s_touchX, s_touchY;
+static SDL_FingerID s_finger; // the first one down
+static Uint64 s_touched;      // when it went down: a tap can be over before it is read
 
 // SDL's scancodes (USB) to PC set 1 / DirectInput.
 static const struct {
@@ -116,6 +122,25 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 		if (p_event->gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH || p_event->gbutton.button == SDL_GAMEPAD_BUTTON_EAST ||
 			p_event->gbutton.button == SDL_GAMEPAD_BUTTON_START) {
 			s_padPressed = 1;
+		}
+		break;
+	case SDL_EVENT_FINGER_DOWN:
+		s_padPressed = 1;
+		if (!s_finger) {
+			s_finger = p_event->tfinger.fingerID;
+			s_touched = SDL_GetTicks() + 1;
+		}
+		// fall through
+	case SDL_EVENT_FINGER_MOTION:
+		if (p_event->tfinger.fingerID == s_finger) {
+			s_touchX = p_event->tfinger.x;
+			s_touchY = p_event->tfinger.y;
+		}
+		break;
+	case SDL_EVENT_FINGER_UP:
+	case SDL_EVENT_FINGER_CANCELED:
+		if (p_event->tfinger.fingerID == s_finger) {
+			s_finger = 0;
 		}
 		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
@@ -725,6 +750,48 @@ void ReadMouse(sMouse* p_mouse)
 	p_mouse->m_Y = SDL_SetAtomicInt(&s_mouseY, 0);
 	p_mouse->m_Wheel = SDL_SetAtomicInt(&s_mouseWheel, 0);
 	memcpy(p_mouse->m_Buttons, s_mouseButtons, sizeof(s_mouseButtons));
+}
+
+#ifdef __EMSCRIPTEN__
+// Bits 0 to 9: the race's buttons; 10 to 16: the menus'; 17 to 20: left, right, up, down; 21 to 28: the wheel, signed.
+EM_JS(int, PageTouch, (int p_set), { return Module["touch"] ? Module["touch"](p_set) | 0 : 0; });
+EM_JS(int, PageHasTouchScreen, (), { return navigator.maxTouchPoints > 0 ? 1 : 0; });
+#endif
+
+int ReadTouch(eTouchSet p_set, sTouch* p_touch)
+{
+	memset(p_touch, 0, sizeof(*p_touch));
+#ifdef __EMSCRIPTEN__
+	int held = Replay::Active() ? 0 : PageTouch(p_set);
+	if (held) {
+		p_touch->m_Race = held & 0x3ff;
+		p_touch->m_Menu = held >> 10 & 0x7f;
+		p_touch->m_Across = (held >> 18 & 1) - (held >> 17 & 1);
+		p_touch->m_Down = (held >> 20 & 1) - (held >> 19 & 1);
+		p_touch->m_Steer = (float) (signed char) (held >> 21 & 0xff) / 127.0f;
+		return 1;
+	}
+#endif
+	return 0;
+}
+
+int HasTouchScreen()
+{
+#ifdef __EMSCRIPTEN__
+	return !Replay::Active() && PageHasTouchScreen();
+#else
+	return 0;
+#endif
+}
+
+int TouchPoint(float* p_x, float* p_y)
+{
+	if (!s_touched) {
+		return -1;
+	}
+	*p_x = s_touchX;
+	*p_y = s_touchY;
+	return s_finger || SDL_GetTicks() - s_touched < 100;
 }
 
 int GamepadCount()

@@ -43,6 +43,14 @@ installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB
 `Module.bringMovie(path)`, if the page defines it, and waits for its promise before it opens that movie. A file that is still
 empty then is a movie that is skipped. `shell.html` does not use it; the public site does.
 
+**Touch.** The page draws the controls, not the game. If it defines `Module.touch(set)`, the game calls it each time it reads its
+devices. `set` says what the game needs now: 0 nothing (a world loads), 1 a menu, 2 a race, 3 the adventure's world, 4 the car
+builder, 5 letters (Plus). The answer is what is held: bits 0 to 9 the race's buttons (go, handbrake, reverse, weapon, boost, talk,
+look behind, next target, previous target, pause), 10 to 16 the menus' (confirm, back, brick before, brick after, turn it left,
+right, pause), 17 to 20 left, right, up, down, 21 to 28 the wheel as a signed byte (-127 to 127). It goes into the first
+player's control data like a pad's (`port/touch.cpp`), so recordings and races over a network hold it. A finger on the
+picture itself is the menus' mouse, which the original has and never switches on. `shell.html` has no controls; the public site has.
+
 Query parameters: `?asyncify`, `?perf` ("Measuring"), `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 
 ## How far it gets

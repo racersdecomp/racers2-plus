@@ -7,6 +7,8 @@
 #include "Game Code/Front End/Secondary Controls.h"
 #include "Game Code/Front End/Mouse Control.h"
 #include "Engine/Input/Control Generic.h"
+#include "platform/Platform.h" // PORT
+#include "port/touch.h"
 
 // ci-ui merge: views of other units forward inline to the real classes.
 #include "Game Code/Game Objects/Lego Racer.h"
@@ -43,6 +45,9 @@ void cSecondaryControls::Initialise()
 	if (gpInputSystem->GetNextDevice(0, tKeyboard)) {
 		SetControllerActive(tSecControllerKeyboard);
 	}
+	if (Platform::HasTouchScreen()) { // PORT: a finger is the menus' mouse, which the original has and never switches on
+		SetControllerActive(tSecControllerMouse);
+	}
 
 	for (device = 0; device < 4; device++) {
 		if (IsControllerActive(device)) {
@@ -78,6 +83,7 @@ void cSecondaryControls::Initialise()
 				break;
 			}
 			case tSecControllerKeyboard: {
+				Touch::Attach(gpControlInterface->GetController(game, device, 0, 1), Touch::eRole_Menus); // PORT
 				cControllerMapper binding;
 				binding.m_DeviceType = tKeyboard;
 				binding.m_DeviceId = 0;

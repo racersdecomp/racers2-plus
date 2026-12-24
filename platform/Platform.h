@@ -78,6 +78,7 @@ void ReadKeyboard(unsigned char* p_keys); // eKey_Count bytes, 0x80 if down
 // 1 if it went down since the last call. Takes the system's events itself, for loops that do not call PollEvent.
 int KeyHit(int p_key);
 // The same for A, B or Start of any recognised pad: skips a movie, as Escape does (a Steam Deck has no keyboard).
+// So does a finger on the screen.
 int PadHit();
 
 struct sMouse {
@@ -85,6 +86,20 @@ struct sMouse {
 	unsigned char m_Buttons[4]; // left, right, middle, fourth
 };
 void ReadMouse(sMouse* p_mouse);
+
+// On-screen controls, drawn by the page around the browser build (WEB.md "Touch"). p_set: the ones that are needed now. 0: nothing is
+// held, or there are none here.
+enum eTouchSet { eTouch_Nothing, eTouch_Menu, eTouch_Drive, eTouch_Explore /* and talk */, eTouch_Builder /* a menu, and turn a brick */, eTouch_Code /* letters */ };
+struct sTouch {
+	float m_Steer;         // -1 left to 1 right
+	unsigned int m_Race;   // the race's buttons 0 to 9
+	int m_Across, m_Down;  // the menus' arrows, -1 to 1
+	unsigned int m_Menu;   // the menus' buttons 0 to 6 (Secondary Controls.cpp)
+};
+int ReadTouch(eTouchSet p_set, sTouch* p_touch);
+// Where the first finger is or was last, parts of the window. -1: this screen has not been touched; else 1 while it is down.
+int HasTouchScreen();
+int TouchPoint(float* p_x, float* p_y);
 
 // Pads and joysticks, numbered from 0. The count grows when another is plugged in (seen by PollEvent); one unplugged
 // reads as at rest until one of its name is plugged in, which takes its number.

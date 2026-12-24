@@ -55,7 +55,7 @@ target_compile_options(plmpeg PRIVATE ${FP_FLAGS} -w)
 
 # Everything but the link options, once; the two programs differ only in how they suspend.
 add_library(game OBJECT ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp"
-  "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" ../replay_state.cpp "${ROOT}/gfx/Select.cpp"
+  "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" ../replay_state.cpp ../touch.cpp "${ROOT}/gfx/Select.cpp"
   "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ../port_stubs.cpp web_compat.cpp web_sound.cpp web_network.cpp)
 target_include_directories(game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" "${ROOT}" "${ROOT}/src")
 target_compile_options(game PRIVATE ${PORT_FLAGS} "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/web_compat.h"

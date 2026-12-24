@@ -8,6 +8,7 @@
 #include "Engine/Networking/Network.h"
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Engine/Core/Timing.h"
+#include "port/touch.h" // PORT
 
 #include <stddef.h>
 
@@ -786,6 +787,7 @@ int cControlInterface::PollInputDevice(cController* p_record, unsigned int p_fra
 			p_record->CurrentData.SetAxis(i, value[i]);
 		}
 	}
+	Touch::Apply(p_record); // PORT: the controls on the screen
 
 	if (p_record->RecordData != 0) {
 		p_record->m_HighInputFrame = mgr->GetFrame();

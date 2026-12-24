@@ -7,6 +7,7 @@
 #include "Game Code/Front End/Mouse Control.h"
 #include "Game Code/Overlay/Overlay Textures.h"
 #include "Game Code/Front End/Secondaries.h"
+#include "platform/Platform.h" // PORT
 
 // 0x423e10 (jmp thunk) / 0x423e20: dynamic initialiser of this unit's TWOPI (0x5619d8), from
 // maths.h. Not annotated. 0x423e30 / 0x423e60 / 0x423e90 are the thunks of the initialisers
@@ -48,7 +49,7 @@ void cMouseControl::Begin()
 	desc.Texture = *table->GetTextureRect(0x10d);
 	desc.Layer = 0xf;
 	m_pCursorOverlay = gOverlayManager.GetOverlay(desc);
-	m_pCursorOverlay->SetVisibility(m_Active);
+	m_pCursorOverlay->SetVisibility(0); // PORT: was m_Active, which only a touch screen sets, and a finger needs no picture
 }
 
 // FUNCTION: LEGORACERS2 0x423fd0
@@ -61,10 +62,6 @@ void cMouseControl::End()
 	m_Active = 0;
 }
 
-// Scale of the pointer movement: a byte of the raw input is a fraction of 127 of a quarter of the screen.
-// GLOBAL: LEGORACERS2 0x5303cc
-const float g_cursorSpeed = 0.25f;
-
 
 // FUNCTION: LEGORACERS2 0x423ff0
 void cMouseControl::Update(const cControlData& p_input)
@@ -73,14 +70,14 @@ void cMouseControl::Update(const cControlData& p_input)
 		sPoint pos;
 		GetCursorPosition(pos);
 
-		pos.m_X += p_input.GetAxis(0) * g_cursorSpeed;
+		// PORT: where the finger is, not how far a mouse went
+		int down = Platform::TouchPoint(&pos.m_X, &pos.m_Y);
 		if (pos.m_X < 0.0f) {
 			pos.m_X = 0.0f;
 		}
 		else if (pos.m_X > 1.0f) {
 			pos.m_X = 1.0f;
 		}
-		pos.m_Y += p_input.GetAxis(1) * g_cursorSpeed;
 		if (pos.m_Y < 0.0f) {
 			pos.m_Y = 0.0f;
 		}
@@ -90,7 +87,7 @@ void cMouseControl::Update(const cControlData& p_input)
 		SetCursorPosition(pos);
 
 		unsigned int prev = Buttons;
-		Buttons = (p_input.m_Buttons[0] << 8) | p_input.m_Buttons[1];
+		Buttons = down > 0; // PORT: was the mouse's
 		EdgeButtons = ~prev & Buttons;
 	}
 }

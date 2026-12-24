@@ -101,7 +101,7 @@ else()
   set(SYSTEM_SOURCES static_order.cpp)
   set(SYSTEM_LIBS dxguid winmm ole32 oleaut32 uuid user32 gdi32 advapi32 shfolder)
 endif()
-add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
+add_executable(lr2 WIN32 ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/platform/SoundSDL.cpp" "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" replay_state.cpp touch.cpp "${ROOT}/gfx/Select.cpp" "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ${D3D8_SOURCES} port_stubs.cpp ${SYSTEM_SOURCES})
 set_target_properties(lr2 PROPERTIES OUTPUT_NAME LEGORacers2)
 # The original's icons and dialog, which tools/port_resources.py takes from your copy of the game
 if(EXISTS "${CMAKE_BINARY_DIR}/lr2.res")
