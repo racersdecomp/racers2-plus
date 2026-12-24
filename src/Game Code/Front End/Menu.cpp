@@ -2789,6 +2789,7 @@ void cMenuManager::ChangeTags() // PLUS
 	at.m_X += row->StringWidth * 0.5f;
 	row->SetText((unsigned char*) TagsRow(), 0, 0);
 	row->SetPosition(at, 1);
+	row->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f)); // the page's is as wide as its rows were
 }
 
 int cMenuManager::ChangeCheat(int p_row, int p_step)
