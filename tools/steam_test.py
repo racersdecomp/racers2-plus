@@ -625,7 +625,7 @@ def main():
                     failed += not good
                     print(text, flush=True)
         if a.launcher:
-            launcher(tmp, a.game)
+            launcher(tmp, a.game.resolve())
     finally:
         for fake in Deck.fakes:
             fake.kill()
