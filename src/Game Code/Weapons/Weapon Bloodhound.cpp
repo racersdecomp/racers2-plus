@@ -658,7 +658,7 @@ void cWeaponBloodhound::CollisionCallBack(cCollisionInfo* p_contact, cPhysicsCol
 // FUNCTION: LEGORACERS2 0x4834c0
 int cWeaponBloodhound::GetWeaponTarget(cLegoRacer*& p_target)
 {
-	if (!m_pOwnerRacer->IsDriving()) { // PLUS: also a played walker
+	if (m_pOwnerRacer->m_Mode != 1) {
 		return 0;
 	}
 	if (!(m_State > tWeaponStateSelecting)) {

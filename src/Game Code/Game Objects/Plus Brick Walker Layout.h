@@ -37,7 +37,7 @@ struct sLeg {
 };
 
 struct sLayout {
-	const char* m_Name;  // /playas
+	const char* m_Name;  // as PLUS.md lists it
 	const char* m_Title; // the menus'
 	int m_Chassis;       // the set's chassis index: how the car under it drives
 	const sPiece* m_pPieces;

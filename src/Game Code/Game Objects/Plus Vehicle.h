@@ -22,7 +22,6 @@ namespace PlusVehicle
 enum eKind { Berg, Blimp, TRex, Stegosaurus, Triceratops, Pteranodon, PolarBear, Albatross, TyreMan, c_kinds };
 
 // The choice.
-const char* Name(int p_kind); // /playas
 const char* Title(int p_kind);
 sBrickCreationWrapper* Set(int p_kind);
 int KindOf(const sBrickCreationWrapper& p_set); // -1: none of these

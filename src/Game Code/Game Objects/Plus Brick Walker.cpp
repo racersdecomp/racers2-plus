@@ -568,11 +568,6 @@ const char* PlusBrickWalker::Title(int p_kind)
 	return s_Layouts[p_kind].m_Title;
 }
 
-const char* PlusBrickWalker::Name(int p_kind)
-{
-	return s_Layouts[p_kind].m_Name;
-}
-
 sBrickCreationWrapper* PlusBrickWalker::Set(int p_kind)
 {
 	const sLayout& layout = s_Layouts[p_kind];

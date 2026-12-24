@@ -6,7 +6,6 @@
 // - At loading the model is cut into chunks (Plus Chop Table.h says where; nothing of the model is in this source). Up to 35
 //   of them are the car's bricks: they fall off, lie on the road and come back in the repair lane. The rest is the frame.
 // - The walkers' joints move as in the clip of the game's data, the legs further at speed.
-// - Where something is low over the road (a tunnel, an arch), a walker shrinks until it fits.
 // - The boulder rolls under its driver, who runs on top of it against the roll.
 // What a race changes is per car, in this unit's statics, so netplay's snapshots have it. It is made in ticks only.
 
@@ -23,7 +22,6 @@ struct Vector;
 namespace PlusChop
 {
 // The choice.
-const char* Name(int p_kind); // /playas
 const char* Title(int p_kind);
 sBrickCreationWrapper* Set(int p_kind);
 int KindOf(const sBrickCreationWrapper& p_set); // -1: none of these
@@ -41,7 +39,7 @@ int Engine(const sBrickCreationWrapper& p_set, int p_engine); // cLegoCar::eEngi
 int Hovers(const cLegoCar* p_car); // no tyres to skid on
 int Walks(const cLegoCar* p_car); // or rolls: no engine and no wheels
 void Update(cLegoCar* p_car, float p_time); // each tick, after the car's own
-float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // -> its size; unchanged if it is not one of those
+float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // -> 1; unchanged if it is not one of those
 int Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot); // where a brick on the car is, in the world
 int Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn);    // the driver's, in the car's frame
 int RunOnTop(cLegoMiniFig* p_figure, float p_time); // the boulder's driver, in place of his driving. 0: another's
@@ -51,7 +49,6 @@ void HitFrom(cLegoCar* p_car, const Vector& p_direction); // the world's: bricks
 void HitAt(const Vector& p_pos);
 int NextOff(const cLegoCar* p_car); // -1: not one of these
 int NextOn(const cLegoCar* p_car);
-int Tall(const sBrickCreationWrapper& p_set); // it needs a tall start gate
 
 // From cGeneralMobileFadable::Render, only while Count is set. 1: the object has been dealt with, do not draw it.
 int Draw(cObject* p_object);

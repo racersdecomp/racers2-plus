@@ -1,6 +1,3 @@
-#include "Game Code/Game Objects/Plus Walker.h" // PLUS
-#include "Game Code/Game Objects/Plus Special.h" // PLUS
-#include "Engine/Core/Text Case.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/GenMobile.h"
@@ -70,16 +67,9 @@ cCheckPoint::cCheckPoint(sInitCheckPoint& p_desc)
 	m_pSupervisor->RegisterCheckPoint(this);
 }
 
-static const char c_startGate[] = "game data\\common\\models\\start lights\\start_lights.md2"; // PLUS
-static const char c_tallStartGate[] = "game data\\common\\models\\start lights\\start_lights_mech.md2";
-
 // FUNCTION: LEGORACERS2 0x4bbb10
 void cCheckPoint::InitialiseObject()
 {
-	sFileName& name = pRenderObject->Name;
-	if (StrCompareNoCase(name.Name, c_startGate) == 0 && PlusSpecial::TallGate()) {
-		name = sFileName(c_tallStartGate); // PLUS: the boss race's on Mars, for a big walker to go under
-	}
 	cGeneralStatic::InitialiseObject();
 	GetControl().SetAIData(tAIDataCheckpoint);
 	cModel* model = pRenderObject->pModel;
@@ -121,12 +111,6 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 {
 	cGeneralMobile* racer = p_racer->pObject;
 	float distSq = GetPos(*racer->cObject::pPhysicsObject)->DistanceSquared(m_Gate.m_Centre);
-	// PLUS: a played walker's origin rides high enough to pass over a gate: near it, only the flat position counts
-	float rise = PlusWalker::Body == racer ? GetPos(*racer->cObject::pPhysicsObject)->y - m_Gate.m_Centre.y : 100.0f;
-	int flat = rise < 25.0f && rise > -25.0f;
-	if (flat) {
-		distSq -= rise * rise;
-	}
 	p_distSq = distSq;
 
 	if (distSq > GetRadius() * GetRadius()) {
@@ -135,24 +119,19 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 
 	Vector p = p_racer->GetLastPos();
 	const Vector& pos = *GetPos(*racer->cObject::pPhysicsObject); // UNSURE-REF: reference local reproduces original order; author intent unverified
-	Vector cur = pos;
-	if (flat) { // PLUS
-		p.y = m_Gate.m_Centre.y;
-		cur.y = m_Gate.m_Centre.y;
-	}
 	Vector da_v = GateSub(GetGateCentre(), p);
 	const Vector& gn = GetGateNormal(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 	float da = GateDot(da_v, gn);
-	Vector db_v = GateSub(m_Gate.m_Centre, cur);
+	Vector db_v = GateSub(m_Gate.m_Centre, pos);
 	float db = GateDot(db_v, m_Gate.m_Normal);
 
 	Vector hit;
 	if (da == 0.0f) {
 		if (db == 0.0f) {
 			hit = p;
-			hit.x = p.x + cur.x;
-			hit.y += cur.y;
-			hit.z += cur.z;
+			hit.x = p.x + pos.x;
+			hit.y += pos.y;
+			hit.z += pos.z;
 			hit *= 0.5f;
 		}
 		else {
@@ -164,7 +143,7 @@ int cCheckPoint::DoObjectToCPCheck(const cCheckPointObjectInfo* p_racer, float p
 	}
 	else {
 		if ((da < 0.0f && db > 0.0f) || (da > 0.0f && db < 0.0f)) {
-			Vector dir = GateSub(cur, p); // PLUS: cur is pos but for a played walker
+			Vector dir = GateSub(pos, p);
 			hit = p;
 			float t = da / GateDot(dir, m_Gate.m_Normal);
 			hit.AddScaled(dir, t);

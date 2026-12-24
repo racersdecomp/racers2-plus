@@ -29,7 +29,6 @@ int Kinds();                                       // how many there are to choo
 const char* Title(int p_kind);                     // "RED MECH"
 sBrickCreationWrapper* Set(int p_kind);            // its brick set
 int KindOf(const sBrickCreationWrapper& p_set);    // which walker the set is, -1: a car
-const char* Name(int p_kind);                      // of /playas
 // The bricks to load: the walkers' among p_sets, or all of them (the front end).
 void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_numSets, int p_all);
 // Standing still, for a picture in the menus: piece p_index and its place over the ground. 0: there are no more.

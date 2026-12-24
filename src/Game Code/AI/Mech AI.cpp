@@ -18,8 +18,6 @@
 #include "Game Code/Game Control/Game Data.h" // gTheGameManager.m_gameState (game mode), gTheGameManager.m_pRaceManager (+0x64 the checkpoint supervisor)
 #include "Engine/Objects/CheckPoint.h"
 #include "Game Code/Game Control/Race Control.h"
-#include "Game Code/Game Objects/Lego Mech Racer.h" // PLUS
-#include "Game Code/Game Objects/Lego Racer.h" // PLUS
 
 
 // The unit's constants, in the order of the original's data (0x53220c is the pi of maths.h, 0x532210 / 0x532214 the Speed Conversion.h pair).
@@ -155,11 +153,6 @@ int cMechAIObject::UpdateObject(float p_time)
 		m_SavedPos = *m_pCar->GetPosition();
 		m_SavedRot = *m_pCar->GetQuaternion();
 		m_SaveTimer = 2.0f;
-	}
-
-	// PLUS: under a human driver (/playas) no reset for standing still
-	if (((cMechBody*) m_pCar)->m_pMechRacer->GetRacerControl() != tRacerControlComputer) {
-		m_SameQuadTime = 0.0f;
 	}
 
 	m_Tick++;

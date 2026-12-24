@@ -99,7 +99,7 @@ static int Car(int p_kind) // which of the game's brick cars, -1: one of the oth
 
 static const struct {
 	int m_Car;
-	const char* m_pName; // of /playas
+	const char* m_pName;
 	const char* m_pTitle;
 } s_Cars[] = {
 	{4, "firetruck", "FIRE TRUCK"},
@@ -115,13 +115,13 @@ static const struct {
 	{0x2d, "bonuscar", "BONUS CAR"},
 };
 
-static const char* CarText(int p_car, int p_title)
+static const char* CarTitle(int p_car)
 {
 	int i = 0;
 	while (s_Cars[i].m_Car != p_car) {
 		i++;
 	}
-	return p_title ? s_Cars[i].m_pTitle : s_Cars[i].m_pName;
+	return s_Cars[i].m_pTitle;
 }
 
 static int Kind(int p_which)
@@ -146,7 +146,7 @@ int PlusSpecial::Kinds()
 const char* PlusSpecial::Title(int p_kind)
 {
 	if (Car(p_kind) >= 0) {
-		return CarText(Car(p_kind), 1);
+		return CarTitle(Car(p_kind));
 	}
 	if (Chop(p_kind) >= 0) {
 		return PlusChop::Title(Chop(p_kind));
@@ -207,22 +207,6 @@ int PlusSpecial::Apart(const sBrickCreationWrapper& p_set)
 {
 	int kind = Kinds() ? Chosen(p_set) : -1;
 	return kind >= 0 && (Car(kind) < 0 || Car(kind) > 0x25); // the others are driven in Classic too
-}
-
-int PlusSpecial::Switch()
-{
-	char name[16];
-	if (!Kinds() || !HasCommandLineSwitch("/playas") || !GetCommandLineSwitchString("/playas", name, sizeof(name))) {
-		return -1;
-	}
-	for (int i = 0; i < Kinds(); i++) {
-		const char* own = Car(i) >= 0 ? CarText(Car(i), 0) : Chop(i) >= 0 ? PlusChop::Name(Chop(i)) :
-			Brick(i) >= 0 ? PlusBrickWalker::Name(Brick(i)) : PlusVehicle::Name(s_Order[i]);
-		if (StrCompareNoCase(name, own) == 0) {
-			return i;
-		}
-	}
-	return -1;
 }
 
 void PlusSpecial::MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_numSets, int p_all)
@@ -333,94 +317,6 @@ float PlusSpecial::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp
 	PlusBrickWalker::Camera(p_car, p_lookUp, p_eyeUp);
 	PlusVehicle::Camera(p_car, p_lookUp, p_eyeUp);
 	return PlusChop::Camera(p_car, p_lookUp, p_eyeUp);
-}
-
-int PlusSpecial::TallGate()
-{
-	if (gpRaceData->WorldID == tWorldMars && gpRaceData->TrackID == 5) {
-		return 0; // the boss race has them already
-	}
-	for (int i = 0; Kinds() && i < gpRaceData->NumberOfRacers; i++) {
-		if (PlusChop::Tall(gpRaceData->RacerData[i].Bricks)) {
-			return 1;
-		}
-	}
-	return 0;
-}
-
-static struct sRaised {
-	const cObject* m_pObject;
-	float m_Y;
-} s_Raised[96];
-static int s_numRaised;
-
-static void Raise(cObject* p_object)
-{
-	Vector at = *p_object->pPhysicsObject->GetPosition();
-	int i = 0;
-	while (i < s_numRaised && s_Raised[i].m_pObject != p_object) {
-		i++;
-	}
-	if (i == sizeof(s_Raised) / sizeof(s_Raised[0]) || (i < s_numRaised && s_Raised[i].m_Y == at.y)) {
-		return; // it is up there
-	}
-	at.y += PlusSpecial::c_gateRise;
-	p_object->pPhysicsObject->SetPosition(at);
-	s_Raised[i].m_pObject = p_object;
-	s_Raised[i].m_Y = at.y;
-	s_numRaised = i < s_numRaised ? s_numRaised : i + 1;
-}
-
-static int IsRaised(const cObject* p_object)
-{
-	int i = 0;
-	while (i < s_numRaised && s_Raised[i].m_pObject != p_object) {
-		i++;
-	}
-	return i < s_numRaised;
-}
-
-// A banner that hovers over the road, with nothing over it.
-static int IsBanner(cObject* p_object)
-{
-	if (!p_object->pRenderObject) {
-		return 0;
-	}
-	const char* name = strrchr(p_object->pRenderObject->Name.Name, '\\');
-	if (!name || (StrCompareNoCase(name + 1, "cpfloater.md2") != 0 && StrCompareNoCase(name + 1, "pit_banner.md2") != 0)) {
-		return 0;
-	}
-	Vector from = *p_object->pPhysicsObject->GetPosition();
-	from.y += 4.0f;
-	Vector to = from;
-	to.x += 0.02f; // the collision grid is walked along a line, not a point
-	to.y += PlusSpecial::c_gateRise;
-	to.z += 0.01f;
-	cCollisionInfo hit;
-	return !pCollisionSystem->RayIntersect(from, to, hit);
-}
-
-void PlusSpecial::RaiseGates(const cObject* p_start, int p_first)
-{
-	if (p_first) {
-		s_numRaised = 0;
-	}
-	if (!TallGate()) {
-		return;
-	}
-	int i;
-	for (i = 0; i < cObjectList::NumOfWorldObjects; i++) {
-		cObject* object = cObjectList::ppMainpObjectList[i];
-		if (object->pPhysicsObject && (IsRaised(object) || (p_first && IsBanner(object)))) {
-			Raise(object);
-		}
-	}
-	for (i = 0; i < cObjectList::NumOfWorldObjects; i++) { // their rotors
-		cObject* object = cObjectList::ppMainpObjectList[i];
-		if (object->pPhysicsObject && object->pParent && (object->pParent == p_start || IsRaised(object->pParent))) {
-			Raise(object);
-		}
-	}
 }
 
 void PlusSpecial::Load(cLegoCar* p_car)

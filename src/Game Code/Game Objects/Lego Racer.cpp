@@ -15,7 +15,6 @@
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
 #include "Game Code/Game Objects/Plus Plane.h" // PLUS
-#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
@@ -936,49 +935,6 @@ void cLegoRacer::EndCutScene()
 	m_Mode = m_ModeBeforeCutScene;
 }
 
-// PLUS: a car is held through its control flags (StopPlayerMoving) and its steering reads the ignore flag; a walker has
-// neither, so a played one gets no input while either is set.
-cControlData cLegoRacer::GetWalkerInput()
-{
-	cControlData input = *GetControlData(0);
-	if (m_RacerControl == tRacerControlHuman && (m_RacerFlags & 0x201) != 0) {
-		input = cControlData();
-	}
-	return input;
-}
-
-// PLUS: called every frame by the walker classes for a played walker.
-void cLegoRacer::UpdatePlayedWalker()
-{
-	PlusWalker::Body = (cGeneralMobile*) m_pCurrentMobile;
-	// Back on the track when off the world, as cLegoNormalRacer::UpdateObject does for a car.
-	cLegoAIObject* driver = (cLegoAIObject*) m_pAiSupervisor->GetAIObject(GetCurrentMobile());
-	cKillSphereSupervisor* world = gTheGameManager.pKillSphereSupervisor;
-	if (world && world->TestPosition(*m_pCurrentMobile->GetPosition())) {
-		driver->PinkMe();
-	}
-	cTerrain2* terrain = gpRaceData->m_pBaseTerrain;
-	if (terrain) {
-		int xMin;
-		int zMin;
-		int xMax;
-		int zMax;
-		if (!terrain->GetTerrainCoverage(*(m_pCurrentMobile->GetPosition()), 6.0f, xMin, zMin, xMax, zMax)) {
-			driver->PinkMe();
-		}
-	}
-
-	// The fire button: the weapon from a pickup.
-	if (m_RacerControl != tRacerControlHuman || (m_RacerFlags & 0x201) != 0
-		|| !(GetEdgeControlData(0)->EdgeButtons & 8)) {
-		return;
-	}
-	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
-	if (weapons->DoesRacerHaveAWeapon(this)) {
-		weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
-	}
-}
-
 // FUNCTION: LEGORACERS2 0x44a4f0
 cControlData* cLegoRacer::GetControlData(int p_flag)
 {
@@ -1330,9 +1286,8 @@ void cLegoRacer::UpdateShield()
 // FUNCTION: LEGORACERS2 0x44afb0
 void cLegoRacer::TriggerShield(float p_unused)
 {
-	// PLUS: the mech's shield also outside adventure when a human drives it
 	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
-	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0 || IsPlayedWalker()
+	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0
 			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking(this))))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
 			cStoryManager* save = gTheGameManager.pStoryManager;

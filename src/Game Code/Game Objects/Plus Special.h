@@ -25,7 +25,6 @@ sBrickCreationWrapper* Set(int p_kind);         // its brick set
 int KindOf(const sBrickCreationWrapper& p_set); // which one the set is, -1: a car
 int Chosen(const sBrickCreationWrapper& p_set); // the same, but also for the brick cars offered here, which are cars in all else
 int Apart(const sBrickCreationWrapper& p_set);  // not to be had without Plus: it has records of its own
-int Switch();                                   // of /playas, -1: none
 // The bricks to load: those of the ones among p_sets, or of all (the front end).
 void MarkBricks(int* p_mask, int p_count, sBrickCreationWrapper** p_sets, int p_numSets, int p_all);
 // Standing still, for a picture in the menus: piece p_index and its place over the ground. 0: there are no more.
@@ -38,9 +37,6 @@ void Bounds(int p_kind, Vector& p_min, Vector& p_max);
 int LeavesNoTracks(const cLegoCar* p_car); // it walks, hovers or flies: no tyre marks, no dust from wheels
 int Walks(const cLegoCar* p_car);          // no engine, no start wheelie
 float Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // how much higher than a car's it looks and stands, -> closer
-int TallGate(); // one of the race's cars does not fit under the usual start lights and banners
-const float c_gateRise = 16.6f; // how much higher the tall one's are
-void RaiseGates(const cObject* p_start, int p_first); // the banners, their rotors and those of the start lights; again after a restart
 
 // The race, for those whose bricks are not where a car's are (the others: nothing, 0 or -1).
 void Load(cLegoCar* p_car);

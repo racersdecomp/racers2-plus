@@ -73,33 +73,33 @@ const sGiant s_Giants[] = {
 	// The three-wheeler that stands by the shuttle on Mars.
 	{"3wheeler", "3-WHEELER", "game data\\lom\\cars\\models\\3wheeler.md2", 0, 0, 0.85f, 0.62f, 0,
 		SIZE(s_TrikeCuts), SIZE(s_TrikeLoose), SIZE(s_TrikeFrame), 0, 0, 0, 0, SIZE(s_TrikeWheels),
-		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.9f, 0, Vector(0.0f, 0.05f, 1.4f), 0.0f, 9.5f, 0.0f, 0.0f, 0.0f, 2.6f, 3.4f, {0, 0}},
+		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.9f, 0, Vector(0.0f, 0.05f, 1.4f), 9.5f, 0.0f, 0.0f, 0.0f, 2.6f, 3.4f, {0, 0}},
 	// The red walker that wanders on Mars, as big as it is there.
 	{"redwalker", "RED WALKER", "game data\\animation\\red_mech\\redmech.md2", "game data\\animation\\red_mech\\redmech.bsb",
 		"game data\\animation\\red_mech\\run_loop.bsa", 1.0f, 0.2f, 0,
 		SIZE(s_RedWalkerCuts), SIZE(s_RedWalkerLoose), SIZE(s_RedWalkerFrame), SIZE(s_RedWalkerGone), SIZE(s_RedWalkerJoins), 0, 0,
-		0x39c000, 0x210000, 19.5f, 0.35f, 2.2f, 1.5f, 0.0f, 2, Vector(-0.52f, 4.0f, 2.6f), 18.5f, 20.0f, 9.0f, -4.0f, 5.0f, 7.0f, 6.0f,
+		0x39c000, 0x210000, 19.5f, 0.35f, 2.2f, 1.5f, 0.0f, 2, Vector(-0.52f, 4.0f, 2.6f), 20.0f, 9.0f, -4.0f, 5.0f, 7.0f, 6.0f,
 		{MARS "foot.vag", MARS "pressure.vag"}},
 	// The beige one on four legs, which walks the other way in its file.
 	{"fourlegs", "MARS CRAWLER", "game data\\animation\\beige_beast\\beige.md2", "game data\\animation\\beige_beast\\beige.bsb",
 		"game data\\animation\\beige_beast\\run_loop.bsa", 1.0f, 0.16f, 1,
 		SIZE(s_FourLegsCuts), SIZE(s_FourLegsLoose), SIZE(s_FourLegsFrame), SIZE(s_FourLegsGone), SIZE(s_FourLegsJoins), 0, 0,
-		0xfc0001f8, 0x90000120, 1.8f, 1.0f, 8.0f, 2.4f, 0.0f, 17, Vector(0.6f, 9.6f, -6.2f), 26.0f, 27.0f, 11.0f, -9.0f, 7.0f, 8.0f, 11.0f,
+		0xfc0001f8, 0x90000120, 1.8f, 1.0f, 8.0f, 2.4f, 0.0f, 17, Vector(0.6f, 9.6f, -6.2f), 27.0f, 11.0f, -9.0f, 7.0f, 8.0f, 11.0f,
 		{MARS "foot.vag", MARS "pressure.vag"}},
 	// One of the loose boulders in the cave behind the waterfall on Mars. Its driver runs on top of it.
 	{"boulder", "MARS BOULDER", "game data\\lom\\objects\\models\\waterfall_rock.md2", 0, 0, 0.72f, 0.8f, 0,
 		0, 0, SIZE(s_BoulderLoose), SIZE(s_BoulderFrame), 0, 0, 0, 0, 0, 0,
-		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, Vector(0.0f, 0.0f, 0.0f), 0.0f, 13.0f, 2.0f, 2.6f, 0.0f, 4.4f, 4.4f,
+		0, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0, Vector(0.0f, 0.0f, 0.0f), 13.0f, 2.0f, 2.6f, 0.0f, 4.4f, 4.4f,
 		{"game data\\sounds\\car effects\\looped\\grass.vag", "game data\\sounds\\impacts\\col06.vag"}, s_BoulderChips, 0.78f},
 	// The champion's of Mars, cut by rule.
 	{"bluemech", "BLUE MECH", "game data\\animation\\bluemech\\bluemech.md2", "game data\\animation\\bluemech\\bluemech.bsb",
 		"game data\\animation\\bluemech\\run_loop.bsa", 1.0f, 0.2f, 0, 0, 0, 0, c_ruled, 0, 0, SIZE(s_BlueMechGone), 0, 0, 0, 0,
-		0xee000, 0x88000, 19.5f, 0.35f, 2.2f, 1.4f, 0.0f, 2, Vector(-0.55f, 12.7f, 2.7f), 18.5f, 20.0f, 9.0f, -4.0f, 5.0f, 7.0f, 6.0f,
+		0xee000, 0x88000, 19.5f, 0.35f, 2.2f, 1.4f, 0.0f, 2, Vector(-0.55f, 12.7f, 2.7f), 20.0f, 9.0f, -4.0f, 5.0f, 7.0f, 6.0f,
 		{MARS "foot.vag", MARS "pressure.vag"}},
 	// The one on a single leg that hops about there.
 	{"marshopper", "MARS HOPPER", "game data\\animation\\hopper\\hopper.md2", "game data\\animation\\hopper\\hopper.bsb",
 		"game data\\animation\\hopper\\run_loop.bsa", 0.62f, 0.6f, 0, 0, 0, 0, c_ruled, 0, 0, SIZE(s_HopperGone), 0, 0, 0, 0,
-		0, 1, 6.0f, 0.4f, 2.4f, 1.0f, 0.0f, 3, Vector(0.0f, 0.3f, -1.9f), 0.0f, 10.0f, 1.0f, 0.5f, 2.0f, 3.0f, 3.4f,
+		0, 1, 6.0f, 0.4f, 2.4f, 1.0f, 0.0f, 3, Vector(0.0f, 0.3f, -1.9f), 10.0f, 1.0f, 0.5f, 2.0f, 3.0f, 3.4f,
 		{"game data\\sounds\\mars\\frogfoot.vag", "game data\\sounds\\mars\\froghop.vag"}, 0, 0.0f, 0, 1, 1},
 };
 

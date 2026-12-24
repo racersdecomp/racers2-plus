@@ -3,7 +3,6 @@
 #include "port/setup.h"
 #include "Engine/Core/Text Case.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h"
-#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Game Code/Game Control/Auto Save.h" // PLUS
@@ -1183,26 +1182,6 @@ void cSecondaryManager::SetRaceData()
 
 			SetComputerRacerType(i);
 		}
-
-		// PLUS: /playas mech, hopper or beast: the first player drives that walker in a one-player
-		// arcade, quick or league race. A menu comes later.
-		PlusWalker::Select(0);
-		if (gpRaceData->GameType != tGameTypeSplitScreen && HasCommandLineSwitch("/playas")
-			&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
-				|| gpRaceData->RaceType == tRaceTypeLeague)) {
-			char name[8];
-			if (GetCommandLineSwitchString("/playas", name, sizeof(name))) {
-				if (StrCompareNoCase(name, "mech") == 0) {
-					gpRaceData->RacerData[0].RacerType = tRacerTypeMarsBoss;
-				}
-				else {
-					PlusWalker::Select(name);
-					if (PlusWalker::Selected) {
-						gpRaceData->RacerData[0].RacerType = tRacerTypeMarsBoss;
-					}
-				}
-			}
-		}
 	}
 
 	int pad = 0;
@@ -1233,11 +1212,6 @@ void cSecondaryManager::SetRaceData()
 	}
 
 	ChooseCars();
-	if (gpRaceData->GameType == tGameTypeOnePlayer && PlusSpecial::Switch() >= 0
-		&& (gpRaceData->RaceType == tRaceTypeArcade || gpRaceData->RaceType == tRaceTypeQuickRace
-			|| gpRaceData->RaceType == tRaceTypeLeague)) {
-		gpRaceData->RacerData[0].Bricks = *PlusSpecial::Set(PlusSpecial::Switch()); // PLUS
-	}
 	for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		int index = gpRaceData->RacerData[i].Bricks.ChassisIndex;
 		if (gpRaceData->RacerData[i].Bricks.VersionNumber < 3) {

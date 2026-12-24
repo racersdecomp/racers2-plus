@@ -213,29 +213,29 @@ Wherever a car is chosen they are under PLUS, all 55 from the start: car select 
 lobby and online races, and the car builder, whose top row has BUILD A CAR, the garage and PLUS; so also in the adventure ("PLUS vehicles in the adventure").
 In the order of the table below.
 
-`/playas NAME` puts one in place of the chosen car (one player, arcade, quick and league), `/netcar N` in a room:
+`/netcar N` puts one in place of the chosen car in a room:
 
-| `/playas` | `/netcar` | | `/playas` | `/netcar` | | `/playas` | `/netcar` |
+| Vehicle | `/netcar` | | Vehicle | `/netcar` | | Vehicle | `/netcar` |
 |---|---|---|---|---|---|---|---|
-| `bricks` (red mech) | 100 | | `coastcar` | 119 | | `purplehover` | 138 |
-| `berg` | 101 | | `coasttrike` | 120 | | `beigehover` | 139 |
-| `blimp` | 102 | | `digger` | 121 | | `spacebuggy` | 140 |
-| `shuttle` | 103 | | `dumper` | 122 | | `polarbear` | 141 |
-| `trex` | 104 | | `sitedumper` | 123 | | `albatross` | 142 |
-| `stegosaurus` | 105 | | `lifeboat` | 124 | | `icemonster` | 143 |
-| `triceratops` | 106 | | `dinghy` | 125 | | `firetruck` | 144 |
-| `pteranodon` | 107 | | `firedinghy` | 126 | | `chill` | 145 |
-| `plane` (sea plane) | 108 | | `coastheli` | 127 | | `duster` | 146 |
-| `3wheeler` | 109 | | `fireheli` | 128 | | `freeze` | 147 |
-| `redwalker` | 110 | | `policeheli` | 129 | | `ghost` | 148 |
-| `fourlegs` (Mars crawler) | 111 | | `newsheli` | 130 | | `lightor` | 149 |
-| `boulder` | 112 | | `transporter` | 131 | | `snake` | 150 |
-| `bluemech` | 113 | | `arcticheli` | 132 | | `warrior` | 151 |
-| `marshopper` | 114 | | `cargoplane` | 133 | | `rocketracer` | 152 |
-| `postvan` | 115 | | `snowplane` | 134 | | `sinister` | 153 |
-| `towtruck` | 116 | | `submarine` | 135 | | `bonuscar` | 154 |
-| `policecar` | 117 | | `redhover` | 136 | |  |  |
-| `towncar` | 118 | | `bluehover` | 137 | |  |  |
+| `bricks` (red mech) | 100 |  | `coastcar` | 119 |  | `purplehover` | 138 |
+| `berg` | 101 |  | `coasttrike` | 120 |  | `beigehover` | 139 |
+| `blimp` | 102 |  | `digger` | 121 |  | `spacebuggy` | 140 |
+| `shuttle` | 103 |  | `dumper` | 122 |  | `polarbear` | 141 |
+| `trex` | 104 |  | `sitedumper` | 123 |  | `albatross` | 142 |
+| `stegosaurus` | 105 |  | `lifeboat` | 124 |  | `icemonster` | 143 |
+| `triceratops` | 106 |  | `dinghy` | 125 |  | `firetruck` | 144 |
+| `pteranodon` | 107 |  | `firedinghy` | 126 |  | `chill` | 145 |
+| `plane` (sea plane) | 108 |  | `coastheli` | 127 |  | `duster` | 146 |
+| `3wheeler` | 109 |  | `fireheli` | 128 |  | `freeze` | 147 |
+| `redwalker` | 110 |  | `policeheli` | 129 |  | `ghost` | 148 |
+| `fourlegs` (Mars crawler) | 111 |  | `newsheli` | 130 |  | `lightor` | 149 |
+| `boulder` | 112 |  | `transporter` | 131 |  | `snake` | 150 |
+| `bluemech` | 113 |  | `arcticheli` | 132 |  | `warrior` | 151 |
+| `marshopper` | 114 |  | `cargoplane` | 133 |  | `rocketracer` | 152 |
+| `postvan` | 115 |  | `snowplane` | 134 |  | `sinister` | 153 |
+| `towtruck` | 116 |  | `submarine` | 135 |  | `bonuscar` | 154 |
+| `policecar` | 117 |  | `redhover` | 136 |  |  |  |
+| `towncar` | 118 |  | `bluehover` | 137 |  |  |  |
 
 For all of them (review):
 
@@ -290,9 +290,7 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 - 30 chunks of the 3-wheeler come off, 34 of the red walker, 35 of the four-legged one. A chunk is bigger than a brick, and hollow.
 - The collision box is a car's, so the walkers' legs go through things that a car passes.
 - **Size**: the 3-wheeler 0.85 of its model, about a car; the walkers as big as they stand on Mars.
-- **Low ceilings**: a walker shrinks while something is over it, ahead of it or between it and its camera, down to 0.27, and grows again after.
-- **Gates**: when a walker races, every track gets the Mars boss race's tall start lights, and the banners over the road hover 16.6 higher where there is
-  room. Checkpoints count as for a car.
+- They stay full size, with the collision box and the camera rays of a car: what a car passes under, they pass through.
 - The four-legged one's clip is a slow walk, played faster and with a longer swing. The 3-wheeler has a car's engine, the walkers the mechs' steps.
 - Known: scenery without collision (a blue pipe on Mars) is not seen by them, so the camera can pass through it.
 
@@ -326,7 +324,7 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 - Sizes: near a car's, so that all fit where a car fits. The dino transporter is long, its collision box is not.
 - Boats, helicopters, planes, the submarine and Mars' hovercraft hover low over the road and lean; they do not fly or dive. Rotors turn. Their engines are the
   game's own loops for such a vehicle.
-- **The blue mech** (the Mars champion's) and **the Mars hopper** are walkers like the red one, cut by the same rule; big, shrinking under low ceilings.
+- **The blue mech** (the Mars champion's) and **the Mars hopper** are walkers like the red one, cut by the same rule; big.
 - **Polar bear, albatross and ice monster** (the Arctic's `tyreman`, who carries tyres) are Berg's code: size is health.
 
 ### The game's own brick cars (decided, review)
@@ -394,20 +392,6 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
   `BestRaceTimes`, bonus games after the first ten of `BestBonusTimes`. The menus and the website show the normal ones.
 - Sandy Bay's fire truck, Rocket Racer's and Sam Sinister's cars count as normal cars: Classic has them too.
 - The ghost in time attack lasts until the race is left, and is the vehicle that was driven.
-
-### Real walkers, by switch only (review)
-
-`/playas mech` (the Mars boss mech), `redmech`, `hopper`, `beast`: walkers and not cars, in one-player arcade, quick and league races only. Not in the adventure
-(its scripts expect a car and a rider), time attack (the ghost would be a car), battle, bonus games, split screen or network.
-
-- Up runs, Left and Right turn, Space brakes; there is no reverse. They collect pickups and fire weapons 1 to 7. No rage boost and no start boost.
-- The boss mech keeps its shield when hit by a weapon, its own speed (up to 56) and jumping; it drops in from 10 units up. The others are scenery on
-  Mars, here other bodies of the same mech: its shield, weapons and controls, no jump, a steady 45 at a full run.
-- Weapons that need a car in driving mode (bloodhound lock, oil slick) pass them by, as they do the bosses.
-- Size: the red mech at 0.4, the beast at 0.28 and the hopper at 0.8 of the scenery's (else they stick at the start gate).
-- Steering: a turn follows the steering value, and a walker slows to 0.65 at full turn. The top turn rate is the boss's own.
-- A played walker's height is left out of the gate test (within 25 units), because the boss mech passed over gates uncounted.
-- They are harder to drive than a car. Only Sandy Bay track 1 was lapped (`tools/steer/sandybay_walker.txt`).
 
 ## Tour (review)
 

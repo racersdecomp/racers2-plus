@@ -55,7 +55,6 @@ const int c_rotors = 3;
 const int c_groups = 128;
 const int c_ruled = 30;  // loose chunks of a machine
 const int c_soles = 4;   // points under a foot
-const int c_rays = 5;
 const int c_corners = 32; // of a boulder
 const int c_faces = 48;
 const int c_chassisBrick = 24; // of a set: never seen, but its wheels' places are used
@@ -85,7 +84,7 @@ struct sWheel {
 enum eSound { StepSound, LiftSound, c_sounds };
 
 struct sGiant {
-	const char* m_Name; // /playas
+	const char* m_Name; // as PLUS.md lists it
 	const char* m_Title;
 	const char* m_Model;
 	const char* m_Bones; // 0: it has no skin, and wheels that turn
@@ -111,7 +110,6 @@ struct sGiant {
 	float m_Ahead;      // the model's origin ahead of the car's middle
 	int m_SeatJoint;
 	Vector m_Seat;      // in the model
-	float m_Top;        // over the road at full size; 0: it never shrinks
 	float m_CamLength;  // of a car for which the camera would stand right
 	float m_LookUp, m_EyeUp;
 	float m_Side;       // how far out the rays go up on both sides
@@ -158,8 +156,6 @@ const int c_planes = sizeof(s_Planes) / sizeof(s_Planes[0]);
 const int c_sources = c_kinds + c_planes;
 const char* const c_soundNames[c_sounds] = {"ChopStep", "ChopLift"};
 const char* const c_rockNames[c_sounds] = {"RockRoll", "RockKnock"};
-const float c_sizes[] = {1.0f, 0.85f, 0.72f, 0.6f, 0.5f, 0.42f, 0.34f, 0.27f};
-const int c_numSizes = sizeof(c_sizes) / sizeof(c_sizes[0]);
 const Quaternion c_level(Vector(0.0f, 0.0f, 0.0f), 1.0f);
 
 struct sPlace {
@@ -227,9 +223,6 @@ struct sVehicle {
 	sPlace m_Joints[c_joints];      // in the car's frame, at the size that it has
 	sPlace m_FramePlaces[c_joints]; // in the world
 	float m_Lifts[c_loose];         // where the drawing of a loose chunk was put last
-	float m_Size, m_Wait;           // m_Wait: until it may grow
-	float m_Fits[c_rays];
-	int m_Ray;
 	float m_Frame, m_Running, m_Swing, m_Lean, m_Roll, m_Speed, m_Air, m_Spin, m_Steer;
 	int m_Down[c_feet];
 	Quaternion m_Rolled; // a boulder's turn, in the car's frame
@@ -1569,35 +1562,6 @@ int Hangs(const sGiant& p_giant)
 	return p_giant.m_pMachine && !p_giant.m_pMachine->m_numWheels;
 }
 
-// The size at which the buffers were filled last is no part of a snapshot, as they are none.
-void Resize(sVehicle& p_vehicle)
-{
-	float& filled = SubFrame::Kept((int) (&p_vehicle - s_Vehicles));
-	if (filled == p_vehicle.m_Size) {
-		return;
-	}
-	filled = p_vehicle.m_Size;
-	const sSource& source = *s_pSources[p_vehicle.m_Kind];
-	float scale = Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size;
-	for (int c = 0; c < source.m_numChunks; c++) {
-		const sChunk& chunk = source.m_Chunks[c];
-		cModel* model = p_vehicle.m_pModels[c];
-		SetBounds(*model, chunk, scale);
-		for (int m = 0; m < model->pDetailLevels[0].NumRenderGroups; m++) {
-			const sMesh& mesh = chunk.m_pMeshes[m];
-			cVertexBuffer* buffer = model->pDetailLevels[0].pRenderGroups[m].pVertexBuffer;
-			if (buffer->Open(0, mesh.m_numPoints, 1, 0) == 1) {
-				for (int v = 0; v < mesh.m_numPoints; v++) {
-					Vector at = mesh.m_pPoints[v].m_Pos;
-					at *= scale;
-					buffer->SetVector(v, at);
-				}
-				buffer->Close(1);
-			}
-		}
-	}
-}
-
 // --- the joints
 
 float Bend(float p_from, float p_to, float p_part)
@@ -1699,7 +1663,7 @@ void PlaceFrame(sVehicle& p_vehicle, int p_track)
 {
 	const sSource& source = *s_pSources[p_vehicle.m_Kind];
 	int loose = Giant(p_vehicle.m_Kind).m_numLoose;
-	float scale = Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size;
+	float scale = Giant(p_vehicle.m_Kind).m_Scale;
 	for (int i = 0; i + loose < source.m_numChunks; i++) {
 		sPlace& place = p_vehicle.m_FramePlaces[i];
 		if (p_track) {
@@ -1717,7 +1681,7 @@ void Sound(sVehicle& p_vehicle, int p_which, float p_volume)
 	cSoundVoice* sound = p_vehicle.m_pSounds[p_which];
 	if (sound) {
 		sound->SetVol(p_volume, p_volume);
-		sound->SetPitch(1.0f + (1.0f - p_vehicle.m_Size) * 0.6f); // the smaller, the higher
+		sound->SetPitch(1.0f);
 		sound->StartSound();
 	}
 }
@@ -1850,7 +1814,7 @@ void Pose(sVehicle& p_vehicle, const Quaternion& p_turn, float* p_feet)
 {
 	const sGiant& giant = Giant(p_vehicle.m_Kind);
 	const sSource& source = *s_pSources[p_vehicle.m_Kind];
-	float scale = giant.m_Scale * p_vehicle.m_Size;
+	float scale = giant.m_Scale;
 	if (giant.m_pChips) {
 		p_vehicle.m_Joints[0].m_Pos = Vector(0.0f, p_vehicle.m_Under, 0.0f);
 		p_vehicle.m_Joints[0].m_Rot = p_vehicle.m_Rolled;
@@ -1861,7 +1825,7 @@ void Pose(sVehicle& p_vehicle, const Quaternion& p_turn, float* p_feet)
 	else {
 		Roll(source, p_vehicle.m_Spin, p_vehicle.m_Steer, p_vehicle.m_Rotors, scale, p_vehicle.m_Joints);
 	}
-	Vector base(0.0f, c_groundY, giant.m_Ahead * p_vehicle.m_Size);
+	Vector base(0.0f, c_groundY, giant.m_Ahead);
 	if (Hangs(giant)) {
 		base.y += giant.m_pMachine->m_Hover + sinf(p_vehicle.m_Hang) * 0.06f;
 	}
@@ -1878,12 +1842,6 @@ void Pose(sVehicle& p_vehicle, const Quaternion& p_turn, float* p_feet)
 void Reset(sVehicle& p_vehicle)
 {
 	int i;
-	p_vehicle.m_Size = 1.0f;
-	p_vehicle.m_Wait = 0.0f;
-	p_vehicle.m_Ray = 0;
-	for (i = 0; i < c_rays; i++) {
-		p_vehicle.m_Fits[i] = 1.0f;
-	}
 	p_vehicle.m_Frame = p_vehicle.m_Running = p_vehicle.m_Swing = p_vehicle.m_Lean = p_vehicle.m_Roll = p_vehicle.m_Speed = 0.0f;
 	p_vehicle.m_Rotors = p_vehicle.m_Hang = p_vehicle.m_Air = p_vehicle.m_Spin = p_vehicle.m_Steer = 0.0f;
 	p_vehicle.m_HitAge = 100.0f;
@@ -1902,96 +1860,14 @@ void Reset(sVehicle& p_vehicle)
 	PlaceFrame(p_vehicle, 0);
 }
 
-// How far away the camera is at this size, of its distance at full size.
-float CameraSize(float p_size)
-{
-	return 0.2f + 0.8f * p_size;
-}
-
-int IsClear(const Vector& p_from, const Vector& p_way)
-{
-	Vector end = p_from;
-	end += p_way;
-	end.x += 0.02f; // the collision grid is walked along a line, not a point
-	end.z += 0.01f;
-	cCollisionInfo hit;
-	return !pCollisionSystem->RayIntersect(p_from, end, hit);
-}
-
-// The biggest size at which nothing is in the way over p_at, which is p_up over the road.
-float FitUnder(const sGiant& p_giant, const Vector& p_at, float p_up)
-{
-	for (int i = 0; i < c_numSizes - 1; i++) {
-		float length = p_giant.m_Top * c_sizes[i] - p_up;
-		if (length < 0.5f || IsClear(p_at, Vector(0.0f, length, 0.0f))) {
-			return c_sizes[i];
-		}
-	}
-	return c_sizes[c_numSizes - 1];
-}
-
-// The biggest size at which nothing is between the car and the camera, which stands about here.
-float FitCamera(const sGiant& p_giant, const Vector& p_at, const Vector& p_ahead)
-{
-	for (int i = 0; i < c_numSizes - 1; i++) {
-		float size = p_giant.m_Top * CameraSize(c_sizes[i]);
-		if (IsClear(p_at, Vector(p_ahead.x * size * -0.9f, size * 1.1f, p_ahead.z * size * -0.9f))) {
-			return c_sizes[i];
-		}
-	}
-	return c_sizes[c_numSizes - 1];
-}
-
-// One ray a tick: up over the middle, ahead, and to both sides, and back to the camera.
-void Fit(sVehicle& p_vehicle, float p_forward, float p_time)
-{
-	const sGiant& giant = Giant(p_vehicle.m_Kind);
-	if (giant.m_Top <= 0.0f) {
-		return;
-	}
-	cLegoCar* car = p_vehicle.m_pCar;
-	const Matrix& m = *car->GetRotationMat();
-	Vector side, ahead, at = *car->GetPosition();
-	m.Column(0, side);
-	m.Column(2, ahead);
-	int ray = p_vehicle.m_Ray;
-	p_vehicle.m_Ray = (ray + 1) % c_rays;
-	float up = 3.0f;
-	if (ray == 1) {
-		float reach = 6.0f + Clamp(p_forward * 0.6f, 0.0f, 30.0f);
-		at.AddScaled(ahead, reach);
-		up += reach * 0.12f;
-	}
-	else if (ray == 2 || ray == 3) {
-		at.AddScaled(side, (ray == 2 ? giant.m_Side : -giant.m_Side) * p_vehicle.m_Size);
-	}
-	at.y += up + c_groundY;
-	p_vehicle.m_Fits[ray] = ray == 4 ? FitCamera(giant, at, ahead) : FitUnder(giant, at, up);
-	float goal = 1.0f;
-	for (int i = 0; i < c_rays; i++) {
-		goal = p_vehicle.m_Fits[i] < goal ? p_vehicle.m_Fits[i] : goal;
-	}
-	SubFrame::Track(&p_vehicle.m_Size, 1);
-	p_vehicle.m_Wait -= p_time;
-	if (goal < p_vehicle.m_Size) {
-		p_vehicle.m_Wait = 0.6f;
-		float size = p_vehicle.m_Size - p_time * 2.0f;
-		p_vehicle.m_Size = size > goal ? size : goal;
-	}
-	else if (p_vehicle.m_Wait <= 0.0f) {
-		float size = p_vehicle.m_Size + p_time * 0.4f;
-		p_vehicle.m_Size = size < goal ? size : goal;
-	}
-}
-
 void DrawFrame(sVehicle& p_vehicle)
 {
 	cLegoCar* car = p_vehicle.m_pCar;
 	cRenderObject* body = car->pRenderObject;
 	const sGiant& giant = Giant(p_vehicle.m_Kind);
 	cRenderObject* shadow = p_vehicle.m_pShadow;
-	shadow->pModel->pShadowFaceInfo->Width = giant.m_ShadowWidth * p_vehicle.m_Size;
-	shadow->pModel->pShadowFaceInfo->Length = giant.m_ShadowLength * p_vehicle.m_Size;
+	shadow->pModel->pShadowFaceInfo->Width = giant.m_ShadowWidth;
+	shadow->pModel->pShadowFaceInfo->Length = giant.m_ShadowLength;
 	shadow->SetPosition(body->Pos);
 	shadow->SetOrientation(body->Rot);
 	shadow->Dist = gpCurrentCamera->GetZOrder(&body->Pos); // not body->Dist: that is set when an object is drawn, and the car is not
@@ -2031,18 +1907,13 @@ void LiftLoose(sVehicle& p_vehicle, int p_index, cLegoCarBrick* p_brick)
 	Matrix m;
 	m = drawn->Rot;
 	float half = fabsf(m.m[1][0]) * chunk.m_Half.x + fabsf(m.m[1][1]) * chunk.m_Half.y + fabsf(m.m[1][2]) * chunk.m_Half.z;
-	half = half * Giant(p_vehicle.m_Kind).m_Scale * p_vehicle.m_Size - 0.25f;
+	half = half * Giant(p_vehicle.m_Kind).m_Scale - 0.25f;
 	if (half > 0.0f) {
 		drawn->Pos.y += half * Clamp(p_brick->m_LooseTime * 1.5f, 0.0f, 1.0f);
 	}
 	p_vehicle.m_Lifts[p_index] = drawn->Pos.y;
 }
 } // namespace
-
-const char* PlusChop::Name(int p_kind)
-{
-	return Giant(p_kind).m_Name;
-}
 
 const char* PlusChop::Title(int p_kind)
 {
@@ -2089,12 +1960,6 @@ int PlusChop::KindOf(const sBrickCreationWrapper& p_set)
 		}
 	}
 	return -1;
-}
-
-int PlusChop::Tall(const sBrickCreationWrapper& p_set)
-{
-	int kind = KindOf(p_set);
-	return kind >= 0 && Giant(kind).m_Top > 0.0f;
 }
 
 int PlusChop::Picture(int p_kind, int p_index, cModel*& p_model, Vector& p_pos, Quaternion& p_rot)
@@ -2275,7 +2140,6 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 	vehicle->m_HitAge += p_time;
 	vehicle->m_Air = p_car->m_WheelsOnGround > 0 ? 0.0f : vehicle->m_Air + p_time;
 	int ground = vehicle->m_Air < 0.15f, f;
-	Fit(*vehicle, forward, p_time);
 
 	Quaternion turn = c_level;
 	float feet[c_feet] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -2284,11 +2148,11 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 	}
 	else if (giant.m_Bones) {
 		// Stand or walk, the feet as fast as the ground goes by; turning on the spot is walking too.
-		float turning = fabsf(yaw) * giant.m_Side * vehicle->m_Size * 0.5f, going = speed > turning ? speed : turning;
+		float turning = fabsf(yaw) * giant.m_Side * 0.5f, going = speed > turning ? speed : turning;
 		vehicle->m_Running = Clamp(vehicle->m_Running + (going > 1.0f ? p_time * 4.0f : p_time * -2.0f), 0.0f, 1.0f);
 		float fast = Clamp(speed / 30.0f, 0.0f, 1.0f);
 		vehicle->m_Swing = vehicle->m_Running * (1.0f + (giant.m_Swing - 1.0f) * fast);
-		float pace = Clamp(going / (giant.m_StrideSpeed * vehicle->m_Size), giant.m_Slowest, giant.m_Fastest);
+		float pace = Clamp(going / (giant.m_StrideSpeed), giant.m_Slowest, giant.m_Fastest);
 		pace *= vehicle->m_Running * (ground ? 1.0f : 0.4f) * (forward < -1.0f ? -1.0f : 1.0f);
 		float count = (float) source.m_numFrames;
 		vehicle->m_Frame += pace * c_framesPerSecond * p_time;
@@ -2329,11 +2193,11 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 
 	// Feet that come down.
 	for (f = 0; f < source.m_numFeet; f++) {
-		float step = 0.35f * vehicle->m_Size;
+		float step = 0.35f;
 		int down = feet[f] < (vehicle->m_Down[f] ? step * 1.5f : step);
 		if (down != vehicle->m_Down[f] && vehicle->m_Running > 0.3f && ground) {
 			Sound(*vehicle, down ? StepSound : LiftSound, down ? Clamp(0.3f + speed * 0.008f, 0.0f, 0.6f) : 0.12f);
-			sPlace place = OnJoint(vehicle->m_Joints[source.m_FootJoints[f]], source.m_Soles[f][0], giant.m_Scale * vehicle->m_Size);
+			sPlace place = OnJoint(vehicle->m_Joints[source.m_FootJoints[f]], source.m_Soles[f][0], giant.m_Scale);
 			InWorld(p_car, place);
 			const sPhysicalSurfaceProps& surface = racer->m_Surface;
 			if (down && surface.m_EffectScale >= 0.1f) {
@@ -2352,9 +2216,9 @@ float PlusChop::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
 		return 1.0f;
 	}
 	const sGiant& giant = Giant(vehicle->m_Kind);
-	p_lookUp = giant.m_LookUp * vehicle->m_Size;
-	p_eyeUp = giant.m_EyeUp * vehicle->m_Size;
-	return giant.m_Top > 0.0f ? CameraSize(vehicle->m_Size) : 1.0f;
+	p_lookUp = giant.m_LookUp;
+	p_eyeUp = giant.m_EyeUp;
+	return 1.0f;
 }
 
 int PlusChop::Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_rot)
@@ -2366,7 +2230,7 @@ int PlusChop::Place(const cLegoCarBrick* p_brick, Vector& p_pos, Quaternion& p_r
 		return 0;
 	}
 	const sChunk& chunk = s_pSources[vehicle->m_Kind]->m_Chunks[index];
-	sPlace place = OnJoint(vehicle->m_Joints[chunk.m_Joint], chunk.m_Middle, Giant(vehicle->m_Kind).m_Scale * vehicle->m_Size);
+	sPlace place = OnJoint(vehicle->m_Joints[chunk.m_Joint], chunk.m_Middle, Giant(vehicle->m_Kind).m_Scale);
 	InWorld(car, place);
 	p_pos = place.m_Pos;
 	p_rot = place.m_Rot;
@@ -2391,7 +2255,7 @@ int PlusChop::Seat(const cLegoRacer* p_racer, Vector& p_pos, Quaternion& p_turn)
 		Vector seat = giant.m_Seat;
 		seat -= bind.m_Pos;
 		Back(seat, bind.m_Rot);
-		sPlace place = OnJoint(vehicle.m_Joints[giant.m_SeatJoint], seat, giant.m_Scale * vehicle.m_Size);
+		sPlace place = OnJoint(vehicle.m_Joints[giant.m_SeatJoint], seat, giant.m_Scale);
 		// The driver sits as the model does: the bone's turn from the one that it has there.
 		Quaternion back;
 		back.SetConjugate(bind.m_Rot);
@@ -2501,7 +2365,7 @@ int PlusChop::NextOff(const cLegoCar* p_car)
 	Vector hit = vehicle->m_Hit;
 	int known = vehicle->m_HitAge < 1.0f && hit.GetLength() > 0.01f, best = -1;
 	hit *= known ? 1.0f / hit.GetLength() : 0.0f;
-	float most = 0.0f, scale = giant.m_Scale * vehicle->m_Size;
+	float most = 0.0f, scale = giant.m_Scale;
 	for (int i = 0; i < giant.m_numLoose; i++) {
 		if (!(bricks[i]->m_State & 1)) {
 			continue;
@@ -2560,7 +2424,6 @@ int PlusChop::Draw(cObject* p_object)
 		if (!car) {
 			continue;
 		}
-		Resize(vehicle);
 		int i;
 		if (p_object == (cObject*) car) {
 			DrawFrame(vehicle);
@@ -2588,12 +2451,6 @@ int PlusChop::Draw(cObject* p_object)
 				}
 				return 0;
 			}
-		}
-		// The driver is too big for a seat that has shrunk: out of sight until it has grown again.
-		cLegoMiniFig* figure = ((cLegoNormalRacer*) car->m_pRacer)->m_pMiniFig;
-		if (vehicle.m_Size < 0.8f && figure && figure->m_State == tMiniFigModeDriving
-			&& (p_object == (cObject*) figure->m_pBody || p_object == (cObject*) figure->m_pHead)) {
-			return 1;
 		}
 	}
 	return 0;

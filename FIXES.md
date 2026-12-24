@@ -91,9 +91,6 @@ Where the original reads what its stack or heap happened to hold, ours has a set
 - A gamepad plugged in while the game uses the C heap (movies, sound changes) no longer crashes the game when it ends: a block
   goes back to the heap it came from. (Ours only: the original has no late gamepads.)
 - Damaged collision hulls in a model file are refused; the original follows their offsets anywhere.
-- Plus: `/playas mech|berg` lets a player drive a boss walker. For such a driver only: held at the start and
-  finish, own position updated (mech), pickups and firing, put back when off the world, the mech's shield in every race.
-  Changed lines are marked `PLUS:`.
 - Plus: after a window resize the menus' model windows (driver and car select, the builders) are placed again, and
   rain and snow take the new viewport's shape.
 - Plus: `/netsim` (for rollback netplay, [NETWORKING.md](NETWORKING.md) "Rollback"; off otherwise): skeletons are posed and water stepped

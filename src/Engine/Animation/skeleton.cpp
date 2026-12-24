@@ -7,7 +7,6 @@
 #include "Engine/Core/File Support.h"
 #include "Engine/Core/Memory.h"
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
-#include "Game Code/Game Objects/Plus Walker.h" // PLUS
 
 #include <math.h>
 #include "Engine/Render/Sub Frame.h" // PLUS
@@ -175,11 +174,6 @@ void cSkeleton::RefreshSkeletonForNewFrame()
 	Vector offset = bones[0].m_Offset;
 	Quaternion rot = bones[0].m_Rot;
 	offset += m_RootBoneOffset;
-	if (PlusWalker::Turned == this) { // PLUS: a played walker whose model faces backwards
-		Quaternion turned(Vector(0.0f, 1.0f, 0.0f), 0.0f);
-		turned *= rot;
-		rot = turned;
-	}
 	bones[0].m_WorldRot = rot;
 	bones[0].m_WorldPos = offset;
 	Vector pos = offset;

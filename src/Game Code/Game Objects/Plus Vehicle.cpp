@@ -82,7 +82,7 @@ int FirstLeg(const sBeast& p_beast)
 }
 
 struct sInfo {
-	const char* m_Name; // /playas
+	const char* m_Name; // as PLUS.md lists it
 	const char* m_Title;
 	const sBeast* m_pBeast; // 0: the parts below
 	int m_Chassis;      // its index; the brick is never seen, but the engine's sound goes with it
@@ -572,11 +572,6 @@ void DrawVehicle(sVehicle& p_vehicle)
 	}
 }
 } // namespace
-
-const char* PlusVehicle::Name(int p_kind)
-{
-	return s_Infos[p_kind].m_Name;
-}
 
 const char* PlusVehicle::Title(int p_kind)
 {

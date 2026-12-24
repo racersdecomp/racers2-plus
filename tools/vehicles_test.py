@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """PLUS: every vehicle of the PLUS category, and how full the tables of fixed size get with them (src/Engine/Render/Limits.h).
 
-  python3 tools/vehicles_test.py [--parts alone,split,swap,grid] [--only NAME,NAME...] [--fill 127,79] [--jobs 6]
-      alone  each in a race of its own, the worlds and tracks in turn
-      split  each walker and the red mech in a split screen, player 1
+  python3 tools/vehicles_test.py [--parts swap,grid] [--only NAME,NAME...] [--fill 127,79] [--jobs 6]
       swap   the adventure's CHANGE CAR in Sandy Bay's world, from one vehicle to the next, through the pause menu and the car builder
       grid   online races of eight: all of them in turn, then eight of each walker (tools/netplay_test.py)
 
@@ -32,7 +30,6 @@ transporter arcticheli cargoplane snowplane submarine redhover bluehover purpleh
 chill duster freeze ghost lightor snake warrior rocketracer sinister bonuscar""".split()  # in the order of /netcar 100, 101 ...
 WALKERS = ["bricks", "redwalker", "fourlegs", "bluemech", "marshopper"]
 SWAPS = [["fourlegs", "redwalker", "fourlegs"], ["trex", "fourlegs", "shuttle"], ["bluemech", "fourlegs", "bricks"], ["boulder", "berg", "fourlegs"]]
-TRACKS = [w + t for t in ("", "_t1", "_t2") for w in ("race", "race_dino", "race_mars", "race_arctic", "race_xalax") if w + t not in ("race_t1", "race_t2")]
 
 
 def order():
@@ -107,7 +104,7 @@ def grid(title, cars, world, track, number):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--parts", default="alone,split,swap,grid")
+    p.add_argument("--parts", default="swap,grid")
     p.add_argument("--only", default="")
     p.add_argument("--fill", default="127,79")
     p.add_argument("--jobs", type=int, default=6)
@@ -118,12 +115,6 @@ def main():
     only, parts = a.only.split(",") if a.only else NAMES, a.parts.split(",")
     fills = [int(f) for f in a.fill.split(",")]
     jobs, rooms = [], []
-    for i, name in enumerate(only):
-        if "alone" in parts:
-            track = TRACKS[i % len(TRACKS)]
-            jobs.append((f"{name}, {track}", rt.SCENARIOS[track][1], 1400, ["/playas", name], fills[i % len(fills)], 1))
-        if "split" in parts and name in WALKERS:
-            jobs.append((f"{name}, split screen", rt.SCENARIOS["twoplayer"][1], 1900, ["/playas", name], fills[i % len(fills)], 1))
     if "swap" in parts:
         for i, names in enumerate(SWAPS):
             jobs.append((f"swaps {' '.join(names)}", *swap_keys(names), [], fills[i % len(fills)], 1 + len(names)))

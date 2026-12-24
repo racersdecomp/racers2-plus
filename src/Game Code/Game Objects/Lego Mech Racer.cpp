@@ -1,4 +1,3 @@
-#include <math.h> // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Race Start.h"
@@ -15,8 +14,6 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Collision/scInterface.h"
 #include "Game Code/AI/Berg AI.h"
-#include "Game Code/Game Objects/Plus Walker.h" // PLUS
-#include "Engine/Render/Render Object.h" // PLUS
 
 // match-only GUARD-PAD (rules D35, D37): 16 unused class-static declarations move the guard of this unit to the original
 // .bss place. Likely stands in for class statics the original headers declared; remove when header work finds them.
@@ -73,25 +70,16 @@ void cLegoMechRacer::InitialiseObject()
 	// The object's own name, an array of this unit (the pooled literal belongs to Mech AI.cpp).
 	static char AIName[] = "cMechAIObject";
 
-	const PlusWalker::sModel* plus = IsPlayedWalker() ? PlusWalker::Selected : 0; // PLUS
 	int created = 0;
 	if (!(GetControl().GetMemAlloced())) {
 		created = 1;
-		m_pBody = new cMechBody(plus ? *plus->m_pDesc : MechInitSkel); // PLUS
+		m_pBody = new cMechBody(MechInitSkel);
 		m_pBody->GetControl().SetNoAutoDelete(1);
 		m_pBody->m_pMechRacer = this;
 		SetupFootsteps();
 	}
 
-	if (plus && created == 1) {
-		m_pBody->pRenderObject->Initialise(); // PLUS: the model loaded first, to shrink its collision shape
-		PlusWalker::ScaleModel(m_pBody->pRenderObject->pModel, plus->m_Scale);
-	}
 	m_pBody->InitialiseObject();
-	if (plus && created == 1) {
-		PlusWalker::Turned = plus->m_Backwards ? m_pBody : 0;
-		PlusWalker::ScaleBones(m_pBody, plus->m_Scale);
-	}
 	m_pCurrentMobile = m_pBody;
 	if (created == 1) {
 		cModel* model = m_pBody->pRenderObject->pModel;
@@ -106,22 +94,16 @@ void cLegoMechRacer::InitialiseObject()
 	m_AiObjectClass = AIName;
 	m_pAnim = m_pBody->m_pAnimMaster;
 	m_pAnim->m_Mode = 1;
-	// PLUS: the Martian walkers have only WALK_LOOP and RUN_LOOP
-	m_IdleAnimID = m_pAnim->FindAnimationID((char*) (plus ? "WALK_LOOP" : "IDLE_LOOP"), 1);
-	m_RunAnimID = m_pAnim->FindAnimationID((char*) (plus ? "RUN_LOOP" : "SUPERRUN_LOOP"), 1);
+	m_IdleAnimID = m_pAnim->FindAnimationID("IDLE_LOOP", 1);
+	m_RunAnimID = m_pAnim->FindAnimationID("SUPERRUN_LOOP", 1);
 	m_pAnim->InitAnimIDIntoSlot(m_IdleAnimID, 0);
 	m_pAnim->InitAnimIDIntoSlot(m_RunAnimID, 1);
-	// PLUS: standing still is the walk clip all but stopped (at 0 the player would never compute a pose)
-	m_pAnim->SetManualParameters(0, plus ? 0.0001f : 1.0f, 1.0f, 0);
+	m_pAnim->SetManualParameters(0, 1.0f, 1.0f, 0);
 	m_pAnim->SetManualParameters(1, 1.0f, 0.0f, 0);
 	m_RunScale = m_MinRunScale;
 	m_RunBlend = 0.0f;
 	m_MoveVelocity = Vector(0.0f, 0.0f, 0.0f);
 	m_pBody->InitialiseWalkingValues(this, 1);
-	if (IsPlayedWalker()) {
-		// PLUS: its own weapons pass through it, as a car's do; the shield animator draws its shield
-		m_pBody->PhysicsGroup = m_PhysicsGroup;
-	}
 	cLegoRacer::InitialiseObject();
 	if (CanHaveShield() == 1) {
 		gTheGameManager.AddToShieldAnimator(m_pBody->pRenderObject, 0);
@@ -142,9 +124,6 @@ void cLegoMechRacer::ShutDownObject()
 	m_pCurrentMobile->pRenderObject->SetShadowable(0, 0, 1);
 	m_pBody->ShutDownObject();
 	ShutdownFootsteps();
-	if (PlusWalker::Turned == m_pBody) {
-		PlusWalker::Turned = 0; // PLUS
-	}
 	if (m_pBody) {
 		delete m_pBody;
 	}
@@ -176,7 +155,7 @@ int cLegoMechRacer::UpdateObject(float p_time)
 		break;
 	}
 
-	cControlData input = GetWalkerInput(); // PLUS
+	cControlData input = *GetControlData(0);
 	int analog = input.m_D[0];
 	float value = analog * 0.007874016f;
 	float steer = 0.0f;
@@ -187,35 +166,15 @@ int cLegoMechRacer::UpdateObject(float p_time)
 		steer = -100.0f;
 	}
 
-	float pace = 1.0f;
-	if (IsPlayedWalker()) {
-		// PLUS: a human turns faster than the boss does, and slower while turning, to get round a track
-		steer = 100.0f * k_PlayedWalkerTurn * value;
-		pace = 1.0f - (1.0f - k_PlayedWalkerCornerPace) * fabsf(value);
-		const PlusWalker::sModel* plus = PlusWalker::Selected;
-		if (plus) {
-			// their clips' own root motion is 4 to 20 units a second (and jerks): a steady speed instead
-			m_pBody->m_Velocity = Vector(0.0f, 0.0f, plus->m_Speed * m_RunBlend * (m_RunScale / m_MaxRunScale));
-		}
-	}
-
 	m_pBody->SteerWalkerSkeletonByAngle(steer);
-	m_pBody->MoveWalkerSkeleton(pace, 0);
-	if (IsPlayedWalker()) {
-		// PLUS: the original never updates the mech racer's own position (the HUD map and weapons read it)
-		m_Position = *m_pBody->GetPosition();
-		m_Orientation.Quaternion::operator=(*m_pBody->GetQuaternion());
-		m_Orientation *= m_Tilt;
-		UpdatePlayedWalker();
-	}
+	m_pBody->MoveWalkerSkeleton(1.0f, 0);
 	return result;
 }
 
 // FUNCTION: LEGORACERS2 0x446350
 int cMechBody::SpecialCameraControl(cCamera* p_camera, int& p_result)
 {
-	const PlusWalker::sModel* plus = m_pMechRacer->IsPlayedWalker() ? PlusWalker::Selected : 0; // PLUS
-	m_pMechRacer->ProcessNormalRacerCamera(p_camera, p_result, plus ? plus->m_CamDistance : 20.0f, plus ? plus->m_CamHeight : 1.0f);
+	m_pMechRacer->ProcessNormalRacerCamera(p_camera, p_result, 20.0f, 1.0f);
 	return 1;
 }
 
@@ -253,7 +212,7 @@ void cLegoMechRacer::InitModeStanding()
 // FUNCTION: LEGORACERS2 0x446420
 void cLegoMechRacer::ModeStanding(float p_time)
 {
-	cControlData in = GetWalkerInput(); // PLUS
+	cControlData in = *GetControlData(0);
 	if (in.m_Bit0) {
 		ChangeMechMode(7);
 	}
@@ -265,9 +224,8 @@ void cLegoMechRacer::ModeStanding(float p_time)
 		}
 	}
 
-	const PlusWalker::sModel* plus = IsPlayedWalker() ? PlusWalker::Selected : 0; // PLUS
-	m_pAnim->SetManualParameters(0, plus ? 0.0001f : 1.0f, 1.0f - m_RunBlend, 0);
-	m_pAnim->SetManualParameters(1, plus ? m_RunScale * plus->m_AnimSpeed / m_MaxRunScale : m_RunScale, m_RunBlend, 0);
+	m_pAnim->SetManualParameters(0, 1.0f, 1.0f - m_RunBlend, 0);
+	m_pAnim->SetManualParameters(1, m_RunScale, m_RunBlend, 0);
 }
 
 // FUNCTION: LEGORACERS2 0x4464c0
@@ -285,11 +243,10 @@ void cLegoMechRacer::ModeRunning(float p_time)
 			m_RunBlend = 1.0f;
 		}
 
-		const PlusWalker::sModel* plus = IsPlayedWalker() ? PlusWalker::Selected : 0; // PLUS
-		m_pAnim->SetManualParameters(0, plus ? 0.0001f : 1.0f, 1.0f - m_RunBlend, 0);
+		m_pAnim->SetManualParameters(0, 1.0f, 1.0f - m_RunBlend, 0);
 	}
 
-	cControlData input = GetWalkerInput(); // PLUS
+	cControlData input = *GetControlData(0);
 	if (input.m_Bit1) {
 		m_RunScale = m_RunScale - m_RunScaleAddition * 3.0f;
 	}
@@ -310,8 +267,7 @@ void cLegoMechRacer::ModeRunning(float p_time)
 		ChangeMechMode(6);
 	}
 
-	const PlusWalker::sModel* plus = IsPlayedWalker() ? PlusWalker::Selected : 0; // PLUS
-	m_pAnim->SetManualParameters(1, plus ? m_RunScale * plus->m_AnimSpeed / m_MaxRunScale : m_RunScale, m_RunBlend, 0);
+	m_pAnim->SetManualParameters(1, m_RunScale, m_RunBlend, 0);
 	if (m_RunScale > 0.0f) {
 		m_pBody->ProcessFootsteps(1);
 	}
@@ -326,9 +282,6 @@ void cLegoMechRacer::ModeJumping(float)
 // FUNCTION: LEGORACERS2 0x4ef550 FOLDED
 void cLegoMechRacer::StopPlayerMoving(int p_flag)
 {
-	if (IsPlayedWalker()) { // PLUS
-		m_RacerFlags = p_flag ? m_RacerFlags | 0x200 : m_RacerFlags & ~0x200;
-	}
 }
 
 // FUNCTION: LEGORACERS2 0x479030 FOLDED
@@ -390,10 +343,6 @@ void cLegoMechRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 void cMechBody::ProcessMessage(String24& p_name, void* p_data)
 {
 	cLegoRacer* driver = m_pRacer;
-	// PLUS: a played mech collects pickups
-	if (driver && driver->IsPlayedWalker() && p_name == LRMSG_HitPickup) {
-		driver->ProcessMessage(LRMSG_HitPickup, p_data);
-	}
 	if (driver && driver->m_RacerType == tRacerTypeMarsBoss) {
 		if (p_name == LRMSG_HitByCorkScrew) {
 			driver->HitRacerWithWeapon(4, 255.0f, 0);
@@ -420,11 +369,6 @@ void cLegoMechRacer::SetupFootsteps()
 	steps->m_On = 1;
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	String24* owner = &m_pBody->Name;
-	const PlusWalker::sModel* plus = IsPlayedWalker() ? PlusWalker::Selected : 0;
-	if (plus) {
-		SetupPlusFootsteps(*plus); // PLUS
-		return;
-	}
 	static sInitSoundEffect BlueSound1("Thud", "game data\\sounds\\mars\\bluemech\\foot.vag", *owner);
 	static sInitSoundEffect BlueSound2("Piston", "game data\\sounds\\mars\\bluemech\\pressure.vag", *owner);
 	static sInitSoundEffect BlueSound3("Swivel", "game data\\sounds\\mars\\bluemech\\turner.vag", *owner);
@@ -470,28 +414,6 @@ void cLegoMechRacer::SetupFootsteps()
 	steps->m_Steps[5].m_Frame = 20.0f;
 	steps->m_Steps[5].m_VoiceIndex = 5;
 	steps->m_Steps[5].m_Dust = 0.0f;
-}
-
-// PLUS: six voices whatever the walker (ShutdownFootsteps removes six), the first m_NumSteps of them used
-void cLegoMechRacer::SetupPlusFootsteps(const PlusWalker::sModel& p_model)
-{
-	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
-	sSkelFootsteps* steps = &m_pBody->m_Footsteps;
-	static const char* names[6] = {"Thud", "Piston", "Swivel", "Thud2", "Piston2", "Swivel2"};
-	for (int i = 0; i < 6; i++) {
-		sInitSoundEffect desc(names[i], p_model.m_Sounds[i], m_pBody->Name);
-		sound->SfxAddSound(&desc, m_pBody, 0);
-		steps->m_Voices[i] = sound->SfxGetSound(m_pBody, &String24(names[i]));
-		steps->m_Voices[i]->SetVol(0.5f, 0.5f);
-		steps->m_Voices[i]->SetPitch(1.0f);
-		steps->m_Voices[i]->SetFlags(0x80);
-		steps->m_Voices[i]->StopSound();
-		steps->m_Steps[i].m_Frame = p_model.m_StepFrame[i];
-		steps->m_Steps[i].m_VoiceIndex = i;
-		steps->m_Steps[i].m_Dust = 0.0f;
-	}
-	steps->m_numVoices = 6;
-	steps->m_numSteps = p_model.m_NumSteps;
 }
 
 // FUNCTION: LEGORACERS2 0x447120

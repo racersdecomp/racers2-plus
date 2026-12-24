@@ -127,16 +127,6 @@ enum eRacerMode {
 	tRacerModeCutScene = 5
 };
 
-// PLUS: a human in a walker: the turn follows the steering value (the boss turns 100 degrees a second whenever it is
-// past 0.1, so a key's ramp down kept turning), up to this many times the boss's rate, at this pace at full turn
-const float k_PlayedWalkerTurn = 1.0f;
-const float k_PlayedWalkerCornerPace = 0.65f;
-
-namespace PlusWalker
-{
-struct sModel;
-}
-
 // SIZE 0x1f4
 // VTABLE: LEGORACERS2 0x5318b0
 class cLegoRacer : public cObject {
@@ -208,12 +198,6 @@ public:
 	void UpdateShield();
 	void TriggerShield(float p_unused);
 	int CanHaveShield();
-	// PLUS: a human in the Mars boss mech (/playas); the original only has computer drivers in it
-	int IsPlayedWalker() { return m_ControlType == tRacerControlHuman && m_RacerType == tRacerTypeMarsBoss; }
-	// PLUS: in the car (not on foot), or a played walker that is not in a cut scene
-	int IsDriving() { return m_Mode == tRacerModeDriving || (IsPlayedWalker() && m_Mode != tRacerModeCutScene); }
-	cControlData GetWalkerInput(); // PLUS: the frame's input of a walker, empty while a played one is held
-	void UpdatePlayedWalker();     // PLUS: what cLegoNormalRacer does for a car's driver: fire, fall off the world
 	// Inline getters: other units read the fade value and the shield fade through these.
 	// UNSURE-NAME: invented helper names (these one-liners).
 	float GetFadeValue() { return m_FadeValue; }
@@ -347,7 +331,6 @@ public:
 	void ModeRunning(float p_time);
 	void InitModeJumping();
 	void SetupFootsteps();
-	void SetupPlusFootsteps(const PlusWalker::sModel& p_model); // PLUS
 	void ShutdownFootsteps();
 
 	cMechBody* m_pBody;                      // 0x1f4 the walking body; UNSURE-NAME
