@@ -22,6 +22,7 @@ build-linux/lr2-plus-linux/lr2.sh                               # the first star
 | | |
 |---|---|
 | Linux, Steam Deck; the launcher | [LINUX.md](LINUX.md) |
+| The Windows package | [WINDOWS.md](WINDOWS.md) |
 | Windows, on Windows or from Linux; how it is checked; design | [PORTING.md](PORTING.md) |
 | In a browser | [WEB.md](WEB.md); the public site is [a repository of its own](https://github.com/racersdecomp/goldenbrick.racing) |
 | What Plus adds, and what was decided about it | [PLUS.md](PLUS.md) |

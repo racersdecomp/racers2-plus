@@ -26,6 +26,12 @@ game's files are asked for at the first start ("The launcher" below), then `lr2.
 registry) are in `~/.local/share/LEGO Media/LEGO Racers 2/`; `LR2_USER_DIR` moves them. `lr2.log` beside the script has the
 driver, the exit code and the addresses of a crash.
 
+## Install
+
+`curl -fsSL https://goldenbrick.racing/linux/install.sh | sh` (`port/linux/install.sh`): fetches the site's package, checks it, puts it into `~/lr2-plus-linux`, into the
+applications menu and, where there is Steam, into its library (`add-to-steam.sh --later`). Over an older one it renews the files and leaves the rest. `install.desktop` runs
+the same from a double click. The site gives out both beside the package. `python3 tools/update_test.py install` tries it.
+
 ## Updates
 
 The package follows goldenbrick.racing, so that Linux and web players always have the same netplay version. The site's build makes the package

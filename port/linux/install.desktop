@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install LEGO Racers 2 Plus
+Comment=Fetches the program from goldenbrick.racing
+Exec=sh -c "curl -fsSL --proto =https https://goldenbrick.racing/linux/install.sh | sh; echo; echo Press Enter to close this window.; read answer"
+Icon=applications-games
+Terminal=true
+Categories=Game;

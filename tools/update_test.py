@@ -82,6 +82,7 @@ class Site:
                 pass
 
             def do_GET(self):
+                self.path = self.path.removeprefix("https://goldenbrick.racing:443")  # Wine, through a proxy
                 site.asked.append((self.path, self.headers.get("Range")))
                 if site.silent and site.silent in self.path:
                     time.sleep(20)
@@ -111,7 +112,7 @@ class Site:
                     self.send_response(200)
                 self.send_header("Content-Length", str(len(data) - start))
                 self.end_headers()
-                body, big = data[start:], self.path.endswith(".gz")
+                body, big = data[start:], self.path.endswith((".gz", ".zip"))
                 if site.cut and big:
                     self.wfile.write(body[:site.cut])
                     self.connection.close()
@@ -129,7 +130,7 @@ class Site:
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.server.daemon_threads = True
         self.server.handle_error = lambda *a: None
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context = self.context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(tmp / "cert.pem", tmp / "key.pem")
         self.server.socket = context.wrap_socket(self.server.socket, server_side=True, do_handshake_on_connect=False)
         self.port = self.server.server_address[1]
@@ -503,6 +504,53 @@ def case_broken_off(new):
         assert p.start() == [B], p.told()
         assert p.rest() == [] and p.kept() == [B] and p.whole()
         p.site.stop()
+
+
+def case_install(new):
+    """port/linux/install.sh, as "curl ... | sh" runs it"""
+    p = new()
+    script = (LINUX / "install.sh").read_text()
+    steam = b"#!/bin/sh\necho steam \"$*\" >>\"$TEST_LOG\"\nexit ${TEST_STEAM:-2}\n"
+
+    def install(*args, text=script, code=0, **env):
+        p.log.write_text("")
+        env = dict(os.environ, HOME=str(p.home), PATH=f"{p.bin}:{os.environ['PATH']}", TEST_LOG=str(p.log), LD_LIBRARY_PATH="/steam/runtime") | env
+        env.pop("XDG_DATA_HOME", None)
+        r = subprocess.run([p.shell or "sh", "-s", "--", *args], input=text, env=env, capture_output=True, text=True, cwd=p.tmp, timeout=60)
+        assert r.returncode == code, r.stdout + r.stderr
+        assert not list(p.home.glob("*.new.*")), "nothing half is left"
+        return r.stdout + r.stderr
+    folder = p.home / "lr2-plus-linux"
+    p.site.offer(package("B", **{"add-to-steam.sh": steam}))
+    for cut in (200, 1500, 3000, len(script) - 12):  # half a script does nothing
+        r = subprocess.run([p.shell or "sh"], input=script[:cut], env=dict(os.environ, HOME=str(p.home), PATH=f"{p.bin}:{os.environ['PATH']}"), capture_output=True, text=True)
+        assert not folder.exists() and not p.site.asked, r
+    data = p.site.files[f"/linux/lr2-plus-linux.{B}.tar.gz"]
+    p.site.files[f"/linux/lr2-plus-linux.{B}.tar.gz"] = data[:-1] + b"x"
+    assert "damaged" in install(code=1) and not folder.exists()
+    p.site.files[f"/linux/lr2-plus-linux.{B}.tar.gz"] = data
+    assert "steam --later" not in install("--no-steam") + p.log.read_text()
+    assert (folder / "BUILD").read_text().split()[0] == B and os.access(folder / "LEGORacers2", os.X_OK)
+    menu = p.home / ".local/share/applications/lr2-plus.desktop"
+    assert f'Exec="{folder}/lr2.sh"\n' in menu.read_text()
+    p.dir, first = folder, p.dir
+    assert p.start() == [B]
+    # Again, over it: the updates and what is the player's stay
+    (folder / "game").mkdir()
+    (folder / "game/mine.txt").write_text("the player's")
+    p.site.offer(package("C", **{"add-to-steam.sh": steam}))
+    assert "Renewed" in install() and p.log.read_text() == "steam --later\n"
+    assert p.start() == [C] and p.whole()
+    assert "could not be added" in install(TEST_STEAM="1") and "could not" not in install(TEST_STEAM="0")
+    assert "does not know" in install("--rubbish", code=1)
+    shutil.rmtree(folder)
+    folder.mkdir()
+    (folder / "something").touch()
+    assert "something else" in install(code=1) and [f.name for f in folder.iterdir()] == ["something"]
+    shutil.rmtree(folder)
+    p.wrap(1)
+    assert "no answer" in install(code=1)
+    p.dir = first
 
 
 def pages(tmp):

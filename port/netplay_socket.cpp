@@ -385,8 +385,14 @@ unsigned char* ImageBase()
 
 void BesideProgram(char* p_path, int p_size, const char* p_name)
 {
-	int length = (int) GetModuleFileNameA(0, p_path, p_size);
-	while (length && p_path[length - 1] != '\\') {
+	wchar_t program[1024];
+	BOOL lost = FALSE;
+	GetModuleFileNameW(0, program, 1024);
+	int length = WideCharToMultiByte(CP_ACP, WC_NO_BEST_FIT_CHARS, program, -1, p_path, p_size, 0, &lost) - 1;
+	if (lost && GetShortPathNameW(program, program, 1024)) { // a folder with letters that fopen cannot name
+		length = WideCharToMultiByte(CP_ACP, 0, program, -1, p_path, p_size, 0, 0) - 1;
+	}
+	while (length > 0 && p_path[length - 1] != '\\') {
 		length--;
 	}
 	snprintf(p_path + length, p_size - length, "%s", p_name);

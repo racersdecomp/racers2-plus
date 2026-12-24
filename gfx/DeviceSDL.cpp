@@ -563,12 +563,12 @@ public:
 		}
 		return 0;
 	}
-	// PLUS: for the start script (port/linux/lr2.sh): this version runs. LR2_STARTED is a file to make once pictures have come for
+	// PLUS: for who started it (port/linux/lr2.sh, port/windows/start.cpp): this version runs. LR2_STARTED is a file to make once pictures have come for
 	// ten seconds: by then the menu has been loaded and drawn.
 	static void TellStarted()
 	{
-#ifdef __linux__
-		static const char* s_path = getenv("LR2_STARTED");
+#if defined(__linux__) || defined(_WIN64)
+		static const char* s_path = SDL_getenv("LR2_STARTED");
 		static Uint64 s_first;
 		if (!s_path || !*s_path) {
 			return;
@@ -576,10 +576,7 @@ public:
 		Uint64 now = SDL_GetTicks();
 		s_first = s_first ? s_first : now;
 		if (now - s_first >= 10000) {
-			FILE* file = fopen(s_path, "w");
-			if (file) {
-				fclose(file);
-			}
+			SDL_SaveFile(s_path, "", 0);
 			s_path = 0;
 		}
 #endif

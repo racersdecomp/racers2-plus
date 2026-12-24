@@ -6,7 +6,7 @@
                                [--each K "SWITCHES"]... [--gone K,K...] [--keys FILE FILE...] [--unlike [WHAT]] [--speed N] [--hitch MS]
                                [--seed N] [--show] [-- extra game switches]
 
-The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86, linux or web; fewer
+The first side opens the room (/host), the others join it (/join). --sides names the build of each, x86, x64, linux or web; fewer
 names than players are used in turn. All go through the lobby; without --keys they are ready by themselves (/netauto).
 With --keys each plays its script of menu keys (/netkeys, see port/netplay.cpp) instead, and its screenshots are written
 beside its log (the SDL GPU backend, on the hidden desktop). A script ends with QUIT.
@@ -41,7 +41,8 @@ BUILD = port.ROOT / "build-port"
 TAPS = ("debugwrite", "p_sound", "p_userpath", "p_visible")
 
 
-PROGRAM = {"x86": port.ROOT / "build-port/LEGORacers2.exe", "linux": port.ROOT / "build-linux/LEGORacers2"}
+PROGRAM = {"x86": port.ROOT / "build-port/LEGORacers2.exe", "linux": port.ROOT / "build-linux/LEGORacers2",
+           "x64": port.ROOT / "build-port-x64/LEGORacers2.exe"}
 
 
 class Run:
@@ -114,7 +115,7 @@ def start(index, a, rt, game_args):
     role = role_name(index)
     side = a.sides[index]
     windows = side == "x86"
-    path = port.win if windows else str  # as the program sees it
+    path = port.win if windows or side == "x64" else str  # as the program sees it
     if side == "web":
         path = lambda file: {"netplay.log": "/dev/stdout", a.steer: "/steer.txt"}.get(Path(file).name, "/" + Path(file).name)
     d = port.ROOT / "build-port" / "runs" / f"net-{a.name}{role}"
@@ -200,6 +201,9 @@ def start(index, a, rt, game_args):
     timeout = a.timeout or 60 + a.ticks // (20 * max(a.speed, 1))
     exe, cwd = PROGRAM[side], Path(port.config()["game"]).parent
     cmd = [str(exe), "/windowed", *size, *net, *game_args]
+    if side == "x64":  # no harness there; a 64-bit prefix of its own (two Windows programs in one would end each other)
+        cmd = port.windows_command(cmd)
+        env["WINEPREFIX"] = os.environ.get("LR2_WINEPREFIX64") or env.get("WINEPREFIX", "")
     if windows:
         cmd = port.windows_command([path(BUILD / "lr2launch.exe"), "--timeout", str(timeout), "--result", path(d / "result.txt"),
                                     "--slots", "24", "--lockwait", "60", "--cwd", path(cwd), "--dll", path(BUILD / "lr2tap.dll"),
@@ -296,7 +300,7 @@ def main():
     p.add_argument("--seed", type=int, default=0, help="of the race; 0: another one each time")
     p.add_argument("--speed", type=int, default=1, help="times as fast; lag and jitter stay in real ms")
     p.add_argument("--hitch", type=int, default=0, help="ms that every frame of a race takes longer: from 34 on it runs several ticks")
-    p.add_argument("--sides", default="x86,x86", help="the builds: x86, linux (tools/linux.py), or web with --code (tools/web.py)")
+    p.add_argument("--sides", default="x86,x86", help="the builds: x86, x64 (LR2_WINEPREFIX64: its Wine prefix), linux (tools/linux.py), or web with --code (tools/web.py)")
     p.add_argument("--steer", default="sandybay.txt", help="the waypoints all drive along, a file of tools/steer")
     p.add_argument("--late", type=int, default=0, help="the last side starts this many seconds later: it watches the first race and drives in the next; use --races 2")
     p.add_argument("--cut", type=int, default=0, help="the race is over at that tick")

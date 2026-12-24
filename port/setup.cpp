@@ -644,7 +644,8 @@ void ListSizes()
 	}
 }
 
-// The Linux package renews itself (port/linux/lr2.sh, which says in LR2_INSTALL where it is installed), unless this file is there.
+// The packages renew themselves (port/linux/lr2.sh and port/windows/start.cpp, which say in LR2_INSTALL where they are installed), unless this file
+// is there.
 int UpdatesOff(char* p_path)
 {
 	const char* install = SDL_getenv("LR2_INSTALL");
@@ -1346,7 +1347,7 @@ void StopCopy()
 	s_copy = NULL;
 }
 
-// --- "/updating": port/linux/update.sh has a new version coming and shows it with this page. LR2_UPDATE_FILE is what it has got so
+// --- "/updating": port/linux/update.sh or port/windows/start.cpp has a new version coming and shows it with this page. LR2_UPDATE_FILE is what it has got so
 // far, of LR2_UPDATE_SIZE bytes; it stops this program when it is done. LR2_UPDATE_SKIP: a file to make when the player does not want to wait.
 
 int s_updating;
