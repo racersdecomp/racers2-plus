@@ -157,9 +157,11 @@ int Splice(sBytes* p_file, size_t p_at, size_t p_old, const void* p_bytes, size_
 	if (!data) {
 		return 0;
 	}
-	memcpy(data, p_file->m_pData, p_at);
+	if (p_file->m_Size) {
+		memcpy(data, p_file->m_pData, p_at);
+		memcpy(data + p_at + p_new, p_file->m_pData + p_at + p_old, p_file->m_Size - p_at - p_old);
+	}
 	memcpy(data + p_at, p_bytes, p_new);
-	memcpy(data + p_at + p_new, p_file->m_pData + p_at + p_old, p_file->m_Size - p_at - p_old);
 	SDL_free(p_file->m_pData);
 	p_file->m_pData = data;
 	p_file->m_Size += p_new - p_old;
