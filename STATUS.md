@@ -59,6 +59,8 @@ Direct3D 8, 40 / 40 run with at most 0.21% of a frame differing; gate; web again
   force-feedback wheel (the haptic path has never run), the mouse in full screen.
 - A Steam Deck: start from Gaming Mode, gamescope, pad, sound, speed, suspend and resume. Also any real GPU or Wayland.
 - A web session by hand: folder picker or drag and drop, save and reload, gamepad, a visible window.
+- The controls on the screen (WEB.md "Touch") on a real phone or tablet: tried only with Chrome's touch emulation, through the public
+  site's page. On a 4:3 screen (iPad) the pedals lie on the race's map.
 - Agree a pixel threshold for the SDL GPU backend against Direct3D 8.
 
 ### Needs Windows

@@ -34,6 +34,7 @@ static int s_padPressed; // since the last PadHit
 static float s_touchX, s_touchY;
 static SDL_FingerID s_finger; // the first one down
 static Uint64 s_touched;      // when it went down: a tap can be over before it is read
+static int s_tapped;          // and has not been read
 
 // SDL's scancodes (USB) to PC set 1 / DirectInput.
 static const struct {
@@ -129,6 +130,7 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 		if (!s_finger) {
 			s_finger = p_event->tfinger.fingerID;
 			s_touched = SDL_GetTicks() + 1;
+			s_tapped = 1;
 		}
 		// fall through
 	case SDL_EVENT_FINGER_MOTION:
@@ -791,7 +793,9 @@ int TouchPoint(float* p_x, float* p_y)
 	}
 	*p_x = s_touchX;
 	*p_y = s_touchY;
-	return s_finger || SDL_GetTicks() - s_touched < 100;
+	int down = s_finger || (s_tapped && SDL_GetTicks() - s_touched < 250);
+	s_tapped = 0;
+	return down;
 }
 
 int GamepadCount()
