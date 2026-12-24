@@ -28,10 +28,12 @@ If an image cannot be read: install the game (Windows or Wine) and choose the in
 
 Steam Deck
 ----------
-1. Desktop Mode: put lr2-plus-linux.tar.gz into Downloads, and in a terminal (Konsole): tar -xzf ~/Downloads/lr2-plus-linux.tar.gz -C ~
-   That makes the folder /home/deck/lr2-plus-linux, or renews the one that is there; a Steam shortcut to it stays as it is. Put the image of the game's disc into Downloads, or have it on a memory card.
-2. In the same terminal:  ~/lr2-plus-linux/add-to-steam.sh --later   then close Steam (its menu: Steam > Exit) and start it again.
-   "LEGO Racers 2 Plus" is in the library now, with an icon and pictures. ("In Steam's library" below has more.)
+1. Desktop Mode: put the image of the game's disc into Downloads, or have it on a memory card. Open a terminal (Konsole) and type:
+   curl -fsSL https://goldenbrick.racing/linux/install.sh | sh
+   That fetches this package into /home/deck/lr2-plus-linux, or renews the one that is there, and puts it into Steam's library. By hand instead:
+   tar -xzf ~/Downloads/lr2-plus-linux.tar.gz -C ~   and   ~/lr2-plus-linux/add-to-steam.sh --later
+2. Close Steam (its menu: Steam > Exit) and start it again. "LEGO Racers 2 Plus" is in the library now, with an icon and pictures. ("In
+   Steam's library" below has more.)
    Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
 3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start opens the launcher: d-pad,
    A to choose, B to go back. No keyboard or mouse is needed. To have the launcher in the library too: Steam > Games > Add a
