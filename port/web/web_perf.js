@@ -17,7 +17,7 @@ Module['lr2Perf'] = (() => {
   const stalls = []; // { at, ms } of the page's thread
   let screenMs = 0, cardMs = 0, timerMs = 0, made = 0, slept = 0; // since the last picture
   let answers = []; // { at, ms }: from a frame's hand-over until the browser says that the card has drawn it
-  const pipelines = { count: 0, ms: 0, longest: 0 }; // ms: until the browser's graphics process had taken it and all before it
+  const pipelines = { first: 0, firstMs: 0, later: 0, laterMs: 0 }; // before the first picture and after; longest ms until the browser had made them
   const late = [], causes = {}; // pictures later than 50 ms: the last ones; how many of each cause
   let earlier = 0; // pipelines of the picture before
   addEventListener('keydown', (e) => { if (!e.repeat && !key) key = e.timeStamp; }, true);
@@ -62,16 +62,14 @@ Module['lr2Perf'] = (() => {
       return answer;
     };
     device.createRenderPipeline = function (what) {
-      const from = performance.now();
+      const from = performance.now(), when = pictures ? 'later' : 'first';
       this.pushErrorScope('validation'); // its answer comes when the pipeline was taken
       const pipeline = make.call(this, what);
       this.popErrorScope().then((error) => {
-        const ms = performance.now() - from;
-        pipelines.ms += ms;
-        pipelines.longest = Math.max(pipelines.longest, ms);
+        pipelines[when + 'Ms'] = Math.max(pipelines[when + 'Ms'], performance.now() - from);
         if (error) console.error('pipeline: ' + error.message);
       }, () => {});
-      pipelines.count++;
+      pipelines[when]++;
       made++;
       return pipeline;
     };
@@ -129,7 +127,7 @@ Module['lr2Perf'] = (() => {
       `page's work a picture: middle ${n(at(work, 0.5))}, longest ${n(at(work, 1))} ms`,
       `waits a picture: refresh ${waits('screen')}; card ${waits('card')}; timer ${waits('timer')} ms`,
       `card's answer after: middle ${n(at(done, 0.5))}, 1 of 10 over ${n(at(done, 0.9))}, longest ${n(at(done, 1))} ms`,
-      `pipelines: ${pipelines.count} made, answer after ${n(pipelines.count ? pipelines.ms / pipelines.count : 0)} ms each, longest ${n(pipelines.longest)} ms`,
+      `pipelines: ${pipelines.first} before the first picture, ready after ${n(pipelines.firstMs, 0)} ms; ${pipelines.later} later, longest ${n(pipelines.laterMs, 0)} ms`,
       `sound: ${s.gaps} gaps, ${n(s.gapSeconds * 1000, 0)} ms in all; queue ${n((s.sent - s.taken) / (ctx?.sampleRate || 1) * 1000, 0)} of ${n(s.target * 1000, 0)} ms`,
       `sound: ${ctx ? `${ctx.state}, ${ctx.sampleRate} Hz, output ${n((ctx.baseLatency + (ctx.outputLatency || 0)) * 1000, 0)} ms` : 'none'}, mixing ${n(mixPerSecond)} ms a second`,
       `key to picture: ${keys.length ? n(keys[keys.length - 1]) + ' ms' : 'press one'}`,
