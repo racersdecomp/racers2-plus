@@ -10,7 +10,7 @@
 site=https://goldenbrick.racing/linux
 
 say() {
-	printf '%s\n' "$*"
+	printf '%s\n' "$@"
 }
 fail() {
 	say "" "Not installed: $*" >&2
