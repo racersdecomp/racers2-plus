@@ -562,6 +562,28 @@ public:
 		}
 		return 0;
 	}
+	// PLUS: for the start script (port/linux/lr2.sh): this version runs. LR2_STARTED is a file to make once pictures have come for
+	// ten seconds: by then the menu has been loaded and drawn.
+	static void TellStarted()
+	{
+#ifdef __linux__
+		static const char* s_path = getenv("LR2_STARTED");
+		static Uint64 s_first;
+		if (!s_path || !*s_path) {
+			return;
+		}
+		Uint64 now = SDL_GetTicks();
+		s_first = s_first ? s_first : now;
+		if (now - s_first >= 10000) {
+			FILE* file = fopen(s_path, "w");
+			if (file) {
+				fclose(file);
+			}
+			s_path = 0;
+		}
+#endif
+	}
+
 	virtual Result Present()
 	{
 		Result result = PresentNow();
@@ -581,6 +603,7 @@ public:
 			Finish(); // nothing to draw with: the frame is dropped
 			return 0;
 		}
+		TellStarted();
 		m_drawFrame = m_window || std::find(m_dumps.begin(), m_dumps.end(), frame) != m_dumps.end();
 		if (!m_drawFrame && m_uploads.empty()) {
 			m_drawFrame = true;

@@ -491,9 +491,10 @@ struct sItem {
 	int m_Id;
 };
 enum { eId_Play = -20, eId_Files, eId_Settings, eId_Online, eId_Address, eId_Usual, eId_Check };
-enum { eId_Browse = -1, eId_Again = -2, eId_Quit = -3, eId_Up = -4, eId_Use = -5, eId_Copy = -6, eId_Back = -7, eId_Start = -8 };
+enum { eId_Browse = -1, eId_Again = -2, eId_Quit = -3, eId_Up = -4, eId_Use = -5, eId_Copy = -6, eId_Back = -7, eId_Start = -8, eId_Skip = -9 };
 
-enum ePage { ePage_Home, ePage_Settings, ePage_Online, ePage_Type, ePage_Search, ePage_Places, ePage_Folder, ePage_Found, ePage_Copy, ePage_Message };
+enum ePage { ePage_Home, ePage_Settings, ePage_Online, ePage_Type, ePage_Search, ePage_Places, ePage_Folder, ePage_Found, ePage_Copy, ePage_Message,
+	ePage_Update };
 ePage s_page;
 ePage s_from; // the page the player came from to ePage_Found or a message: the search, the places or a folder
 int s_again;  // the message is about a copy: back to ePage_Found
@@ -586,7 +587,8 @@ void HomePage(int p_mark)
 
 // --- The settings: those of the game's own menus (Menu.cpp PlusGraphicsPage), kept in the same place (Plus Settings.h)
 
-enum eSettingRow { eRow_Display, eRow_Size, eRow_Limit, eRow_Distance, eRow_Renderer, eRow_Effects, eRow_Music, eRow_Language, eRow_Count };
+enum eSettingRow { eRow_Display, eRow_Size, eRow_Limit, eRow_Distance, eRow_Renderer, eRow_Effects, eRow_Music, eRow_Language, eRow_Updates,
+	eRow_Count };
 const int c_limits[] = {0, 30, 60, 90, 120, 144, 165, 240, PlusSettings::c_noLimit};
 const char* const c_languages[9] = {"Dansk", "Nederlands", "English (UK)", "English (US)", "Fran\xc3\xa7" "ais", "Deutsch", "Italiano",
 	"Espa\xc3\xb1ol", "Svenska"};
@@ -642,6 +644,31 @@ void ListSizes()
 	}
 }
 
+// The Linux package renews itself (port/linux/lr2.sh, which says in LR2_INSTALL where it is installed), unless this file is there.
+int UpdatesOff(char* p_path)
+{
+	const char* install = SDL_getenv("LR2_INSTALL");
+	SDL_PathInfo info;
+	SDL_snprintf(p_path, c_path, "%s/updates/off", install ? install : "");
+	return install && SDL_GetPathInfo(p_path, &info);
+}
+
+void SetUpdates(int p_off)
+{
+	char path[c_path];
+	if (UpdatesOff(path) == p_off) {
+		return;
+	}
+	if (!p_off) {
+		SDL_RemovePath(path);
+		return;
+	}
+	*strrchr(path, '/') = 0;
+	SDL_CreateDirectory(path);
+	UpdatesOff(path);
+	SDL_SaveFile(path, "", 0);
+}
+
 int Setting(PlusSettings::eSetting p_setting, int p_otherwise)
 {
 	int value = PlusSettings::Get(p_setting);
@@ -661,6 +688,8 @@ int HasRow(int p_row)
 		unsigned int languages = s_game[0] ? GameFiles::Languages(s_game) : 0;
 		return (languages & (languages - 1)) != 0;
 	}
+	case eRow_Updates:
+		return SDL_getenv("LR2_INSTALL") != NULL;
 	default:
 		return 1;
 	}
@@ -669,14 +698,17 @@ int HasRow(int p_row)
 // Each row is a list of values: how many, and which is chosen.
 int RowCount(int p_row)
 {
-	static const int c_counts[eRow_Count] = {2, 0, SDL_arraysize(c_limits), PlusSettings::eDistance_Count, 2, 11, 11, 9};
+	static const int c_counts[eRow_Count] = {2, 0, SDL_arraysize(c_limits), PlusSettings::eDistance_Count, 2, 11, 11, 9, 2};
 	return p_row == eRow_Size ? s_sizeCount : c_counts[p_row];
 }
 
 int RowValue(int p_row)
 {
 	int i;
+	char path[c_path];
 	switch (p_row) {
+	case eRow_Updates:
+		return UpdatesOff(path);
 	case eRow_Display:
 		return PlusSettings::WantsWindow();
 	case eRow_Size:
@@ -734,6 +766,9 @@ void SetRow(int p_row, int p_value)
 	case eRow_Language:
 		PlusSettings::SetLanguage(p_value);
 		break;
+	case eRow_Updates:
+		SetUpdates(p_value);
+		break;
 	}
 }
 
@@ -774,6 +809,9 @@ void SettingText(int p_row, char* p_out, int p_size)
 	case eRow_Music:
 		SDL_snprintf(p_out, p_size, value ? "%d %%" : "Off", value * 10);
 		break;
+	case eRow_Updates:
+		SDL_strlcpy(p_out, value ? "Off" : "Automatic", p_size);
+		break;
 	default:
 		SDL_strlcpy(p_out, c_languages[value], p_size);
 		break;
@@ -783,7 +821,7 @@ void SettingText(int p_row, char* p_out, int p_size)
 void SettingsPage()
 {
 	static const char* const c_rows[eRow_Count] = {"Display", "Picture size", "Frame rate limit", "Draw distance", "Renderer", "Sound effects",
-		"Music", "Language"};
+		"Music", "Language", "Updates"};
 	ClearList("Settings", "");
 	for (int i = 0; i < eRow_Count; i++) {
 		if (HasRow(i)) {
@@ -1308,9 +1346,35 @@ void StopCopy()
 	s_copy = NULL;
 }
 
+// --- "/updating": port/linux/update.sh has a new version coming and shows it with this page. LR2_UPDATE_FILE is what it has got so
+// far, of LR2_UPDATE_SIZE bytes; it stops this program when it is done. LR2_UPDATE_SKIP: a file to make when the player does not want to wait.
+
+int s_updating;
+
+void UpdatePage()
+{
+	ClearList("Updating", "There is a new version of the game. It starts as soon as it is here.");
+	AddItem(eId_Skip, "Play now, without it", "");
+	s_page = ePage_Update;
+	s_before = ~0u; // what is still held started the game
+	s_lastPad = Platform::GamepadCount() > 0 ? 0 : -1; // nothing was pressed yet, and it must say how to leave
+}
+
+void SkipUpdate()
+{
+	const char* path = SDL_getenv("LR2_UPDATE_SKIP");
+	if (path) {
+		SDL_SaveFile(path, "", 0);
+	}
+	s_done = -1;
+}
+
 void Back()
 {
 	switch (s_page) {
+	case ePage_Update:
+		SkipUpdate();
+		break;
 	case ePage_Home:
 		s_at = s_count - 1; // "Quit" is marked first
 		s_dirty = 1;
@@ -1375,6 +1439,9 @@ void Choose()
 		return;
 	case eId_Quit:
 		s_done = -1;
+		return;
+	case eId_Skip:
+		SkipUpdate();
 		return;
 	case eId_Play:
 		PlusSettings::Set(PlusSettings::eLauncher, 1);
@@ -1502,7 +1569,7 @@ void Hints(float p_x, float p_y)
 	if (s_page != ePage_Copy) {
 		Button(s_lastPad >= 0 ? signs[0] : "Enter", &p_x, p_y, s_page == ePage_Settings && s_items[s_at].m_Id >= 0 ? "Next" : "Choose");
 	}
-	if (s_page != ePage_Home) {
+	if (s_page != ePage_Home && s_page != ePage_Update) {
 		Button(s_lastPad >= 0 ? signs[1] : "Esc", &p_x, p_y, s_page == ePage_Copy ? "Stop" : s_page == ePage_Folder ? "Folder above" : "Back");
 	}
 }
@@ -1565,15 +1632,29 @@ void DrawPage()
 	}
 	y += s_unit * 0.4f;
 
-	if (s_page == ePage_Copy) {
-		long long total = SDL_max(GameFiles::CopyTotal(s_copy), 1LL);
-		long long done = GameFiles::CopyDone(s_copy);
+	if (s_page == ePage_Copy || s_page == ePage_Update) {
+		long long total;
+		long long done;
+		const char* name = "";
+		if (s_page == ePage_Copy) {
+			total = GameFiles::CopyTotal(s_copy);
+			done = GameFiles::CopyDone(s_copy);
+			name = GameFiles::CopyName(s_copy);
+		}
+		else {
+			const char* size = SDL_getenv("LR2_UPDATE_SIZE");
+			const char* file = SDL_getenv("LR2_UPDATE_FILE");
+			SDL_PathInfo info;
+			total = size ? SDL_strtoll(size, NULL, 10) : 0;
+			done = file && SDL_GetPathInfo(file, &info) ? (long long) info.size : 0;
+		}
+		total = SDL_max(total, 1LL);
+		done = SDL_clamp(done, 0LL, total);
 		Fill(left, y, width, s_unit * 1.2f, c_panel);
 		Fill(left, y, width * (float) ((double) done / total), s_unit * 1.2f, c_yellow);
 		y += s_unit * 1.8f;
 		char text[c_path];
-		SDL_snprintf(text, sizeof(text), "%d %%   %s of %s   %s", (int) (done * 100 / total), Megabytes(done), Megabytes(total),
-			GameFiles::CopyName(s_copy));
+		SDL_snprintf(text, sizeof(text), "%d %%   %s of %s   %s", (int) (done * 100 / total), Megabytes(done), Megabytes(total), name);
 		Fitted(text, left, y, width, s_unit * 0.5f, c_soft);
 		y += s_unit * 1.6f;
 	}
@@ -1726,7 +1807,10 @@ void Work()
 	if (s_online) {
 		WorkOnCheck();
 	}
-	if (s_page == ePage_Copy) {
+	if (s_page == ePage_Update) {
+		s_dirty = 1;
+	}
+	else if (s_page == ePage_Copy) {
 		int result;
 		do {
 			result = GameFiles::CopyStep(s_copy, 1 << 20);
@@ -1779,13 +1863,13 @@ int Screen()
 	}
 	OpenPicture();
 	ListSizes();
-	HomePage(eId_Play);
+	s_updating ? UpdatePage() : HomePage(eId_Play);
 	unsigned int frame = 0;
 	while (!s_done) {
 		Platform::sEvent event;
 		while (Platform::PollEvent(&event)) {
 			if (event.m_Type == Platform::eEvent_Close) {
-				s_done = -1;
+				s_updating ? SkipUpdate() : (void) (s_done = -1);
 			}
 			else if (event.m_Type == Platform::eEvent_Text) {
 				TextEvent(event.m_Char);
@@ -1900,6 +1984,10 @@ int Run(const char* p_cmdLine)
 		s_chosen = strcmp(again, "here") != 0;
 		return GameFiles::HasGameData(".") ? eRun_Here : eRun_Failed;
 	}
+	if (SDL_strcasestr(p_cmdLine, "/updating")) {
+		s_updating = 1;
+		return Screen() < 0 ? eRun_Failed : 0;
+	}
 	int asked = SDL_strcasestr(p_cmdLine, "/setup") != NULL;
 	int plain = !p_cmdLine[strspn(p_cmdLine, " ")];
 	if (GameFiles::HasGameData(".")) {
@@ -1916,8 +2004,11 @@ int Run(const char* p_cmdLine)
 	else {
 		char folder[c_path];
 		char remembered[c_path];
-		const char* base = SDL_GetBasePath();
-		SDL_snprintf(folder, sizeof(folder), "%sgame", base ? base : "");
+		char base[c_path];
+		const char* install = SDL_getenv("LR2_INSTALL"); // an updated version lies further down
+		const char* own = SDL_GetBasePath();
+		SDL_snprintf(base, sizeof(base), "%s%s", install ? install : own ? own : "", install ? "/" : "");
+		SDL_snprintf(folder, sizeof(folder), "%sgame", base);
 		int known = GameFiles::Remembered(remembered);
 		// What was chosen in the launcher goes before a folder that lies beside the program.
 		if (Take(SDL_getenv("LR2_GAME_DIR")) || (known && Take(remembered)) || Take(base) || Take(folder)) {

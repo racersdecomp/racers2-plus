@@ -14,18 +14,29 @@ installed folder can also be used where it is. "Settings" has the screen, the vo
 
 From then on lr2.sh starts the game at once. launcher.sh opens the launcher again.
 
+Updates
+-------
+At each start lr2.sh asks https://goldenbrick.racing whether there is another version (5 seconds at most), fetches it (about 4 MB,
+with a picture that shows how far it is; A or B plays without waiting) and starts it. So the game always is the one that the site has,
+and you can race with those who play there. Without a connection, or when anything goes wrong, the version you have starts. If a new
+version does not run, the one before comes back by itself.
+Your saves, settings, buttons, the game's files and the Steam shortcut are not touched. Updates lie in the folder "updates" here.
+This means trust: whoever runs that site, or gets into it, decides what program runs here with your rights. To turn it off:
+launcher.sh > Settings > Updates, or make an empty file named "off" in "updates".
+
 If an image cannot be read: install the game (Windows or Wine) and choose the installed folder.
 
 Steam Deck
 ----------
-1. Desktop Mode: put lr2-plus-linux.tar.gz into the home folder, right-click it and extract it there. That makes the folder
-   /home/deck/lr2-plus-linux. Put the image of the game's disc into Downloads, or have it on a memory card.
+1. Desktop Mode: put lr2-plus-linux.tar.gz into Downloads, and in a terminal (Konsole): tar -xzf ~/Downloads/lr2-plus-linux.tar.gz -C ~
+   That makes the folder /home/deck/lr2-plus-linux, or renews the one that is there; a Steam shortcut to it stays as it is. Put the image of the game's disc into Downloads, or have it on a memory card.
 2. Steam > Games > Add a Non-Steam Game > Browse > lr2.sh (if the list is empty, set the file type at its bottom to All
    Files). Leave "Force the use of a specific Steam Play compatibility tool" off: this is a Linux program.
 3. Back in Gaming Mode, start it from the library. Controller layout: "Gamepad". The first start opens the launcher: d-pad,
    A to choose, B to go back. No keyboard or mouse is needed. To have the launcher in the library too, add launcher.sh.
 4. If lr2.sh does not start, in a terminal (Konsole):
    chmod +x ~/lr2-plus-linux/*.sh ~/lr2-plus-linux/LEGORacers2
+5. You may leave the network off: it plays. Updates come at the next start with a connection.
 Hints show the Deck's own buttons; with another pad connected, that pad's.
 
 A folder named "game" beside lr2.sh with the game's files, as earlier versions wanted it, still works.
@@ -68,5 +79,5 @@ keeps none of it. Some networks let no connection through; then the two play thr
 Without a room server, by address: one starts lr2.sh with /host, the others with /join ADDRESS. That uses UDP port 47624,
 which the host's router must let in unless all are in one house.
 
-If something goes wrong, lr2.log beside lr2.sh says what happened.
+If something goes wrong, lr2.log beside lr2.sh says what happened, also with the updates.
 Licences: the folder "licenses".

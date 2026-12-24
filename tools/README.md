@@ -20,6 +20,7 @@ installed game's folder there (git ignores it).
 | `port_asan.py`, `port_layout.py` | sanitizers; class layouts |
 | `linux.py test` | the platform layer: input, files, sound (155 checks) |
 | `netplay_test.py`, `netplay_fuzz.py`, `rooms.py test` | online races on one computer, a hostile peer, the room service (NETWORKING.md) |
+| `update_test.py` | the Linux package's updates: every failure, a whole one with the real game (LINUX.md "Updates") |
 | `setup_test.py`, `slots_test.py`, `cheats_test.py` | the launcher, the save slots, the cheats pages |
 | `profile_test.py` | the profile for online play: kept, copied, damaged; the saves the same byte for byte |
 | `vehicles_test.py` | every PLUS vehicle, car swaps, grids of eight; how full the fixed tables get |
