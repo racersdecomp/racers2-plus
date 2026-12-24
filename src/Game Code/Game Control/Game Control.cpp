@@ -18,6 +18,7 @@
 #include "Game Code/Effects/FireWorks.h"
 #include "Game Code/Effects/Flame Trail.h"
 #include "Game Code/Game Objects/Lego Racer.h"
+#include "Game Code/Game Objects/Plus Plane.h" // PLUS
 #include "Game Code/Bonus Games/Bonus Games Common.h"
 #include "Game Code/Game Control/Pause Mode.h"
 #include "Game Code/Game Objects/Minifig Bodyparts.h"
@@ -1021,6 +1022,7 @@ void cGameManager::LoadFoyer()
 	pLoadingScreensManager->SetLoadingProgress(0.95f);
 	pLoadingScreensManager->Update(0);
 	CachePlayerExpressions(1);
+	PlusPlane::Load(pFoyerManager->m_ExploreRequested); // PLUS
 	pLoadingScreensManager->SetLoadingProgress(0.97f);
 	pLoadingScreensManager->Update(0);
 	if (!pFoyerManager->m_ExploreRequested) {
@@ -1055,6 +1057,7 @@ void cGameManager::DestroyFoyer()
 	}
 
 	CachePlayerExpressions(0);
+	PlusPlane::Unload(); // PLUS
 	gpRaceData->m_pRacer[0]->ShutDownObject();
 	delete gpRaceData->m_pRacer[0];
 	gpRaceData->m_pRacer[0] = 0;

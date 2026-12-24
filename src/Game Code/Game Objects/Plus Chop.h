@@ -55,6 +55,13 @@ int Tall(const sBrickCreationWrapper& p_set); // it needs a tall start gate
 
 // From cGeneralMobileFadable::Render, only while Count is set. 1: the object has been dealt with, do not draw it.
 int Draw(cObject* p_object);
+
+// The hidden planes (Plus Plane.h), which are no cars: a plane's chunks, the ones that come off first, their places over the
+// ground under its middle, and the pilot's.
+enum { c_planeChunks = 67 };
+int HoldPlane(int p_plane, cModel** p_models, int& p_numLoose); // how many
+void DropPlane(int p_plane, cModel** p_models);
+void PosePlane(int p_plane, float p_rotors, Vector* p_at, Quaternion* p_rot, Vector& p_seat);
 } // namespace PlusChop
 
 #endif // PLUS_CHOP_H

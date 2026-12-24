@@ -31,6 +31,7 @@
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/AI/Berg AI.h"
+#include "Game Code/Game Objects/Plus Plane.h" // PLUS
 #include "Game Code/Game Objects/Plus Chop.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Front End/Plus Cheats.h" // PLUS
@@ -469,6 +470,12 @@ void cLegoMiniFig::ForceMinifigPosition(const Vector& p_pos)
 void cLegoMiniFig::DoSeatPositionThing(Vector* p_pos)
 {
 	Quaternion rot = *m_pRacer->GetOrientation();
+	Vector seat;
+	if (PlusPlane::Seat(m_pRacer, seat, rot)) { // PLUS
+		m_pBody->SetPosition(seat);
+		m_pBody->SetOrientation(rot);
+		return;
+	}
 	sInitRacerData* entry = &gpRaceData->RacerData[m_pRacer->m_RacerID];
 	Vector pos = entry->SeatPos;
 	Vector off;

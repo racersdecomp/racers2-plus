@@ -8,6 +8,7 @@
 
 #include "Engine/Input/Input Device.h"
 
+class cControlData;
 class cController;
 
 namespace Input
@@ -69,6 +70,13 @@ int TwoPlayers();               // two people at this machine: each has a pad an
 eDevice LastDevice(int p_player);
 int LastPad(int p_player);      // its number, -1: none there
 void SetLocalPlayer(int p_player); // netplay: the only one of the two at this machine; -1: no netplay
+
+// Flying (Plus Plane.cpp). Up and down have no action of their own: they are the arrows that accelerate and reverse, a pad's left
+// stick and cross, and on a touch screen the steering thumb; faster and slower are boost and brake, and a pad's or the screen's pedals.
+struct sFlight {
+	float m_Across, m_Climb, m_Faster; // -1 to 1
+};
+void Flight(const cControlData& p_data, sFlight& p_flight); // of player one, whose p_data is
 
 int Interrupted(); // the machine has slept, or a pad in use has gone: pause
 } // namespace Input

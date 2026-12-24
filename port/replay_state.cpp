@@ -14,6 +14,7 @@
 #include "Game Code/Foyer/foyer.h"
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Game Objects/Lego Normal Racer.h"
+#include "Game Code/Game Objects/Plus Plane.h"
 #include "Game Code/Weapons/Weapons Manager.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Race Control.h"
@@ -243,6 +244,32 @@ void WritePlayer(FILE* p_file)
 	}
 }
 
+// PLUS: LR2_REPLAY_PLANE=<file>: the hidden plane (Plus Plane.h), a line a frame while a world has one: the foyer's state, the
+// plane's mode, what PlusPlane::State has of it, and the car's place. tools/planes_test.py.
+void WritePlane()
+{
+	static FILE* s_file;
+	static int s_asked;
+	if (!s_asked) {
+		s_asked = 1;
+		const char* path = getenv("LR2_REPLAY_PLANE");
+		s_file = path ? fopen(path, "w") : 0;
+	}
+	float state[8];
+	cFoyerManager* foyer = gTheGameManager.pFoyerManager;
+	if (!s_file || gTheGameManager.GameState != 3 || !foyer || foyer->m_State == tFoyerStateNone || !foyer->m_pRacer) {
+		return;
+	}
+	int mode = PlusPlane::State(state);
+	const Vector& car = *foyer->m_pRacer->GetPosition();
+	fprintf(s_file, "%u %d %d", Replay::KeyTime(), (int) foyer->m_State, mode);
+	for (int i = 0; i < 8; i++) {
+		fprintf(s_file, " %.3f", mode < 0 ? 0.0f : state[i]);
+	}
+	fprintf(s_file, " %.3f %.3f %.3f\n", car.x, car.y, car.z);
+	fflush(s_file);
+}
+
 void WriteState(FILE* p_file)
 {
 	int mode = gTheGameManager.GameState;
@@ -287,6 +314,7 @@ void WriteState(FILE* p_file)
 	}
 
 	WritePlayer(p_file);
+	WritePlane();
 	Steer(race);
 	Act(race);
 }

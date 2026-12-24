@@ -20,6 +20,7 @@ namespace
 int s_shown;
 int s_pause, s_pauseHeld;
 unsigned int s_pausedAt;
+float s_climb;
 unsigned int s_letter; // held on the code's or the name's page
 
 // Whoever drives needs the pedals; a menu, a dialogue, the results: arrows, confirm and back.
@@ -77,12 +78,16 @@ void Apply(cController* p_controller)
 		s_letter = touch.m_Race;
 		touch.m_Race = 0;
 	}
+	if (driver) {
+		s_climb = 0.0f;
+	}
 	if (!any) {
 		return;
 	}
 	cControlData& data = p_controller->CurrentData;
 	int i;
 	if (driver) {
+		s_climb = -(float) touch.m_Down;
 		if (touch.m_Steer != 0.0f) {
 			data.SetAxis(0, touch.m_Steer);
 		}
@@ -112,6 +117,11 @@ void Apply(cController* p_controller)
 			data.SetButton(i, 1.0f);
 		}
 	}
+}
+
+float Climb()
+{
+	return s_climb;
 }
 
 int Pause()

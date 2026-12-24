@@ -35,6 +35,7 @@
 #include "Game Code/Overlay/Overlay Textures.h"
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Game Code/Game Objects/Lego Racer.h"
+#include "Game Code/Game Objects/Plus Plane.h" // PLUS
 #include "Game Code/Front End/Secondaries.h"
 #include "Engine/Core/Vec2.h"
 #include "Game Code/AI/Berg AI.h"
@@ -1283,6 +1284,7 @@ void cHUD::UpdateSpeedo()
 {
 	Vector* velocity = &pRacer->GetCurrentMobile()->GetVel();
 	float speed = SquareRoot(velocity->DotXYZ(*velocity)) * g_mpsToMph; // PORT: grouped as the original
+	speed = PlusPlane::Flying() ? PlusPlane::Speed() * g_mpsToMph : speed; // PLUS
 	if (speed < CurrentSpeed) {
 		SchmittTimer = cMobilePhysics::DeltaTime + SchmittTimer;
 	}

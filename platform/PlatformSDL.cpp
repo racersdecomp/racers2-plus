@@ -969,7 +969,8 @@ int ReadTouch(eTouchSet p_set, sTouch* p_touch)
 {
 	memset(p_touch, 0, sizeof(*p_touch));
 #ifdef __EMSCRIPTEN__
-	int held = Replay::Active() ? 0 : PageTouch(p_set);
+	static const char* s_touched = getenv("LR2_REPLAY_TOUCH"); // PLUS: the site's test flies by script and touch
+	int held = Replay::Active() && !s_touched ? 0 : PageTouch(p_set);
 	if (held) {
 		p_touch->m_Race = held & 0x3ff;
 		p_touch->m_Menu = held >> 10 & 0x7f;

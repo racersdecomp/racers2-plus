@@ -1,5 +1,6 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
+#include "Game Code/Game Objects/Plus Plane.h" // PLUS
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Control/Story Control.h"
 #include "Game Code/Scripting/Script Trigger.h"
@@ -83,7 +84,7 @@ int cScriptTrigger::UpdateObject(float p_dt)
 		float dx = mine.x - pos->x;
 		float dy = mine.y - pos->y;
 		float dz = mine.z - pos->z;
-		if (!(((dy * dy) + (dz * dz)) + (dx * dx) < m_RadiusSq)) { // PORT: grouped as the original
+		if (!(((dy * dy) + (dz * dz)) + (dx * dx) < m_RadiusSq) || PlusPlane::Flying()) { // PORT: grouped as the original. PLUS: the talk button is the pilot's
 			inside = 0;
 		}
 

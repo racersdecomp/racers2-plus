@@ -26,6 +26,8 @@
 //   LR2_REPLAY_MOVIES=1    movies play (by the fake clock) instead of being skipped
 //   LR2_REPLAY_STEER=<file>   autosteer, as LR2HOOK_AUTOSTEER (tools/steer/sandybay.txt)
 //   LR2_REPLAY_ACTIONS=<file> teleports and weapons, as LR2HOOK_ACTIONS (tools/steer/*_act.txt)
+//   LR2_REPLAY_TOUCH=1     PLUS: the page's touch controls are asked all the same (web)
+//   LR2_REPLAY_PLANE=<file>  PLUS: the hidden plane, a line a frame (port/replay_state.cpp WritePlane; tools/planes_test.py)
 
 #include "platform/Platform.h"
 

@@ -877,6 +877,26 @@ int LastPad(int p_player)
 	return Joystick(pad) ? pad : -1;
 }
 
+void Flight(const cControlData& p_data, sFlight& p_flight)
+{
+	cInputDevice* keyboard = gpInputSystem->GetNextDevice(0, tKeyboard);
+	int keys = 0; // which of the pedals are held on the keyboard
+	for (int i = 0; keyboard && i < 2 * c_slots; i++) {
+		const sBinding& bind = Binding(0, i < c_slots ? eAction_Accelerate : eAction_Reverse, eDevice_Keyboard, i % c_slots);
+		if (bind.kind == eKind_Button && keyboard->IsButtonDown(bind.value)) {
+			keys |= i < c_slots ? 1 : 2;
+		}
+	}
+	cUserPads& pads = s_pads[eUser_Player1];
+	float climb = (float) ((keys & 1) - (keys >> 1)) - pads.GetAxisPosition(1) + pads.GetButton(Platform::ePad_Up)
+		- pads.GetButton(Platform::ePad_Down) + Touch::Climb();
+	int buttons = p_data.m_Buttons[1];
+	int faster = (buttons & 1 && !(keys & 1)) || buttons & 0x10, slower = (buttons & 4 && !(keys & 2)) || buttons & 2;
+	p_flight.m_Across = p_data.GetAxis(0);
+	p_flight.m_Climb = climb > 1.0f ? 1.0f : climb < -1.0f ? -1.0f : climb;
+	p_flight.m_Faster = (float) (faster - slower);
+}
+
 void SetLocalPlayer(int p_player)
 {
 	s_local = p_player;

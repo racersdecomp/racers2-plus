@@ -356,6 +356,28 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 | | lights and billboards | not vehicles |
 | in no world | news helicopter, beige hovercraft | in the game's data, added |
 
+### Hidden planes (decided, review)
+
+An Easter egg: one plane stands somewhere in every free-roam world: Sandy Bay's, and the EXPLORE of the other four. No menu, map or text mentions them.
+Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table; the models are the game's, in the pieces of `Plus Chop Table.h`).
+
+| World | Plane | Place |
+|---|---|---|
+| Sandy Bay | the light plane | the small beach under the waterfalls, north-west |
+| Dino Island | the big sea plane | the river's mouth, south |
+| Mars | the space shuttle | the dead end of the canyon, south-west |
+| Arctic | the cargo plane | the snowfield behind the mountain, north-west |
+| Xalax | the red jet | between the rock spikes and the wall behind the loop, east; it rises straight up |
+
+- **Controls:** steering banks. Up and down arrow, the pad's left stick or cross, the steering thumb on a touch screen: climb and dive. Boost and brake (and the pad's or
+  screen's pedals): faster, slower. Nothing pressed: it flies level, and over hills by itself. Look behind works.
+- **Down again:** anywhere, on wheels or on water. Standing still for a second near its place, for five elsewhere, or the talk button at any time: back in the car.
+- **Forgiving:** no stall. A graze costs three bricks, a crash all of them; two seconds later it is whole again above the place, facing where there is room.
+  Stuck on the ground with gas: it goes straight up. The edge of the world turns it round, the ceiling (300 to 330 m) is soft.
+- **The car stays where it stopped**, held as in a dialogue. Triggers, collectibles, exits and saves go by the car, so nothing is started, skipped or stored from
+  the air, and CHANGE CAR and pause work as ever. Nothing new is in a save.
+- Not in races, online, or with `/stretch`; free roam has no split screen. Each plane has an engine loop of the game's own. `tools/planes_test.py` flies in every world.
+
 ### PLUS vehicles in the adventure (decided, review)
 
 - PLUS is in the car builder's top row: at a new game, at the first visit to a world, and at **CHANGE CAR** in the pause menu while driving about in a world. Music and

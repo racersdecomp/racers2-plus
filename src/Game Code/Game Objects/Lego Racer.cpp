@@ -14,6 +14,7 @@
 #include "Game Code/Weapons/Weapons Manager.h" // PLUS
 #include "Engine/Terrain/Terrain Generic.h" // PLUS
 #include "Engine/Terrain/Terrain.h" // PLUS
+#include "Game Code/Game Objects/Plus Plane.h" // PLUS
 #include "Game Code/Game Objects/Plus Walker.h" // PLUS
 #include "Game Code/Game Control/Tour Control.h" // PLUS
 
@@ -614,6 +615,10 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 {
 	if (cCinematicDirector::Instance()->GetViewportState(NetLocalRacer() < 0 ? m_RacerID : 0) == tViewportDirected) {
 		return 0;
+	}
+	if (PlusPlane::Camera(this, p_camera)) { // PLUS
+		p_result = 1;
+		return 1;
 	}
 	float raise;		// also the sideways offset below: one variable in the original
 	// The car (m_currentMobile) is re-read at every use in the original.

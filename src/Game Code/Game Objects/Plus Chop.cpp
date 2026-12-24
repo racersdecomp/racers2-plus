@@ -125,7 +125,7 @@ struct sGiant {
 };
 
 struct sRotor {
-	const char* m_Model;
+	const char* m_Model; // 0: it is part of the vehicle's: what is ahead of m_At on the side of its hub
 	Vector m_At;        // where its model is in the vehicle's
 	Vector m_Hub;       // what it turns about, in its own model
 	int m_Axis;         // that it turns about: 0 x, 1 y, 2 z, of the car
@@ -153,7 +153,9 @@ struct sMachine {
 
 const int c_giants = sizeof(s_Giants) / sizeof(s_Giants[0]);
 const int c_machines = sizeof(s_Machines) / sizeof(s_Machines[0]);
-const int c_kinds = c_giants + c_machines;
+const int c_kinds = c_giants + c_machines; // to choose; after them come the hidden planes, which are not
+const int c_planes = sizeof(s_Planes) / sizeof(s_Planes[0]);
+const int c_sources = c_kinds + c_planes;
 const char* const c_soundNames[c_sounds] = {"ChopStep", "ChopLift"};
 const char* const c_rockNames[c_sounds] = {"RockRoll", "RockKnock"};
 const float c_sizes[] = {1.0f, 0.85f, 0.72f, 0.6f, 0.5f, 0.42f, 0.34f, 0.27f};
@@ -240,8 +242,8 @@ struct sVehicle {
 };
 
 
-sSource* s_pSources[c_kinds];
-sSource* s_pWhole[c_kinds]; // uncut machines, for the pictures
+sSource* s_pSources[c_sources];
+sSource* s_pWhole[c_sources]; // uncut machines, for the pictures
 sVehicle s_Vehicles[c_vehicles];
 cModel* s_pPictures[c_kinds]; // for the menus: each vehicle in one
 Vector s_PictureMiddles[c_kinds]; // over the ground
@@ -255,9 +257,9 @@ const sGiant& Giant(int p_kind)
 		return s_Giants[p_kind];
 	}
 	if (!s_pMade) {
-		sGiant* made = (sGiant*) calloc(c_machines, sizeof(sGiant));
-		for (int i = 0; i < c_machines; i++) {
-			const sMachine& machine = s_Machines[i];
+		sGiant* made = (sGiant*) calloc(c_machines + c_planes, sizeof(sGiant));
+		for (int i = 0; i < c_machines + c_planes; i++) {
+			const sMachine& machine = i < c_machines ? s_Machines[i] : s_Planes[i - c_machines];
 			sGiant& giant = made[i];
 			giant.m_Name = machine.m_Name;
 			giant.m_Title = machine.m_Title;
@@ -1070,8 +1072,10 @@ void ReadMachine(const sMachine& p_machine, sCutter& p_cutter, sSource& p_source
 	int ends[1 + c_rotors], m, f, k;
 	ends[0] = p_cutter.m_numFaces;
 	for (m = 0; m < p_machine.m_numRotors; m++) {
-		p_source.m_pRotors[m] = cModel::Read(p_machine.m_pRotors[m].m_Model, 0, 1, 0);
-		ReadFaces(p_source.m_pRotors[m], p_cutter, p_source);
+		if (p_machine.m_pRotors[m].m_Model) {
+			p_source.m_pRotors[m] = cModel::Read(p_machine.m_pRotors[m].m_Model, 0, 1, 0);
+			ReadFaces(p_source.m_pRotors[m], p_cutter, p_source);
+		}
 		ends[m + 1] = p_cutter.m_numFaces;
 	}
 	for (f = 0, m = 0; f < p_cutter.m_numFaces; f++) {
@@ -1193,7 +1197,17 @@ void FindJoints(const sMachine& p_machine, sCutter& p_cutter, sSource& p_source,
 	for (i = 0; i < p_machine.m_numRotors; i++) {
 		int joint = 1 + numWheels + i;
 		Vector hub = p_machine.m_pRotors[i].m_Hub;
-		hub += p_machine.m_pRotors[i].m_At;
+		if (p_machine.m_pRotors[i].m_Model) {
+			hub += p_machine.m_pRotors[i].m_At;
+		}
+		else {
+			for (k = 0; k < count; k++) {
+				if (p_parts[k].m_Count && p_parts[k].m_Min.z >= p_machine.m_pRotors[i].m_At.z && p_parts[k].Middle(0) * hub.x > 0.0f) {
+					SetBone(p_cutter, k, joint);
+					p_parts[k].m_Bone = joint;
+				}
+			}
+		}
 		TurnToFront(p_machine, hub);
 		p_source.m_Binds[joint].m_Pos = hub;
 		p_source.m_Axes[joint] = p_machine.m_pRotors[i].m_Axis;
@@ -2583,4 +2597,35 @@ int PlusChop::Draw(cObject* p_object)
 		}
 	}
 	return 0;
+}
+
+// --- the hidden planes
+
+int PlusChop::HoldPlane(int p_plane, cModel** p_models, int& p_numLoose)
+{
+	const sGiant& giant = Giant(c_kinds + p_plane);
+	const sSource& source = HoldSource(c_kinds + p_plane, 0);
+	MakeModels(source, giant.m_Scale, p_models);
+	p_numLoose = giant.m_numLoose;
+	return source.m_numChunks;
+}
+
+void PlusChop::DropPlane(int p_plane, cModel** p_models)
+{
+	FreeModels(*s_pSources[c_kinds + p_plane], p_models);
+	DropSource(c_kinds + p_plane, 0);
+}
+
+void PlusChop::PosePlane(int p_plane, float p_rotors, Vector* p_at, Quaternion* p_rot, Vector& p_seat)
+{
+	const sGiant& giant = Giant(c_kinds + p_plane);
+	const sSource& source = *s_pSources[c_kinds + p_plane];
+	sPlace joints[c_joints];
+	Roll(source, 0.0f, 0.0f, p_rotors, giant.m_Scale, joints);
+	for (int i = 0; i < source.m_numChunks; i++) {
+		sPlace place = OnJoint(joints[source.m_Chunks[i].m_Joint], source.m_Chunks[i].m_Middle, giant.m_Scale);
+		p_at[i] = place.m_Pos;
+		p_rot[i] = place.m_Rot;
+	}
+	p_seat = OnJoint(joints[0], giant.m_Seat, giant.m_Scale).m_Pos;
 }

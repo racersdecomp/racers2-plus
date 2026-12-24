@@ -1,7 +1,7 @@
 # The tools
 
 Python 3 and nothing else, unless said. Each file's head says how to use it.
-`slots_test.py`, `profile_test.py`, `cheats_test.py`, `flash_test.py`, `carselect_test.py`, `vehicles_test.py` and `rate_test.py` run the Linux program in `build-game/`: put a copy of the
+`slots_test.py`, `profile_test.py`, `cheats_test.py`, `flash_test.py`, `carselect_test.py`, `vehicles_test.py`, `planes_test.py` and `rate_test.py` run the Linux program in `build-game/`: put a copy of the
 installed game's folder there (git ignores it).
 
 | Build | |
@@ -24,6 +24,7 @@ installed game's folder there (git ignores it).
 | `setup_test.py`, `slots_test.py`, `cheats_test.py` | the launcher, the save slots, the cheats pages |
 | `profile_test.py` | the profile for online play: kept, copied, damaged; the saves the same byte for byte |
 | `vehicles_test.py` | every PLUS vehicle, car swaps, grids of eight; how full the fixed tables get |
+| `planes_test.py` | the hidden planes: flights in every world, crashes, edges, the way back, the saves the same |
 | `audio_test.py`, `flash_test.py`, `carselect_test.py` | loudness and sound counts, pictures between ticks |
 
 Used by these: `rt.py` (the scripted scenarios), `rtstate.py`, `rtobjects.py`, `rtobjects.txt` (what of the game's state is compared), `rtvisual.py` (pictures),

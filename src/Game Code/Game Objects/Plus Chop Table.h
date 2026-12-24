@@ -165,7 +165,7 @@ const sMachine s_Machines[] = {
 	// The Arctic.
 	{"arcticheli", "ARCTIC COPTER", ARCTIC "helecopter2.md2", 0, 0.62f, 0, 0.5f, 2.2f, 6.6f, Vector(0.0f, -0.8f, 0.7f), cLegoCar::eEngineHelicopter, s_ArcticRotors, 2, 0, 0},
 	{"cargoplane", "CARGO PLANE", ARCTIC "artplane.md2", 0, 0.34f, 4, 0.0f, 4.4f, 5.0f, Vector(0.0f, 2.4f, 0.0f), cLegoCar::eEnginePlane, s_CargoRotors, 2, 0, 0},
-	{"snowplane", "SNOW PLANE", ARCTIC "plane.md2", 2, 0.3f, 2, 0.0f, 3.6f, 5.4f, Vector(2.0f, 4.3f, 6.0f), cLegoCar::eEnginePlane, s_SnowRotors, 1, 0, 0},
+	{"snowplane", "SNOW PLANE", ARCTIC "plane.md2", 2, 0.3f, 2, 0.0f, 3.6f, 5.4f, Vector(2.0f, 3.5f, 6.0f), cLegoCar::eEnginePlane, s_SnowRotors, 1, 0, 0},
 	{"submarine", "SUBMARINE", ARCTIC "submarine.md2", 0, 0.42f, 0, 0.35f, 2.5f, 7.9f, Vector(0.0f, 3.3f, -1.7f), cLegoCar::eEngineSubmarine, 0, 0, 0, 0},
 	// What the Martians fly.
 	{"redhover", "RED HOVERER", HOVER "red_hoverer.md2", 0, 0.5f, 0, 0.6f, 5.0f, 6.0f, Vector(0.0f, 0.2f, 1.6f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
@@ -173,4 +173,19 @@ const sMachine s_Machines[] = {
 	{"purplehover", "PURPLE HOVERER", HOVER "purp_hover.md2", 0, 0.9f, 0, 0.6f, 4.6f, 5.0f, Vector(0.0f, 0.0f, 0.2f), cLegoCar::eEngineUfo, s_PurpleRotors, 2, 0, 0},
 	{"beigehover", "BEIGE HOVERER", HOVER "beige_hover.md2", 0, 0.75f, 0, 0.6f, 4.0f, 6.0f, Vector(0.0f, -1.6f, 2.4f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
 	{"spacebuggy", "SPACE BUGGY", HOVER "space_buggy.md2", 0, 1.6f, 4, 0.0f, 2.7f, 4.4f, Vector(0.0f, 0.5f, 0.0f), cLegoCar::eEngineTwoStroke, 0, 0, 0, 0},
+};
+
+// --- the hidden planes (Plus Plane.cpp): no cars, so none of the menus' either. Cut as the machines are.
+
+const sRotor s_SeaRotors[] = { // in the model itself
+	{0, Vector(0.0f, 0.0f, 3.38f), Vector(3.0f, -0.08f, 3.5f), 2},
+	{0, Vector(0.0f, 0.0f, 3.38f), Vector(-3.0f, -0.08f, 3.5f), 2},
+};
+
+const sMachine s_Planes[] = {
+	{"lightplane", "", ARCTIC "plane.md2", 2, 0.5f, 0, 0.0f, 6.0f, 9.0f, Vector(2.0f, 3.5f, 6.0f), cLegoCar::eEnginePlane, s_SnowRotors, 1, 0, 0},
+	{"arcticplane", "", ARCTIC "artplane.md2", 0, 0.55f, 0, 0.0f, 7.0f, 8.0f, Vector(0.0f, 2.4f, 0.0f), cLegoCar::eEnginePlane, s_CargoRotors, 2, 0, 0},
+	{"seaplane", "", "game data\\adventurers\\objects\\models\\large_sea_plane.md2", 0, 0.75f, 0, 0.0f, 7.0f, 8.0f, Vector(0.0f, -0.3f, 1.6f), cLegoCar::eEnginePlane, s_SeaRotors, 2, 0, 0},
+	{"shuttle", "", "game data\\lom\\objects\\models\\shuttle.md2", 0, 0.42f, 0, 0.0f, 6.0f, 12.0f, Vector(0.0f, 2.2f, 10.0f), cLegoCar::eEnginePlane, 0, 0, 0, 0},
+	{"redjet", "", HOVER "red_hoverer.md2", 0, 0.8f, 0, 0.0f, 8.0f, 9.0f, Vector(0.0f, 0.2f, 1.6f), cLegoCar::eEngineUfo, 0, 0, 0, 0},
 };
