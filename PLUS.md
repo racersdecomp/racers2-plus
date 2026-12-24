@@ -18,7 +18,8 @@ First version, all built but the last item:
 Multiplayer:
 
 - Crossplay between all platforms Plus runs on, the browser included (WebRTC data channels everywhere). Up to 8 players in a lobby.
-- No text chat and no typed names (names from fixed words), no public list of rooms: nothing to moderate. Emotes instead.
+- No text chat, no public list of rooms: nothing to moderate. Emotes instead. Names were from fixed words at first; since 12-24 a player types one ("Player names").
+  They are shown to the players of a room only, whom somebody has given its code.
 - Join by room code. A Cloudflare Durable Object per room holds the members and the leader and passes on connection details; game traffic goes
   between the players.
 - No TURN relay at launch: a player who can reach both relays for a pair that cannot connect, else a clear message. The relay stays a setting, and
@@ -311,7 +312,7 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
   (INPUT.md), so there is no older default to carry over; who has changed a binding keeps it. Classic keeps the original's buttons (A goes, no triggers).
 - **Touch**, in the browser build only, both versions: the site's page draws the controls and the game says which it needs (WEB.md "Touch"). They are signs without words.
   Race: a steering zone on the left (the middle is where the thumb goes down), on the right go, brake, weapon, boost, handbrake; above look behind, next target, pause; talk in
-  the adventure's worlds. Menus: arrows, confirm, back, and a tap on the picture is a click; the car builder's four more; letters for a room's code.
+  the adventure's worlds. Menus: arrows, confirm, back, and a tap on the picture is a click; the car builder's four more; letters for a room's code and for a name.
 - A thumb that went down on "go" stays on it while it slides over the others, so go and weapon can be held with one thumb. There is no automatic go, no tilt steering, no
   previous target and no emotes by touch.
 - They show on a device without a mouse, or once a screen is touched; a key, a mouse or a pad takes them away.
@@ -433,7 +434,7 @@ How it works: [NETWORKING.md](NETWORKING.md).
 Asked for: no delay and no unasked jump to the driver and car screens.
 
 - **MULTIPLAYER in the main menu opens a page with SPLIT SCREEN and ONLINE** (the original's page, which it never showed).
-- ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM and BACK. The code is typed, or set with left and right for a pad. Without a room service the page says ONLINE PLAY IS NOT
+- ONLINE has OPEN A ROOM, ROOM CODE, JOIN THIS ROOM, NAME and BACK. The code is typed, or set with left and right for a pad. Without a room service the page says ONLINE PLAY IS NOT
   SET UP IN THIS VERSION.
 - Both answer at once: a page OPENING A ROOM or JOINING ROOM ABCDEF with something that moves and CANCEL. A second press does nothing. If it fails, back to
   ONLINE with the reason; a typed code is still there.
@@ -457,7 +458,7 @@ Asked for: "let's add invite links": a friend clicks one and lands in the room.
 
 ### The lobby (review)
 
-- Pages: LOBBY (mode, track, DRIVER AND CAR, ready), YOUR RACER, PLAYERS, with the list of players, connection, rating and points beside each. Under `/host` or `/join` it is
+- Pages: LOBBY (mode, track, NAME, DRIVER, CAR, ready), YOUR RACER, PLAYERS, with the list of players, connection, rating and points beside each. Under `/host` or `/join` it is
   shown instead of the main menu; after a race it comes directly.
 - The first player leads. The leader picks single race, league or tour, and the track or world; the others see them greyed. A league is the four tracks of
   one world in order. **Battle is not offered**: netplay does not run its game manager yet.
@@ -476,12 +477,33 @@ Asked for: "let's add invite links": a friend clicks one and lands in the room.
 Asked for: minifig and car are picked in the adventure's screens; first the world, then its prebuilt cars; no building in the lobby, but players can bring cars they have
 built; the special vehicles in their own "Plus" category.
 
-- YOUR RACER: left and right choose the name (from fixed words, for example TURBO FOX). CHOOSE DRIVER opens the character builder; CHOOSE CAR opens CARS FROM (the five
+- YOUR RACER: NAME ("Player names"). CHOOSE DRIVER opens the character builder; CHOOSE CAR opens CARS FROM (the five
   worlds and PLUS), then that world's cars in the car builder's row. Each starts at the driver or car he had. The tick ends it.
 - Back: from the driver or the worlds to the lobby, from the cars to the worlds. What was not finished changes nothing.
 - **Own cars** stand behind their world's prebuilt ones: the garage of the save slot in play, and the car the adventure drives in that world. The bricks go to
   the others; no player needs the other's save.
 - **Car select** (arcade, quick, league, split screen) has a second row, "CARS: SANDY BAY" ... "CARS: PLUS"; the row above goes through that category only.
+
+### Player names (decided, review)
+
+"Since we're doing room codes (no matchmaking or anything) I think we can let folks type a name, and maybe show names above cars in-game?"
+
+- **Typing one**: NAME on the ONLINE page and in the lobby's YOUR RACER opens the game's own ENTER NAME page, as for a new adventure, with 14 letters instead of 8. By
+  keyboard, by pad or mouse on its letters, by touch on a panel like the one for a room's code. Kept in `plus.cfg` (`name`), so it is asked for once.
+- **Nobody is asked.** Without a name a player has two words by chance, as before (TURBO FOX); an invite link and a room's code lead straight into the lobby. The page is
+  empty the first time and has the current name after that. An empty one changes nothing.
+- **Letters**: A to Z, 0 to 9, space, `- . ' ! ?` and the accented capitals that the game's font has. Small ones become capitals; everything else is left out. What comes from
+  another player goes through the same filter (`port/player_name.h`); one with nothing left is PLAYER and his number. No filter of words.
+- **The same name twice**: both get their number in the room, FOX #1 and FOX #3. Nobody can type the `#`.
+- **Shown**: lobby, results with the ratings, WATCHING and WAITING FOR, and above the other cars. A long one is made smaller where there is little room.
+- **Above the cars** (`port/name_tags.cpp`): white on a dark strip, in a race and while watching one, not above one's own. Smaller from 18 to 100 units away, fading from 110,
+  gone at 280. The HUD is drawn over them. Of cars close together the nearest keeps its place and the next go above it, two at most; the rest have none until there is room.
+- **They show through hills and walls**: where somebody is behind a bend is worth knowing, and they fade with distance anyway. They are not on the finish pictures or in cutscenes.
+- **Split screen** has them too, each view the other player's, with the name of the save (1UP and 2UP without).
+- **NAME TAGS: ON / OFF** in YOUR RACER and on the split screen's page; one setting, on at first (`nametags`). Only drawing: races are the same with and without, and players
+  in one room may differ.
+- Not in single player: the computer's drivers have no tags.
+- Names go from player to player with the car and driver. The room service never gets them, and the logs have none.
 
 ### Watching a race (review)
 

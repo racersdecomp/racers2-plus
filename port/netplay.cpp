@@ -639,10 +639,21 @@ cControlData Unpack(unsigned int p_word)
 
 unsigned int LoadoutHash(const Lobby::sLoadout& p_loadout)
 {
-	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout));
+	return Fnv(2166136261u, &p_loadout, sizeof(p_loadout) - sizeof(p_loadout.name)); // a name is only shown
 }
 
-const char* RacerName(int p_racer) { return Lobby::Name(s_loadouts[p_racer].name); }
+const char* RacerName(int p_racer)
+{
+	static char s_name[PlayerName::c_shownSize];
+	const char* names[c_players];
+	int numbers[c_players];
+	for (int i = 0; i < s_count; i++) {
+		names[i] = s_loadouts[i].name;
+		numbers[i] = s_drivers[i].slot + 1;
+	}
+	PlayerName::Shown(s_name, names, numbers, s_count, p_racer);
+	return s_name;
+}
 
 // The racer that is "the player" here.
 int Own() { return s_watch ? s_view : s_me; }
@@ -751,8 +762,8 @@ void StartRace()
 		racer.bMale = loadouts[i].male;
 		int chassis = racer.Bricks.VersionNumber < 3 ? 0 : racer.Bricks.ChassisIndex;
 		racer.pWheelData = &WheelData[chassis];
-		Log("racer %d: player %d%s, %s, grid %d, %d bricks, chassis %d, head %d face %d torso %d legs %d", i + 1,
-			s_drivers[i].slot + 1, i == s_me ? " (me)" : "", Lobby::Name(loadouts[i].name), start.grid[i],
+		Log("racer %d: player %d%s, grid %d, %d bricks, chassis %d, head %d face %d torso %d legs %d", i + 1,
+			s_drivers[i].slot + 1, i == s_me ? " (me)" : "", start.grid[i],
 			racer.Bricks.ActiveBricks, chassis, racer.Character.HeadID, racer.Character.FaceID, racer.Character.TorsoID,
 			racer.Character.LegsID);
 	}
@@ -1600,7 +1611,7 @@ void DrawChanges()
 		float y = top + line * (float) (s_placed[i] - 1);
 		unsigned int colour = i == s_me ? 0xffffd820u : Racer(i)->HasLeftRace() ? 0xffa0a0a0u : 0xffffffffu;
 		snprintf(text, sizeof(text), "%d %s", s_placed[i], RacerName(i));
-		Screen::Text(text, 0.225f, y, 0.4f, colour, Screen::eLeft);
+		Screen::Text(text, 0.225f, y, 0.4f, colour, Screen::eLeft, 0.36f);
 		snprintf(text, sizeof(text), "%d", s_start.rating[i] + s_changes[i]);
 		Screen::Text(text, 0.69f, y, 0.4f, colour, Screen::eRight);
 		snprintf(text, sizeof(text), s_changes[i] ? "%+d" : "%d", s_changes[i]);
@@ -2424,6 +2435,7 @@ void OnBrief(int p_from, cIn& p_in)
 	}
 	else {
 		p_in.Bytes(&loadout, sizeof(loadout));
+		PlayerName::Clean(loadout.name, loadout.name, sizeof(loadout.name));
 		if (!p_in.Done() || !Lobby::Valid(loadout)) {
 			return;
 		}
@@ -3446,8 +3458,11 @@ public:
 		return 1;
 	}
 
-	int WantsText() { return s_phase == eLobby && ::Lobby::Typing(); }
+	int WantsText() { return s_phase == eLobby && (::Lobby::Typing() || ::Lobby::Naming()); }
 	void Typed(unsigned int p_char) { ::Lobby::Typed(p_char); }
+	wchar_t* NameToEnter() { return s_phase == eLobby ? ::Lobby::NameToEnter() : 0; }
+	void NameEntered(const wchar_t* p_name) { ::Lobby::NameEntered(p_name); }
+	const char* RacerName(int p_racer) { return p_racer >= 0 && p_racer < s_count ? ::RacerName(p_racer) : ""; }
 
 	void Leaving()
 	{

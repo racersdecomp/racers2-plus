@@ -19,6 +19,7 @@ Of the 40 scenarios against the original, all pass but three:
 - A Steam Deck: start from Gaming Mode, gamescope, Steam Input, sound, speed, suspend and resume. Any real GPU, Wayland.
 - A browser by hand: save and reload, gamepad, folder picker, a visible window.
 - Online: different computers, home routers, the internet; how many pairs need a third player or a relay.
+- Names above the cars in a real race: their size, whether they are in the way in a crowd, and on a phone.
 - Agree a pixel threshold for the SDL GPU backend against Direct3D 8.
 - Touch controls on a real phone or tablet: speed, memory, the sizes of the keys, sound after a call. Only Chrome's touch emulation was tried. Emotes and the
   previous target have no key there.

@@ -105,10 +105,10 @@ int PointerPosition(float* p_x, float* p_y);
 
 // On-screen controls, drawn by the page around the browser build (WEB.md "Touch"). p_set: the ones that are needed now. 0: nothing is
 // held, or there are none here.
-enum eTouchSet { eTouch_Nothing, eTouch_Menu, eTouch_Drive, eTouch_Explore /* and talk */, eTouch_Builder /* a menu, and turn a brick */, eTouch_Code /* letters */ };
+enum eTouchSet { eTouch_Nothing, eTouch_Menu, eTouch_Drive, eTouch_Explore /* and talk */, eTouch_Builder /* a menu, and turn a brick */, eTouch_Code /* letters */, eTouch_Name /* more of them */ };
 struct sTouch {
 	float m_Steer;         // -1 left to 1 right
-	unsigned int m_Race;   // the race's buttons 0 to 9; eTouch_Code: the letter that is held
+	unsigned int m_Race;   // the race's buttons 0 to 9; eTouch_Code, eTouch_Name: the letter that is held
 	int m_Across, m_Down;  // the menus' arrows, -1 to 1
 	unsigned int m_Menu;   // the menus' buttons 0 to 6 (Secondary Controls.cpp)
 	int m_Shown;           // the controls are on the screen; 2: and on the picture

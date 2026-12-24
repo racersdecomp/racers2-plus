@@ -36,6 +36,9 @@ CARDS = 7
 def u32(*values):
     return struct.pack(f"<{len(values)}I", *(v & 0xFFFFFFFF for v in values))
 
+# The last 16 bytes of a car and driver are the player's name, which no check goes by: one that is none, without an end
+BAD_NAME = b"%s%n\x7f~~X\xff\x01\x80..#\n\\"
+assert len(BAD_NAME) == 16
 
 class Peer:
     rating = 1000
@@ -81,7 +84,7 @@ class Peer:
                     return body
             self.send(self.state(1 if loadout else 0, revision, revision))
             if loadout:
-                self.send(self.packet(LOADOUT, loadout))
+                self.send(self.packet(LOADOUT, loadout[:-16] + BAD_NAME))
             time.sleep(0.05)
         return None
 
@@ -223,9 +226,10 @@ def watch(peer, rng, seconds, log, bad):
         time.sleep(0.05)
     if loadout is None:
         return bad.append("the joiner sent no car")
+    loadout = loadout[:-16] + BAD_NAME
     series = u32(0, 0, 1, 1, 0, 0, 1, 1, *[0] * 12, 9, *[0] * 16)
     start = u32(race, 9) + bytes([2, 5, 30, 2])
-    start += b"".join(bytes([slot, grid]) + struct.pack("<H", 1000) + u32(fnv(loadout)) + bytes(CARDS) for slot, grid in ((0, 1), (2, 2))) + series
+    start += b"".join(bytes([slot, grid]) + struct.pack("<H", 1000) + u32(fnv(loadout[:-16])) + bytes(CARDS) for slot, grid in ((0, 1), (2, 2))) + series
     here = peer.packet(HERE, u32(race) + bytes([0, 3, 0, 0]))
     brief = [peer.packet(BRIEF, u32(race) + b"\0\2" + start)] + [peer.packet(BRIEF, u32(race) + bytes([k]) + loadout) for k in (1, 2)]
     good = 0

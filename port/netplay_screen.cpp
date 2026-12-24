@@ -111,7 +111,7 @@ void ShowEmote(int p_slot, int p_emote)
 	if (p_slot >= 0 && p_slot < Lobby::c_players && p_emote >= 0 && p_emote < c_emotes) {
 		s_said[p_slot].emote = p_emote;
 		s_said[p_slot].until = Now() + 4000;
-		snprintf(s_said[p_slot].name, sizeof(s_said[p_slot].name), "%s", Lobby::PlayerName(p_slot));
+		snprintf(s_said[p_slot].name, sizeof(s_said[p_slot].name), "%s", Lobby::NameOf(p_slot));
 	}
 }
 
@@ -166,7 +166,7 @@ int Copied() { return s_copied; }
 
 // --- drawing
 
-void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align)
+void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align, float p_most)
 {
 	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
 	if (!font || !p_text[0]) {
@@ -185,6 +185,9 @@ void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int 
 	s_string->Desc = props;
 	s_string->Flags = 3;
 	s_string->SetText((unsigned char*) p_text, 8, 0.0f);
+	if (p_most > 0.0f && s_string->CalcStringWidth() > p_most) {
+		s_string->SetScale(p_scale * p_most / s_string->CalcStringWidth());
+	}
 	s_string->SetPosition(sPoint(p_x, p_y), p_align == eCentre ? 1 : p_align == eRight ? 2 : 0);
 	cTextureBlends state;
 	state.Reset(1);

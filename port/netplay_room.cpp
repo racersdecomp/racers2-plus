@@ -469,6 +469,7 @@ void OnLoadout(int p_from, cIn& p_in)
 	if (!p_in.Done() || !s_events.inLobby() || !Lobby::FrontEnd()) {
 		return;
 	}
+	PlayerName::Clean(loadout.name, loadout.name, sizeof(loadout.name));
 	if (!Lobby::Valid(loadout)) {
 		if (s_members[p_from].revision != revision) {
 			Log("player %d's car or driver does not pass the check", p_from + 1);

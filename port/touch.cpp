@@ -20,7 +20,7 @@ namespace
 int s_shown;
 int s_pause, s_pauseHeld;
 unsigned int s_pausedAt;
-unsigned int s_letter; // held on the code's page
+unsigned int s_letter; // held on the code's or the name's page
 
 // Whoever drives needs the pedals; a menu, a dialogue, the results: arrows, confirm and back.
 Platform::eTouchSet Wanted()
@@ -32,7 +32,8 @@ Platform::eTouchSet Wanted()
 	int driving = menus->SecState == tSSSleep && !gPauseMode.m_Paused && !cEventList::m_bAnyScriptActive;
 	switch (gTheGameManager.GetGameState()) {
 	case tGSSecondaries:
-		return Lobby::Typing()                   ? Platform::eTouch_Code
+		return Lobby::Naming()                   ? Platform::eTouch_Name
+			   : Lobby::Typing()                 ? Platform::eTouch_Code
 			   : menus->SecState == tSSCarBuilder ? Platform::eTouch_Builder
 												  : Platform::eTouch_Menu;
 	case tGSRace: {
@@ -69,7 +70,7 @@ void Apply(cController* p_controller)
 	Platform::eTouchSet set = Wanted();
 	int any = Platform::ReadTouch(set, &touch);
 	s_shown = touch.m_Shown;
-	if (set == Platform::eTouch_Code) {
+	if (set == Platform::eTouch_Code || set == Platform::eTouch_Name) {
 		if (touch.m_Race != s_letter && touch.m_Race) {
 			Lobby::Typed(touch.m_Race);
 		}

@@ -34,8 +34,11 @@ public:
 	virtual void MenuRemove(cMenuManager* p_menu) = 0;
 	virtual int BackToLobby() = 0;        // the front end starts, and its first page is the lobby's
 	virtual int GoOnline() = 0;           // from the menu: the page where a room is opened or a code entered. 0: not possible
-	virtual int WantsText() = 0;          // a code is being entered: typed characters go to Typed
+	virtual int WantsText() = 0;          // a code or a name is being entered: typed characters go to Typed
 	virtual void Typed(unsigned int p_char) = 0;
+	virtual wchar_t* NameToEnter() = 0;   // the page for a name is there for the one online: what it begins with, else 0
+	virtual void NameEntered(const wchar_t* p_name) = 0;
+	virtual const char* RacerName(int p_racer) = 0; // in a race of netplay
 };
 
 extern cNetplayHooks* gpNetplay;

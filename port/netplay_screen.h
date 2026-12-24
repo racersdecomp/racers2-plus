@@ -20,7 +20,8 @@ enum { eShared = 2 };
 int Copied();                 // 1: it is there, eShared: the share sheet was up, -1: it was refused, 0: not known yet
 int Shares();                 // a browser with a share sheet, used by touch
 
-void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align);
+void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align,
+	float p_most = 0.0f /* smaller if it is wider than this */);
 void Box(float p_left, float p_top, float p_right, float p_bottom, unsigned int p_colour);
 } // namespace Screen
 

@@ -21,14 +21,15 @@ namespace
 
 const char* const c_names[eCount] = {"uioffset", "width", "height", "framelimit", "drawdistance", "renderer", "sfxvolume",
 	"musicvolume", "detail", "quality", "compression", "windowed", "netname", "slot", "launcher",
-	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo"};
+	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo", "nametags"};
 const int c_ranges[eCount][2] = {{0, c_maxUiOffset}, {0, 16384}, {0, 16384}, {c_noLimit, 1000}, {0, eDistance_Count - 1},
 	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}, {0, 575}, {1, 8}, {0, 1},
-	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}};
+	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}, {0, 1}};
 const int c_distances[eDistance_Count] = {150, 400, 750, 8142}; // 750: the original's at the highest detail level
 int s_values[eCount];
 int s_read;
 char s_rooms[c_roomsLength];
+char s_name[c_nameLength];
 
 void Path(char* p_path, int p_size)
 {
@@ -62,6 +63,10 @@ void Read()
 		if (!strcmp(line, "rooms")) {
 			snprintf(s_rooms, sizeof(s_rooms), "%s", space + 1);
 		}
+		if (!strcmp(line, "name")) {
+			snprintf(s_name, sizeof(s_name), "%s", space + 1);
+			continue;
+		}
 		for (i = 0; i < eCount; i++) {
 			int value = atoi(space + 1);
 			if (!strcmp(line, c_names[i]) && value >= c_ranges[i][0] && value <= c_ranges[i][1]) {
@@ -84,6 +89,9 @@ void Write()
 	}
 	if (s_rooms[0]) {
 		length += snprintf(text + length, sizeof(text) - length, "rooms %s\n", s_rooms);
+	}
+	if (s_name[0]) {
+		length += snprintf(text + length, sizeof(text) - length, "name %s\n", s_name);
 	}
 	Platform::SaveFile(path, text, length);
 }
@@ -144,6 +152,21 @@ void SetRooms(const char* p_address)
 	Read();
 	if (strcmp(s_rooms, p_address)) {
 		snprintf(s_rooms, sizeof(s_rooms), "%s", p_address);
+		Write();
+	}
+}
+
+const char* Name()
+{
+	Read();
+	return s_name;
+}
+
+void SetName(const char* p_name)
+{
+	Read();
+	if (strcmp(s_name, p_name) && !Original()) {
+		snprintf(s_name, sizeof(s_name), "%s", p_name);
 		Write();
 	}
 }

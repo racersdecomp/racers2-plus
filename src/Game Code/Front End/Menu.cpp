@@ -48,6 +48,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Front End/Menu Box.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
+#include "port/name_tags.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Core/Vec2.h"
 
@@ -140,7 +141,7 @@ FE_SIZE_CHECK(chkNumber, cNumberSelect, 0x5c);
 FE_SIZE_CHECK(chkList, cStringSelect, 0xac + 2 * 4 * (cStringSelect::c_max - 10));
 FE_SIZE_CHECK(chkChoiceNumber, cMiniFigSelect, 0x12c);
 FE_SIZE_CHECK(chkBlob, cCarSelect, 0x1c8 + (112 + 192 + 6) * 4); // PLUS: 112 more cars, whose each is, and the last of each
-FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc);
+FE_SIZE_CHECK(chkFlag, sPageFlag, 0x1fc + 6 * (2 + 4 + 4) + 4); // PLUS: room for 6 letters more, and how many a name has
 // PLUS: cControllerConfig is not the original's and has no size to keep.
 FE_SIZE_CHECK(chkLobbyDetailsDisplay, cLobbyDetailsDisplay, 0x88);
 FE_SIZE_CHECK(chkLeagueTracks, cLeagueTracks, 0xc4);
@@ -614,6 +615,11 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			if (ChangeCheat(cur, (rect.EdgeAxesBits & 2) != 0 ? 1 : -1)) {
 				PlayMenuSound(3);
 			}
+			goto finish;
+		}
+		if (CurrMenuType == tMenuSplitScreen && cur == eSplitScreenItem_Adventure && (rect.EdgeAxesBits & 3) != 0 && !PlusSettings::Original()) { // PLUS
+			ChangeTags();
+			PlayMenuSound(3);
 			goto finish;
 		}
 		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
@@ -1325,6 +1331,11 @@ void cMenuManager::SavePlusGraphics()
 	}
 }
 
+static const char* TagsRow() // PLUS
+{
+	return NameTags::On() ? "NAME TAGS: ON" : "NAME TAGS: OFF";
+}
+
 // Builds the screen p_screen: sets up the overlay texts, the menu pages and the layout, selects
 // item p_selected (moving on to the next usable one).
 // FUNCTION: LEGORACERS2 0x41dec0
@@ -1812,6 +1823,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[0]->SetText(0x68, 0, 0);
 		pStrings[1]->SetText(0x78, 0, 0);
 		pStrings[2]->SetText(0x79, 0, 0);
+		if (!PlusSettings::Original()) {
+			pStrings[3]->SetText((unsigned char*) TagsRow(), 0, 0); // PLUS: eSplitScreenItem_Adventure's place, which this version has not
+		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		gpRaceData->AdventureMode = 0;
@@ -2110,7 +2124,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[0]->SetText(0xb6, 0, 0);
 		pStrings[8]->SetText(0xb1, 0, 0);
 		sPageFlag* flag = (sPageFlag*) GetMenuItem(0xc);
-		if (flag != 0) {
+		if (flag != 0 && gpNetplay && gpNetplay->NameToEnter()) { // PLUS
+			flag->Begin(0, sPoint(0.5f, 0.25f), gpNetplay->NameToEnter(), 1, sPageFlag::c_most);
+		}
+		else if (flag != 0) {
 			flag->Begin(0, sPoint(0.5f, 0.25f),
 				gpGameData->m_PlayerName[~(unsigned int) ActivePlayers & 1].Chars, 1);
 		}
@@ -2762,6 +2779,16 @@ void cMenuManager::LayoutCheats(const char* p_note)
 	pStrings[7]->SetPosition(sPoint(0.5f, 0.74f), 1);
 	MenuBoundMin = sPoint(0.14f, 0.21f);
 	MenuBoundMax = sPoint(0.86f, inRace || note[0] ? 0.78f : 0.73f);
+}
+
+void cMenuManager::ChangeTags() // PLUS
+{
+	NameTags::Set(!NameTags::On());
+	cTextString* row = pStrings[eSplitScreenItem_Adventure];
+	sPoint at = row->Desc.Position;
+	at.m_X += row->StringWidth * 0.5f;
+	row->SetText((unsigned char*) TagsRow(), 0, 0);
+	row->SetPosition(at, 1);
 }
 
 int cMenuManager::ChangeCheat(int p_row, int p_step)
@@ -3452,6 +3479,10 @@ int cMenuManager::SelectMenuItem()
 	case tMenuSplitScreen:
 		switch (item) {
 		case eSplitScreenItem_Adventure:
+			if (!PlusSettings::Original()) { // PLUS
+				ChangeTags();
+				break;
+			}
 			gpRaceData->AdventureMode = 1;
 			PushMenu(tMenuAdventure, tMenuControlSameAsParent, 0);
 			break;
@@ -3906,7 +3937,13 @@ int cMenuManager::SelectMenuItem()
 		result = 0;
 		if (item == 0) {
 			wchar_t* name;
-			if (GetNameEntryString(0, name) != 0) {
+			if (gpNetplay && gpNetplay->NameToEnter()) { // PLUS
+				if (GetNameEntryString(0, name) != 0) {
+					gpNetplay->NameEntered(name);
+					PopMenu(1, 1);
+				}
+			}
+			else if (GetNameEntryString(0, name) != 0) {
 				gpGameData->SetPlayerName(
 					sPlayerName(name),
 					~(unsigned int) ActivePlayers & 1

@@ -151,6 +151,7 @@ public:
 	void PlaceSlot(); // copies or moves the save as chosen on tMenuPlusSlotTo
 	int CarInPause(); // PLUS: the pause menu of an adventure's world has CHANGE CAR
 	int CheatsInPause(); // PLUS: the pause menu has a row for them
+	void ChangeTags(); // the split screen's page has the row for the names above the cars
 	void LayoutCheats(const char* p_note); // tMenuPlusSwitches and tMenuPlusUnlock
 	int ChangeCheat(int p_row, int p_step); // left, right or select on a row. 1: it was one of these
 	void Unlock();

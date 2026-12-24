@@ -62,7 +62,7 @@ struct sNameTextDesc : sTextStringProps {
 
 // FUNCTION: LEGORACERS2 0x4243b0
 cNameEntry::cNameEntry()
-    : cMenuItem(-1), m_Mouse(-1.0f, -1.0f), m_HoverRow(-1), m_HoverCol(-1), m_LastKey(-1)
+    : cMenuItem(-1), m_Mouse(-1.0f, -1.0f), m_HoverRow(-1), m_HoverCol(-1), m_LastKey(-1), m_Max(8)
 {
 	int i;
 	for (i = 0; i < 5; i++) {
@@ -73,7 +73,7 @@ cNameEntry::cNameEntry()
 	for (i = 0; i < 3; i++) {
 		m_Sprites[i] = 0;
 	}
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < c_most; i++) {
 		m_NameText[i] = 0;
 		m_CursorText[i] = 0;
 	}
@@ -91,7 +91,7 @@ void cNameEntry::ShutDown()
 }
 
 // FUNCTION: LEGORACERS2 0x424430
-void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wrap)
+void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wrap, int p_max)
 {
 	// pos at function scope (the description's clip temporaries then share the letter cursor's slot,
 	// not pos's) and the row loop addressing through `index` (one induction variable for the keys and
@@ -100,6 +100,9 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 	cMenuItem::Begin();
 	Id = p_id;
 	Wrap = p_wrap;
+	m_Max = p_max; // PLUS
+	const float spacing = p_max > 8 ? 0.058f : k_nameLetterSpacing;
+	const float smaller = spacing / k_nameLetterSpacing;
 
 	sNameTextDesc desc;
 	desc.m_font = pFont;
@@ -107,7 +110,7 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 
 	int i;
 	int j;			// also the letters-per-row count below: the original shares one variable
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < m_Max; i++) {
 		m_NameText[i] = gOverlayManager.GetTextString(desc, -1);
 		m_CursorText[i] = gOverlayManager.GetTextString(desc, -1);
 	}
@@ -221,12 +224,12 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 		} while (*src++ != 0);
 		m_Len--;
 
-		float rowX = p_pos.m_X - k_nameLetterSpacing * 3.5f;
+		float rowX = p_pos.m_X - spacing * (0.5f * (float) (m_Max - 1));
 		pos.m_X = rowX;
 		pos.m_Y = pos.m_Y + k_nameRowGap;
 		wchar_t text[2];
 		text[1] = 0;
-		for (i = 0; i < 8; i++) {
+		for (i = 0; i < m_Max; i++) {
 			if (i < m_Len) {
 				text[0] = m_Name[i];
 			}
@@ -234,22 +237,27 @@ void cNameEntry::Begin(int p_id, const sPoint& p_pos, wchar_t* p_name, int p_wra
 				text[0] = 0;
 			}
 			m_NameText[i]->SetText(text, 1, 0);
-			m_NameText[i]->SetScale(k_nameLetterScale);
+			m_NameText[i]->SetScale(k_nameLetterScale * smaller);
 			m_NameText[i]->SetPosition(pos, -1);
-			pos.m_X = pos.m_X + k_nameLetterSpacing;
+			pos.m_X = pos.m_X + spacing;
 		}
 
 		pos.m_Y = pos.m_Y + k_cursorRowOffset;
 		pos.m_X = rowX;
-		for (i = 0; i < 8; i++) {
+		for (i = 0; i < m_Max; i++) {
 			m_CursorText[i]->SetText((unsigned char*) "-", 1, 0);
-			m_CursorText[i]->SetScale(k_cursorScale);
+			m_CursorText[i]->SetScale(k_cursorScale * smaller);
 			m_CursorText[i]->SetPosition(pos, -1);
-			pos.m_X = pos.m_X + k_nameLetterSpacing;
+			pos.m_X = pos.m_X + spacing;
 		}
 
 		m_Row = 5;
 		m_Col = tNameEntryButtonOk;
+		if (m_Max > 8 && m_Len == 0) { // PLUS: a new name: at its first letter
+			m_Row = 0;
+			for (m_Col = 0; m_Col < 9 && m_Grid[0][m_Col] == 0; m_Col++) {
+			}
+		}
 		m_Done = 0;
 		HighlightActiveChars(1);
 		HighlightUnderString(1);
@@ -284,7 +292,7 @@ void cNameEntry::End()
 		}
 	}
 
-	for (i = 7; i >= 0; i--) {
+	for (i = c_most - 1; i >= 0; i--) {
 		if (m_CursorText[i] != 0) {
 			m_CursorText[i]->Free();
 			m_CursorText[i] = 0;
@@ -301,14 +309,12 @@ void cNameEntry::End()
 // FUNCTION: LEGORACERS2 0x424bb0
 void cNameEntry::AddNameChar(int p_row, int p_col)
 {
+	AddNameChar(p_row == 5 ? (wchar_t) 0x20 : m_Grid[p_row][p_col]); // PLUS: the character's own function
+}
+
+void cNameEntry::AddNameChar(wchar_t ch)
+{
 	HighlightUnderString(0);
-	wchar_t ch;
-	if (p_row == 5) {
-		ch = 0x20;
-	}
-	else {
-		ch = m_Grid[p_row][p_col];
-	}
 	m_Name[m_Len] = ch;
 	m_Name[m_Len + 1] = 0;
 	wchar_t text[2];
@@ -327,6 +333,24 @@ void cNameEntry::DeleteNameChar()
 	m_Name[m_Len] = 0;
 	m_NameText[m_Len]->SetText(-1, 0, 0);
 	HighlightUnderString(1);
+}
+
+// PLUS: like CheckForKeyboardTyping, but whatever the layout of the keyboard and however fast. Then OK is selected, so that ENTER ends it.
+void cNameEntry::Typed(wchar_t p_char)
+{
+	if (!Active || m_Done || (p_char == '\b' ? m_Len == 0 : m_Len >= m_Max)) {
+		return;
+	}
+	if (p_char == '\b') {
+		DeleteNameChar();
+	}
+	else {
+		AddNameChar(p_char);
+	}
+	HighlightActiveChars(0);
+	m_Row = 5;
+	m_Col = m_Len ? tNameEntryButtonOk : tNameEntryButtonBackspace;
+	HighlightActiveChars(1);
 }
 
 // FUNCTION: LEGORACERS2 0x424c80
@@ -367,7 +391,7 @@ void cNameEntry::HighlightUnderString(int p_on)
 		}
 	}
 
-	if (m_Len < 8) {
+	if (m_Len < m_Max) {
 		m_CursorText[m_Len]->SetColour(colour);
 	}
 }
@@ -496,7 +520,9 @@ int cNameEntry::Update(int& p_out, const sEdgeControlData& p_input)
 				p_out = 1;
 				return 1;
 			}
-			CheckForKeyboardTyping(p_out, row, col);
+			if (m_Max == 8) { // PLUS: else Typed()
+				CheckForKeyboardTyping(p_out, row, col);
+			}
 		}
 		else {
 			int typed = 0;
@@ -532,7 +558,7 @@ int cNameEntry::Update(int& p_out, const sEdgeControlData& p_input)
 			if (typed) {
 				p_out = 0;
 				AddNameChar(m_Row, m_Col);
-				if (m_Len >= 8) {
+				if (m_Len >= m_Max) {
 					row = 5;
 					col = tNameEntryButtonOk;
 				}
@@ -541,7 +567,7 @@ int cNameEntry::Update(int& p_out, const sEdgeControlData& p_input)
 	}
 
 	if (p_out != -1) {
-		if (m_Len < 8 || (row == 5 && col != tNameEntryButtonSpace)) {
+		if (m_Len < m_Max || (row == 5 && col != tNameEntryButtonSpace)) {
 			HighlightActiveChars(0);
 			m_Row = row;
 			m_Col = col;
@@ -697,7 +723,7 @@ void cNameEntry::CheckForKeyboardTyping(int& p_out, int& p_row, int& p_col)
 		return;
 	}
 
-	if (m_Len < 8) {
+	if (m_Len < m_Max) {
 		p_out = 0;
 		AddNameChar(row, col);
 		p_row = 5;
@@ -721,7 +747,7 @@ void cNameEntry::GetMouseActiveChar(int& p_row, int& p_col, const cMouseControl*
 {
 	p_row = -1;
 	p_col = -1;
-	if (m_Len < 8) {
+	if (m_Len < m_Max) {
 		for (int row = 0; row < 5; row++) {
 			for (int col = 0; col < 10; col++) {
 				cTextString* text = m_Keys[row][col];
@@ -745,7 +771,7 @@ void cNameEntry::GetMouseActiveChar(int& p_row, int& p_col, const cMouseControl*
 		cOverlay* sprite = m_Sprites[i];
 		if (sprite != 0) {
 			if (i == tNameEntryButtonSpace) {
-				if (m_Len >= 8) {
+				if (m_Len >= m_Max) {
 					continue;
 				}
 			}
@@ -768,7 +794,7 @@ void cNameEntry::SetClipWindow(const sPoint& p_min, const sPoint& p_max)
 {
 	cMenuItem::SetClipWindow(p_min, p_max);
 	int i;
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < c_most; i++) {
 		if (m_NameText[i] != 0) {
 			m_NameText[i]->SetClipWindow(p_min, p_max);
 		}
@@ -800,13 +826,13 @@ void cNameEntry::FindMenuItemBounds()
 
 	sPoint lo;
 	sPoint hi;
-	for (int i = 0; i < 16; i++) {
+	for (int i = 0; i < m_Max * 2; i++) {
 		cTextString* text;
-		if (i < 8) {
+		if (i < m_Max) {
 			text = m_CursorText[i];
 		}
 		else {
-			text = m_NameText[i - 8];
+			text = m_NameText[i - m_Max];
 		}
 		if (text->Text[0] != 0) {
 			text->GetStringBounds(lo, hi);

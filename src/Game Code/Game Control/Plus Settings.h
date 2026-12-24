@@ -2,7 +2,7 @@
 #define PLUSSETTINGS_H
 
 // PLUS: what the player sets in the menus and the original does not keep, or keeps only in a save. In plus.cfg in the user's
-// folder, a line "name number" each (the room service's address: "rooms ADDRESS"), written as soon as something is changed (the save's format stays the game's). Under
+// folder, a line "name number" each (the room service's address: "rooms ADDRESS"; the player's name online: "name NAME"), written as soon as something is changed (the save's format stays the game's). Under
 // "/stretch" (the original's picture and menus, as the test harness asks for) only the UI offset is read.
 namespace PlusSettings
 {
@@ -15,11 +15,12 @@ enum eSetting {
 	eSfxVolume, eMusicVolume, // thousandths
 	eDetail, eQuality, eCompression, // the original's three sliders
 	eWindowed,           // 1: start in a window ("/windowed" does so whatever this says)
-	eNetName,            // online: the name's two words (port/lobby.cpp)
+	eNetName,            // online: the two words that a name was before players could type one; read if there is no Name()
 	eSlot,               // the save slot last loaded or written, from 1 (Save Slots.h)
 	eLauncher,           // 1: PLAY was chosen in the launcher (port/setup.cpp), which then no longer comes by itself
 	eAlien, eTopDown, eMirror, eWideAngle, eSuperSpeed, // the lasting cheats: 0 or 1 (Plus Cheats.h)
 	eElo,                // online: this player's rating (port/rating.h)
+	eNameTags,           // 0: no names above the other players' cars (port/name_tags.h)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };
@@ -38,6 +39,11 @@ int Exists(); // plus.cfg is there: something was chosen before
 enum { c_roomsLength = 200 };
 const char* Rooms();
 void SetRooms(const char* p_address);
+
+// The name the player typed for playing online, "" if he never did. As it is in the file, which anybody can edit: PlayerName::Clean.
+enum { c_nameLength = 40 };
+const char* Name();
+void SetName(const char* p_name);
 
 // The game's language (eLanguageType). Not in plus.cfg: the original keeps it by itself, and reads it at the start.
 int Language();

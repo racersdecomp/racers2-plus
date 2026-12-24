@@ -3,6 +3,7 @@
 #include "platform/Movie.h"
 #include "platform/Sound.h"
 #include "platform/Platform.h"
+#include "port/player_name.h"
 
 #include <SDL3/SDL.h>
 #include <math.h>
@@ -721,6 +722,46 @@ static void TestSwitch()
 }
 #endif
 
+// What a name may have in it, whoever sent it (port/player_name.h).
+static bool Cleaned(const char* p_from, int p_size, const char* p_wanted)
+{
+	char name[PlayerName::c_size];
+	memset(name, 'x', sizeof(name));
+	PlayerName::Clean(name, p_from, p_size);
+	bool zeros = true;
+	for (int i = (int) strlen(p_wanted); i < PlayerName::c_size; i++) {
+		zeros &= !name[i];
+	}
+	return zeros && !strcmp(name, p_wanted);
+}
+
+static void TestNames()
+{
+	CHECK(Cleaned("fox", 16, "FOX"));
+	CHECK(Cleaned("  a  b  ", 16, "A B"));
+	CHECK(Cleaned("%s%n\x7f~~X\xff\x01\x80..#\n\\", 16, "SNX.."));
+	CHECK(Cleaned("WWWWWWWWWWWWWWWWWWWW", 16, "WWWWWWWWWWWWWW"));
+	CHECK(Cleaned("ABCDEF", 3, "ABC"));
+	CHECK(Cleaned("j\xfcrgen", 16, "J\xdcRGEN"));
+	CHECK(Cleaned("", 16, "") && Cleaned("...", 16, "") && Cleaned("?!", 16, "") && Cleaned("~~#%", 16, ""));
+	for (int i = 0; i < 0x10000; i++) {
+		unsigned int letter = PlayerName::Letter(i);
+		CHECK(!letter || (i < 0x100 && letter < 0x100 && PlayerName::Letter(letter) == letter && !strchr("~#%\\/<>&\"", (int) letter)));
+	}
+	const char* names[4] = {"FOX", 0, "FOX", ""};
+	const int numbers[4] = {1, 2, 3, 4};
+	char shown[PlayerName::c_shownSize];
+	PlayerName::Shown(shown, names, numbers, 4, 0);
+	CHECK(!strcmp(shown, "FOX #1"));
+	PlayerName::Shown(shown, names, numbers, 4, 2);
+	CHECK(!strcmp(shown, "FOX #3"));
+	PlayerName::Shown(shown, names, numbers, 4, 3);
+	CHECK(!strcmp(shown, "PLAYER 4"));
+	names[0] = "PLAYER 4"; // who types what another is called without a name
+	PlayerName::Shown(shown, names, numbers, 4, 3);
+	CHECK(!strcmp(shown, "PLAYER 4 #4"));
+}
+
 int GameMain(char* p_cmdLine)
 {
 	if (!Platform::Init()) {
@@ -730,6 +771,7 @@ int GameMain(char* p_cmdLine)
 	if (!strncmp(p_cmdLine, "--movie ", 8)) {
 		return TestMovies(p_cmdLine + 8);
 	}
+	TestNames();
 	TestKeyboard();
 	TestText();
 	TestMouse();

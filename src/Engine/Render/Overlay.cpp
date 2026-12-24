@@ -2,6 +2,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "port/name_tags.h"
 #include "port/touch.h" // PLUS
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
@@ -364,6 +365,9 @@ void cOverlayManager::RenderOverlay(int p_front)
 
 	cRenderer::Instance()->SetRenderPipeline(tOverlayRendering);
 	cRenderer::Instance()->SetZBuffer(0);
+	if (!p_front) {
+		NameTags::Draw(); // PLUS: under all else
+	}
 
 	for (int layer = first; layer <= last; layer++) {
 		sOverlaySpriteNode* spriteNode = m_pOverlayListLayer[layer];

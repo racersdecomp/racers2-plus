@@ -7,6 +7,7 @@
 #include "Game Code/Bricks/Brick Creation.h"
 #include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Game Objects/Character Info.h"
+#include "port/player_name.h"
 
 class cMenuManager;
 
@@ -22,7 +23,7 @@ struct sLoadout {
 	sCharacterInfo character;
 	int male;
 	int alien; // 1: shown as one, whoever character is
-	int name; // two words of a fixed list: nothing that a player typed is ever shown to another
+	char name[::PlayerName::c_size]; // what he typed, "" for none. Only shown: LoadoutHash leaves it out, so it is the last one here
 };
 
 // One player's part of the lobby.
@@ -105,8 +106,9 @@ void Move(int p_slot); // the own player's slot is this one from now on
 void Come(int p_slot);
 void Go(int p_slot);
 void Reset();          // no series, nobody ready
-const char* Name(int p_name);       // "TURBO FOX"
-const char* PlayerName(int p_slot); // his
+const char* NameOf(int p_slot); // as shown
+wchar_t* NameToEnter();             // the page for the name is up, or about to be: what it begins with; else 0
+void NameEntered(const wchar_t* p_name);
 
 // The menu page.
 void MenuText(cMenuManager* p_menu);   // the rows, before the menu lays them out
@@ -121,6 +123,7 @@ int Choosing();                     // the driver's or the car's screens are up 
 void Draw();                        // the list of players, over the page
 void Door();                        // to the page before the room
 int Typing();                       // the code's row is selected there
+int Naming();                       // the page for the name is up
 void Typed(unsigned int p_char);
 } // namespace Lobby
 

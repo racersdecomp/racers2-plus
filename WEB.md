@@ -51,9 +51,9 @@ empty then is a movie that is skipped. `shell.html` does not use it; the public 
 
 **Touch.** The page draws the controls, not the game. If it defines `Module.touch(set)`, the game calls it each time it reads its
 devices. `set` says what the game needs now: 0 nothing (a world loads), 1 a menu, 2 a race, 3 the adventure's world, 4 the car
-builder, 5 letters (Plus). The answer is what is held: bits 0 to 9 the race's buttons (go, handbrake, reverse, weapon, boost, talk,
+builder, 5 letters of a room's code, 6 letters of a name (both Plus). The answer is what is held: bits 0 to 9 the race's buttons (go, handbrake, reverse, weapon, boost, talk,
 look behind, next target, previous target, pause), 10 to 16 the menus' (confirm, back, brick before, brick after, turn it left,
-right, pause); for letters, 0 to 7 the one that is held (ASCII, 8: take the last back). 17 to 20 left, right, up, down, 21 to 28 the wheel as a signed byte (-127 to 127), 29 the
+right, pause); for letters, 0 to 7 the one that is held (ASCII, 32: a space, 8: take the last back). 17 to 20 left, right, up, down, 21 to 28 the wheel as a signed byte (-127 to 127), 29 the
 controls are shown (the hints have their signs then), 30 they lie on the picture (the map makes room for the pedals). It goes into the first
 player's control data like a pad's (`port/touch.cpp`), so recordings and races over a network hold it. A finger on the
 picture itself is a mouse (SDL makes it one), and skips a movie. `shell.html` has no controls; the public site has.

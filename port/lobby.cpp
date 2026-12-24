@@ -1,6 +1,6 @@
 // PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
 // game's menu: the one before a room (ONLINE), the one on the way into it (with CANCEL), the main one (the room's code and invite link; mode and
-// track, the leader's; ready; leave), YOUR RACER (name; driver and car, chosen in the adventure's screens) and
+// track, the leader's; ready; leave), YOUR RACER (name, driver and car, each in the screen the game has for it; the names above the cars) and
 // PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
 // port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
 #include "Engine/Render/Camera.h"
@@ -9,6 +9,7 @@
 #include "Game Code/Front End/Plus Cheats.h"
 #include "Game Code/Front End/Menu.h"
 #include "Game Code/Front End/Mouse Control.h"
+#include "Game Code/Front End/Name Entry.h"
 #include "Game Code/Front End/Secondaries.h"
 #include "Game Code/Front End/Select Car.h"
 #include "Game Code/Front End/Select Racer.h"
@@ -22,6 +23,7 @@
 #include "lobby.h"
 #include "netplay_screen.h"
 #include "netplay_transport.h"
+#include "port/name_tags.h"
 #include "platform/Platform.h"
 
 #include <stdio.h>
@@ -33,10 +35,10 @@ using namespace Lobby;
 
 enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor, ePageWait };
 enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave, eRowInvite /* beside the code */ }; // the main page
-enum { eRowName, eRowDriver, eRowCar, eRowAlien, eRowBack = 5 }; // YOUR RACER
+enum { eRowName, eRowDriver, eRowCar, eRowAlien, eRowTags, eRowBack }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
-enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
-enum { eDriver = 1, eCar = 2 }; // to choose, in the screens the adventure has for it
+enum { eRowOpen, eRowCode, eRowJoin, eRowOwnName };                                         // ONLINE
+enum { eDriver = 1, eCar = 2, eName = 3 }; // to choose, in the screens the adventure has for it
 enum { c_drivers = 8, c_cars = 36, c_firstSpecial = 100 }; // the racer menu's ready-made drivers; the five worlds' prebuilt cars
 
 sState s_state;
@@ -279,12 +281,14 @@ void MainRows(cMenuManager* p_menu)
 	}
 	else {
 		Set(p_menu, eRowTrack, text);
-		Set(p_menu, eRowRacer, "DRIVER AND CAR");
+		Set(p_menu, eRowRacer, "NAME, DRIVER, CAR");
 		Set(p_menu, eRowPlayers, "PLAYERS");
 		Set(p_menu, eRowReady, s_state.locked ? "HERE WE GO" : Mine().ready ? "YOU ARE READY" : "READY?");
 	}
 	Set(p_menu, eRowLeave, "LEAVE");
 }
+
+const char* OwnName() { return Mine().loadout.name[0] ? Mine().loadout.name : NameOf(s_state.me); }
 
 void DoorRows(cMenuManager* p_menu)
 {
@@ -303,7 +307,8 @@ void DoorRows(cMenuManager* p_menu)
 	}
 	Set(p_menu, eRowCode, text);
 	Set(p_menu, eRowJoin, "JOIN THIS ROOM");
-	Set(p_menu, 3, "");
+	snprintf(text, sizeof(text), "NAME: %s", OwnName());
+	Set(p_menu, eRowOwnName, text);
 	Set(p_menu, 4, "");
 	Set(p_menu, eRowBack, "BACK");
 }
@@ -341,7 +346,7 @@ void Rows(cMenuManager* p_menu)
 	}
 	else if (s_page == ePageRacer) {
 		Set(p_menu, c_title, "YOUR RACER");
-		snprintf(text, sizeof(text), "NAME: %s", Name(Mine().loadout.name));
+		snprintf(text, sizeof(text), "NAME: %s", OwnName());
 		Set(p_menu, eRowName, text);
 		Set(p_menu, eRowDriver, "CHOOSE DRIVER");
 		char car[40];
@@ -349,7 +354,7 @@ void Rows(cMenuManager* p_menu)
 		snprintf(text, sizeof(text), "CHOOSE CAR (%s)", car);
 		Set(p_menu, eRowCar, text);
 		Set(p_menu, eRowAlien, Mine().loadout.alien ? "ALWAYS ALIEN: ON" : "ALWAYS ALIEN: OFF");
-		Set(p_menu, 4, "");
+		Set(p_menu, eRowTags, NameTags::On() ? "NAME TAGS: ON" : "NAME TAGS: OFF");
 		Set(p_menu, eRowBack, "BACK");
 	}
 	else {
@@ -358,7 +363,7 @@ void Rows(cMenuManager* p_menu)
 			Other(1); // he has gone
 		}
 		if (Looking() != s_state.me) {
-			snprintf(text, sizeof(text), "PLAYER: %s", PlayerName(Looking()));
+			snprintf(text, sizeof(text), "PLAYER: %s", NameOf(Looking()));
 		}
 		else {
 			snprintf(text, sizeof(text), "NOBODY ELSE IS HERE");
@@ -452,7 +457,7 @@ void Lines(cMenuManager* p_menu)
 				snprintf(text, sizeof(text), "THE OTHERS ARE STILL RACING");
 			}
 			else if (waiting == 1 && last != s_state.me) {
-				snprintf(text, sizeof(text), "WAITING FOR %s", PlayerName(last));
+				snprintf(text, sizeof(text), "WAITING FOR %s", NameOf(last));
 			}
 			else if (waiting) {
 				snprintf(text, sizeof(text), "%d OF %d ARE READY", Count() - waiting, Count());
@@ -483,7 +488,7 @@ void Lines(cMenuManager* p_menu)
 			}
 		}
 		if (best >= 0) {
-			snprintf(text, sizeof(text), draw ? "A DRAW" : "%s WINS!", PlayerName(best));
+			snprintf(text, sizeof(text), draw ? "A DRAW" : "%s WINS!", NameOf(best));
 		}
 	}
 	if (series.mode == eModeTour && Held(Mine().cards) > 0) {
@@ -507,6 +512,18 @@ void Place(cMenuManager* p_menu, int p_which, float p_x, float p_y, float p_scal
 	text->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f));
 }
 
+// A name of wide letters: smaller. (On the left of its row; a centred one has its middle where it was.)
+void Narrow(cTextString* p_text, float p_most)
+{
+	if (p_text->StringWidth > p_most) {
+		int centred = p_text->Desc.TextFlags & 1;
+		sPoint at = p_text->Desc.Position;
+		at.m_X += centred ? p_text->StringWidth * 0.5f : 0.0f;
+		p_text->SetScale(p_text->GetScale() * p_most / p_text->StringWidth);
+		p_text->SetPosition(at, centred);
+	}
+}
+
 const float c_top = 0.2f; // of the rows and of the players
 float const c_codeX = 0.36f; // the code's middle; the invite link is at its right
 
@@ -515,14 +532,15 @@ void Arrange(cMenuManager* p_menu)
 	int i;
 	Place(p_menu, c_result, 0.5f, 0.9f, 0.42f, 1);
 	if (s_page == ePageDoor || s_page == ePageWait) { // large: there is nothing else
-		static const float c_rows[6] = {0.34f, 0.47f, 0.56f, 0.5f, 0.5f, 0.71f};
+		static const float c_rows[6] = {0.32f, 0.45f, 0.53f, 0.655f, 0.5f, 0.735f};
 		p_menu->MenuBoundMin = sPoint(0.08f, 0.15f);
 		p_menu->MenuBoundMax = sPoint(0.92f, 0.8f);
 		Place(p_menu, c_title, 0.5f, 0.18f, s_page == ePageWait ? 0.85f : 1.0f, 1);
 		for (i = 0; i < 6; i++) {
 			Place(p_menu, i, 0.5f, c_rows[i], 0.75f, 1);
 		}
-		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.4f : 0.64f, s_page == ePageWait ? 0.6f : 0.5f, 1);
+		Place(p_menu, c_note, 0.5f, s_page == ePageWait ? 0.4f : 0.598f, s_page == ePageWait ? 0.6f : 0.5f, 1);
+		Narrow(p_menu->pStrings[eRowOwnName], 0.78f);
 		return;
 	}
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
@@ -536,6 +554,9 @@ void Arrange(cMenuManager* p_menu)
 	}
 	for (i = 0; i < 6; i++) {
 		Place(p_menu, i, 0.07f, c_top + 0.05f * (float) i, 0.5f, 0);
+	}
+	if (s_page != ePageMain) {
+		Narrow(p_menu->pStrings[s_page == ePageRacer ? (int) eRowName : (int) eRowWho], 0.325f); // the list is beside it
 	}
 	Place(p_menu, c_note, 0.5f, 0.53f, 0.5f, 1);
 }
@@ -643,17 +664,10 @@ void Copying(cMenuManager* p_menu)
 	}
 }
 
-void SetName(int p_name)
-{
-	Mine().loadout.name = p_name;
-	PlusSettings::Set(PlusSettings::eNetName, p_name);
-}
-
 // A step on a row that is a choice. 1: it was one.
 int Change(int p_item, int p_step)
 {
 	sSeries& series = s_state.series;
-	const sLoadout& own = Mine().loadout;
 	if (s_state.locked) {
 		return 0;
 	}
@@ -695,13 +709,12 @@ int Change(int p_item, int p_step)
 		}
 		return 0;
 	}
-	if (p_item == eRowName) {
-		int second = (own.name % c_nameWords + p_step + c_nameWords) % c_nameWords;
-		SetName(own.name / c_nameWords * c_nameWords + second);
+	if (p_item == eRowAlien) {
+		PlusCheats::Set(tLegoCheatBeMartian, !Mine().loadout.alien); // Refresh takes it from there
 		return 1;
 	}
-	if (p_item == eRowAlien) {
-		PlusCheats::Set(tLegoCheatBeMartian, !own.alien); // Refresh takes it from there
+	if (p_item == eRowTags) {
+		NameTags::Set(!NameTags::On());
 		return 1;
 	}
 	return 0;
@@ -726,6 +739,14 @@ void StartChoosing(cMenuManager* p_menu, int p_what)
 	}
 	p_menu->FinishMenu(0);
 	p_menu->MenuReturnVal = tMenuReturnCharacterBuilder;
+}
+
+void StartNaming(cMenuManager* p_menu)
+{
+	Mine().ready = 0;
+	s_choosing = eName;
+	s_letter = -1; // of the room's code: only looked at, not chosen
+	p_menu->PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
 }
 
 void AddLetter(char p_letter)
@@ -792,22 +813,51 @@ int Held(const int* p_cards)
 	return sum;
 }
 
-const char* Name(int p_name)
+const char* NameOf(int p_slot)
 {
-	static char s_name[32];
-	snprintf(s_name, sizeof(s_name), "%s %s", c_first[p_name / c_nameWords % c_nameWords], c_second[p_name % c_nameWords]);
+	static char s_name[::PlayerName::c_shownSize];
+	const char* names[c_players];
+	int numbers[c_players];
+	for (int i = 0; i < c_players; i++) {
+		numbers[i] = i + 1;
+		names[i] = s_state.players[i].present || i == p_slot ? s_state.players[i].loadout.name : 0;
+	}
+	::PlayerName::Shown(s_name, names, numbers, c_players, p_slot);
 	return s_name;
 }
 
-const char* PlayerName(int p_slot)
+wchar_t* NameToEnter()
 {
-	static char s_name[32];
-	const sPlayer& player = s_state.players[p_slot];
-	if (player.known) {
-		return Name(player.loadout.name);
+	static wchar_t s_name[::PlayerName::c_size];
+	if (s_choosing != eName) {
+		return 0;
 	}
-	snprintf(s_name, sizeof(s_name), "PLAYER %d", p_slot + 1);
+	// One that the player never chose is not in the way of his own.
+	char own[::PlayerName::c_size];
+	::PlayerName::Clean(own, PlusSettings::Name(), PlusSettings::c_nameLength);
+	for (int i = 0; i < ::PlayerName::c_size; i++) {
+		s_name[i] = (unsigned char) own[i];
+	}
 	return s_name;
+}
+
+void NameEntered(const wchar_t* p_name)
+{
+	char typed[::PlayerName::c_size] = "", name[::PlayerName::c_size];
+	for (int i = 0; i < ::PlayerName::c_size - 1 && p_name[i]; i++) {
+		typed[i] = p_name[i] < 0x100 ? (char) p_name[i] : ' ';
+	}
+	::PlayerName::Clean(name, typed, sizeof(typed));
+	if (name[0]) {
+		memcpy(Mine().loadout.name, name, sizeof(name));
+		PlusSettings::SetName(name);
+	}
+}
+
+int Naming()
+{
+	cMenuManager* menu = gTheGameManager.pMenuManager;
+	return s_choosing == eName && menu && menu->CurrMenuType == tMenuEnterName;
 }
 
 void Move(int p_slot)
@@ -852,8 +902,7 @@ int Valid(const sLoadout& p_loadout)
 {
 	cSecondaryManager* menu = gTheGameManager.pSecondaryManager;
 	if (!menu || !menu->pUniqueBlocksManager || (p_loadout.male != 0 && p_loadout.male != 1) ||
-		(p_loadout.alien != 0 && p_loadout.alien != 1) || p_loadout.name < 0 ||
-		p_loadout.name >= c_nameWords * c_nameWords) {
+		(p_loadout.alien != 0 && p_loadout.alien != 1)) {
 		return 0;
 	}
 	return ValidBricks(p_loadout.bricks, menu->pUniqueBlocksManager) && ValidCharacter(p_loadout.character);
@@ -998,9 +1047,13 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 	}
 	p_loadout.male = p_loadout.character.FaceID < 5 ? 1 : 0;
 	p_loadout.alien = PlusCheats::On(tLegoCheatBeMartian);
-	p_loadout.name = PlusSettings::Get(PlusSettings::eNetName);
-	if (p_loadout.name < 0 || p_loadout.name >= c_nameWords * c_nameWords) {
-		p_loadout.name = (int) (p_random / 1024 % (c_nameWords * c_nameWords));
+	::PlayerName::Clean(p_loadout.name, PlusSettings::Name(), PlusSettings::c_nameLength);
+	if (!p_loadout.name[0]) { // two words until he types one
+		int words = PlusSettings::Get(PlusSettings::eNetName);
+		if (words < 0 || words >= c_nameWords * c_nameWords) {
+			words = (int) (p_random / 1024 % (c_nameWords * c_nameWords));
+		}
+		snprintf(p_loadout.name, sizeof(p_loadout.name), "%s %s", c_first[words / c_nameWords], c_second[words % c_nameWords]);
 	}
 	Mine().known = 1;
 }
@@ -1021,6 +1074,9 @@ void MenuText(cMenuManager* p_menu)
 void MenuLayout(cMenuManager* p_menu)
 {
 	sInitRacerData& racer = gpRaceData->RacerData[0];
+	if (s_choosing == eName) {
+		s_choosing = 0;
+	}
 	if (s_choosing) {
 		// Take what was chosen, if it is a driver and a car.
 		sLoadout chosen = Mine().loadout;
@@ -1065,11 +1121,18 @@ void Door()
 int Typing()
 {
 	cMenuManager* menu = gTheGameManager.pMenuManager;
-	return s_state.door && s_page == ePageDoor && menu && menu->Selected(menu->MenuDepth) == eRowCode;
+	return s_state.door && s_page == ePageDoor && !s_choosing && menu && menu->Selected(menu->MenuDepth) == eRowCode;
 }
 
 void Typed(unsigned int p_char)
 {
+	if (Naming()) {
+		unsigned int letter = p_char == '\b' ? p_char : ::PlayerName::Letter(p_char);
+		if (letter) {
+			((cNameEntry*) gTheGameManager.pMenuManager->pMenuItems[12])->Typed((wchar_t) letter);
+		}
+		return;
+	}
 	if (p_char >= 'a' && p_char <= 'z') {
 		p_char -= 'a' - 'A';
 	}
@@ -1178,6 +1241,9 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 		else if (p_item == eRowBack) {
 			s_state.leave = 1;
 		}
+		else if (p_item == eRowOwnName) {
+			StartNaming(p_menu);
+		}
 		else if (p_item == eRowCode && strlen(s_state.code) < c_code) {
 			if (s_letter < 0) {
 				return Change(p_item, 1);
@@ -1206,12 +1272,9 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 	}
 	if (s_page == ePageRacer) {
 		switch (p_item) {
-		case eRowName: {
-			// Another first word; left and right have the second.
-			int name = Mine().loadout.name;
-			SetName((name / c_nameWords + 1) % c_nameWords * c_nameWords + name % c_nameWords);
+		case eRowName:
+			StartNaming(p_menu);
 			return 1;
-		}
 		case eRowDriver:
 			StartChoosing(p_menu, eDriver);
 			return 1;
@@ -1272,8 +1335,8 @@ void Draw()
 		if (s_page == ePagePlayers && i == Looking()) {
 			Screen::Box(0.405f, y - 0.004f, 0.945f, y + 0.036f, 0x60ffffffu);
 		}
-		snprintf(text, sizeof(text), i == s_state.leader ? "%d %s *" : "%d %s", i + 1, PlayerName(i));
-		Screen::Text(text, 0.41f, y + 0.001f, 0.285f, colour, Screen::eLeft);
+		snprintf(text, sizeof(text), i == s_state.leader ? "%d %s *" : "%d %s", i + 1, NameOf(i));
+		Screen::Text(text, 0.41f, y + 0.001f, 0.285f, colour, Screen::eLeft, 0.262f);
 		if (player.rating) {
 			snprintf(text, sizeof(text), "%d", player.rating);
 			Screen::Text(text, 0.738f, y + 0.002f, 0.27f, colour, Screen::eRight);

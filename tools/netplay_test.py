@@ -126,8 +126,10 @@ def start(index, a, rt, game_args):
     for k, file in getattr(a, "save", ()):
         if int(k) == index + 1:
             shutil.copyfile(file, saved / "GameSave")
-    if index in getattr(a, "rating", {}):
-        (docs / "Games/LEGO Racers 2/plus.cfg").write_text(f"elo {a.rating[index]}\n")
+    own = [f"elo {a.rating[index]}"] if index in getattr(a, "rating", {}) else []
+    own += [f"name {a.names[index]}"] if any(getattr(a, "names", [])[index:index + 1]) else []
+    if own:
+        (docs / "Games/LEGO Racers 2/plus.cfg").write_text("\n".join(own) + "\n", encoding="latin-1")
     env = dict(os.environ, LR2_USER_DIR=path(docs), LR2_SOUND_LOG=path(d / "sounds.log"), LR2_LIMITS_LOG=path(d / "limits.log"))
     if windows:
         syms = port.our_symbols()
@@ -180,7 +182,8 @@ def start(index, a, rt, game_args):
             net += ["/netseed", str(a.seed)]
         if a.laps:
             net += ["/netlaps", str(a.laps)]
-    size = ["/width", "640", "/height", "480"]
+    window = getattr(a, "window", (640, 480))
+    size = ["/width", str(window[0]), "/height", str(window[1])]
     if a.unlike and index:
         net += ["/netunlike", str(a.unlike)]
         if a.unlike & 32:
@@ -218,7 +221,7 @@ def check_ratings(runs, gone, start):
                     print(f"RATINGS DIFFER on {r.d.name}: {lines}, not {seen[k]}")
         kept = re.findall(r"rating kept: (\d+), at the start (\d+)", log)
         file = r.docs / "Games/LEGO Racers 2/plus.cfg"
-        m = re.search(r"^elo (\d+)", file.read_text(), re.M) if file.exists() else None
+        m = re.search(r"^elo (\d+)", file.read_text("latin-1"), re.M) if file.exists() else None
         if kept or m:
             has = m[1] if m else str(start.get(i, 1000))
             wrong = r.side != "web" and kept and has != kept[-1][0]
@@ -303,7 +306,10 @@ def main():
     p.add_argument("--menu", action="store_true", help="with --code and --keys: from the main menu")
     p.add_argument("--show", action="store_true", help="real windows on the desktop")
     p.add_argument("--rating", default="", help="the players' ratings at the start, by side: 1000,1200 (not on the web)")
+    p.add_argument("--window", type=int, nargs=2, default=[640, 480], metavar=("WIDTH", "HEIGHT"))
+    p.add_argument("--names", default="", help="the players' own names, by side: FOX,OWL (not on the web)")
     a, extra = p.parse_known_args()
+    a.names = a.names.split(",")
     a.rating = {i: int(x) for i, x in enumerate(a.rating.split(",")) if x}
     if not (0 <= a.map[0] <= 4 and 1 <= a.map[1] <= 4):
         p.error("--map: a world from 0 to 4 and a track from 1 to 4")

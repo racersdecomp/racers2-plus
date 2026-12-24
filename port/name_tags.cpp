@@ -1,0 +1,262 @@
+// PLUS: name_tags.h.
+#include "port/name_tags.h"
+#include "port/player_name.h"
+
+#include "Engine/Core/Net Play.h"
+#include "Engine/Core/maths.h"
+#include "Engine/Render/Camera.h"
+#include "Engine/Render/Overlay.h"
+#include "Engine/Render/Renderer.h"
+#include "Engine/Render/Screen Shape.h"
+#include "Engine/Render/Sub Frame.h"
+#include "Engine/Render/Texture Blend.h"
+#include "Game Code/Front End/Lego Cheats.h"
+#include "Game Code/Front End/Secondaries.h"
+#include "Game Code/Game Control/Game Control.h"
+#include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Plus Settings.h"
+#include "Game Code/Game Objects/Lego Car.h"
+#include "Game Code/Game Objects/Lego Racer.h"
+#include "Game Code/Game Objects/Plus Special.h"
+#include "Game Code/Overlay/Font.h"
+#include "Game Code/Overlay/hud.h"
+
+#include <math.h>
+#include <new>
+#include <stdio.h>
+
+namespace NameTags
+{
+namespace
+{
+enum { c_racers = 8 };
+const float c_near = 18.0f, c_far = 100.0f;    // from near to far they get smaller
+const float c_clear = 110.0f, c_gone = 280.0f; // ... and from clear to gone they fade
+const float c_scale = 0.35f, c_farScale = 0.24f;
+const float c_most = 2.7f; // heights that one is moved up at most to be clear of the others: of a crowd only the nearest have theirs
+
+struct sTag {
+	char name[PlayerName::c_shownSize];
+	float x, y;     // the middle of its lower side, in parts of the 4:3 picture that 2D has in this view
+	float distance;
+	float width, height, scale;
+	float lowest; // y before it was moved up for the others
+};
+
+float Between(float p_value, float p_from, float p_to) // 0 to 1
+{
+	float at = (p_value - p_from) / (p_to - p_from);
+	return at < 0.0f ? 0.0f : at > 1.0f ? 1.0f : at;
+}
+
+cTextString* String()
+{
+	static double s_memory[(sizeof(cTextString) + 7) / 8]; // of its own: the game's texts are among what a rollback puts back
+	static cTextString* s_string;
+	if (!s_string) {
+		s_string = new (s_memory) cTextString;
+	}
+	return s_string;
+}
+
+// The race's own HUD in this view, while there is racing to be seen: it knows whose view it is.
+cHUD* ThisView()
+{
+	cHUDManager* huds = gTheGameManager.pHUDManager;
+	for (int i = 0; huds && i < huds->NumHUDs; i++) {
+		cHUD* hud = huds->pHUDs[i];
+		if (hud && hud->pCamera == gpCurrentCamera && hud->pRacer && (hud->HudState == HUDStateStartRace || hud->HudState == HUDStateNormal)) {
+			return hud;
+		}
+	}
+	return 0;
+}
+
+// The players' names here are the ones they gave in the menus.
+void Local(int p_racer, char (&p_name)[PlayerName::c_shownSize])
+{
+	char name[10];
+	const wchar_t* from = gpGameData->m_PlayerName[p_racer].Chars;
+	int i = 0;
+	for (; i < 9 && from[i]; i++) {
+		name[i] = from[i] < 0x100 ? (char) from[i] : ' ';
+	}
+	name[i] = 0;
+	char clean[PlayerName::c_size];
+	PlayerName::Clean(clean, name, i);
+	PlayerName::Plain(p_name, clean, p_racer + 1);
+}
+
+// Of the car's top over its middle. (PlusSpecial::Bounds needs the bricks of the menus, which a race has not.)
+float Height(int p_racer, const cLegoCar* p_car)
+{
+	const sBrickCreationWrapper& bricks = gpRaceData->RacerData[p_racer].Bricks;
+	float lookUp, eyeUp;
+	PlusSpecial::Camera(p_car, lookUp, eyeUp); // which is over the back of the tall ones
+	float height = PlusSpecial::KindOf(bricks) >= 0 ? 4.0f + (lookUp > eyeUp ? lookUp : eyeUp) : 4.0f;
+	return height < 4.0f ? 4.0f : height > 24.0f ? 24.0f : height;
+}
+
+// Where a point is in this view's 2D. 0: behind the camera, or not in the picture.
+int Project(const Vector& p_from, sTag& p_tag, float p_marginX, float p_marginY)
+{
+	const cCamera* camera = gpCurrentCamera;
+	Vector local = p_from;
+	local -= camera->RenderPos;
+	p_tag.distance = local.GetLength();
+	Matrix turn, back;
+	turn = camera->RenderOri;
+	back.Transpose(turn);
+	local *= back;
+	if (!(local.z > 1.0f)) {
+		return 0;
+	}
+	if (gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatMirrorMode)) {
+		local.x = -local.x;
+	}
+	float x = 0.5f + local.x * 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z);
+	float y = 0.5f - local.y * 0.5f / (tanf(camera->VertFOV * 0.5f) * local.z);
+	if (!(x >= 0.0f && x <= 1.0f && y >= 0.0f && y <= 1.0f)) {
+		return 0;
+	}
+	p_tag.x = x * (1.0f + 2.0f * p_marginX) - p_marginX;
+	p_tag.y = y * (1.0f + 2.0f * p_marginY) - p_marginY;
+	return 1;
+}
+int Shown(const sTag& p_tag, float p_marginY)
+{
+	return p_tag.lowest - p_tag.y < c_most * p_tag.height && p_tag.y - p_tag.height >= -p_marginY;
+}
+} // namespace
+
+int On()
+{
+	return !PlusSettings::Original() && PlusSettings::Get(PlusSettings::eNameTags) != 0;
+}
+
+void Set(int p_on)
+{
+	PlusSettings::Set(PlusSettings::eNameTags, p_on != 0);
+}
+
+void Draw()
+{
+	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
+	int online = NetRacers();
+	if (!font || !gpCurrentCamera->bViewObjects || !On() || (!online && gpRaceData->GameType != tGameTypeSplitScreen)) {
+		return;
+	}
+	cHUD* hud = ThisView();
+	if (!hud) {
+		return;
+	}
+	float marginX = 0.0f, marginY = 0.0f; // of the picture beside the part that 2D keeps to
+	if (ScreenShape::Get() && ScreenShape::Tiles(gpCurrentCamera->WindowCoords.Width)) {
+		float width = (float) gpCurrentCamera->WindowCoords.Width, height = (float) gpCurrentCamera->WindowCoords.Height;
+		ScreenShape::Fit(marginX, marginY, width, height);
+		marginX /= width;
+		marginY /= height;
+	}
+	cTextString* text = String();
+	sTextStringProps props;
+	props.m_font = font;
+	props.TextFlags = 8;
+	props.OverlayCamera = (eOverlayCamera) gpCurrentCamera->ViewOverlaysType;
+	props.ClipWindow[0] = sPoint(-marginX, -marginY);
+	props.ClipWindow[1] = sPoint(1.0f + marginX, 1.0f + marginY);
+	const int half = props.OverlayCamera != tOverlayCameraFull;
+	const float tall = half && gOverlayManager.m_bSplitScreenHorizontal ? 2.0f : 1.0f; // a letter, in parts of a view that is so much lower
+	text->Flags = 3;
+
+	sTag tags[c_racers];
+	int count = 0, i, k;
+	for (i = 0; i < gpRaceData->NumberOfRacers && i < c_racers; i++) {
+		cLegoRacer* racer = gpRaceData->m_pRacer[i];
+		if (!racer || racer == hud->pRacer || racer->HasLeftRace() || (!online && (i > 1 || gpRaceData->RacerData[i].ControlType != tRacerControlHuman))) {
+			continue;
+		}
+		cObject* car = (cObject*) racer->GetCurrentMobile();
+		cAtomPhysics* body = car ? car->pPhysicsObject : 0;
+		if (!body) {
+			continue;
+		}
+		// Where it is drawn: between its last two ticks.
+		Vector before;
+		Quaternion unused;
+		Vector at = *body->GetPosition();
+		body->GetOldPQ(&before, &unused);
+		before -= at;
+		before *= SubFrame::Back();
+		at += before;
+		at.y += Height(i, (cLegoCar*) racer->GetCurrentMobile());
+		sTag tag;
+		if (!Project(at, tag, marginX, marginY) || tag.distance >= c_gone) {
+			continue;
+		}
+		if (online) {
+			snprintf(tag.name, sizeof(tag.name), "%s", gpNetplay->RacerName(i));
+		}
+		else {
+			Local(i, tag.name);
+		}
+		tag.scale = c_scale + (c_farScale - c_scale) * Between(tag.distance, c_near, c_far);
+		props.Scale = tag.scale;
+		text->Desc = props;
+		text->SetText((unsigned char*) tag.name, 8, 0.0f);
+		tag.width = text->StringWidth;
+		tag.height = font->GetHeight() * tag.scale * tall;
+		// The nearest first.
+		for (k = count++; k > 0 && tags[k - 1].distance > tag.distance; k--) {
+			tags[k] = tags[k - 1];
+		}
+		tags[k] = tag;
+	}
+	const float padX = 0.008f * (half && tall == 1.0f ? 2.0f : 1.0f), padY = 0.004f * tall;
+	for (i = 0; i < count; i++) {
+		sTag& tag = tags[i];
+		float top = -marginY + padY * 2.0f;
+		if (tag.y - tag.height < top) {
+			tag.y = top + tag.height;
+		}
+		tag.lowest = tag.y;
+		// Over those of the cars nearer by.
+		for (k = 0; k < i; k++) {
+			const sTag& other = tags[k];
+			if (Shown(other, marginY) && fabsf(tag.x - other.x) < (tag.width + other.width) * 0.5f + padX * 2.0f && tag.y > other.y - other.height - padY * 3.0f &&
+				tag.y - tag.height < other.y + padY * 3.0f) {
+				tag.y = other.y - other.height - padY * 3.0f;
+				k = -1; // the ones before again: each step goes up, so this ends
+			}
+		}
+	}
+	for (i = count - 1; i >= 0; i--) {
+		const sTag& tag = tags[i];
+		if (!Shown(tag, marginY)) {
+			continue;
+		}
+		float clear = 1.0f - Between(tag.distance, c_clear, c_gone);
+		cTextureBlends state;
+		state.Reset(1);
+		state.AddLayer(0, -1, 0, 0);
+		sOverlayProps box;
+		box.Texture = cTextureRect(-1, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+		box.Transparency = tAdditiveAlpha;
+		box.Colour = cBGRA((unsigned int) (112.0f * clear) << 24 | 0x101828u);
+		box.OverlayCamera = props.OverlayCamera;
+		box.ClipWindow[0] = props.ClipWindow[0];
+		box.ClipWindow[1] = props.ClipWindow[1];
+		box.Positions[0] = sPoint(tag.x - tag.width * 0.5f - padX, tag.y - tag.height - padY);
+		box.Positions[1] = sPoint(tag.x + tag.width * 0.5f + padX, tag.y + padY);
+		cRenderer::Instance()->RenderOverlay(&box, state);
+		props.Colour = cBGRA((unsigned int) (255.0f * clear) << 24 | 0xffffffu);
+		props.Scale = tag.scale;
+		text->Desc = props;
+		text->SetText((unsigned char*) tag.name, 8, 0.0f);
+		text->SetPosition(sPoint(tag.x, tag.y - tag.height), 1);
+		cTextureBlends letters;
+		letters.Reset(1);
+		letters.AddLayer(0, 0, 0, 0);
+		text->Render(letters);
+	}
+}
+} // namespace NameTags
