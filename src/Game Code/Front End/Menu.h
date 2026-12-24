@@ -167,6 +167,7 @@ public:
 	void SetActivePlayers(int p_style);
 	void SetNextActivePlayers(int p_style);
 	void PlayMenuSound(int p_index); // calls slot 0x34 of the sound voice at 0x554470 + 0x154 + 4 * p_index
+	int LastOption() const { return CurrMenuType == tMenuPlusLobby ? 6 : 5; } // PLUS: the lobby has one row more, the invite link
 	int IsOptionValid(int p_index);
 	void FindNumMenuOptions();
 	int GetMenuBounds(sPoint& p_pos, sPoint& p_size); // menu bounds, 0 while fading out. UNSURE-NAME

@@ -224,6 +224,8 @@ EM_JS(void, OnlineAskNoMore, (), {
   Module.askNoMore?.();
 });
 
+EM_JS(void, OnlineOtherBuild, (const char* p_code, int p_leads), { Module.otherBuild?.(UTF8ToString(p_code), !!p_leads); });
+
 EM_JS(void, OnlineShutdown, (), {
   const o = Module.online, old = [...o.connections.values()];
   if (o.answer === 1) Module.askNoMore?.();
@@ -262,6 +264,7 @@ const sApi c_api = {c_version, Socket, OnlineSocketSend, OnlineSocketClose, Conn
 int Online::Ask() { return OnlineAsk(); }
 int Online::Answer() { return OnlineAnswer(); }
 void Online::AskNoMore() { OnlineAskNoMore(); }
+void Online::OtherBuild(const char* p_code, int p_leads) { OnlineOtherBuild(p_code, p_leads); }
 
 const Online::sApi* Online::Get()
 {

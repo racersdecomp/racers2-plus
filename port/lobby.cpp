@@ -1,5 +1,5 @@
 // PLUS: the multiplayer lobby (PLUS.md, NETWORKING.md "The lobby"): the checks on what the others chose, and the pages in the
-// game's menu: the one before a room (ONLINE), the one on the way into it (with CANCEL), the main one (the room's code; mode and
+// game's menu: the one before a room (ONLINE), the one on the way into it (with CANCEL), the main one (the room's code and invite link; mode and
 // track, the leader's; ready; leave), YOUR RACER (name; driver and car, chosen in the adventure's screens) and
 // PLAYERS (look at one; the leader passes the lead on or puts somebody out). The list of the players is beside every page.
 // port/netplay_room.cpp does the network, port/netplay.cpp starts the races.
@@ -32,7 +32,7 @@ namespace
 using namespace Lobby;
 
 enum ePage { ePageMain, ePageRacer, ePagePlayers, ePageDoor, ePageWait };
-enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave }; // the main page
+enum { eRowMode, eRowTrack, eRowRacer, eRowPlayers, eRowReady, eRowLeave, eRowInvite /* beside the code */ }; // the main page
 enum { eRowName, eRowDriver, eRowCar, eRowAlien, eRowBack = 5 }; // YOUR RACER
 enum { eRowWho, eRowLead, eRowKick };                                          // PLAYERS
 enum { eRowOpen, eRowCode, eRowJoin };                                         // ONLINE
@@ -50,7 +50,7 @@ const char* const c_letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // rooms/worker
 enum { c_quiet = 400 };
 unsigned int s_quietUntil;
 int s_up;       // the page is laid out
-int s_copying;  // the room's code, to the clipboard
+int s_copying;  // to the clipboard: 1 the room's code, 2 the invite link
 const char* s_told; // about that
 unsigned int s_toldUntil;
 
@@ -73,7 +73,7 @@ cMiniFigSelect* s_driverView;
 sBrickCreationWrapper s_shownCar;
 sCharacterInfo s_shownDriver;
 int s_shownCarSet, s_shownDriverSet;
-char s_text[9][96]; // the menu keeps the pointers: six rows, the title, the line about the connection and the series'
+char s_text[10][96]; // the menu keeps the pointers: seven rows, the title, the line about the connection and the series'
 
 const char* const c_first[c_nameWords] = {"TURBO", "LUCKY", "MIGHTY", "SPEEDY", "COSMIC", "ROCKY", "SNEAKY", "BOUNCY", "FROSTY",
 	"GOLDEN", "RAPID", "WILD", "BRAVE", "DIZZY", "SANDY", "JOLLY", "SHINY", "SUPER", "NIFTY", "SILENT", "STORMY", "ZIPPY",
@@ -140,8 +140,16 @@ int ValidCharacter(const sCharacterInfo& p_who)
 		p_who.TorsoID < parts->m_TorsoCount && (parts->m_pHeads[p_who.HeadID].m_Flags & 1);
 }
 
-enum { c_title = 6, c_note = 7, c_result = 8 }; // of s_text
-const int c_strings[9] = {0, 1, 2, 3, 4, 5, 6, 9, 12}; // of the menu's texts
+enum { c_title = 7, c_note = 8, c_result = 9 }; // of s_text
+const int c_strings[10] = {0, 1, 2, 3, 4, 5, 6, 10, 9, 12}; // of the menu's texts. 6 is other pages' title: Fonts()
+
+// The menu's title and rows have different fonts; the seventh row takes the title's text, the title another one. Remove() puts them back.
+void Fonts(cMenuManager* p_menu)
+{
+	cFont** fonts = gTheGameManager.pFontManager->m_pFonts;
+	p_menu->pStrings[eRowInvite]->SetFont(*fonts[FontHandleMenu]);
+	p_menu->pStrings[c_strings[c_title]]->SetFont(*fonts[FontHandleMenuTitle]);
+}
 
 void Set(cMenuManager* p_menu, int p_which, const char* p_text)
 {
@@ -303,6 +311,9 @@ void DoorRows(cMenuManager* p_menu)
 void Rows(cMenuManager* p_menu)
 {
 	char text[96];
+	if (s_page != ePageMain) {
+		Set(p_menu, eRowInvite, "");
+	}
 	if (s_page == ePageDoor) {
 		DoorRows(p_menu);
 	}
@@ -325,6 +336,7 @@ void Rows(cMenuManager* p_menu)
 		else {
 			Set(p_menu, c_title, "LOBBY");
 		}
+		Set(p_menu, eRowInvite, InRoomByCode() && *Net::Invite() ? Screen::Shares() ? "SEND INVITE LINK" : "COPY INVITE LINK" : "");
 		MainRows(p_menu);
 	}
 	else if (s_page == ePageRacer) {
@@ -392,6 +404,9 @@ void Grey(cMenuManager* p_menu)
 			int ready = s_page == ePageMain && i == eRowReady && Mine().ready && !Picking();
 			p_menu->pStrings[i]->SetColour(cBGRA(ready ? 0xff60ff60u : 0xffffffffu));
 		}
+	}
+	if (selected != eRowInvite) {
+		p_menu->pStrings[eRowInvite]->SetColour(cBGRA(0xffffffffu));
 	}
 	if (!p_menu->IsOptionValid(selected)) {
 		p_menu->HighlightItem(selected, 0);
@@ -493,6 +508,7 @@ void Place(cMenuManager* p_menu, int p_which, float p_x, float p_y, float p_scal
 }
 
 const float c_top = 0.2f; // of the rows and of the players
+float const c_codeX = 0.36f; // the code's middle; the invite link is at its right
 
 void Arrange(cMenuManager* p_menu)
 {
@@ -512,7 +528,8 @@ void Arrange(cMenuManager* p_menu)
 	p_menu->MenuBoundMin = sPoint(0.08f, 0.05f);
 	p_menu->MenuBoundMax = sPoint(0.92f, 0.94f);
 	if (s_page == ePageMain && InRoomByCode()) {
-		Place(p_menu, c_title, 0.5f, 0.056f, 1.35f, 1);
+		Place(p_menu, c_title, c_codeX, 0.064f, 1.15f, 1);
+		Place(p_menu, eRowInvite, 0.8f, 0.1f, 0.5f, 1);
 	}
 	else {
 		Place(p_menu, c_title, 0.5f, 0.07f, 0.9f, 1);
@@ -591,6 +608,15 @@ void ToPage(cMenuManager* p_menu, ePage p_page, int p_row)
 	p_menu->HighlightItem(row, 1);
 }
 
+// The row beside the code: the page that opens the room goes to the clipboard, or to whom the player picks in the browser's share sheet.
+void Invite()
+{
+	char link[128];
+	snprintf(link, sizeof(link), "%s%s", Net::Invite(), s_state.room);
+	Screen::Copy(link, 1);
+	s_copying = 2;
+}
+
 // The room's code to the clipboard: C, or a click on it.
 void Copying(cMenuManager* p_menu)
 {
@@ -606,13 +632,14 @@ void Copying(cMenuManager* p_menu)
 		s_wasPressed = mouse->Buttons;
 	}
 	if (asked && s_page == ePageMain && InRoomByCode()) {
-		Screen::Copy(s_state.room);
+		Screen::Copy(s_state.room, 0);
 		s_copying = 1;
 	}
 	if (s_copying && Screen::Copied()) {
+		int done = Screen::Copied(), link = s_copying == 2;
 		s_copying = 0;
-		s_told = Screen::Copied() > 0 ? "CODE COPIED" : "COULD NOT COPY THE CODE";
-		s_toldUntil = Now() + 3000;
+		s_told = done > 0 ? (link ? "INVITE LINK COPIED" : "CODE COPIED") : link ? "COULD NOT COPY THE LINK" : "COULD NOT COPY THE CODE";
+		s_toldUntil = done == Screen::eShared ? Now() : Now() + 3000; // the share sheet has said it
 	}
 }
 
@@ -981,6 +1008,7 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random)
 void MenuText(cMenuManager* p_menu)
 {
 	memset(s_text, 0, sizeof(s_text));
+	Fonts(p_menu);
 	if (!s_choosing) {
 		s_page = ePageMain;
 		s_page = Proper();
@@ -1009,6 +1037,7 @@ void MenuLayout(cMenuManager* p_menu)
 		s_choosing = 0;
 	}
 
+	p_menu->pStrings[c_strings[c_title]]->SetColour(p_menu->pStrings[eRowInvite]->Desc.Colour); // the menu coloured its own title
 	Rows(p_menu);
 	Lines(p_menu);
 	Arrange(p_menu);
@@ -1085,6 +1114,7 @@ void Remove(cMenuManager* p_menu)
 				p_menu->pStrings[i]->SetScale(1.0f);
 			}
 		}
+		p_menu->FixUpFonts();
 		Close();
 	}
 }
@@ -1205,6 +1235,9 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 	case eRowLeave:
 		s_state.leave = 1;
 		return 1;
+	case eRowInvite:
+		Invite();
+		return 1;
 	}
 	return Change(p_item, 1);
 }
@@ -1224,7 +1257,7 @@ void Draw()
 		return;
 	}
 	if (s_page == ePageMain && InRoomByCode()) {
-		Screen::Text("ROOM CODE", 0.5f, 0.032f, 0.4f, 0xffffffffu, Screen::eCentre);
+		Screen::Text("ROOM CODE", c_codeX, 0.032f, 0.4f, 0xffffffffu, Screen::eCentre);
 	}
 	const sSeries& series = s_state.series;
 	int points = series.count > 0 && series.round > 0;

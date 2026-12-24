@@ -368,6 +368,13 @@ public:
 		return m_asking || waits;
 	}
 
+	void OtherBuild(int p_leads)
+	{
+#ifdef __EMSCRIPTEN__
+		Online::OtherBuild(m_code, p_leads);
+#endif
+	}
+
 	// Of the pair with the leader, else of the first that has no way to each other.
 	const char* Readout()
 	{
@@ -1068,6 +1075,13 @@ const char* RoomService(eRooms* p_from)
 		*p_from = from;
 	}
 	return s_url;
+}
+
+const char* Invite()
+{
+	const char* environment = getenv("LR2_INVITE");
+	const char* rooms = RoomService();
+	return environment ? environment : *rooms && !strcmp(rooms, NETPLAY_ROOMS) ? NETPLAY_INVITE : "";
 }
 
 int MayAskRooms()

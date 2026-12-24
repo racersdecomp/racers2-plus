@@ -8,3 +8,8 @@
 #define NETPLAY_ROOMS "wss://rooms.goldenbrick.racing"
 #endif
 #endif
+
+// The page that opens a room of that service: a code goes behind it. LR2_INVITE for another service; the site sets it to itself.
+#ifndef NETPLAY_INVITE
+#define NETPLAY_INVITE "https://goldenbrick.racing/?room="
+#endif

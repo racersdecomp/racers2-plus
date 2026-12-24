@@ -199,6 +199,9 @@ void OnHello(int p_peer, cIn& p_in)
 		if (version != s_setup.version) {
 			why = eNotSameBuild;
 			Log("refused: version %08x, ours %08x", version, s_setup.version);
+			if (s_me == s_leader && Count() == 1) { // nobody else would lose the room
+				s_link->OtherBuild(1);
+			}
 		}
 		else if (memcmp(data, s_setup.data, sizeof(data))) {
 			why = eOtherData;
@@ -299,6 +302,9 @@ void OnRefuse(int p_peer, int p_from, unsigned int p_room, cIn& p_in)
 	else {
 		s_final = 1;
 		Note(c_texts[why], 0);
+		if (why == eNotSameBuild) {
+			s_link->OtherBuild(0);
+		}
 	}
 }
 

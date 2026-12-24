@@ -219,6 +219,10 @@ promise says whether addresses can be seen now, and `Module.askNoMore` ends it. 
 - Chrome shows the address as soon as it is allowed, with no stream running. Firefox (162) only if "Remember" was ticked in its question, though the permission reads "granted"
   either way; without it, it asks again only after the page is loaded again. Without a microphone Chrome and Firefox do not ask. Safari: not tried.
 
+**Invite links.** `Net::Invite()` is the page that a code goes behind: `NETPLAY_INVITE` (`port/online/server.h`) with the built-in room service, else the environment's
+`LR2_INVITE`, which the site sets to itself. When two builds meet, the game calls `Module.otherBuild(code, leads)`, and the site looks for a newer version of its page
+(`src/core/invite.js` and `launch.js` there). `/netbuild n` pretends to be another build.
+
 **When it does not work** the page shows a line, the browser's console and the log have it too. It says how far the pair came and what each side offered:
 
 ```

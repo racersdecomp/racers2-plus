@@ -437,11 +437,23 @@ Asked for: no delay and no unasked jump to the driver and car screens.
   SET UP IN THIS VERSION.
 - Both answer at once: a page OPENING A ROOM or JOINING ROOM ABCDEF with something that moves and CANCEL. A second press does nothing. If it fails, back to
   ONLINE with the reason; a typed code is still there.
-- Then the lobby, and it stays: the code large at the top, C or a click copies it (not by pad); the players, each READY (green) or NOT READY.
+- Then the lobby, and it stays: the code large at the top, C or a click copies it, the invite link beside it (below); the players, each READY (green) or NOT READY.
 - Without a choice a player has the driver last built (or a ready-made one) and a prebuilt car by chance, so READY is possible at once. The choice stays until
   the game ends.
 - Two who cannot connect play through a third player; nobody is told. If there is none: CANNOT CONNECT TO THIS ROOM.
 - The players of a room learn each other's internet addresses. The site's Read Me and the Linux package's README say so.
+
+### Invite links (decided, review)
+
+Asked for: "let's add invite links": a friend clicks one and lands in the room.
+
+- COPY INVITE LINK beside the code, for everybody in the room, by mouse, keys, pad and touch (a seventh row, above MODE). It copies `https://goldenbrick.racing/?room=CODE`,
+  the desktop programs too. C and a click on the code still copy the code alone.
+- In a browser used by touch that has a share sheet it says SEND INVITE LINK and opens that.
+- Not offered with another room service than the built-in one (the link would lead to the wrong one), unless `LR2_INVITE` names its page, nor by address.
+- The site shows the room and one button, JOIN THE ROOM: browsers allow sound and full screen only after a click. Then everything goes by itself, the boot movies left out.
+- Two builds met: if the site has a newer version than the page, a window offers it, and the code is kept. The opener is asked too, but only while alone in the room.
+- A room that is full or gone: ONLINE says so, with the code still there.
 
 ### The lobby (review)
 

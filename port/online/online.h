@@ -57,6 +57,8 @@ enum eAnswer { eAskNothing, eAskOpen, eAskYes, eAskNo };
 int Ask();
 int Answer();
 void AskNoMore(); // it is settled, or the room is left
+// Browser only: two games of different builds met in the room p_code. The page looks for a newer version of itself, with its Module.otherBuild.
+void OtherBuild(const char* p_code, int p_leads);
 
 const sApi* Get(); // 0: it is not there (port/netplay_rtc.cpp; port/web/web_online.cpp)
 } // namespace Online
