@@ -94,8 +94,8 @@ that fades. Loading a level may be that long. The music's file is read as its bu
 console: pictures a second, the time between two, the page's own work, waits for the graphics card, gaps in the sound, the time from a key to
 the picture that was made with it. `copy(lr2Perf.report())` in the console copies all of it, with the times when the page was held up over 50 ms.
 
-What tells hitches apart: "card's answer after" (from handing a picture over until the browser says it is drawn), "pipelines" (made since the
-start, and how long until the browser had taken each), and "later than 50 ms because of": the largest part of each late picture, the page
+What tells hitches apart: "card's answer after" (from handing a picture over until the browser says it is drawn), "pipelines" (made before
+the first picture and later, and how long until the browser had them ready), and "later than 50 ms because of": the largest part of each late picture, the page
 itself, the wait for the refresh, for the card, or a timer; "new pipelines" if it waited just after some were made. The report lists the last 25.
 
 **Firefox** (162) looks for finished work only when it is handed more, or ten times a second: a picture that took the card longer than a refresh
@@ -105,7 +105,7 @@ often the longer none comes), in Firefox only. Measured on Linux with SwiftShade
 its pipelines take there.
 
 **Pipelines** are all made with the first picture (`MakePipelines` in `gfx/DeviceSDL.cpp`): 29, all that the 44 scenarios use.
-If the count in `?perf` grows while playing, one is missing in that list.
+If `?perf` counts some later, they are missing in that list.
 
 Software drawing (headless Chrome here) says nothing about a real card's frame rate. Its counts and the page's own work do carry over.
 2026-12-23, Sandy Bay race at 320 x 240, 8 s each, before and after the sound queue and the new order of a frame:
