@@ -76,7 +76,7 @@ inline void cLegoWheel::FlameTrails(cLegoCar* car, cLegoRacer* params, Vector& g
 		if (params->m_RageBoost != 0.0f) {
 			moving = 1;
 		}
-		if (car->m_TorqueBonus != 0.0f
+		if (car->m_TorqueBonus > 0.0f // PLUS: a card can take engine away
 			&& SquareRoot(params->GetCurrentMobile()->GetVel().GetLengthSquared())
 					* g_mpsToMph
 				> 50.0f) {

@@ -853,7 +853,7 @@ void cLegoRacer::CheckRage(float p_time)
 			}
 		}
 		if (m_Rage > 0.0f) {
-			m_Rage = m_Rage - p_time * 0.2f;
+			m_Rage = m_Rage - p_time * Tour::BoostDrain(this); // PLUS: 0.2 without the NITRO card
 			if (m_Rage <= 0.0f) {
 				m_Rage = 0.0f;
 				m_RageBoost = 0.0f;

@@ -1272,7 +1272,7 @@ void cSecondaryManager::SetRaceData()
 				int owner = Tour::Net() ? i : 0;
 				player->EngineUpgrade = Tour::EngineUpgrade(owner);
 				player->WheelUpgrade = Tour::WheelUpgrade(owner);
-				player->ShieldUpgrade = Tour::ShieldUpgrade(owner);
+				player->ShieldUpgrade = 0.0f; // ARMOUR is applied where damage is (Tour::CrashDamage)
 			}
 
 			if (m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatSuperSpeed)) {

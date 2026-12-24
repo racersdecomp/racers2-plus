@@ -413,24 +413,36 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 
 - One player: `/tour`; 1 Player then shows TOUR in Arcade's place (the menu has no free row, and without the switch the screen must stay as it was).
   `/tourseed N` repeats a draw.
-- Five races as a one-player league: a random track 1-4 of Sandy Bay, Arctic, Dino and Mars in that order, then Xalax track 5 one against one with
-  Rocket Racer. Default laps.
+- Six races as a one-player league (`/tourraces N`, 3 to 10): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
+  then Xalax track 5 one against one with Rocket Racer. A longer tour goes through the worlds again, on other tracks; a shorter one leaves some out.
+  Never one world twice in a row, and no race twice. Default laps.
 - Points, not win-to-continue: every race leads to a card and the next one. Beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
-- After each of the first four races, one of three random cards (maximum held): ENGINE (+0.2, 5), GRIP TYRES (+0.3, 4), ARMOUR (shield upgrade
-  +0.4: crash damage x (1 - 0.9 v), 3), TURBO (boost meter fills in 25 / 12 / 8 s, 3), OIL SLICK and ICE SPIKES (fire with no weapon held, once in 8 /
-  4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and ice do
-  nothing and are not used up. No "top speed" card: the game's only speed factors are the engine's and the boost's.
+- After every race but the last, one of three random cards. The three are a basic card, a trade-off or situational one, and one that builds on
+  what is held (the next level of a card held, or a synergy card). "+20 engine" is 0.2 of the engine's torque bonus. Levels held at most in brackets.
+  - Basic: ENGINE (+20, 4), GRIP TYRES (+15 grip, mostly off the road, 2), ARMOUR (-25 all damage, 3), TURBO (boost meter fills in 25 / 12 / 8 s, 3),
+    OIL SLICK and ICE SPIKES (fire with no weapon held, once in 8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is
+    blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and ice do nothing and are not used up.
+  - Trade-offs: TURBO ENGINE (+35 engine, +50 crash damage), OFF-ROAD TYRES (-40 off-road drag, -10 engine), NITRO (+30 boost power a level, lasts 4 / 3 s
+    for 5), SCRAPPER (a crash gives 20 more boost a level, at most once a second, and does +40 damage). 2 each.
+  - Situational: LUCKY DIP (pickups rolled 1 / 2 places further back), UNDERDOG (+30 / +50 engine in the back half), HEAD START (full boost at the start /
+    at every lap), DOUBLE SHOT (every 3rd / 2nd weapon comes back to be fired again). 2 each.
+  - Synergies: LUCKY BRICKS (boost meter half / full: pickups rolled further back), TRIGGER HAPPY (+25 / +40 boost per weapon fired, a quarter for an oil
+    or ice drop), CLEAN RUN (+2 / +3 engine a second up to +30 / +50, lost on a crash or weapon hit), BRICK ARMOUR (a weapon hit that the boost meter can
+    pay for costs boost instead: 10 / 6 per point of damage), HOARDER (+20 / +35 engine while a weapon is held). 2 each.
+  - All engine cards together add at most +120; boosting is not counted. LUCKY DIP and LUCKY BRICKS move at most 2 places with up to 4 racers, else 3.
+  None of the numbers have been playtested. No "top speed" card: the game's only speed factors are the engine's and the boost's.
 - Cards and a tour in progress are not saved; the adventure save is not touched. The other drivers get no cards. Catch-up is off in a tour (it would hide
   what the cards do).
 
 ### The tour for several players (review)
 
-- MODE: TOUR in the lobby. The races are drawn once for all; back to the lobby after each. The last is on Rocket Racer's track, without him.
-- Before races 2 to 5 each player takes one of three cards, their own three, and does not see the others' picks until the race. Same cards and limits.
+- MODE: TOUR in the lobby, and on the row below it the length, 3 to 10 races (6 unless changed; fixed once the tour runs). The races are drawn once for all; back to the lobby after each. The last is on Rocket Racer's track, without him.
+- The pick is a screen of its own over the lobby: three cards with what each adds ("+20 ENGINE") and its level. Left and right move, confirm takes one.
+- Before every race but the first each player takes one of three cards, their own three, and does not see the others' picks until the race. Same cards and limits.
 - **Catch-up**: after each race the third with the fewest points in the tour so far (rounded down, at least one) picks one more. Of two with the same points
   it is who was behind in the last race. "The bottom" could also have meant the last race only.
 - Who comes into a running tour picks one card for each race that is done, and has no points from them.
-- Standings are points over the five races, for each race the number of racers finished behind. The most points win.
+- Standings are points over all its races, for each race the number of racers finished behind. The most points win.
 - Driver and car may be changed between races once the card is taken.
 
 ## Online races
@@ -444,6 +456,7 @@ How it works: [NETWORKING.md](NETWORKING.md).
 - Input delay 2 to 5 ticks (67 to 167 ms) by the longest round trip, rollback window 8 ticks. The leader's delay and graphics detail level apply.
 - The game's catch-up is off, and so are the cheats that touch the race.
 - **Finish**: once the first is in, the others have 30 s, with a countdown; then the places are as they are.
+- Who is in may look at the others until then: left and right (or the target keys), as who came to watch.
 - **Grid**: who was not in the last race stands behind.
 - No pause while others are racing. After the finish each goes back to the lobby; once all others are gone, the game goes on alone.
 - A player leaving or lost (5 s without a datagram): a message, and the car is gone, with driver, held weapon and dot on the map; what it had fired and

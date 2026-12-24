@@ -680,8 +680,13 @@ int cLegoCar::UpdateObject(float p_time)
 		float w = m_EngineTorqueRate;
 		float f1 = m_pRacer->GetRageBoost();
 		float f12 = m_TorqueBonus + 1.0f;
+		const float bonus = Tour::EngineBonus(m_pRacer, m_TorqueBonus); // PLUS: the cards that come and go
+		if (bonus != 0.0f) {
+			f12 += bonus;
+		}
 		if (f1 != 0.0f) {
 			f12 = (f1 + f1) + f12;
+			f12 += Tour::BoostBonus(m_pRacer); // PLUS: the NITRO card
 			m_CarFlags |= 4;
 		}
 		else {
@@ -716,7 +721,7 @@ int cLegoCar::UpdateObject(float p_time)
 	if (speed < 28.0f) {
 		f2 = speed * 0.035714287f;
 	}
-	m_EngineTorque = (float) MulX87(MulX87(2.0f - f2 * m_pSurface->m_Drag, F32(m_EngineTorque)), 0.5f);
+	m_EngineTorque = (float) MulX87(MulX87(2.0f - f2 * Tour::Drag(m_pRacer, m_pSurface->m_Drag), F32(m_EngineTorque)), 0.5f);
 	if ((m_ControlFlags & 4) == 4) {
 		m_BrakeTorqueMagnitude = m_maxBrakeTorque;
 	}

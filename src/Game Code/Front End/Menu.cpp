@@ -2557,7 +2557,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		MenuCancellable = 0;
 		static char s_Title[48];
 		snprintf(s_Title, sizeof(s_Title), "NEXT: %s (%d/%d)", Tour::NextRaceName(gpRaceData->CurrLeagueRace),
-			gpRaceData->CurrLeagueRace + 1, Tour::RaceCount);
+			gpRaceData->CurrLeagueRace + 1, gpRaceData->NumLeagueRaces);
 		pStrings[6]->SetText((unsigned char*) s_Title, 0, 0);
 		for (i = 0; i < Tour::CardsOffered; i++) {
 			pStrings[i]->SetText((unsigned char*) Tour::CardName(Tour::OfferedCard(i)), 0, 0);
@@ -2705,7 +2705,12 @@ void cMenuManager::LayoutTourCards()
 		pStrings[i]->SetPosition(pos, 1);
 		pos.m_Y += 0.045f;
 		cTextString* text = pStrings[9 + i];
-		text->SetText((unsigned char*) Tour::CardText(Tour::OfferedCard(i)), 0, 0);
+		static char s_Stats[Tour::CardsOffered][2 * Tour::StatLength + 4];
+		char gain[Tour::StatLength], total[Tour::StatLength];
+		const int card = Tour::OfferedCard(i);
+		Tour::CardStats(card, Tour::Cards(card), gain, total);
+		snprintf(s_Stats[i], sizeof(s_Stats[i]), "%s, %s", gain, total);
+		text->SetText((unsigned char*) s_Stats[i], 0, 0);
 		text->SetScale(0.55f);
 		text->SetPosition(pos, 1);
 	}

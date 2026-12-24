@@ -18,6 +18,7 @@
 //   /netcar n             own car at the start (index of the game's prebuilt cars; 100: the red mech, 101 Berg, 102 the blimp, 103 the shuttle, 104 the T-Rex, 105 the stegosaurus,
 //                         106 the triceratops, 107 the pteranodon, 108 the sea plane); default: any
 //   /netmode n            0 a race, 1 a league, 2 the tour
+//   /nettour n            races of a tour, default 6
 //   /netauto              ready without a key press, and back to the lobby by itself after a race
 //   /netplayers n         with /netauto: start when so many are there, default 2
 //   /netraces n           testing: leave a little after the nth race (with /netend), not at the series' end
@@ -99,7 +100,7 @@ using Room::cIn;
 using Room::cOut;
 
 enum {
-	c_protocol = 7,
+	c_protocol = 8,
 	c_port = 47624,
 	c_players = Room::c_players,
 	c_window = 8,       // ticks run ahead of the last controls that are here
@@ -540,6 +541,8 @@ void Prepare(int p_host)
 	lobby.series.track = s_track;
 	int mode = Switch("/netmode", 0);
 	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
+	int races = Switch("/nettour", Tour::UsualRaces);
+	lobby.series.tourRaces = races >= Tour::LeastRaces && races <= Tour::MostRaces ? races : (int) Tour::UsualRaces;
 
 	s_setup.version = s_version + Switch("/netbuild", 0);
 	HashData(s_setup.data);
@@ -655,7 +658,7 @@ const char* RacerName(int p_racer)
 	return s_name;
 }
 
-// The racer that is "the player" here.
+// The racer this player drives, or watches if he came to watch.
 int Own() { return s_watch ? s_view : s_me; }
 
 // Every side runs this with the same start and the same cars; who watches has set s_watch, s_loadouts and who has gone.
@@ -719,6 +722,10 @@ void StartRace()
 	s_laps = race.laps;
 
 	s_rated = s_showChanges = 0;
+	if (!s_watch) {
+		s_view = s_me;
+		s_keysBefore = ~0u;
+	}
 	s_inRace = 1; // the set-up asks LocalRacer and Racers
 	Lobby::Close();
 	Screen::Message("", 0);
@@ -742,7 +749,11 @@ void StartRace()
 		Tour::NetStart(start.cards);
 		for (i = 0; i < s_count; i++) {
 			const int* c = start.cards[i];
-			Log("cards of racer %d: %d %d %d %d %d %d %d", i + 1, c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
+			char held[3 * tTourCardCount + 1];
+			for (int k = 0, at = 0; k < tTourCardCount; k++) {
+				at += snprintf(held + at, sizeof(held) - at, " %d", c[k]);
+			}
+			Log("cards of racer %d:%s", i + 1, held);
 		}
 	}
 	else {
@@ -1478,6 +1489,8 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 	s_steps++;
 }
 
+void HoldView(); // below, with the spectators
+
 void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 {
 	double start = Ms();
@@ -1489,6 +1502,7 @@ void Rollback(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt)
 		Log("ERROR no snapshot for tick %u (next %u, confirmed %u)", wrong, s_next, s_confirmed);
 		return;
 	}
+	HoldView();
 	if (s_finish >= from) {
 		s_finish = 0;
 	}
@@ -2608,11 +2622,21 @@ void Mute(int p_on)
 	}
 }
 
+// The camera to the racer in view, wherever it is: a rollback puts back who had it then.
+void HoldView()
+{
+	for (int i = 0; i < s_count; i++) {
+		if (i != s_view && Racer(i)->m_pCamera) {
+			Racer(s_view)->TakeCamera(Racer(i));
+		}
+	}
+}
+
 void View(int p_racer)
 {
 	if (p_racer != s_view) {
-		Racer(p_racer)->TakeCamera(Racer(s_view));
 		s_view = p_racer;
+		HoldView();
 		Log("watching racer %d, %s", p_racer + 1, RacerName(p_racer));
 	}
 }
@@ -3108,8 +3132,8 @@ void CaughtUp()
 	s_clockStart = Ms() - (s_next - s_first) * 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
 }
 
-// The keys of who watches: another player, or out.
-void WatchKeys()
+// The keys of who watches: another player, or out (not for who has finished a race and looks on: pause is the menu's).
+void WatchKeys(int p_mayQuit)
 {
 	cControlData data = Keys(), next, previous, pause;
 	next.SetButton(7, 1.0f);
@@ -3125,8 +3149,26 @@ void WatchKeys()
 	if (pressed & 3) {
 		ViewNext(pressed & 1 ? 1 : -1);
 	}
-	if (pressed & 4) {
+	if (pressed & 4 && p_mayQuit) {
 		s_quit = "";
+	}
+}
+
+// Who has finished looks on until the race ends. Only once the finish is final: a rollback must not take it back.
+void Spectate()
+{
+	const int may = s_phase == eRace && s_ownIn && s_confirmed >= s_ownIn && !gPauseMode.m_Paused;
+	if (may) {
+		WatchKeys(0);
+		if (Racer(s_view)->HasLeftRace()) {
+			ViewNext(1);
+		}
+	}
+	else {
+		s_keysBefore = ~0u; // what is held at the finish is for the car
+		if (s_phase != eRace || !s_ownIn) {
+			View(s_me);
+		}
 	}
 }
 
@@ -3146,7 +3188,7 @@ void WatchTicks(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_t
 		return;
 	}
 	const double start = Ms(), perTick = 1000.0 / cAtomPhysics::PhysicsFPS / s_speed;
-	WatchKeys();
+	WatchKeys(1);
 	int here = History::Ticks();
 	if (s_catchingUp) {
 		s_resim = 1;
@@ -3475,7 +3517,7 @@ public:
 	}
 
 	int InLobbyRace() { return s_inRace; }
-	int LocalRacer() { return s_inRace ? Own() : -1; }
+	int LocalRacer() { return s_inRace ? s_view : -1; }
 	int Racers() { return s_inRace ? s_count : 0; }
 	int GridPlace(int p_racer) { return p_racer >= 0 && p_racer < s_count ? s_start.grid[p_racer] : p_racer + 1; }
 	float FinishLimit() { return s_inRace ? (float) s_start.finish : 0.0f; }
@@ -3521,7 +3563,7 @@ public:
 		if (page || s_phase >= eSync) {
 			Screen::Draw(page);
 		}
-		if (s_watch && s_phase == eRace && !s_catchingUp) {
+		if (s_phase == eRace && (s_watch ? !s_catchingUp : s_view != s_me)) {
 			char text[64];
 			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
@@ -3580,6 +3622,7 @@ public:
 				if (s_confirmed < s_finish) {
 					break; // the end of the race is a guess until the controls up to it are here
 				}
+				View(s_me); // the results are the own
 				RaceOver();
 			}
 			if (s_phase == eRace && s_next > s_confirmed + c_window) {
@@ -3615,6 +3658,7 @@ public:
 			SettleOwn();
 			CompareHashes();
 		}
+		Spectate();
 
 		// Keep the clocks together: who is ahead of the slowest waits a little.
 		if (s_phase == eRace && ran) {

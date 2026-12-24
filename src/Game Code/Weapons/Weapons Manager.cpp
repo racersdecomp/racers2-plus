@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Weapons/Weapons Manager.h"
 
@@ -156,6 +157,7 @@ void cWeaponsManager::ProcessMessage(String24& p_name, void* p_data)
 			if (item->m_State == tWeaponStateSelecting) {
 				item->SelectWeapon();
 			} else if (item->m_State == tWeaponStateReady) {
+				Tour::Used((cLegoRacer*) p_data, item->m_Kind); // PLUS
 				item->UseWeapon();
 			}
 		}
@@ -427,6 +429,11 @@ void cWeaponsManager::FindProbabilitySpread(sLegoWeaponProbSpread& p_out, cLegoR
 		break;
 	default: {
 		int place = p_racer->m_pRaceProgress->GetRacePosition() - 1;
+		const int shift = Tour::PowerupShift(p_racer); // PLUS: the cards
+		if (shift) {
+			const int rows = gpRaceData->NumberOfRacers <= 4 ? 4 : gpRaceData->NumberOfRacers <= 6 ? 6 : 8;
+			place = place + shift < rows ? place + shift : rows - 1;
+		}
 		for (i = 0; i < 7; i++) {
 			if (gpRaceData->NumberOfRacers <= 4) {
 				p_out.m_Prob[i] = gWeaponPercentagesFourRacers[place][i];

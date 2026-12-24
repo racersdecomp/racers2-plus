@@ -386,7 +386,7 @@ void MainRows(cMenuManager* p_menu)
 		}
 	}
 	else if (series.mode == eModeTour) {
-		snprintf(text, sizeof(text), "WORLD: ALL (5 RACES)");
+		snprintf(text, sizeof(text), "LENGTH: %d RACES", series.tourRaces);
 	}
 	else if (series.mode == eModeLeague) {
 		snprintf(text, sizeof(text), "WORLD: %s (4 RACES)", c_worlds[series.world]);
@@ -402,7 +402,7 @@ void MainRows(cMenuManager* p_menu)
 		snprintf(text, sizeof(text), due > 1 ? "PICK %d UPGRADE CARDS" : "PICK AN UPGRADE CARD", due);
 		Set(p_menu, eRowTrack, text);
 		for (int i = 0; i < Tour::CardsOffered; i++) {
-			snprintf(text, sizeof(text), "CARD: %s", Tour::CardName(offered[i]));
+			snprintf(text, sizeof(text), "%s", Tour::CardName(offered[i]));
 			Set(p_menu, eRowRacer + i, text);
 		}
 	}
@@ -509,7 +509,7 @@ void Greyed(int* p_grey)
 	memset(p_grey, 0, 5 * sizeof(int));
 	if (s_page == ePageMain) {
 		p_grey[eRowMode] = !MayChoose();
-		p_grey[eRowTrack] = !MayChoose() || s_state.series.mode == eModeTour;
+		p_grey[eRowTrack] = !MayChoose() || (s_state.series.mode == eModeTour && SeriesRunning(s_state.series));
 	}
 	else if (s_page == ePageDoor) {
 		p_grey[eRowJoin] = strlen(s_state.code) != c_code;
@@ -601,12 +601,6 @@ void Lines(cMenuManager* p_menu)
 		}
 	}
 	int row = p_menu->Selected(p_menu->MenuDepth);
-	if (s_page == ePageMain && Picking() && !s_state.note && row >= eRowRacer && row <= eRowReady) {
-		int offered[Tour::CardsOffered];
-		Offered(offered);
-		const char* use = Tour::CardText(offered[row - eRowRacer]);
-		note = use[0] ? use : note;
-	}
 	Set(p_menu, c_note, note);
 	const sSeries& series = s_state.series;
 	text[0] = ' ';
@@ -657,6 +651,81 @@ void Narrow(cTextString* p_text, float p_most)
 }
 
 const float c_top = 0.2f; // of the rows and of the players
+
+// The cards to pick from: over the whole page, the three side by side. They are the rows eRowRacer to eRowReady.
+const float c_cardX = 0.2f, c_cardStep = 0.3f, c_cardNameY = 0.25f, c_leaveY = 0.86f;
+
+int OnCards() { return s_page == ePageMain && !s_state.door && Picking(); }
+
+void Select(cMenuManager* p_menu, int p_row)
+{
+	int& selected = p_menu->Selected(p_menu->MenuDepth);
+	p_menu->HighlightItem(selected, 0);
+	selected = p_row;
+	p_menu->HighlightItem(selected, 1);
+}
+
+// Cards that came by themselves: the first is marked, and the confirm that was pressed again for the results takes none.
+void NewCards(cMenuManager* p_menu)
+{
+	static int s_held = -1; // the cards held when the ones on show came
+	int held = OnCards() ? Held(Mine().cards) : -1;
+	if (held != s_held && held >= 0) {
+		Select(p_menu, eRowRacer);
+		s_quietUntil = Now() + c_quiet;
+	}
+	s_held = held;
+}
+
+void DrawCards()
+{
+	static const unsigned int c_colours[tTourCardCount] = {0xff8c1c18u, 0xff1c6c30u, 0xff55606cu, 0xff1c4c9cu, 0xff33281cu,
+		0xff1c7488u, 0xff94500cu,
+		0xff7a1c50u, 0xff4c6418u, 0xffa02c10u, 0xff6c4434u, 0xff5c2c94u, 0xff245c6cu, 0xff2c7c54u, 0xff8c2430u,
+		0xff74388cu, 0xffa0600cu, 0xff1c6c8cu, 0xff3c4c7cu, 0xff6c6018u};
+	cMenuManager* menu = gTheGameManager.pMenuManager;
+	const int selected = menu->Selected(menu->MenuDepth);
+	const sSeries& series = s_state.series;
+	int offered[Tour::CardsOffered];
+	Offered(offered);
+	char text[128];
+	Screen::Box(0.0f, 0.0f, 1.0f, 1.0f, 0xff0c1424u);
+	Screen::Text("PICK AN UPGRADE", 0.5f, 0.05f, 0.9f, 0xffffd820u, Screen::eCentre);
+	int due = Due(series, s_state.me) - Held(Mine().cards);
+	snprintf(text, sizeof(text), due > 1 ? "NEXT RACE: %s  -  %d PICKS LEFT" : "NEXT RACE: %s",
+		series.races[series.round].track == 5 ? "ROCKET RACER" : c_worlds[series.races[series.round].world], due);
+	Screen::Text(text, 0.5f, 0.13f, 0.4f, 0xffc0c0c0u, Screen::eCentre, 0.9f);
+	for (int i = 0; i < Tour::CardsOffered; i++) {
+		const int card = offered[i], held = Mine().cards[card], on = selected == eRowRacer + i;
+		const float x = c_cardX + c_cardStep * (float) i;
+		if (on) {
+			Screen::Box(x - 0.138f, 0.19f, x + 0.138f, 0.74f, 0xffffd820u);
+		}
+		Screen::Box(x - 0.13f, 0.2f, x + 0.13f, 0.73f, c_colours[card]);
+		Screen::Box(x - 0.13f, 0.34f, x + 0.13f, 0.56f, 0x90000000u);
+		Screen::Text(Tour::CardName(card), x, c_cardNameY, 0.55f, on ? 0xffffd820u : 0xffffffffu, Screen::eCentre, 0.23f);
+		char gain[Tour::StatLength], total[Tour::StatLength];
+		Tour::CardStats(card, held, gain, total);
+		Screen::Text(gain, x, 0.385f, 0.55f, 0xff80ff80u, Screen::eCentre, 0.235f);
+		Screen::Text(total, x, 0.47f, 0.4f, 0xffffffffu, Screen::eCentre, 0.235f);
+		snprintf(text, sizeof(text), "LEVEL %d OF %d", held + 1, Tour::CardMax(card));
+		Screen::Text(text, x, 0.6f, 0.35f, 0xffffffffu, Screen::eCentre, 0.23f);
+		// A stud for each level: those held, the one on offer, those to come.
+		const int most = Tour::CardMax(card);
+		for (int k = 0; k < most; k++) {
+			const float at = x + 0.036f * ((float) k - 0.5f * (float) (most - 1));
+			Screen::Box(at - 0.013f, 0.66f, at + 0.013f, 0.695f, k < held ? 0xffffffffu : k == held ? 0xffffd820u : 0x50ffffffu);
+		}
+	}
+	int length = snprintf(text, sizeof(text), Held(Mine().cards) ? "YOUR CARDS:" : "NO CARDS YET");
+	for (int i = 0; i < tTourCardCount && length < (int) sizeof(text); i++) {
+		if (Mine().cards[i]) {
+			length += snprintf(text + length, sizeof(text) - length, "  %s %d", Tour::CardName(i), Mine().cards[i]);
+		}
+	}
+	Screen::Text(text, 0.5f, 0.78f, 0.35f, 0xffc0c0c0u, Screen::eCentre, 0.94f);
+	Screen::Text("LEAVE", 0.5f, c_leaveY, 0.45f, selected == eRowLeave ? 0xffffd820u : 0xff808080u, Screen::eCentre);
+}
 float const c_codeX = 0.36f; // the code's middle; the invite link is at its right
 
 void Arrange(cMenuManager* p_menu)
@@ -697,6 +766,12 @@ void Arrange(cMenuManager* p_menu)
 		Narrow(p_menu->pStrings[s_page == ePageRacer ? (int) eRowName : (int) eRowWho], 0.325f); // the list is beside it
 	}
 	Place(p_menu, c_note, 0.5f, 0.53f, 0.5f, 1);
+	if (OnCards()) {
+		for (i = 0; i < Tour::CardsOffered; i++) {
+			Place(p_menu, eRowRacer + i, c_cardX + c_cardStep * (float) i, c_cardNameY, 0.55f, 1);
+		}
+		Place(p_menu, eRowLeave, 0.5f, c_leaveY, 0.45f, 1);
+	}
 }
 
 void MakeViews()
@@ -717,7 +792,7 @@ void MakeViews()
 
 void Models()
 {
-	if (s_page == ePageDoor || s_page == ePageWait) {
+	if (s_page == ePageDoor || s_page == ePageWait || OnCards()) { // models are drawn over everything
 		Close();
 		return;
 	}
@@ -829,6 +904,10 @@ int Change(int p_item, int p_step)
 			int at = (series.world * 4 + series.track - 1 + p_step + 20) % 20;
 			series.world = at / 4;
 			series.track = at % 4 + 1;
+		}
+		else if (p_item == eRowTrack && series.mode == eModeTour && !SeriesRunning(series)) {
+			const int kinds = Tour::MostRaces - Tour::LeastRaces + 1;
+			series.tourRaces = Tour::LeastRaces + (series.tourRaces - Tour::LeastRaces + p_step + kinds) % kinds;
 		}
 		else if (p_item == eRowTrack && series.mode == eModeLeague) {
 			series.world = (series.world + p_step + 5) % 5;
@@ -1078,6 +1157,7 @@ int ValidSeries(const sSeries& p_series)
 {
 	if (p_series.mode < 0 || p_series.mode >= eModeCount || p_series.world < 0 || p_series.world > 4 ||
 		p_series.track < 1 || p_series.track > 4 || p_series.count < 0 || p_series.count > c_maxRaces ||
+		p_series.tourRaces < Tour::LeastRaces || p_series.tourRaces > Tour::MostRaces ||
 		p_series.round < 0 || p_series.round > p_series.count) {
 		return 0;
 	}
@@ -1101,6 +1181,7 @@ void TakeSeries(const sSeries& p_series)
 	// Ready was for what was shown: a change takes it back.
 	// (A series that begins is not one.)
 	if (p_series.mode != own.mode || p_series.world != own.world || p_series.track != own.track ||
+		p_series.tourRaces != own.tourRaces ||
 		(SeriesRunning(p_series) ? p_series.round : 0) != (SeriesRunning(own) ? own.round : 0)) {
 		Mine().ready = 0;
 	}
@@ -1168,23 +1249,20 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps)
 	if (SeriesRunning(p_series)) {
 		return;
 	}
-	p_series.count = p_series.mode == eModeRace ? 1 : p_series.mode == eModeLeague ? 4 : 5;
+	p_series.count = p_series.mode == eModeRace ? 1 : p_series.mode == eModeLeague ? 4 : p_series.tourRaces;
 	p_series.round = 0;
 	p_series.seed = p_seed;
 	memset(p_series.points, 0, sizeof(p_series.points));
 	memset(p_series.extra, 0, sizeof(p_series.extra));
 	unsigned int random = p_seed;
-	static const int Worlds[c_maxRaces] = {tWorldSandyBay, tWorldArctic, tWorldDino, tWorldMars, tWorldXalax};
+	int worlds[c_maxRaces], tracks[c_maxRaces];
+	if (p_series.mode == eModeTour) { // as the one-player tour draws
+		Tour::DrawRaces(random, p_series.count, worlds, tracks);
+	}
 	for (int i = 0; i < p_series.count; i++) {
 		sRace& race = p_series.races[i];
-		race.world = p_series.world;
-		race.track = p_series.mode == eModeRace ? p_series.track : i + 1;
-		if (p_series.mode == eModeTour) {
-			// As the one-player tour draws: a track of each world, then Rocket Racer's.
-			random = random * 1103515245u + 12345u;
-			race.world = Worlds[i];
-			race.track = i == c_maxRaces - 1 ? 5 : 1 + (int) ((random >> 16) % 4);
-		}
+		race.world = p_series.mode == eModeTour ? worlds[i] : p_series.world;
+		race.track = p_series.mode == eModeRace ? p_series.track : p_series.mode == eModeTour ? tracks[i] : i + 1;
 		race.laps = p_laps > 0 && p_laps < 100 ? p_laps : DefaultNumberOfLapsPerTrack[race.world * 5 + race.track - 1];
 	}
 }
@@ -1331,6 +1409,7 @@ void Refresh(cMenuManager* p_menu)
 	Rows(p_menu);
 	Grey(p_menu);
 	Lines(p_menu);
+	NewCards(p_menu);
 	Arrange(p_menu); // every frame: a text that is set again loses its size and place, and the menu cuts it while it slides in
 	Models();
 }
@@ -1367,6 +1446,10 @@ void Close()
 
 int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
 {
+	if (OnCards() && p_item >= eRowRacer && p_item <= eRowReady) {
+		Select(p_menu, eRowRacer + (p_item - eRowRacer + p_step + Tour::CardsOffered) % Tour::CardsOffered);
+		return 1;
+	}
 	return Change(p_item, p_step);
 }
 
@@ -1491,6 +1574,10 @@ void Draw()
 		}
 	}
 	if (s_state.door || s_page == ePageWait) {
+		return;
+	}
+	if (OnCards()) {
+		DrawCards();
 		return;
 	}
 	if (s_page == ePageMain && InRoomByCode()) {

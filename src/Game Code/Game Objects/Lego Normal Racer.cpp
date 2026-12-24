@@ -204,9 +204,10 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 					Vector dir(0.0f, 0.0f, 1.0f);
 					m_pMiniFig->TellMiniFigAboutCarHit(&dir);
 					m_pCar->m_HitStrength = 0.0f;
-					m_pCar->DamageCar(p_time);
+					m_pCar->DamageCar(Tour::CrashDamage(this, p_time)); // PLUS: the cards
 					m_pCar->m_pRacer->TriggerShield(0.0f);
 					UpdateRage(0.2f);
+					Tour::Crashed(this); // PLUS
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
 					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
@@ -533,8 +534,12 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 			if (m_pCurrentMobile == m_pCar) {
 				cLegoCar* car = m_pCar;
 				p_b = p_b * 0.029297162f;
+				const float damage = Tour::WeaponDamage(this, p_b); // PLUS: the cards
+				if (damage < 0.0f) {
+					return;
+				}
 				Vector vel = car->GetVel();
-				car->DamageCar(p_b);
+				car->DamageCar(damage);
 				m_pCar->m_pRacer->TriggerShield(0.0f);
 				vel.x = vel.x * 0.5f;
 				cLegoCar* body = m_pCar;
@@ -550,7 +555,11 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 				cLegoCar* car = m_pCar;
 				Vector vel = car->GetVel();
 				p_b = p_b * 0.029297162f;
-				car->DamageCar(p_b * (1.0f / 10.0f)); // PORT: times the reciprocal, as VC6 compiled the division
+				const float damage = Tour::WeaponDamage(this, p_b * (1.0f / 10.0f)); // PLUS: the cards
+				if (damage < 0.0f) {
+					return;
+				}
+				car->DamageCar(damage); // PORT: times the reciprocal, as VC6 compiled the division
 				m_pCar->m_pRacer->TriggerShield(0.0f);
 				vel.x = vel.x * 0.5f;
 				cLegoCar* body = m_pCar;
@@ -564,8 +573,12 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 		case tWeaponSlizerDisk:
 			if (m_pCurrentMobile == m_pCar) {
 				cLegoCar* car = m_pCar;
+				const float damage = Tour::WeaponDamage(this, k_slizerDiskDamage); // PLUS: the cards
+				if (damage < 0.0f) {
+					return;
+				}
 				Vector vel = car->GetVel();
-				car->DamageCar(k_slizerDiskDamage);
+				car->DamageCar(damage);
 				m_pCar->m_pRacer->TriggerShield(0.0f);
 				vel.x = vel.x * 0.5f;
 				cLegoCar* body = m_pCar;

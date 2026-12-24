@@ -15,7 +15,7 @@ namespace Lobby
 {
 int IsCharacter(const sCharacterInfo& p_who); // its parts are among the game's
 enum eMode { eModeRace, eModeLeague, eModeTour, eModeCount };
-enum { c_maxRaces = 5, c_players = 8, c_nameWords = 24 };
+enum { c_maxRaces = 10, c_players = 8, c_nameWords = 24 };
 
 // A car and its driver. Plain 32-bit data: it goes over the wire as it is, and Valid() is asked of what arrives.
 struct sLoadout {
@@ -48,6 +48,7 @@ struct sRace {
 struct sSeries {
 	int mode, world, track; // the choice; a race uses world and track, a league the world
 	int count, round;       // races of the running series and those done; count 0: none running
+	int tourRaces;          // the choice: how long a tour is
 	sRace races[c_maxRaces];
 	unsigned int seed;
 	int points[c_players];  // by slot

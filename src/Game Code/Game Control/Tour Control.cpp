@@ -4,6 +4,7 @@
 
 #include "Game Code/Game Control/Tour Control.h"
 
+#include "Engine/Objects/CheckPoint.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/AI/Berg AI.h" // sAIEventData
 #include "Game Code/Front End/Secondaries.h"
@@ -23,20 +24,37 @@
 
 namespace
 {
+// What an offer of three is made of: one of each, as far as there are any left.
+enum eGroup { eBasic, eSpecial /* trade-offs and situational */, eSynergy };
+
 struct sTourCardInfo {
 	const char* m_Name;
 	const char* m_Text; // how it is used, where the player has to do something
 	int m_Max;
+	int m_Group;
 };
 
 const sTourCardInfo s_Cards[tTourCardCount] = {
-	{"ENGINE", "", 5},
-	{"GRIP TYRES", "", 4},
-	{"ARMOUR", "", 3},
-	{"TURBO", "", 3},
-	{"OIL SLICK", "Fire with no weapon", 3},
-	{"ICE SPIKES", "Fire with no weapon", 3},
-	{"MARS SHIELD", "", 2},
+	{"ENGINE", "", 4, eBasic},
+	{"GRIP TYRES", "", 2, eBasic},
+	{"ARMOUR", "", 3, eBasic},
+	{"TURBO", "", 3, eBasic},
+	{"OIL SLICK", "Fire with no weapon", 3, eBasic},
+	{"ICE SPIKES", "Fire with no weapon", 3, eBasic},
+	{"MARS SHIELD", "", 2, eBasic},
+	{"TURBO ENGINE", "", 2, eSpecial},
+	{"OFF-ROAD TYRES", "", 2, eSpecial},
+	{"NITRO", "", 2, eSpecial},
+	{"SCRAPPER", "", 2, eSpecial},
+	{"LUCKY DIP", "", 2, eSpecial},
+	{"UNDERDOG", "", 2, eSpecial},
+	{"HEAD START", "", 2, eSpecial},
+	{"DOUBLE SHOT", "", 2, eSpecial},
+	{"LUCKY BRICKS", "", 2, eSynergy},
+	{"TRIGGER HAPPY", "", 2, eSynergy},
+	{"CLEAN RUN", "", 2, eSynergy},
+	{"BRICK ARMOUR", "", 2, eSynergy},
+	{"HOARDER", "", 2, eSynergy},
 };
 
 int s_Active;
@@ -50,6 +68,17 @@ float s_BlockLeft[Tour::Players]; // the shield is up
 float s_BlockWait[Tour::Players]; // until it is charged again
 int s_IceNext[Tour::Players];     // with both oil and ice, which is next
 int s_OfferRace;   // the race the offered cards were drawn before (0: none)
+// All of these are game state: the netcode's snapshots take them back with the rest.
+int s_Started[Tour::Players];      // HEAD START has seen the race
+int s_Lap[Tour::Players];          // the highest it has seen
+float s_Clean[Tour::Players];      // seconds of CLEAN RUN
+float s_ScrapWait[Tour::Players];  // until SCRAPPER pays again
+float s_Guard[Tour::Players];      // BRICK ARMOUR has just paid for a hit
+int s_Shots[Tour::Players];        // weapons fired, for DOUBLE SHOT
+int s_Again[Tour::Players];        // the kind it is about to hand back (0: none)
+float s_AgainWait[Tour::Players];  // how long it keeps trying
+int s_Spare[Tour::Players];        // the weapon held is that one: it does not count
+int s_Dropping[Tour::Players];     // an oil or ice card is firing: not a weapon of the player's own
 
 int Draw(int p_count)
 {
@@ -62,6 +91,28 @@ float Capped(float p_value)
 	return p_value > 1.0f ? 1.0f : p_value;
 }
 
+// By the number of cards held. The car's torque bonus is twice an engine upgrade; "+20" on a card is 0.2 of torque.
+float Engine(int p_held) { return 0.1f * (float) p_held; }
+float TurboEngine(int p_held) { return 0.175f * (float) p_held; }
+float OffRoadEngine(int p_held) { return -0.05f * (float) p_held; }
+float Grip(int p_held) { return 0.3f * (float) p_held; }
+float Armour(int p_held) { return 0.25f * (float) p_held; } // of all damage
+float BoostFill(int p_held) { return 25.0f / (float) p_held; } // seconds
+float DropEvery(int p_held) { return 8.0f / (float) p_held; }
+float BlockEvery(int p_held) { return 12.0f / (float) p_held; }
+float Underdog(int p_held) { return p_held > 1 ? 0.5f : p_held ? 0.3f : 0.0f; }
+float Hoarder(int p_held) { return p_held > 1 ? 0.35f : p_held ? 0.2f : 0.0f; }
+float CleanRate(int p_held) { return p_held > 1 ? 0.03f : 0.02f; }
+float CleanMost(int p_held) { return p_held > 1 ? 0.5f : 0.3f; }
+float Trigger(int p_held) { return p_held > 1 ? 0.4f : p_held ? 0.25f : 0.0f; }
+float BrickCost(int p_held) { return p_held > 1 ? 0.06f : 0.1f; } // of the meter, per point of damage
+int DoubleEvery(int p_held) { return p_held > 1 ? 2 : 3; }
+
+// All the engine cards together.
+const float c_mostTorque = 1.2f;
+
+int Rounded(float p_value) { return (int) (p_value + 0.5f); }
+
 } // namespace
 
 void Tour::ResetRace()
@@ -70,6 +121,16 @@ void Tour::ResetRace()
 	memset(s_BlockLeft, 0, sizeof(s_BlockLeft));
 	memset(s_BlockWait, 0, sizeof(s_BlockWait));
 	memset(s_IceNext, 0, sizeof(s_IceNext));
+	memset(s_Started, 0, sizeof(s_Started));
+	memset(s_Lap, 0, sizeof(s_Lap));
+	memset(s_Clean, 0, sizeof(s_Clean));
+	memset(s_ScrapWait, 0, sizeof(s_ScrapWait));
+	memset(s_Guard, 0, sizeof(s_Guard));
+	memset(s_Shots, 0, sizeof(s_Shots));
+	memset(s_Again, 0, sizeof(s_Again));
+	memset(s_AgainWait, 0, sizeof(s_AgainWait));
+	memset(s_Spare, 0, sizeof(s_Spare));
+	memset(s_Dropping, 0, sizeof(s_Dropping));
 }
 
 int Tour::Offered()
@@ -118,24 +179,44 @@ int Tour::CardMax(int p_card)
 	return s_Cards[p_card].m_Max;
 }
 
+namespace
+{
+// Three different cards for one who holds p_held: a basic, a trade-off or situational one, and one that builds on what he
+// has (the next level of a card of his, or a synergy card). p_random is the draw's own generator.
+void DrawCards(unsigned int& p_random, const int* p_held, int* p_offered)
+{
+	int taken[tTourCardCount] = {};
+	const auto draw = [&p_random](int p_most) {
+		p_random = p_random * 1103515245u + 12345u;
+		return (int) ((p_random >> 16) % (unsigned int) p_most);
+	};
+	const int followUp = draw(2);
+	for (int slot = 0; slot < Tour::CardsOffered; slot++) {
+		int pool[tTourCardCount];
+		int count = 0;
+		// What the place is for; if nothing of that is left, any card.
+		for (int pass = 0; pass < 3 && !count; pass++) {
+			for (int i = 0; i < tTourCardCount; i++) {
+				if (taken[i] || p_held[i] >= s_Cards[i].m_Max) {
+					continue;
+				}
+				const int fits = pass == 2 || (slot < 2 ? s_Cards[i].m_Group == slot
+													: pass == 0 && followUp ? p_held[i] > 0 : s_Cards[i].m_Group == eSynergy);
+				if (fits) {
+					pool[count++] = i;
+				}
+			}
+		}
+		p_offered[slot] = pool[draw(count)]; // twenty kinds: the picks of the longest tour cannot use them up
+		taken[p_offered[slot]] = 1;
+	}
+}
+} // namespace
+
 void Tour::NetOffer(unsigned int p_seed, int p_round, int p_player, const int* p_held, int* p_offered)
 {
 	unsigned int random = p_seed + 0x9e3779b9u * (unsigned int) (p_round * Players + p_player + 1);
-	int pool[tTourCardCount];
-	int count = 0;
-	for (int i = 0; i < tTourCardCount; i++) {
-		if (p_held[i] < s_Cards[i].m_Max) {
-			pool[count++] = i;
-		}
-	}
-	for (int slot = 0; slot < CardsOffered; slot++) {
-		random = random * 1103515245u + 12345u;
-		int pick = count ? (int) ((random >> 16) % (unsigned int) count) : 0;
-		p_offered[slot] = count ? pool[pick] : 0;
-		if (count) {
-			pool[pick] = pool[--count];
-		}
-	}
+	DrawCards(random, p_held, p_offered);
 }
 
 int Tour::Active()
@@ -162,20 +243,57 @@ void Tour::Start()
 	s_OfferRace = 0;
 	ResetRace();
 
-	static const int Worlds[RaceCount] = {tWorldSandyBay, tWorldArctic, tWorldDino, tWorldMars, tWorldXalax};
-	for (int i = 0; i < RaceCount; i++) {
-		int track = i == RaceCount - 1 ? 5 : 1 + Draw(4); // track 5 is a boss race (Sandy Bay has none)
-		gpRaceData->LeagueWorldIDs[i] = Worlds[i];
-		gpRaceData->LeagueTrackIDs[i] = track;
-		gpRaceData->LeagueNumLaps[i] = DefaultNumberOfLapsPerTrack[Worlds[i] * 5 + track - 1];
+	int races = HasCommandLineSwitch("/tourraces") ? GetCommandLineSwitchInt("/tourraces") : UsualRaces;
+	races = races < LeastRaces ? LeastRaces : races > MostRaces ? MostRaces : races;
+	int worlds[MostRaces], tracks[MostRaces];
+	DrawRaces(s_Random, races, worlds, tracks);
+	for (int i = 0; i < races; i++) {
+		gpRaceData->LeagueWorldIDs[i] = worlds[i];
+		gpRaceData->LeagueTrackIDs[i] = tracks[i];
+		gpRaceData->LeagueNumLaps[i] = DefaultNumberOfLapsPerTrack[worlds[i] * 5 + tracks[i] - 1];
 	}
 	gpRaceData->RaceType = tRaceTypeLeague;
-	gpRaceData->NumLeagueRaces = RaceCount;
+	gpRaceData->NumLeagueRaces = races;
 	gpRaceData->CurrLeagueRace = 0;
 	gpRaceData->NumLeagueWins = 0;
 	gpRaceData->WorldID = gpRaceData->LeagueWorldIDs[0];
 	gpRaceData->TrackID = gpRaceData->LeagueTrackIDs[0];
 	gpRaceData->NumberOfLaps = gpRaceData->LeagueNumLaps[0];
+}
+
+void Tour::DrawRaces(unsigned int& p_random, int p_count, int* p_worlds, int* p_tracks)
+{
+	static const int Worlds[5] = {tWorldSandyBay, tWorldArctic, tWorldDino, tWorldMars, tWorldXalax};
+	const int xalax = 4; // of those
+	const auto draw = [&p_random](int p_most) {
+		p_random = p_random * 1103515245u + 12345u;
+		return (int) ((p_random >> 16) % (unsigned int) p_most);
+	};
+	const int plain = p_count - 1;
+	int visited[5] = {0, 0, 0, 0, 0}; // the track of a world's first turn
+	int bag[5], before = -1;
+	for (int i = 0; i < plain; i++) {
+		if (i % 5 == 0) {
+			// Every world once, in a new order: not one twice in a row, and not Xalax right before Rocket Racer's there.
+			const int last = plain - i <= 5 ? plain - i - 1 : -1;
+			do {
+				for (int k = 0; k < 5; k++) {
+					const int other = draw(k + 1);
+					bag[k] = bag[other];
+					bag[other] = k;
+				}
+			} while (bag[0] == before || (last >= 0 && bag[last] == xalax));
+		}
+		const int world = bag[i % 5];
+		// Tracks 1 to 4; 5 is a boss race. A second turn is on another one, so no race comes twice.
+		const int track = visited[world] ? 1 + (visited[world] + draw(3)) % 4 : 1 + draw(4);
+		visited[world] = track;
+		p_worlds[i] = Worlds[world];
+		p_tracks[i] = track;
+		before = world;
+	}
+	p_worlds[plain] = tWorldXalax;
+	p_tracks[plain] = 5;
 }
 
 int Tour::Cards(int p_card, int p_player)
@@ -189,19 +307,7 @@ void Tour::Offer()
 		return; // the same cards after an action replay
 	}
 	s_OfferRace = gpRaceData->CurrLeagueRace;
-	int pool[tTourCardCount];
-	int count = 0;
-	for (int i = 0; i < tTourCardCount; i++) {
-		if (s_Cards_[0][i] < s_Cards[i].m_Max) {
-			pool[count++] = i;
-		}
-	}
-	// Four picks cannot use up the pool: at least CardsOffered kinds are left.
-	for (int slot = 0; slot < CardsOffered; slot++) {
-		int pick = Draw(count);
-		s_Offered[slot] = pool[pick];
-		pool[pick] = pool[--count];
-	}
+	DrawCards(s_Random, s_Cards_[0], s_Offered);
 }
 
 int Tour::OfferedCard(int p_slot)
@@ -224,10 +330,110 @@ const char* Tour::CardText(int p_card)
 	return s_Cards[p_card].m_Text;
 }
 
+void Tour::CardStats(int p_card, int p_held, char* p_gain, char* p_total)
+{
+	// No "%" in these: the menu's font has none.
+	const int next = p_held + 1;
+	const auto say = [&](const char* p_first, const char* p_second) {
+		snprintf(p_gain, StatLength, "%s", p_first);
+		snprintf(p_total, StatLength, "%s", p_second);
+	};
+	switch (p_card) {
+	case tTourCardEngine:
+		say("+20 ENGINE", "");
+		snprintf(p_total, StatLength, "+%d IN ALL", Rounded(200.0f * Engine(next)));
+		break;
+	case tTourCardTurboEngine:
+		say("+35 ENGINE", "+50 CRASH DAMAGE");
+		break;
+	case tTourCardOffRoad:
+		say("-40 OFF-ROAD DRAG", "-10 ENGINE");
+		break;
+	case tTourCardNitro:
+		say("+30 BOOST POWER", next > 1 ? "BOOST LASTS 3 S" : "BOOST LASTS 4 S");
+		break;
+	case tTourCardScrapper:
+		say("+20 BOOST PER CRASH", "+40 CRASH DAMAGE");
+		break;
+	case tTourCardLuckyDip:
+		say("BETTER POWERUPS", next > 1 ? "AS IF 2 BACK" : "AS IF 1 PLACE BACK");
+		break;
+	case tTourCardUnderdog:
+		say(next > 1 ? "+50 ENGINE" : "+30 ENGINE", "IN THE BACK HALF");
+		break;
+	case tTourCardHeadStart:
+		say("FULL BOOST", next > 1 ? "EVERY LAP" : "AT THE START");
+		break;
+	case tTourCardDoubleShot:
+		say(next > 1 ? "EVERY 2ND WEAPON" : "EVERY 3RD WEAPON", "FIRES TWICE");
+		break;
+	case tTourCardLuckyBricks:
+		say(next > 1 ? "EVEN BETTER" : "FULLER BOOST METER", next > 1 ? "POWERUPS" : "BETTER POWERUPS");
+		break;
+	case tTourCardTrigger:
+		say(next > 1 ? "+40 BOOST" : "+25 BOOST", "PER WEAPON FIRED");
+		break;
+	case tTourCardCleanRun:
+		say(next > 1 ? "+3 ENGINE A SECOND" : "+2 ENGINE A SECOND", next > 1 ? "UNTIL HIT MAX +50" : "UNTIL HIT MAX +30");
+		break;
+	case tTourCardBrickArmour:
+		say(next > 1 ? "HITS COST LESS" : "WEAPON HITS USE", next > 1 ? "-40 BOOST USED" : "BOOST NOT BRICKS");
+		break;
+	case tTourCardHoarder:
+		say(next > 1 ? "+35 ENGINE" : "+20 ENGINE", "HOLDING A WEAPON");
+		break;
+	case tTourCardGrip: { // the surface's grip, about 1 on a road, gets half the upgrade, no further than 1.2 (GetSurfaceGrip)
+		const int gain = Rounded(50.0f * (Grip(next) - Grip(p_held)));
+		const int before = Rounded(50.0f * Grip(p_held)), after = Rounded(50.0f * Grip(next));
+		const int road = (after < 20 ? after : 20) - (before < 20 ? before : 20);
+		if (road == gain) {
+			snprintf(p_gain, StatLength, "+%d GRIP", gain);
+			snprintf(p_total, StatLength, "+%d IN ALL", after);
+		}
+		else {
+			snprintf(p_gain, StatLength, "+%d OFF ROAD", gain);
+			snprintf(p_total, StatLength, road ? "+%d ON ROAD" : "NONE ON ROAD", road);
+		}
+		break;
+	}
+	case tTourCardShield:
+		say("-25 ALL DAMAGE", "");
+		snprintf(p_total, StatLength, "-%d IN ALL", Rounded(100.0f * Armour(next)));
+		break;
+	case tTourCardTurbo:
+		snprintf(p_gain, StatLength, "BOOST FILLS IN %d S", Rounded(BoostFill(next)));
+		if (p_held) {
+			snprintf(p_total, StatLength, "NOW %d S", Rounded(BoostFill(p_held)));
+		}
+		else {
+			snprintf(p_total, StatLength, "BY ITSELF");
+		}
+		break;
+	case tTourCardOil:
+	case tTourCardIce:
+	case tTourCardBlock: {
+		const float every = p_card == tTourCardBlock ? BlockEvery(next) : DropEvery(next);
+		if (p_held) {
+			const float now = p_card == tTourCardBlock ? BlockEvery(p_held) : DropEvery(p_held);
+			snprintf(p_gain, StatLength, "EVERY %d S", Rounded(every));
+			snprintf(p_total, StatLength, "NOW %d S", Rounded(now));
+		}
+		else {
+			snprintf(p_gain, StatLength, p_card == tTourCardBlock ? "BLOCKS A WEAPON" : "FIRE TO DROP IT");
+			snprintf(p_total, StatLength, "EVERY %d S", Rounded(every));
+		}
+		break;
+	}
+	}
+}
+
 const char* Tour::NextRaceName(int p_race)
 {
-	static const char* const Names[RaceCount] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "ROCKET RACER"};
-	return Names[p_race];
+	static const char* const Names[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
+	if (p_race == gpRaceData->NumLeagueRaces - 1) {
+		return "ROCKET RACER";
+	}
+	return Names[gpRaceData->LeagueWorldIDs[p_race]]; // eWorld counts in this order
 }
 
 void Tour::Summary(char* p_out, int p_size)
@@ -249,17 +455,14 @@ void Tour::Summary(char* p_out, int p_size)
 float Tour::EngineUpgrade(int p_player)
 {
 	ResetRace(); // the race setup asks once per race
-	return Capped(0.2f * (float) Cards(tTourCardEngine, p_player));
+	const float upgrade = Engine(Cards(tTourCardEngine, p_player)) + TurboEngine(Cards(tTourCardTurboEngine, p_player)) +
+						  OffRoadEngine(Cards(tTourCardOffRoad, p_player));
+	return upgrade > 0.5f * c_mostTorque ? 0.5f * c_mostTorque : upgrade;
 }
 
 float Tour::WheelUpgrade(int p_player)
 {
-	return Capped(0.3f * (float) Cards(tTourCardGrip, p_player));
-}
-
-float Tour::ShieldUpgrade(int p_player)
-{
-	return Capped(0.4f * (float) Cards(tTourCardShield, p_player));
+	return Grip(Cards(tTourCardGrip, p_player));
 }
 
 void Tour::RaceFinished(int p_playerWon)
@@ -287,6 +490,42 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 	if (s_DropWait[player] > 0.0f) {
 		s_DropWait[player] -= p_time;
 	}
+	if (s_ScrapWait[player] > 0.0f) {
+		s_ScrapWait[player] -= p_time;
+	}
+	if (s_Guard[player] > 0.0f) {
+		s_Guard[player] -= p_time;
+	}
+	const int clean = Cards(tTourCardCleanRun, player);
+	if (clean && CleanRate(clean) * s_Clean[player] < CleanMost(clean)) {
+		s_Clean[player] += p_time;
+	}
+	const int start = Cards(tTourCardHeadStart, player);
+	if (start && p_racer->m_pRaceProgress) {
+		const int lap = p_racer->m_pRaceProgress->GetLap();
+		if (!s_Started[player] || (start > 1 && lap > s_Lap[player])) {
+			p_racer->UpdateRage(1.0f);
+			s_Started[player] = 1;
+			s_Lap[player] = lap;
+		}
+	}
+	if (s_Again[player]) { // DOUBLE SHOT: the same again, once the first shot is gone
+		cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
+		s_AgainWait[player] -= p_time;
+		if (!weapons->DoesRacerHaveAWeapon(p_racer)) {
+			sAIEventData data;
+			data.m_pRacer = p_racer;
+			data.m_WeaponType = s_Again[player];
+			weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
+			if (weapons->DoesRacerHaveAWeapon(p_racer)) {
+				s_Again[player] = 0;
+				s_Spare[player] = 1;
+			}
+		}
+		if (s_AgainWait[player] <= 0.0f) {
+			s_Again[player] = 0;
+		}
+	}
 	if (s_BlockLeft[player] > 0.0f) {
 		s_BlockLeft[player] -= p_time;
 	}
@@ -295,7 +534,7 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 	}
 	int turbo = Cards(tTourCardTurbo, player);
 	if (turbo && p_racer->m_RageBoost == 0.0f) {
-		p_racer->UpdateRage(p_time * 0.04f * (float) turbo); // full after 25 s with one card
+		p_racer->UpdateRage(p_time / BoostFill(turbo));
 	}
 }
 
@@ -358,8 +597,10 @@ void Tour::Fire(cLegoRacer* p_racer)
 	data.m_pRacer = p_racer;
 	data.m_WeaponType = drop;
 	weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
+	s_Dropping[player] = 1;
 	weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, p_racer);
-	s_DropWait[player] = 8.0f / (float) (drop == tWeaponOilSlick ? oil : ice);
+	s_Dropping[player] = 0;
+	s_DropWait[player] = DropEvery(drop == tWeaponOilSlick ? oil : ice);
 }
 
 int Tour::BlockHit(cLegoRacer* p_racer)
@@ -374,8 +615,142 @@ int Tour::BlockHit(cLegoRacer* p_racer)
 			return 0;
 		}
 		s_BlockLeft[player] = 2.5f;
-		s_BlockWait[player] = 12.0f / (float) count;
+		s_BlockWait[player] = BlockEvery(count);
 	}
 	p_racer->TriggerShield(0.0f);
 	return 1;
+}
+
+float Tour::EngineBonus(cLegoRacer* p_racer, float p_bonus)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return 0.0f;
+	}
+	float bonus = 0.0f;
+	const int under = Cards(tTourCardUnderdog, player);
+	if (under && p_racer->m_pRaceProgress && 2 * p_racer->m_pRaceProgress->GetRacePosition() > gpRaceData->NumberOfRacers) {
+		bonus += Underdog(under);
+	}
+	const int clean = Cards(tTourCardCleanRun, player);
+	if (clean) {
+		const float built = CleanRate(clean) * s_Clean[player];
+		bonus += built > CleanMost(clean) ? CleanMost(clean) : built;
+	}
+	const int hoard = Cards(tTourCardHoarder, player);
+	if (hoard) {
+		cLegoWeapon* held = gTheGameManager.pWeaponsManager->DoesRacerHaveAWeapon(p_racer);
+		if (held && held->m_State == tWeaponStateReady) {
+			bonus += Hoarder(hoard);
+		}
+	}
+	const float room = c_mostTorque - p_bonus;
+	return bonus < room ? bonus : room > 0.0f ? room : 0.0f;
+}
+
+float Tour::BoostBonus(cLegoRacer* p_racer)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	return player < 0 ? 0.0f : 0.3f * (float) Cards(tTourCardNitro, player);
+}
+
+float Tour::BoostDrain(cLegoRacer* p_racer)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	const int nitro = player < 0 ? 0 : Cards(tTourCardNitro, player);
+	return nitro > 1 ? 1.0f / 3.0f : nitro ? 0.25f : 0.2f;
+}
+
+float Tour::Drag(cLegoRacer* p_racer, float p_drag)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	const int tyres = player < 0 ? 0 : Cards(tTourCardOffRoad, player);
+	return tyres ? p_drag * (1.0f - 0.4f * (float) tyres) : p_drag;
+}
+
+float Tour::CrashDamage(cLegoRacer* p_racer, float p_damage)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return p_damage;
+	}
+	const float more = 1.0f + 0.5f * (float) Cards(tTourCardTurboEngine, player) + 0.4f * (float) Cards(tTourCardScrapper, player);
+	return p_damage * more * (1.0f - Armour(Cards(tTourCardShield, player)));
+}
+
+void Tour::Crashed(cLegoRacer* p_racer)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return;
+	}
+	s_Clean[player] = 0.0f;
+	const int scrapper = Cards(tTourCardScrapper, player);
+	if (scrapper && s_ScrapWait[player] <= 0.0f) {
+		p_racer->UpdateRage(0.2f * (float) scrapper);
+		s_ScrapWait[player] = 1.0f;
+	}
+}
+
+float Tour::WeaponDamage(cLegoRacer* p_racer, float p_damage)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return p_damage;
+	}
+	if (s_Guard[player] > 0.0f) {
+		return -1.0f;
+	}
+	p_damage *= 1.0f - Armour(Cards(tTourCardShield, player));
+	const int brick = Cards(tTourCardBrickArmour, player);
+	const float cost = brick ? BrickCost(brick) * p_damage : 0.0f;
+	if (brick && p_racer->GetRage() >= cost) {
+		p_racer->UpdateRage(-cost);
+		s_Guard[player] = 1.5f;
+		s_Clean[player] *= 0.5f;
+		p_racer->TriggerShield(0.0f);
+		return -1.0f;
+	}
+	s_Clean[player] = 0.0f;
+	return p_damage;
+}
+
+int Tour::PowerupShift(cLegoRacer* p_racer)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return 0;
+	}
+	int shift = Cards(tTourCardLuckyDip, player);
+	const int bricks = Cards(tTourCardLuckyBricks, player);
+	if (bricks) {
+		const float meter = p_racer->GetRage();
+		shift += meter >= 1.0f ? bricks + 1 : meter >= 0.5f ? bricks : 0;
+	}
+	const int most = gpRaceData->NumberOfRacers <= 4 ? 2 : 3;
+	return shift > most ? most : shift;
+}
+
+void Tour::Used(cLegoRacer* p_racer, int p_weapon)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	if (player < 0) {
+		return;
+	}
+	const int trigger = Cards(tTourCardTrigger, player);
+	if (trigger) {
+		p_racer->UpdateRage(s_Dropping[player] ? 0.25f * Trigger(trigger) : Trigger(trigger));
+	}
+	if (s_Dropping[player]) {
+		return;
+	}
+	const int twice = Cards(tTourCardDoubleShot, player);
+	if (s_Spare[player]) {
+		s_Spare[player] = 0;
+	}
+	else if (twice && ++s_Shots[player] >= DoubleEvery(twice)) {
+		s_Shots[player] = 0;
+		s_Again[player] = p_weapon;
+		s_AgainWait[player] = 5.0f;
+	}
 }
