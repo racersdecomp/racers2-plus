@@ -7,6 +7,7 @@
 #include "Engine/Render/Models.h"
 #include "Engine/Render/Overlay Props.h"
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "port/touch.h" // PLUS
 #include "Engine/Render/Screen Shape.h"
 #include "Engine/Render/Particle.h" // cParticle (RenderParticle / RenderParticleSetup)
 #include "Engine/Windows/Window Setup.h"
@@ -1504,6 +1505,9 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		float inset = (float) PlusSettings::UiOffset() * 0.01f;
 		viewPos.m_X -= (float) ScreenShape::Side() * inset * m_View.m_Size.m_X;
 		viewPos.m_Y -= (float) ScreenShape::Rise() * inset * m_View.m_Size.m_Y;
+		if (Touch::Shown() == 2 && ScreenShape::Side() == 1 && ScreenShape::Rise() == 1) {
+			viewPos.m_X -= m_View.m_Size.m_Y * 0.44f; // the map: beside the pedals on the screen, not under them
+		}
 	}
 	// original: listing 0x4df3db emits cmp dword ptr [esi+0x40], ebx (0) before fld [esi+0x40] (same bit-pattern float test as FLOAT_BITS in 0x4df7d0)
 	if (*(int*) &sprite->Angle != 0) {

@@ -4,6 +4,9 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h> // the system's entry point: calls main() below
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +32,7 @@ static SDL_AtomicInt s_mouseX, s_mouseY, s_mouseWheel, s_movedX, s_movedY;
 static float s_mousePart[5]; // what is left of each below one, where the system reports fractions
 static unsigned char s_mouseButtons[4];
 static Uint64 s_mousePressed[4]; // when each last went down: a click can be over before it is read
+static unsigned char s_mouseRead[4]; // and has been, in this frame: a menu reads the devices several times in one
 static float s_pointerX = -1.0f, s_pointerY;
 static int s_padPressed; // since the last PadHit
 static SDL_AtomicInt s_interrupted; // PLUS: since the last Interrupted()
@@ -119,6 +123,7 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 			s_mouseButtons[button] = p_event->button.down ? 0x80 : 0;
 			if (p_event->button.down) {
 				s_mousePressed[button] = SDL_GetTicks();
+				s_mouseRead[button] = 0;
 			}
 		}
 		break;
@@ -131,6 +136,9 @@ static bool SDLCALL InputWatch(void*, SDL_Event* p_event)
 		break;
 	case SDL_EVENT_JOYSTICK_REMOVED:
 		SDL_SetAtomicInt(&s_interrupted, 1);
+		break;
+	case SDL_EVENT_FINGER_DOWN: // it is a mouse too: SDL sees to that
+		s_padPressed = 1;
 		break;
 	case SDL_EVENT_WINDOW_FOCUS_LOST:
 		memset(s_keys, 0, sizeof(s_keys));
@@ -645,6 +653,11 @@ int PollEvent(sEvent* p_event)
 
 		if (!SDL_PollEvent(&event)) {
 			UpdatePads();
+			for (int i = 0; i < 4; i++) { // a frame has gone
+				if (s_mousePressed[i] && SDL_GetTicks() - s_mousePressed[i] >= (s_mouseRead[i] ? 100u : 400u)) {
+					s_mousePressed[i] = 0;
+				}
+			}
 			return 0;
 		}
 
@@ -922,10 +935,10 @@ void ReadMouse(sMouse* p_mouse)
 	p_mouse->m_Wheel = SDL_SetAtomicInt(&s_mouseWheel, 0);
 	memcpy(p_mouse->m_Buttons, s_mouseButtons, sizeof(s_mouseButtons));
 	for (int i = 0; i < 4; i++) {
-		if (s_mousePressed[i] && SDL_GetTicks() - s_mousePressed[i] < 100) {
+		if (s_mousePressed[i]) {
 			p_mouse->m_Buttons[i] = 0x80;
+			s_mouseRead[i] = 1;
 		}
-		s_mousePressed[i] = 0;
 	}
 }
 
@@ -944,6 +957,30 @@ int PointerPosition(float* p_x, float* p_y)
 	*p_x = s_pointerX / width;
 	*p_y = s_pointerY / height;
 	return 1;
+}
+
+#ifdef __EMSCRIPTEN__
+// Bits 0 to 9: the race's buttons; 10 to 16: the menus'; 17 to 20: left, right, up, down; 21 to 28: the wheel, signed; 29:
+// the controls are shown, 30: and lie on the picture.
+EM_JS(int, PageTouch, (int p_set), { return Module["touch"] ? Module["touch"](p_set) | 0 : 0; });
+#endif
+
+int ReadTouch(eTouchSet p_set, sTouch* p_touch)
+{
+	memset(p_touch, 0, sizeof(*p_touch));
+#ifdef __EMSCRIPTEN__
+	int held = Replay::Active() ? 0 : PageTouch(p_set);
+	if (held) {
+		p_touch->m_Race = held & 0x3ff;
+		p_touch->m_Menu = held >> 10 & 0x7f;
+		p_touch->m_Across = (held >> 18 & 1) - (held >> 17 & 1);
+		p_touch->m_Down = (held >> 20 & 1) - (held >> 19 & 1);
+		p_touch->m_Steer = (float) (signed char) (held >> 21 & 0xff) / 127.0f;
+		p_touch->m_Shown = held >> 30 & 1 ? 2 : held >> 29 & 1;
+		return 1;
+	}
+#endif
+	return 0;
 }
 
 int GamepadCount()

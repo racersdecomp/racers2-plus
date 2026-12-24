@@ -91,6 +91,7 @@ void SetKey(int p_key, int p_down); // netplay's test scripts
 void SetMouse(float p_x, float p_y, int p_button, int p_down); // the same: parts of the window's size; button 0 left, 1 right
 void SetPad(int p_button, int p_down); // the same, a pad of its own: 0 A, 1 B, 6 Start, 11 to 14 up, down, left, right (SDL's)
 // The same for A, B or Start of any recognised pad: skips a movie, as Escape does (a Steam Deck has no keyboard).
+// So does a finger on the screen.
 int PadHit();
 
 struct sMouse {
@@ -101,6 +102,18 @@ void ReadMouse(sMouse* p_mouse);
 // Where the system's pointer is in the window, in parts of its size. 0: there is none (fullscreen, or it has not been here):
 // then how many pixels the mouse has moved since the last call.
 int PointerPosition(float* p_x, float* p_y);
+
+// On-screen controls, drawn by the page around the browser build (WEB.md "Touch"). p_set: the ones that are needed now. 0: nothing is
+// held, or there are none here.
+enum eTouchSet { eTouch_Nothing, eTouch_Menu, eTouch_Drive, eTouch_Explore /* and talk */, eTouch_Builder /* a menu, and turn a brick */, eTouch_Code /* letters */ };
+struct sTouch {
+	float m_Steer;         // -1 left to 1 right
+	unsigned int m_Race;   // the race's buttons 0 to 9; eTouch_Code: the letter that is held
+	int m_Across, m_Down;  // the menus' arrows, -1 to 1
+	unsigned int m_Menu;   // the menus' buttons 0 to 6 (Secondary Controls.cpp)
+	int m_Shown;           // the controls are on the screen; 2: and on the picture
+};
+int ReadTouch(eTouchSet p_set, sTouch* p_touch);
 
 // Pads and joysticks, numbered from 0. The count grows when another is plugged in (seen by PollEvent); one unplugged
 // reads as at rest until another is plugged in, which takes its number: first the number of one of its own name, then

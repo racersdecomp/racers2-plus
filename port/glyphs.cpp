@@ -340,6 +340,40 @@ void DrawKey(int p_key, const wchar_t* p_name)
 	}
 }
 
+// The controls on the screen (the site's TouchControls.svelte), as lines on a grid of 48. A point is four digits, a comma ends the line.
+const char* const c_touch[Input::eAction_Count] = {
+	"301217243036", "183031241812", "24382412,122424113624" /* go */, "241424272427,24342434,150915391539,330933393339" /* handbrake */,
+	"24102434,132424353524" /* reverse */, "24062817391235233928293132422435173810341226082011192017" "2406" /* weapon */,
+	"122424123624,123624243636" /* boost */, "091139113931223114391431093109110911" /* talk */, "0814401440320832081408" "14,24322438",
+	"140624063406,14421442,24082440,08244024", "24082440,08244024", "18141834,30143034", "123024173630", "121824313618",
+	"301217243036", "183031241812", "112520353613" /* confirm */, "181209211830,1021292133243730363532383839" "2339" /* back */,
+	"271417242734,33163332", "211431242134,15161532", "141214222422,1522231731173624372830362438" "1534",
+	"341234222422,3322251717171224112818362438" "3334"
+};
+
+void DrawTouch(int p_action)
+{
+	static const sColour s_green = {52, 148, 66}, s_red = {176, 48, 44};
+	Disc(32, 32, 29, c_rim);
+	Disc(32, 32, 26, p_action == Input::eAction_Accelerate || p_action == Input::eAction_Confirm ? s_green : p_action == Input::eAction_Reverse ? s_red : c_dark);
+	float x0 = -1, y0 = 0;
+	for (const char* s = c_touch[p_action]; *s;) {
+		if (*s == ',') {
+			x0 = -1;
+			s++;
+			continue;
+		}
+		float x1 = 32 + ((s[0] - '0') * 10 + s[1] - '0' - 24) * 1.1f;
+		float y1 = 32 + ((s[2] - '0') * 10 + s[3] - '0' - 24) * 1.1f;
+		if (x0 >= 0) {
+			Line(x0, y0, x1, y1, 2.6f, c_white);
+		}
+		x0 = x1;
+		y0 = y1;
+		s += 4;
+	}
+}
+
 int NewCell()
 {
 	if (s_cells == c_across * c_across) {
@@ -387,6 +421,14 @@ void Draw()
 			}
 			s_cellOf[Pad(kind, input)] = (short) i;
 		}
+	}
+	for (int action = 0; action < Input::eAction_Count; action++) {
+		i = NewCell();
+		if (i < 0) {
+			return;
+		}
+		s_cellOf[eGlyph_Touch + action] = (short) i;
+		DrawTouch(action);
 	}
 	for (int key = 1; key < Platform::eKey_Count; key++) {
 		Input::sBinding bind = {Input::eKind_Button, key};

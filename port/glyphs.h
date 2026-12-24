@@ -13,6 +13,7 @@ enum {
 	eInput_StickUpDown, eInput_StickLeftRight, eInput_StickAllWays,
 	eInput_Count,
 	eGlyph_Action = 0xf0, // before: eInput_Count for each Platform::ePadKind. Here: what the action has on the device in use
+	eGlyph_Touch = 0x110,                                   // what the action has on the screen (Input::eAction)
 	eGlyph_Key = 0x200,
 	eGlyph_Count = 0x300,
 	c_first = 10 // the game's own

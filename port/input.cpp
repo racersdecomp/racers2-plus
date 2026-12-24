@@ -11,6 +11,7 @@
 #include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "platform/Platform.h"
+#include "port/touch.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -684,7 +685,7 @@ int OnPad(int p_player)
 
 int HintsOwnKeys()
 {
-	return !OnPad(TwoPlayers() ? s_person : 0);
+	return !Touch::Shown() && !OnPad(TwoPlayers() ? s_person : 0);
 }
 
 int BindingGlyph(const sBinding& p_bind, int p_kind)
@@ -698,6 +699,9 @@ int BindingGlyph(const sBinding& p_bind, int p_kind)
 
 int Glyph(int p_action)
 {
+	if (Touch::Shown()) {
+		return Glyphs::eGlyph_Touch + p_action;
+	}
 	int person = TwoPlayers() ? s_person : 0;
 	if (HintsOwnKeys()) {
 		return Glyphs::eGlyph_Key + Binding(person, p_action, eDevice_Keyboard, 0).value;
@@ -716,7 +720,7 @@ int DirectionsGlyph(int p_which)
 	if (HintsOwnKeys()) {
 		return -1;
 	}
-	int stick = Binding(0, p_which == 1 ? eAction_MenuLeft : eAction_MenuUp, eDevice_Pad, 0).kind != eKind_Button;
+	int stick = !Touch::Shown() && Binding(0, p_which == 1 ? eAction_MenuLeft : eAction_MenuUp, eDevice_Pad, 0).kind != eKind_Button;
 	return Glyphs::Pad(PadSymbols(TwoPlayers() ? s_person : 0), (stick ? Glyphs::eInput_StickUpDown : Glyphs::eInput_UpDown) + p_which);
 }
 
@@ -724,7 +728,10 @@ const wchar_t* ButtonText(int p_player, int p_action)
 {
 	static wchar_t s_text[64];
 	int player = p_player == 1 && s_local < 0 ? 1 : 0; // netplay: whoever drives, these are this side's
-	if (OnPad(player)) {
+	if (Touch::Shown()) {
+		Glyphs::Code(Glyphs::eGlyph_Touch + p_action, s_text);
+	}
+	else if (OnPad(player)) {
 		Glyphs::Code(BindingGlyph(Binding(player, p_action, eDevice_Pad, 0), PadSymbols(player)), s_text);
 	}
 	else {

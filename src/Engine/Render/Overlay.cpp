@@ -2,6 +2,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "port/touch.h" // PLUS
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
 #include "Engine/Core/Localisation Strings.h"
@@ -393,7 +394,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			state.Blends[0].TextureIndex = sprite->Desc.Texture.Page;
-			if (ScreenShape::Get() || PlusSettings::UiOffset()) {
+			if (ScreenShape::Get() || PlusSettings::UiOffset() || Touch::Shown()) {
 				ScreenShape::Side() = HudSide(sprite, (sprite->Desc.Positions[0].m_X + sprite->Desc.Positions[1].m_X) * 0.5f,
 					(sprite->Desc.Positions[0].m_Y + sprite->Desc.Positions[1].m_Y) * 0.5f, ScreenShape::Rise());
 			}
@@ -457,7 +458,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 			}
 
 			if ((text->Flags & 2) && text->Text[0]) {
-				if (ScreenShape::Get() || PlusSettings::UiOffset()) {
+				if (ScreenShape::Get() || PlusSettings::UiOffset() || Touch::Shown()) {
 					ScreenShape::Side() = HudSide(text, text->Desc.Position.m_X, text->Desc.Position.m_Y, ScreenShape::Rise());
 				}
 				text->Render(state);

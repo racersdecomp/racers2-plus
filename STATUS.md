@@ -20,6 +20,8 @@ Of the 40 scenarios against the original, all pass but three:
 - A browser by hand: save and reload, gamepad, folder picker, a visible window.
 - Online: different computers, home routers, the internet; how many pairs need a third player or a relay.
 - Agree a pixel threshold for the SDL GPU backend against Direct3D 8.
+- Touch controls on a real phone or tablet: speed, memory, the sizes of the keys, sound after a call. Only Chrome's touch emulation was tried. Emotes and the
+  previous target have no key there.
 
 ## Needs Windows
 

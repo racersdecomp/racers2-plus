@@ -50,6 +50,11 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 - The texture takes the last free place of the game's table, so that the game's own textures keep their numbers.
 - Limits: the arrows for "select" stay arrows if those keys are changed; key caps show ASCII letters only.
 
+## Touch (port/touch.cpp; the browser build)
+- The page's controls (WEB.md "Touch") go into the controller of player one and of the menus' keyboard, on top of what the devices gave
+  (`Touch::Apply`, at the end of `PollInputDevice`): netplay's own record is one of player one's, so touch goes over the wire like keys.
+- While they are up (`Touch::Shown`) the hints show their signs (`eGlyph_Touch`).
+
 ## Defaults on a pad (Xbox names)
 Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses (and brakes), B handbrake, RB fires, LB brick boost,
 Y talks, right stick click or View looks behind, d-pad up / down next / previous target, Start pauses.

@@ -303,6 +303,21 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
   gone; the repair lane brings it back, chip by chip.
 - Sounds: the game's own rumble of driving on grass, and a knock now and then as an edge comes down. Dust behind it.
 
+### Touch controls and pads (decided, review)
+
+"Let's make trigger the default "go" button for controllers, and take a first pass at touch controls. Will help test the multiplayer".
+
+- **Pads**: right trigger goes, left trigger brakes and reverses; A and X do the same as before. This has been Plus's default since its first pad code
+  (INPUT.md), so there is no older default to carry over; who has changed a binding keeps it. Classic keeps the original's buttons (A goes, no triggers).
+- **Touch**, in the browser build only, both versions: the site's page draws the controls and the game says which it needs (WEB.md "Touch"). They are signs without words.
+  Race: a steering zone on the left (the middle is where the thumb goes down), on the right go, brake, weapon, boost, handbrake; above look behind, next target, pause; talk in
+  the adventure's worlds. Menus: arrows, confirm, back, and a tap on the picture is a click; the car builder's four more; letters for a room's code.
+- A thumb that went down on "go" stays on it while it slides over the others, so go and weapon can be held with one thumb. There is no automatic go, no tilt steering, no
+  previous target and no emotes by touch.
+- They show on a device without a mouse, or once a screen is touched; a key, a mouse or a pad takes them away.
+- The hints show the same signs while they are up, and the race's map stands beside the pedals instead of under them.
+- Held upright: the picture above, the controls below, and a sign to turn the phone; it can be played that way.
+
 ### Machines: the worlds' traffic and parked vehicles (decided, review)
 
 - 26 vehicles of the worlds, chopped like the 3-wheeler but by rule when they are loaded (`CutByRule` in `Plus Chop.cpp`): `sMachines` in `Plus Chop Table.h` has a row
