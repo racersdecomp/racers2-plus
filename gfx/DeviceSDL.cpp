@@ -479,6 +479,7 @@ public:
 			Log("device: %s", SDL_GetError());
 			return c_fail;
 		}
+		MakePipelines();
 		*p_native = this;
 		return 0;
 	}
@@ -1500,6 +1501,7 @@ private:
 		if (!CreateShaders() || !CreateTargets(&m_params)) {
 			return 0;
 		}
+		MakePipelines();
 		m_viewport = viewport;
 		for (unsigned int i = 0; i < m_drawn.size(); i++) {
 			Texture* texture = m_drawn[i];
@@ -1773,6 +1775,65 @@ private:
 		m_pipelines[key] = pipeline;
 		m_pipelinesMade++;
 		return pipeline;
+	}
+
+	// In a browser a pipeline is made at its first draw, which held up that picture (translating the shaders again for each,
+	// in some browsers). All that the game was seen to use, in every scenario of tools/rt.py, are made with the
+	// first picture instead, by draws of nothing. One that is missing here is made when it is needed, as before.
+	void MakePipelines()
+	{
+#ifdef __EMSCRIPTEN__
+		// primitive, blend, source, destination, z test, z write, z function, cull, stencil, depth clip, z bias
+		static const unsigned char c_states[][11] = {
+			{2, 0, 0, 0, 1, 1, 4, 3, 0, 1, 0}, {2, 1, 2, 4, 1, 0, 4, 1, 0, 1, 0}, {4, 0, 0, 0, 1, 1, 4, 1, 0, 0, 0},
+			{4, 0, 0, 0, 1, 1, 4, 3, 0, 1, 0}, {4, 0, 0, 0, 1, 1, 8, 3, 1, 1, 0}, {4, 1, 1, 4, 1, 0, 4, 3, 0, 1, 0},
+			{4, 1, 1, 4, 1, 0, 4, 3, 0, 1, 2}, {4, 1, 2, 2, 1, 0, 4, 1, 0, 0, 0}, {4, 1, 2, 2, 1, 0, 4, 1, 0, 1, 0},
+			{4, 1, 2, 2, 1, 0, 4, 3, 0, 1, 0}, {4, 1, 2, 2, 1, 1, 4, 3, 0, 1, 0}, {4, 1, 2, 4, 1, 0, 4, 1, 0, 0, 0},
+			{4, 1, 2, 4, 1, 0, 4, 1, 0, 1, 0}, {4, 1, 2, 4, 1, 0, 4, 3, 0, 1, 0}, {4, 1, 2, 4, 1, 0, 4, 3, 0, 1, 2},
+			{4, 1, 5, 6, 1, 0, 4, 1, 0, 1, 0}, {4, 1, 5, 6, 1, 0, 4, 3, 0, 1, 0}, {4, 1, 5, 6, 1, 0, 8, 3, 0, 1, 0},
+			{5, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0}, {5, 1, 1, 4, 0, 0, 0, 3, 0, 0, 0}, {5, 1, 1, 6, 0, 0, 0, 3, 0, 0, 0},
+			{5, 1, 1, 6, 1, 0, 4, 1, 0, 1, 0}, {5, 1, 2, 2, 0, 0, 0, 3, 0, 0, 0}, {5, 1, 2, 2, 1, 0, 4, 1, 0, 1, 0},
+			{5, 1, 2, 4, 0, 0, 0, 3, 0, 0, 0}, {5, 1, 2, 4, 1, 0, 4, 1, 0, 1, 0}, {5, 1, 5, 2, 0, 0, 0, 3, 0, 0, 0},
+			{5, 1, 5, 6, 0, 0, 0, 3, 0, 0, 0}, {5, 1, 5, 6, 1, 0, 4, 1, 0, 1, 0},
+		};
+		sDraw draw;
+		memset(&draw, 0, sizeof(draw));
+		draw.m_viewport = ClampedViewport();
+		draw.m_lights = -1;
+		SDL_GPUSampler* sampler = Sampler(m_stageStates[0]);
+		for (int i = 0; i < 4; i++) {
+			draw.m_textures[i].texture = i < 2 ? m_white : m_whiteCube;
+			draw.m_textures[i].sampler = sampler;
+		}
+		sVertex vertex; // so that there is a buffer to bind
+		memset(&vertex, 0, sizeof(vertex));
+		m_vertices.push_back(vertex);
+		for (unsigned int i = 0; i < sizeof(c_states) / sizeof(c_states[0]); i++) {
+			const unsigned char* from = c_states[i];
+			sPipelineState state;
+			memset(&state, 0, sizeof(state));
+			state.m_primitive = from[0];
+			state.m_blend = from[1];
+			state.m_srcBlend = from[2];
+			state.m_dstBlend = from[3];
+			state.m_zTest = from[4];
+			state.m_zWrite = from[5];
+			state.m_zFunc = from[6];
+			state.m_cull = from[7];
+			if (from[8]) { // the game's one stencil state: the shadows
+				state.m_stencil = 1;
+				state.m_stencilFunc = D3DCMP_ALWAYS;
+				state.m_fail = state.m_zfail = D3DSTENCILOP_KEEP;
+				state.m_pass = D3DSTENCILOP_ZERO;
+				state.m_readMask = state.m_writeMask = 0xff;
+			}
+			state.m_colourWrite = 1;
+			state.m_depthClip = from[9];
+			state.m_zBias = from[10];
+			draw.m_pipeline = Pipeline(state);
+			Push(draw);
+		}
+#endif
 	}
 
 	sPipelineState CurrentState(int p_primitive) const

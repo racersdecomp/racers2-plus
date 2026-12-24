@@ -82,8 +82,9 @@ foreach(mode asyncify jspi)
   target_link_options(${name} PRIVATE ${suspend} -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=8388608
     -sFORCE_FILESYSTEM -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,ENV,callMain,addRunDependency,removeRunDependency
     -sINVOKE_RUN=0 -sEXIT_RUNTIME=0 -lidbfs.js
-    "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js"
+    "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_card.js"
+    "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js"
     --profiling-funcs "-Wl,-Map=${CMAKE_BINARY_DIR}/${name}.map")
-  set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js")
+  set_property(TARGET ${name} APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web_sound.js" "${CMAKE_CURRENT_SOURCE_DIR}/web_card.js" "${CMAKE_CURRENT_SOURCE_DIR}/web_perf.js")
 endforeach()
 configure_file(shell.html "${CMAKE_BINARY_DIR}/index.html" COPYONLY)
