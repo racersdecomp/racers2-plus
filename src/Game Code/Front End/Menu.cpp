@@ -617,7 +617,12 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			}
 			goto finish;
 		}
-		if (CurrMenuType == tMenuSplitScreen && cur == eSplitScreenItem_Adventure && (rect.EdgeAxesBits & 3) != 0 && !PlusSettings::Original()) { // PLUS
+		if (CurrMenuType == tMenuPlusTour && cur == 2 && (rect.EdgeAxesBits & 3) != 0) { // PLUS
+			ChangeTourRaces((rect.EdgeAxesBits & 2) != 0 ? 1 : -1);
+			PlayMenuSound(3);
+			goto finish;
+		}
+		if (CurrMenuType == tMenuSplitScreen && cur == eSplitScreenItem_BonusGame && (rect.EdgeAxesBits & 3) != 0 && !PlusSettings::Original()) { // PLUS
 			ChangeTags();
 			PlayMenuSound(3);
 			goto finish;
@@ -1331,6 +1336,13 @@ void cMenuManager::SavePlusGraphics()
 	}
 }
 
+static const char* TourRacesRow() // PLUS
+{
+	static char s_Row[24];
+	snprintf(s_Row, sizeof(s_Row), "TOUR RACES: %d", Tour::Races());
+	return s_Row;
+}
+
 static const char* TagsRow() // PLUS
 {
 	return NameTags::On() ? "NAME TAGS: ON" : "NAME TAGS: OFF";
@@ -1408,12 +1420,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		style = 0;
 		pStrings[6]->SetText(0x64, 0, 0);
 		pStrings[0]->SetText(0x67, 0, 0);
-		if (Tour::Offered()) {
-			pStrings[1]->SetText((unsigned char*) "TOUR", 0, 0); // PLUS: in Arcade's place under /tour
-		}
-		else {
-			pStrings[1]->SetText(0x68, 0, 0);
-		}
+		pStrings[1]->SetText(0x68, 0, 0);
 		pStrings[2]->SetText(0x69, 0, 0);
 		pStrings[3]->SetText(0x6a, 0, 0);
 		pStrings[4]->SetText(0x141, 0, 0);
@@ -1824,7 +1831,9 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[1]->SetText(0x78, 0, 0);
 		pStrings[2]->SetText(0x79, 0, 0);
 		if (!PlusSettings::Original()) {
-			pStrings[3]->SetText((unsigned char*) TagsRow(), 0, 0); // PLUS: eSplitScreenItem_Adventure's place, which this version has not
+			// PLUS: in the places of eSplitScreenItem_Adventure and _BonusGame, which this version has not
+			pStrings[3]->SetText((unsigned char*) "TOUR", 0, 0);
+			pStrings[4]->SetText((unsigned char*) TagsRow(), 0, 0);
 		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
@@ -1833,6 +1842,25 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		gpRaceData->RaceType = tRaceTypeInvalid;
 		SetActivePlayers(3);
 		break;
+	case tMenuPlusTour: { // PLUS
+		MenuPos = sPoint(0.5f, 0.5f);
+		style = 0;
+		const int couch = gpRaceData->GameType == tGameTypeSplitScreen;
+		gpRaceData->RaceType = tRaceTypeInvalid;
+		if (couch) {
+			pStrings[6]->SetText((unsigned char*) "TOUR", 0, 0);
+		}
+		else {
+			pStrings[6]->SetText(0x68, 0, 0); // Arcade
+			pStrings[0]->SetText((unsigned char*) "SINGLE RACE", 0, 0);
+		}
+		pStrings[1]->SetText((unsigned char*) (couch ? "START TOUR" : "TOUR"), 0, 0);
+		pStrings[2]->SetText((unsigned char*) TourRacesRow(), 0, 0);
+		pStrings[5]->SetText(6, 0, 0);
+		pStrings[8]->SetText(0xa8, 0, 0);
+		SetActivePlayers(couch ? 3 : 1);
+		break;
+	}
 	case tMenuNetwork:
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 0;
@@ -2469,8 +2497,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		}
 		pStrings[6]->SetText(title, 0, 0);
 		if (Tour::Active() && !Tour::Net() && gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces) {
-			// PLUS: the tour is won by beating Rocket Racer
-			pStrings[6]->SetText((unsigned char*) (Tour::LastRaceWon() ? "TOUR WON!" : "TOUR OVER"), 0, 0);
+			// PLUS: a tour for one is won by beating Rocket Racer, for two by winning more of its races
+			static char s_Winner[32];
+			snprintf(s_Winner, sizeof(s_Winner), "PLAYER %d WINS THE TOUR", Tour::Winner() + 1);
+			pStrings[6]->SetText((unsigned char*) (Tour::Couch() ? s_Winner : Tour::LastRaceWon() ? "TOUR WON!" : "TOUR OVER"), 0, 0);
 		}
 		if (gpRaceData->AdventureMode != 0) {
 			pStrings[0]->SetText(0x14c, 0, 0);
@@ -2556,8 +2586,11 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		style = 1;
 		MenuCancellable = 0;
 		static char s_Title[48];
-		snprintf(s_Title, sizeof(s_Title), "NEXT: %s (%d/%d)", Tour::NextRaceName(gpRaceData->CurrLeagueRace),
+		static char s_Who[16];
+		snprintf(s_Who, sizeof(s_Who), Tour::Couch() ? "PLAYER %d" : "NEXT", Tour::Picker() + 1);
+		snprintf(s_Title, sizeof(s_Title), "%s: %s (%d/%d)", s_Who, Tour::NextRaceName(gpRaceData->CurrLeagueRace),
 			gpRaceData->CurrLeagueRace + 1, gpRaceData->NumLeagueRaces);
+		SetActivePlayers(1 << Tour::Picker()); // with their own controls
 		pStrings[6]->SetText((unsigned char*) s_Title, 0, 0);
 		for (i = 0; i < Tour::CardsOffered; i++) {
 			pStrings[i]->SetText((unsigned char*) Tour::CardName(Tour::OfferedCard(i)), 0, 0);
@@ -2708,7 +2741,7 @@ void cMenuManager::LayoutTourCards()
 		static char s_Stats[Tour::CardsOffered][2 * Tour::StatLength + 4];
 		char gain[Tour::StatLength], total[Tour::StatLength];
 		const int card = Tour::OfferedCard(i);
-		Tour::CardStats(card, Tour::Cards(card), gain, total);
+		Tour::CardStats(card, Tour::Cards(card, Tour::Picker()), gain, total);
 		snprintf(s_Stats[i], sizeof(s_Stats[i]), "%s, %s", gain, total);
 		text->SetText((unsigned char*) s_Stats[i], 0, 0);
 		text->SetScale(0.55f);
@@ -2789,12 +2822,23 @@ void cMenuManager::LayoutCheats(const char* p_note)
 void cMenuManager::ChangeTags() // PLUS
 {
 	NameTags::Set(!NameTags::On());
-	cTextString* row = pStrings[eSplitScreenItem_Adventure];
+	cTextString* row = pStrings[eSplitScreenItem_BonusGame];
 	sPoint at = row->Desc.Position;
 	at.m_X += row->StringWidth * 0.5f;
 	row->SetText((unsigned char*) TagsRow(), 0, 0);
 	row->SetPosition(at, 1);
 	row->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f)); // the page's is as wide as its rows were
+}
+
+void cMenuManager::ChangeTourRaces(int p_step) // PLUS
+{
+	Tour::ChangeRaces(p_step);
+	cTextString* row = pStrings[2];
+	sPoint at = row->Desc.Position;
+	at.m_X += row->StringWidth * 0.5f;
+	row->SetText((unsigned char*) TourRacesRow(), 0, 0);
+	row->SetPosition(at, 1);
+	row->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f));
 }
 
 int cMenuManager::ChangeCheat(int p_row, int p_step)
@@ -3129,9 +3173,8 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuAdventure, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_Arcade:
-			if (Tour::Offered()) {
-				Tour::Start(); // PLUS: the tracks are drawn; next the name, driver and car
-				PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
+			if (!PlusSettings::Original()) {
+				PushMenu(tMenuPlusTour, tMenuControlSameAsParent, 0); // PLUS: one race or a tour
 				break;
 			}
 			gpRaceData->RaceType = tRaceTypeArcade;
@@ -3150,6 +3193,37 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_Back:
+			PopMenu(1, 1);
+			break;
+		default:
+			result = 0;
+			break;
+		}
+		break;
+	case tMenuPlusTour: // PLUS
+		switch (item) {
+		case 0:
+			gpRaceData->RaceType = tRaceTypeArcade;
+			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
+			break;
+		case 1: {
+			const int couch = gpRaceData->GameType == tGameTypeSplitScreen;
+			if (couch && demos->StateMenu(1) == 0) {
+				result = 0;
+				PlayMenuSound(2);
+				break;
+			}
+			Tour::Start(couch); // the tracks are drawn; next the names, drivers and cars
+			if (couch) {
+				NextActivePlayers = 1;
+			}
+			PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
+			break;
+		}
+		case 2:
+			ChangeTourRaces(1);
+			break;
+		case 5:
 			PopMenu(1, 1);
 			break;
 		default:
@@ -3486,7 +3560,7 @@ int cMenuManager::SelectMenuItem()
 		switch (item) {
 		case eSplitScreenItem_Adventure:
 			if (!PlusSettings::Original()) { // PLUS
-				ChangeTags();
+				PushMenu(tMenuPlusTour, tMenuControlSameAsParent, 0);
 				break;
 			}
 			gpRaceData->AdventureMode = 1;
@@ -3509,6 +3583,10 @@ int cMenuManager::SelectMenuItem()
 			}
 			break;
 		case eSplitScreenItem_BonusGame:
+			if (!PlusSettings::Original()) { // PLUS
+				ChangeTags();
+				break;
+			}
 			gpRaceData->RaceType = tRaceTypeBonusGame;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
@@ -4305,7 +4383,10 @@ int cMenuManager::SelectMenuItem()
 		break;
 	case tMenuTourCard: // PLUS
 		if (item >= 0 && item < Tour::CardsOffered) {
-			Tour::Pick(item);
+			if (Tour::Pick(item)) {
+				RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid); // the next one's cards
+				break;
+			}
 			FinishMenu(1);
 			MenuReturnVal = tMenuReturnNextRace;
 		} else {

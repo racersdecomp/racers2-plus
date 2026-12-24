@@ -3,6 +3,7 @@
 
 #include "Engine/Core/maths.h"
 #include "Game Code/Game Control/Game Data.h"
+#include "Game Code/Game Control/Tour Control.h"
 #include "Engine/Terrain/Terrain.h"
 
 #include <stdio.h>
@@ -97,7 +98,7 @@ void cPostRaceInfo::Begin(int p_id, const sPoint& p_pos)
 			(*text)->SetPosition(pos, -1);
 			text++;
 			i++;
-		} while (i < 2);
+		} while (i < (Tour::Active() && !Tour::Couch() ? 1 : 2)); // PLUS: a tour for one has no second player
 		break;
 	}
 	}

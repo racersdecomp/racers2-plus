@@ -316,7 +316,7 @@ void cMenuBox::Update(float p_time)
 			m_Timer = g_tipBoxOverallTime;
 			SetUpShrinkGrow(tMenuBoxFadeModeShrinkTab);
 		}
-		follow = (page == tMenuPlusLobby || page == tMenuPlusSwitches || page == tMenuPlusUnlock) && page == m_CurrMenuType &&
+		follow = (page == tMenuPlusLobby || page == tMenuPlusSwitches || page == tMenuPlusUnlock || page == tMenuTourCard) && page == m_CurrMenuType &&
 			(m_FadeMode == tMenuBoxFadeModeOff || m_FadeMode == tMenuBoxFadeModeGrowBox) &&
 			((cMenuManager*) m_pBoxedThing)->GetMenuBounds(pos, size);
 	}
@@ -674,7 +674,7 @@ int cMenuBox::GetNextMenuType(int& p_style, int& p_extra)
 	cMenuManager* menu = (cMenuManager*) m_pBoxedThing;
 	int page = menu->NextMenuType;
 	int cheats = page >= tMenuPlusCheats && page <= tMenuPlusUnlock && !gPauseMode.m_Paused; // PLUS
-	if (cheats || (page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols || page == tMenuPlusGraphics || page == tMenuPlusSlots || page == tMenuPlusSlotTo) { // PLUS
+	if (cheats || (page >= FirstSecondariesMenu && page <= LastSecondariesMenu) || page == tMenuPlusLobby || page == tMenuButtonSymbols || page == tMenuPlusGraphics || page == tMenuPlusSlots || page == tMenuPlusSlotTo || page == tMenuPlusTour) { // PLUS
 		// char local + if/else (as 0x410d70): the if/else folds to `and 1` after the char's movsx is fixed
 		char c = ~menu->ActivePlayers;
 		if (c & 1) {

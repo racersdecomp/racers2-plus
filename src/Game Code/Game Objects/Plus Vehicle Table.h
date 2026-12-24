@@ -16,6 +16,70 @@ const sBrick s_BlimpBricks[] = {
 	{78, 0, Vector(0.0f, 0.5f, -1.2f)}, // 2x1 grey grooved
 };
 
+// The beasts' shards, knocked off and back again like bricks: pieces in their colours, the same places for all.
+const sBrick s_IceShards[] = {
+	{175, 0, Vector(0.0f, 1.0f, 1.0f)},
+	{212, 1, Vector(0.6f, 1.2f, 0.4f)},
+	{180, 2, Vector(-0.6f, 1.2f, 0.4f)},
+	{185, 3, Vector(0.7f, 1.8f, 0.0f)},
+	{141, 0, Vector(-0.7f, 1.8f, 0.0f)},
+	{212, 1, Vector(0.0f, 2.0f, 0.6f)},
+	{175, 2, Vector(0.4f, 2.4f, 0.0f)},
+	{212, 3, Vector(-0.4f, 2.4f, 0.0f)},
+	{180, 0, Vector(0.0f, 2.8f, 0.0f)},
+	{185, 1, Vector(0.5f, 1.4f, -0.6f)},
+	{141, 2, Vector(-0.5f, 1.4f, -0.6f)},
+	{212, 3, Vector(0.0f, 1.8f, -0.7f)},
+	{175, 0, Vector(0.5f, 0.7f, 0.5f)},
+	{212, 1, Vector(-0.5f, 0.7f, 0.5f)},
+	{180, 2, Vector(0.5f, 0.7f, -0.5f)},
+	{185, 3, Vector(-0.5f, 0.7f, -0.5f)},
+	{141, 0, Vector(0.8f, 1.6f, 0.5f)},
+	{212, 1, Vector(-0.8f, 1.6f, 0.5f)},
+};
+
+const sBrick s_BrownShards[] = {
+	{207, 0, Vector(0.0f, 1.0f, 1.0f)},
+	{116, 1, Vector(0.6f, 1.2f, 0.4f)},
+	{207, 2, Vector(-0.6f, 1.2f, 0.4f)},
+	{116, 3, Vector(0.7f, 1.8f, 0.0f)},
+	{207, 0, Vector(-0.7f, 1.8f, 0.0f)},
+	{116, 1, Vector(0.0f, 2.0f, 0.6f)},
+	{207, 2, Vector(0.4f, 2.4f, 0.0f)},
+	{116, 3, Vector(-0.4f, 2.4f, 0.0f)},
+	{207, 0, Vector(0.0f, 2.8f, 0.0f)},
+	{116, 1, Vector(0.5f, 1.4f, -0.6f)},
+	{207, 2, Vector(-0.5f, 1.4f, -0.6f)},
+	{116, 3, Vector(0.0f, 1.8f, -0.7f)},
+	{207, 0, Vector(0.5f, 0.7f, 0.5f)},
+	{116, 1, Vector(-0.5f, 0.7f, 0.5f)},
+	{207, 2, Vector(0.5f, 0.7f, -0.5f)},
+	{116, 3, Vector(-0.5f, 0.7f, -0.5f)},
+	{207, 0, Vector(0.8f, 1.6f, 0.5f)},
+	{116, 1, Vector(-0.8f, 1.6f, 0.5f)},
+};
+
+const sBrick s_GreyShards[] = {
+	{124, 0, Vector(0.0f, 1.0f, 1.0f)},
+	{120, 1, Vector(0.6f, 1.2f, 0.4f)},
+	{117, 2, Vector(-0.6f, 1.2f, 0.4f)},
+	{209, 3, Vector(0.7f, 1.8f, 0.0f)},
+	{78, 0, Vector(-0.7f, 1.8f, 0.0f)},
+	{124, 1, Vector(0.0f, 2.0f, 0.6f)},
+	{120, 2, Vector(0.4f, 2.4f, 0.0f)},
+	{117, 3, Vector(-0.4f, 2.4f, 0.0f)},
+	{209, 0, Vector(0.0f, 2.8f, 0.0f)},
+	{78, 1, Vector(0.5f, 1.4f, -0.6f)},
+	{124, 2, Vector(-0.5f, 1.4f, -0.6f)},
+	{120, 3, Vector(0.0f, 1.8f, -0.7f)},
+	{117, 0, Vector(0.5f, 0.7f, 0.5f)},
+	{209, 1, Vector(-0.5f, 0.7f, 0.5f)},
+	{78, 2, Vector(0.5f, 0.7f, -0.5f)},
+	{124, 3, Vector(-0.5f, 0.7f, -0.5f)},
+	{120, 0, Vector(0.8f, 1.6f, 0.5f)},
+	{117, 1, Vector(-0.8f, 1.6f, 0.5f)},
+};
+
 #define VOICES "game data\\sounds\\voices\\ingame char spots\\berg\\"
 #define DINOS "game data\\sounds\\adventure\\"
 #define FOOT "game data\\sounds\\mars\\bluemech\\foot.vag" // what the game's own T-Rex and stegosaurus tread with
@@ -45,17 +109,17 @@ const sBeast s_TyreMan = {"tyreman\\tyreman", "IDLE_LOOP", "RUN_LOOP", 1.05f, 0.
 	4.0f, 1.0f, 8.0f, 0, 1.0f, 0.0f, 0, 1.2f, 1.8f, 0.8f, 0xffffffff, {FOOT, ICE "pbear03.vag", ICE "pbear01.vag", ICE "pbear05.vag"}};
 
 const sInfo s_Infos[c_kinds] = {
-	{"berg", "BERG", &s_Berg, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"berg", "BERG", &s_Berg, 24, 24, s_IceShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 	// Sandy Bay's Adventurers airship, its two propellers as SANDY.WRL places and turns them.
 	{"blimp", "BLIMP", 0, 9, 9, s_BlimpBricks, 12, 11.0f, 8.0f, 6.0f, 0.35f, 3,
 		{{"game data\\sandy island\\objects\\models\\air_ship.md2", Vector(0.0f, 0.0f, 0.0f), 0.0f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(-2.416f, -3.012f, -7.005f), 13.09f},
 			{"game data\\sandy island\\objects\\models\\air_ship_prop.md2", Vector(2.296f, -3.005f, -7.006f), 13.09f}}},
-	{"trex", "T-REX", &s_TRex, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"stegosaurus", "STEGOSAURUS", &s_Stegosaurus, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"triceratops", "TRICERATOPS", &s_Triceratops, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"pteranodon", "PTERANODON", &s_Pteranodon, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"polarbear", "POLAR BEAR", &s_PolarBear, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"albatross", "ALBATROSS", &s_Albatross, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
-	{"icemonster", "ICE MONSTER", &s_TyreMan, 24, 24, 0, 0, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"trex", "T-REX", &s_TRex, 24, 24, s_GreyShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"stegosaurus", "STEGOSAURUS", &s_Stegosaurus, 24, 24, s_BrownShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"triceratops", "TRICERATOPS", &s_Triceratops, 24, 24, s_GreyShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"pteranodon", "PTERANODON", &s_Pteranodon, 24, 24, s_BrownShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"polarbear", "POLAR BEAR", &s_PolarBear, 24, 24, s_IceShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"albatross", "ALBATROSS", &s_Albatross, 24, 24, s_IceShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
+	{"icemonster", "ICE MONSTER", &s_TyreMan, 24, 24, s_IceShards, 18, 11.0f, 0.0f, 0.0f, 0.0f, 0},
 };

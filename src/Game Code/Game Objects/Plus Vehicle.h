@@ -5,8 +5,8 @@
 // health, weapons, repair lane and wreck are the car's own. What differs:
 // - The brick set is ours (KindOf); so car select, the lobby, split screen and netplay carry it as they carry any car.
 // - Models of the game's data are drawn in place of the bricks, the wheels and the seated driver.
-// - The blimp loses bricks as a car does. Berg and the dinosaurs have none: their size is their health, the collision box
-//   with it.
+// - They lose bricks as a car does: those of the blimp come from within it, those of Berg and the dinosaurs are shards
+//   in their colours. The model stays whole and full size.
 // All state is per car, in this unit's statics, so netplay's snapshots have it.
 
 class cLegoCar;
@@ -44,6 +44,7 @@ void Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp); // unchange
 // Their figures; only while there are any (in a race, or for the menus' pictures).
 extern int Figures;
 float SkinSize(const cSkeleton* p_skeleton); // drawn at this size; 1: not one of ours
+unsigned int Lost(const cSkeleton* p_skeleton); // a bit for each of a car's shards that is off it
 void Swing(const cSkeleton* p_skeleton, int p_bone, Quaternion& p_turn); // a dinosaur's legs swing further at speed
 
 // From cGeneralMobileFadable::Render, only while Count is set. 1: the object has been dealt with, do not draw it.

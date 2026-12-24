@@ -367,6 +367,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 	cRenderer::Instance()->SetZBuffer(0);
 	if (!p_front) {
 		NameTags::Draw(); // PLUS: under all else
+		NameTags::DrawDrop();
 	}
 
 	for (int layer = first; layer <= last; layer++) {

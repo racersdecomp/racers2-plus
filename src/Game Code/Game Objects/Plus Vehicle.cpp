@@ -1,5 +1,6 @@
 // PLUS: Berg, the dinosaurs and the blimp as cars (Plus Vehicle.h).
 
+#include "port/dents.h"
 #include "Game Code/Game Objects/Plus Vehicle.h"
 
 #include "Engine/Animation/Anim Master.h"
@@ -52,8 +53,7 @@ struct sBrick {
 
 enum eSound { StepSound, HurtSound, PopSound, CallSound, c_sounds };
 
-// A figure of bones and skin whose size is its health: Berg and the dinosaurs. Lengths are the model's own, at the size
-// 1; the race draws it at m_Scale.
+// A figure of bones and skin: Berg and the dinosaurs. Lengths are the model's own; the race draws it at m_Scale.
 struct sBeast {
 	const char* m_File;  // in game data\\animation, without its ending
 	const char* m_Idle;  // clip; 0: it stands on straight legs in m_Run
@@ -99,8 +99,6 @@ struct sInfo {
 
 #include "Game Code/Game Objects/Plus Vehicle Table.h"
 
-// At its smallest a beast is c_smallest of its full size; then the next hit pops it.
-const float c_smallest = 0.4f;
 const int c_legBones = 12;
 const char* const c_soundNames[c_sounds] = {"BeastStep", "BeastHurt", "BeastPop", "BeastCall"};
 
@@ -115,7 +113,7 @@ struct sCreature {
 	sFigure m_Figure;
 	float m_Width, m_Length; // the shadow, at the model's size
 	cSoundVoice* m_pSounds[c_sounds];
-	float m_Size, m_Boxed; // now, and when the box was made
+	float m_Health; // the car's, a tick ago
 	float m_Running;  // 0 standing to 1 running
 	float m_Frame;    // of the run, a tick ago
 	float m_Lean, m_Roll, m_Lift;
@@ -253,6 +251,7 @@ void LoadFigure(const sBeast& p_beast, sFigure& p_figure)
 							   1000.0f, MatDiag(0.005f, 0.005f, 0.005f)),
 						   files[0], 1),
 		files[1], "");
+	Dents::Forget(); // a new skin may be where an old one was
 	cSkeleton* figure = new cSkeleton(desc);
 	figure->Name = String24("PlusBeast");
 	p_figure.m_pBeast = &p_beast;
@@ -305,7 +304,7 @@ const sFigure* FigureOf(const cSkeleton* p_skeleton, float& p_size)
 	int i;
 	for (i = 0; PlusVehicle::Count && i < c_vehicles; i++) {
 		if (s_Vehicles[i].m_pCar && s_Vehicles[i].m_Creature.m_Figure.m_pSkeleton == p_skeleton) {
-			p_size = s_Vehicles[i].m_Creature.m_Size * s_Vehicles[i].m_Creature.m_Figure.m_pBeast->m_Scale;
+			p_size = s_Vehicles[i].m_Creature.m_Figure.m_pBeast->m_Scale;
 			return &s_Vehicles[i].m_Creature.m_Figure;
 		}
 	}
@@ -318,22 +317,14 @@ const sFigure* FigureOf(const cSkeleton* p_skeleton, float& p_size)
 	return 0;
 }
 
-// Its size goes with its health.
-float SizeFor(const cLegoCar* p_car)
-{
-	return c_smallest + (1.0f - c_smallest) * Clamp(p_car->m_Health / p_car->m_maxHealth, 0.0f, 1.0f);
-}
-
 void MakeBox(cLegoCar* p_car, sCreature& p_creature)
 {
 	cCarShellManager* shell = p_car->m_pShellManager;
 	scOBox box = *shell->m_pBoundsShell->m_Shape.m_pBoxes;
 	box.m_Half = p_creature.m_Figure.m_pBeast->m_Box;
-	box.m_Half *= p_creature.m_Size;
 	box.m_Centre = Vector(0.0f, box.m_Half.y, 0.0f);
 	shell->m_pBoundsShell->ResetBoundingBox(box);
 	shell->SetShellSize();
-	p_creature.m_Boxed = p_creature.m_Size;
 	if (p_car->m_pRacer->m_Mode != tRacerModeOnFoot && !p_car->m_pRacer->HasLeftRace()) {
 		cCollisionSystem::DisableCollisions(shell->m_pCarCollObject); // as the shell manager does for a brick
 		cCollisionSystem::EnableCollisions(shell->m_pCarCollObject);
@@ -343,7 +334,7 @@ void MakeBox(cLegoCar* p_car, sCreature& p_creature)
 void ResetCreature(cLegoCar* p_car, sCreature& p_creature)
 {
 	sFigure& figure = p_creature.m_Figure;
-	p_creature.m_Size = SizeFor(p_car);
+	p_creature.m_Health = p_car->m_Health;
 	p_creature.m_Running = p_creature.m_Frame = p_creature.m_Lean = p_creature.m_Roll = p_creature.m_Lift = 0.0f;
 	p_creature.m_HurtWait = p_creature.m_Speed = p_creature.m_Air = 0.0f;
 	p_creature.m_Boosting = 0;
@@ -360,9 +351,8 @@ void Sound(sCreature& p_creature, int p_which, float p_volume)
 	if (!sound) {
 		return;
 	}
-	float pitch = 1.0f + (1.0f - p_creature.m_Size) * 0.9f; // the smaller, the higher
 	sound->SetVol(p_volume, p_volume);
-	sound->SetPitch(p_which == StepSound ? pitch : pitch * p_creature.m_Figure.m_pBeast->m_Voice);
+	sound->SetPitch(p_which == StepSound ? 1.0f : p_creature.m_Figure.m_pBeast->m_Voice);
 	sound->StartSound();
 }
 
@@ -418,21 +408,12 @@ void UpdateCreature(cLegoCar* p_car, sCreature& p_creature, float p_time)
 	m.Column(1, up);
 	m.Column(2, ahead);
 
-	// The size follows the health within a few ticks.
-	SubFrame::Track(&p_creature.m_Size, 1);
-	float goal = SizeFor(p_car);
-	if (goal < p_creature.m_Size - 0.01f && p_creature.m_HurtWait <= 0.0f) {
+	if (p_car->m_Health < p_creature.m_Health && p_creature.m_HurtWait <= 0.0f) {
 		p_creature.m_HurtWait = 0.5f;
 		Sound(p_creature, HurtSound, 0.8f);
 	}
+	p_creature.m_Health = p_car->m_Health;
 	p_creature.m_HurtWait -= p_time;
-	p_creature.m_Size = Towards(p_creature.m_Size, goal, p_time * 8.0f);
-	if (fabsf(p_creature.m_Size - goal) < 0.002f) {
-		p_creature.m_Size = goal;
-	}
-	if (fabsf(p_creature.m_Size - p_creature.m_Boxed) > 0.01f || (p_creature.m_Size == goal && p_creature.m_Boxed != goal)) {
-		MakeBox(p_car, p_creature);
-	}
 
 	int boosting = racer->GetRageBoost() > 0.25f && racer->m_Mode != tRacerModeOnFoot;
 	if (boosting && !p_creature.m_Boosting) {
@@ -447,7 +428,7 @@ void UpdateCreature(cLegoCar* p_car, sCreature& p_creature, float p_time)
 	flat.AddScaled(up, -vel.Dot(up));
 	float speed = flat.GetLength(), forward = vel.Dot(ahead);
 	p_creature.m_Running = Clamp(p_creature.m_Running + (speed > 1.5f ? p_time * 5.0f : p_time * -3.0f), 0.0f, 1.0f);
-	float pace = Clamp(speed / (beast.m_StrideSpeed * p_creature.m_Size), beast.m_Slowest, beast.m_Fastest);
+	float pace = Clamp(speed / beast.m_StrideSpeed, beast.m_Slowest, beast.m_Fastest);
 	if (!ground && !beast.m_Flies) {
 		pace = 0.5f;
 	}
@@ -461,12 +442,12 @@ void UpdateCreature(cLegoCar* p_car, sCreature& p_creature, float p_time)
 	int stepped = (frame >= beast.m_Step1 && frame < beast.m_Step2)
 		!= (p_creature.m_Frame >= beast.m_Step1 && p_creature.m_Frame < beast.m_Step2);
 	if (p_creature.m_Running > 0.5f && ground && !beast.m_Flies && stepped) {
-		Sound(p_creature, StepSound, Clamp(0.2f + speed * 0.008f, 0.0f, 0.5f) * (0.4f + 0.6f * p_creature.m_Size));
+		Sound(p_creature, StepSound, Clamp(0.2f + speed * 0.008f, 0.0f, 0.5f));
 		Vector at = *p_car->GetPosition();
 		at.AddScaled(up, c_groundY);
 		const sPhysicalSurfaceProps& surface = racer->m_Surface;
 		if (surface.m_EffectScale >= 0.1f) {
-			gpLegoCollisionEffects->SpawnSparks(&at, speed * 0.7f * p_creature.m_Size, surface.m_Colour, surface.m_EffectScale);
+			gpLegoCollisionEffects->SpawnSparks(&at, speed * 0.7f, surface.m_Colour, surface.m_EffectScale);
 		}
 	}
 	p_creature.m_Frame = frame;
@@ -474,7 +455,7 @@ void UpdateCreature(cLegoCar* p_car, sCreature& p_creature, float p_time)
 	// Fore and hind legs in turn, at speed.
 	float bound = beast.m_Bound * fast * (ground ? 1.0f : 0.0f), stride = frame * 4.0f * g_pi / clip.m_Length;
 	SubFrame::Track(&p_creature.m_Lift, 1);
-	p_creature.m_Lift = Towards(p_creature.m_Lift, (0.5f - 0.5f * cosf(stride)) * bound * p_creature.m_Size, 0.7f);
+	p_creature.m_Lift = Towards(p_creature.m_Lift, (0.5f - 0.5f * cosf(stride)) * bound, 0.7f);
 
 	// Halfway between the road's upright and the world's, leaning into speed and turns.
 	float gain = (speed - p_creature.m_Speed) / (p_time > 0.001f ? p_time : 1.0f / 30.0f);
@@ -537,7 +518,7 @@ void DrawVehicle(sVehicle& p_vehicle)
 	if (beast) {
 		sCreature& creature = p_vehicle.m_Creature;
 		cRenderObject* figure = creature.m_Figure.m_pSkeleton->pRenderObject;
-		float size = creature.m_Size * beast->m_Scale;
+		float size = beast->m_Scale;
 		Vector at(0.0f, c_groundY + beast->m_Hips * size + creature.m_Lift, beast->m_Ahead * size);
 		at *= turn;
 		at += body;
@@ -604,10 +585,12 @@ sBrickCreationWrapper* PlusVehicle::Set(int p_kind)
 
 int PlusVehicle::KindOf(const sBrickCreationWrapper& p_set)
 {
-	for (int k = 0; k < c_kinds; k++) {
+	// By the mark alone, which is last: a car kept in a save from before a vehicle had these bricks is still it.
+	for (int k = 0; k < c_kinds && p_set.ActiveBricks > 0; k++) {
 		const sBrickCreationWrapper* set = Set(k);
-		if (p_set.ActiveBricks == set->ActiveBricks && p_set.ChassisIndex == set->ChassisIndex
-			&& memcmp((const void*) p_set.BrickData, (const void*) set->BrickData, set->ActiveBricks * sizeof(sBrickCreationInfo)) == 0) {
+		if (p_set.ChassisIndex == set->ChassisIndex
+			&& memcmp((const void*) &p_set.BrickData[p_set.ActiveBricks - 1], (const void*) &set->BrickData[set->ActiveBricks - 1],
+				sizeof(sBrickCreationInfo)) == 0) {
 			return k;
 		}
 	}
@@ -770,6 +753,23 @@ void PlusVehicle::Camera(const cLegoCar* p_car, float& p_lookUp, float& p_eyeUp)
 		p_lookUp = beast->m_LookUp;
 		p_eyeUp = beast->m_EyeUp;
 	}
+}
+
+unsigned int PlusVehicle::Lost(const cSkeleton* p_skeleton)
+{
+	for (int i = 0; i < c_vehicles; i++) {
+		const sVehicle& vehicle = s_Vehicles[i];
+		if (!vehicle.m_pCar || vehicle.m_Creature.m_Figure.m_pSkeleton != p_skeleton) {
+			continue;
+		}
+		const cCarBrickManager* bricks = vehicle.m_pCar->m_pBrickManager;
+		unsigned int lost = 0;
+		for (int b = 0; bricks && b < bricks->m_numBricks && b < 32; b++) {
+			lost |= bricks->m_ppBricks[b]->m_State & 1 ? 0u : 1u << b;
+		}
+		return lost;
+	}
+	return 0;
 }
 
 float PlusVehicle::SkinSize(const cSkeleton* p_skeleton)

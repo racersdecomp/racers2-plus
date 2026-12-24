@@ -57,7 +57,7 @@ only each racer's `cControlData` (four bytes a tick), never the devices.
 
 ## Defaults on a pad (Xbox names)
 Race: left stick or d-pad steers, RT or A accelerates, LT or X reverses (and brakes), B handbrake, RB fires, LB brick boost,
-Y talks, right stick click or View looks behind, d-pad up / down next / previous target, Start pauses.
+Y talks (in a tour it drops the oil or ice card), right stick click or View looks behind, d-pad up / down next / previous target, Start pauses.
 Menus: d-pad or left stick, A confirms, B goes back, LB / RB turn a brick, LT / RT the brick before / after.
 
 ## Tests

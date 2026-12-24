@@ -39,8 +39,8 @@ const sTourCardInfo s_Cards[tTourCardCount] = {
 	{"GRIP TYRES", "", 2, eBasic},
 	{"ARMOUR", "", 3, eBasic},
 	{"TURBO", "", 3, eBasic},
-	{"OIL SLICK", "Fire with no weapon", 3, eBasic},
-	{"ICE SPIKES", "Fire with no weapon", 3, eBasic},
+	{"OIL SLICK", "", 3, eBasic},
+	{"ICE SPIKES", "", 3, eBasic},
 	{"MARS SHIELD", "", 2, eBasic},
 	{"TURBO ENGINE", "", 2, eSpecial},
 	{"OFF-ROAD TYRES", "", 2, eSpecial},
@@ -62,6 +62,11 @@ unsigned int s_Random;
 int s_Net;
 int s_Cards_[Tour::Players][tTourCardCount]; // one player: the first row
 int s_Offered[Tour::CardsOffered];
+int s_Couch;
+int s_Length = Tour::UsualRaces;
+int s_LengthSet;    // /tourraces has been looked at
+int s_Pickers[3];   // both of a couch tour, and the one behind once more
+int s_NumPickers, s_Turn;
 int s_LastRaceWon;
 float s_DropWait[Tour::Players];  // until the next oil or ice drop
 float s_BlockLeft[Tour::Players]; // the shield is up
@@ -133,9 +138,27 @@ void Tour::ResetRace()
 	memset(s_Dropping, 0, sizeof(s_Dropping));
 }
 
-int Tour::Offered()
+int Tour::Couch()
 {
-	return HasCommandLineSwitch("/tour") != 0;
+	return s_Couch;
+}
+
+int Tour::Races()
+{
+	if (!s_LengthSet) {
+		s_LengthSet = 1;
+		if (HasCommandLineSwitch("/tourraces")) {
+			const int races = GetCommandLineSwitchInt("/tourraces");
+			s_Length = races < LeastRaces ? (int) LeastRaces : races > MostRaces ? (int) MostRaces : races;
+		}
+	}
+	return s_Length;
+}
+
+void Tour::ChangeRaces(int p_step)
+{
+	const int kinds = MostRaces - LeastRaces + 1;
+	s_Length = LeastRaces + (Races() - LeastRaces + p_step + kinds) % kinds;
 }
 
 void Tour::NetStart(const int (*p_cards)[tTourCardCount])
@@ -162,9 +185,6 @@ int Tour::Player(cLegoRacer* p_racer)
 {
 	if (p_racer->m_ControlType != tRacerControlHuman) {
 		return -1;
-	}
-	if (!s_Net) {
-		return 0;
 	}
 	for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
 		if (gpRaceData->m_pRacer[i] == p_racer) {
@@ -224,7 +244,8 @@ int Tour::Active()
 	if (s_Net) {
 		return gpRaceData->GameType == tGameTypeSplitScreen;
 	}
-	return s_Active && gpRaceData->RaceType == tRaceTypeLeague && gpRaceData->GameType == tGameTypeOnePlayer;
+	return s_Active && gpRaceData->RaceType == tRaceTypeLeague &&
+		   gpRaceData->GameType == (s_Couch ? tGameTypeSplitScreen : tGameTypeOnePlayer);
 }
 
 int Tour::Finale()
@@ -232,9 +253,10 @@ int Tour::Finale()
 	return Active() && gpRaceData->WorldID == tWorldXalax && gpRaceData->TrackID == 5;
 }
 
-void Tour::Start()
+void Tour::Start(int p_couch)
 {
 	s_Active = 1;
+	s_Couch = p_couch;
 	s_Net = 0;
 	s_Random = HasCommandLineSwitch("/tourseed") ? (unsigned int) GetCommandLineSwitchInt("/tourseed")
 												 : (unsigned int) time(0);
@@ -243,8 +265,7 @@ void Tour::Start()
 	s_OfferRace = 0;
 	ResetRace();
 
-	int races = HasCommandLineSwitch("/tourraces") ? GetCommandLineSwitchInt("/tourraces") : UsualRaces;
-	races = races < LeastRaces ? LeastRaces : races > MostRaces ? MostRaces : races;
+	const int races = Races();
 	int worlds[MostRaces], tracks[MostRaces];
 	DrawRaces(s_Random, races, worlds, tracks);
 	for (int i = 0; i < races; i++) {
@@ -307,7 +328,20 @@ void Tour::Offer()
 		return; // the same cards after an action replay
 	}
 	s_OfferRace = gpRaceData->CurrLeagueRace;
-	DrawCards(s_Random, s_Cards_[0], s_Offered);
+	s_Turn = 0;
+	s_NumPickers = 1;
+	s_Pickers[0] = 0;
+	if (s_Couch) {
+		s_Pickers[1] = 1;
+		s_Pickers[2] = s_LastRaceWon ? 1 : 0; // catch-up, as online
+		s_NumPickers = 3;
+	}
+	DrawCards(s_Random, s_Cards_[s_Pickers[0]], s_Offered);
+}
+
+int Tour::Picker()
+{
+	return s_Pickers[s_Turn];
 }
 
 int Tour::OfferedCard(int p_slot)
@@ -315,9 +349,15 @@ int Tour::OfferedCard(int p_slot)
 	return s_Offered[p_slot];
 }
 
-void Tour::Pick(int p_slot)
+int Tour::Pick(int p_slot)
 {
-	s_Cards_[0][s_Offered[p_slot]]++;
+	s_Cards_[Picker()][s_Offered[p_slot]]++;
+	if (s_Turn + 1 >= s_NumPickers) {
+		return 0;
+	}
+	s_Turn++;
+	DrawCards(s_Random, s_Cards_[Picker()], s_Offered);
+	return 1;
 }
 
 const char* Tour::CardName(int p_card)
@@ -419,7 +459,7 @@ void Tour::CardStats(int p_card, int p_held, char* p_gain, char* p_total)
 			snprintf(p_total, StatLength, "NOW %d S", Rounded(now));
 		}
 		else {
-			snprintf(p_gain, StatLength, p_card == tTourCardBlock ? "BLOCKS A WEAPON" : "FIRE TO DROP IT");
+			snprintf(p_gain, StatLength, p_card == tTourCardBlock ? "BLOCKS A WEAPON" : "TALK DROPS IT");
 			snprintf(p_total, StatLength, "EVERY %d S", Rounded(every));
 		}
 		break;
@@ -438,12 +478,13 @@ const char* Tour::NextRaceName(int p_race)
 
 void Tour::Summary(char* p_out, int p_size)
 {
+	const int* held = s_Cards_[Picker()];
 	int length = snprintf(p_out, p_size, "Yours:");
 	int any = 0;
 	for (int i = 0; i < tTourCardCount; i++) {
-		if (s_Cards_[0][i] && length < p_size) {
-			length += snprintf(p_out + length, p_size - length, s_Cards_[0][i] > 1 ? "%s %s x%d" : "%s %s",
-				any ? "," : "", s_Cards[i].m_Name, s_Cards_[0][i]);
+		if (held[i] && length < p_size) {
+			length += snprintf(p_out + length, p_size - length, held[i] > 1 ? "%s %s x%d" : "%s %s",
+				any ? "," : "", s_Cards[i].m_Name, held[i]);
 			any = 1;
 		}
 	}
@@ -473,6 +514,18 @@ void Tour::RaceFinished(int p_playerWon)
 int Tour::LastRaceWon()
 {
 	return s_LastRaceWon;
+}
+
+int Tour::Winner()
+{
+	const int first = gpRaceData->NumLeagueWins;
+	const int second = gpRaceData->CurrLeagueRace - first;
+	return first > second ? 0 : second > first ? 1 : s_LastRaceWon ? 0 : 1;
+}
+
+float Tour::RivalUpgrade()
+{
+	return Active() && !s_Net ? 0.03f * (float) gpRaceData->CurrLeagueRace : 0.0f;
 }
 
 int Tour::Blocking(cLegoRacer* p_racer)
@@ -573,7 +626,23 @@ int Tour::GroundUnder(cLegoRacer* p_racer, Vector& p_point, Vector& p_normal)
 	return 1;
 }
 
-void Tour::Fire(cLegoRacer* p_racer)
+int Tour::DropState(cLegoRacer* p_racer, const char*& p_name, float& p_left)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	const int oil = player < 0 ? 0 : Cards(tTourCardOil, player);
+	const int ice = player < 0 ? 0 : Cards(tTourCardIce, player);
+	if (!oil && !ice) {
+		return 0;
+	}
+	// With both, they take turns.
+	p_name = oil && (!ice || !(s_IceNext[player] & 1)) ? "OIL" : "ICE";
+	// The wait that is running is the one of the last drop's kind.
+	const int last = oil && (!ice || s_IceNext[player] & 1) ? oil : ice;
+	p_left = s_DropWait[player] / DropEvery(last);
+	return 1;
+}
+
+void Tour::Drop(cLegoRacer* p_racer)
 {
 	int player = Active() ? Player(p_racer) : -1;
 	if (player < 0 || p_racer->m_RacerType != tRacerTypeNormal || s_DropWait[player] > 0.0f) {
@@ -581,8 +650,7 @@ void Tour::Fire(cLegoRacer* p_racer)
 	}
 	int oil = Cards(tTourCardOil, player);
 	int ice = Cards(tTourCardIce, player);
-	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
-	if ((!oil && !ice) || weapons->DoesRacerHaveAWeapon(p_racer)) {
+	if (!oil && !ice) {
 		return;
 	}
 	Vector point;
@@ -590,17 +658,29 @@ void Tour::Fire(cLegoRacer* p_racer)
 	if (!GroundUnder(p_racer, point, normal)) {
 		return; // in the air: nothing to drop onto, and nothing is used up
 	}
-	// With both, they take turns.
-	int drop = oil && ice ? (s_IceNext[player]++ & 1 ? tWeaponIceCrystal : tWeaponOilSlick) : oil ? tWeaponOilSlick
-																						  : tWeaponIceCrystal;
+	int drop = oil && (!ice || !(s_IceNext[player] & 1)) ? tWeaponOilSlick : tWeaponIceCrystal;
+	cWeaponsManager* weapons = gTheGameManager.pWeaponsManager;
+	// A racer has one weapon at a time: the one held is set aside while this one is made and used.
+	cLegoWeapon* held = weapons->DoesRacerHaveAWeapon(p_racer);
+	if (held) {
+		weapons->WeaponIsStolen(held, p_racer);
+	}
 	sAIEventData data;
 	data.m_pRacer = p_racer;
 	data.m_WeaponType = drop;
 	weapons->ProcessMessage(LRMSG_PlayerDemandsWeapon, &data);
-	s_Dropping[player] = 1;
-	weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, p_racer);
-	s_Dropping[player] = 0;
-	s_DropWait[player] = DropEvery(drop == tWeaponOilSlick ? oil : ice);
+	if (weapons->DoesRacerHaveAWeapon(p_racer)) {
+		s_Dropping[player] = 1;
+		for (int i = 0; i < 2 && weapons->DoesRacerHaveAWeapon(p_racer); i++) {
+			weapons->ProcessMessage(LRMSG_PlayerFiresWeapon, p_racer); // a first one may only choose it
+		}
+		s_Dropping[player] = 0;
+		s_IceNext[player]++;
+		s_DropWait[player] = DropEvery(drop == tWeaponOilSlick ? oil : ice);
+	}
+	if (held) {
+		weapons->GiveRacerStolenWeapon(held, p_racer);
+	}
 }
 
 int Tour::BlockHit(cLegoRacer* p_racer)

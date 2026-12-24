@@ -210,9 +210,11 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 					Tour::Crashed(this); // PLUS
 				}
 				if (GetEdgeControlData(0)->EdgeButtons & 8) {
-					Tour::Fire(this); // PLUS: the oil and ice cards, with no weapon held
 					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
+				}
+				if (GetEdgeControlData(0)->EdgeButtons & 0x20) {
+					Tour::Drop(this); // PLUS: the oil and ice cards, on the talk button
 				}
 				if (GetControlData(0)->m_Buttons[1] & 0x10) {
 					m_RageRequested = 1.0f;

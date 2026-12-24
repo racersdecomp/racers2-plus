@@ -145,6 +145,7 @@ public:
 	void FinishMenu(int p_flag);
 	void CreateMenu(eMenuType p_screen, int p_selected);
 	void LayoutTourCards(); // PLUS
+	void ChangeTourRaces(int p_step); // tMenuPlusTour's row for the length
 	void PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_titleScale); // PLUS
 	void SavePlusGraphics();
 	void LayoutSlots(int p_slot, const char* p_note); // tMenuPlusSlots and tMenuPlusSlotTo

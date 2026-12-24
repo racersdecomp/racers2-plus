@@ -46,7 +46,7 @@ simulation rate. **Not for now**: ghost sharing, photo mode.
 
 Special vehicles: picked in car select and the lobby, online and in split screen too. Every weapon affects walkers (bloodhound and oil too).
 Berg has no weapon immunity, no ice spikes and no shield: a car in all but looks, sound and how damage shows. Mechs are built of real bricks and lose
-them like cars; Berg shrinks with each hit until he pops into a minifig. Popped or wrecked works as for a car: on foot until a repair lane. The
+them like cars; Berg sheds shards of ice until he pops into a minifig. Popped or wrecked works as for a car: on foot until a repair lane. The
 shuttle is of real bricks, with all its fins and rocket sounds; the red mech and Berg have a higher camera. Wanted next in bricks: the hopper and the beast, and
 the boss mech if the limit of 35 loose bricks allows.
 
@@ -264,8 +264,10 @@ For all of them (review):
 
 ### Berg and the blimp (review)
 
-- **Berg** has no bricks. His size is his health: full size down to 0.4 of it, collision box too. At no health he pops into a puff of snow. The repair lane
-  brings him back small and he grows there; nowhere else. Steps, "ow" and the pop have his own sounds, higher the smaller he is.
+- **Berg** stays full size. Each hit knocks shards of ice (18 white and light blue bricks) off him, which the repair lane brings back; at no health he
+  pops into a puff of snow. Steps, "ow" and the pop have his own sounds.
+- **Damage shows on the figure** (the beasts all): each shard stands for a patch of the skin, which caves in jagged and darkens while the shard is off
+  (`port/dents.cpp`; drawing only).
 - A tour's cards and the shield upgrade act on him as on any car.
 - **The blimp** is Sandy Bay's Adventurers airship. Twelve loose bricks in its colours fly off and come back; the model stays whole until the wreck. It sounds
   like a snow scooter. Parts of the model reach beyond the collision box.
@@ -273,8 +275,8 @@ For all of them (review):
 ### Dino Island plane and dinosaurs (review)
 
 - T-Rex, stegosaurus, triceratops, pteranodon (all of Dino Island's living dinosaurs) and the sea plane. Left out: the three still dinosaurs in the
-  foyer. Shrinking like Berg and the plane of bricks were proposals, not confirmed by the owner.
-- **The dinosaurs** are Berg's code with other figures: size is health, down to 0.4, then a puff in their colour.
+  foyer. The plane of bricks was a proposal, not confirmed by the owner.
+- **The dinosaurs** are Berg's code with other figures: full size, brown or grey shards, then a puff in their colour.
 - The stegosaurus and the triceratops only have a slow walk: at speed it is played faster with a longer swing, a gallop. The pteranodon flies low over the
   road; it is a car all the same and does not fly over anything.
 - Sounds: the game's own steps, roars and bird calls (hit, pop, rage boost). The stegosaurus has the triceratops' roar, lower.
@@ -325,7 +327,7 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 - Boats, helicopters, planes, the submarine and Mars' hovercraft hover low over the road and lean; they do not fly or dive. Rotors turn. Their engines are the
   game's own loops for such a vehicle.
 - **The blue mech** (the Mars champion's) and **the Mars hopper** are walkers like the red one, cut by the same rule; big.
-- **Polar bear, albatross and ice monster** (the Arctic's `tyreman`, who carries tyres) are Berg's code: size is health.
+- **Polar bear, albatross and ice monster** (the Arctic's `tyreman`, who carries tyres) are Berg's code: they shed ice shards.
 
 ### The game's own brick cars (decided, review)
 
@@ -395,16 +397,18 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 
 ## Tour (review)
 
-- One player: `/tour`; 1 Player then shows TOUR in Arcade's place (the menu has no free row, and without the switch the screen must stay as it was).
-  `/tourseed N` repeats a draw.
-- Six races as a one-player league (`/tourraces N`, 3 to 10): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
+- One player: 1 PLAYER > ARCADE opens SINGLE RACE, TOUR and TOUR RACES (the one-player menu has no free row). Two on a split screen: TOUR in the
+  split screen's menu, then START TOUR and TOUR RACES. Not under `/stretch`. `/tourseed N` repeats a draw, `/tourraces N` sets the first length.
+- Six races as a league of the game's (3 to 10 on the TOUR RACES row): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
   then Xalax track 5 one against one with Rocket Racer. A longer tour goes through the worlds again, on other tracks; a shorter one leaves some out.
   Never one world twice in a row, and no race twice. Default laps.
-- Points, not win-to-continue: every race leads to a card and the next one. Beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
+- Points, not win-to-continue: every race leads to a card and the next one. Alone, beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
+- On a split screen there are two racers and no Rocket Racer. The players pick in turn, each with their own controls, and after the first of them both
+  have, whoever lost the last race picks once more. Most races won takes the tour; level, the last race's winner.
 - After every race but the last, one of three random cards. The three are a basic card, a trade-off or situational one, and one that builds on
   what is held (the next level of a card held, or a synergy card). "+20 engine" is 0.2 of the engine's torque bonus. Levels held at most in brackets.
   - Basic: ENGINE (+20, 4), GRIP TYRES (+15 grip, mostly off the road, 2), ARMOUR (-25 all damage, 3), TURBO (boost meter fills in 25 / 12 / 8 s, 3),
-    OIL SLICK and ICE SPIKES (fire with no weapon held, once in 8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is
+    OIL SLICK and ICE SPIKES (the talk button drops one, with a weapon held or not, once in 8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is
     blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and ice do nothing and are not used up.
   - Trade-offs: TURBO ENGINE (+35 engine, +50 crash damage), OFF-ROAD TYRES (-40 off-road drag, -10 engine), NITRO (+30 boost power a level, lasts 4 / 3 s
     for 5), SCRAPPER (a crash gives 20 more boost a level, at most once a second, and does +40 damage). 2 each.
@@ -415,8 +419,10 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
     pay for costs boost instead: 10 / 6 per point of damage), HOARDER (+20 / +35 engine while a weapon is held). 2 each.
   - All engine cards together add at most +120; boosting is not counted. LUCKY DIP and LUCKY BRICKS move at most 2 places with up to 4 racers, else 3.
   None of the numbers have been playtested. No "top speed" card: the game's only speed factors are the engine's and the boost's.
-- Cards and a tour in progress are not saved; the adventure save is not touched. The other drivers get no cards. Catch-up is off in a tour (it would hide
+- Cards and a tour in progress are not saved; the adventure save is not touched. The computer's drivers get no cards; their engines gain 0.03 for each race done. Catch-up is off in a tour (it would hide
   what the cards do).
+
+- A card that drops things shows as a second, smaller ring by the weapon's: red after a drop and draining, then the button and OIL or ICE.
 
 ### The tour for several players (review)
 

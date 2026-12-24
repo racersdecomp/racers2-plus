@@ -7,6 +7,7 @@
 #include "Engine/Core/File Support.h"
 #include "Engine/Core/Memory.h"
 #include "Game Code/Game Objects/Plus Vehicle.h" // PLUS
+#include "port/dents.h"
 
 #include <math.h>
 #include "Engine/Render/Sub Frame.h" // PLUS
@@ -74,7 +75,10 @@ void cSkeleton::PreRenderFunc()
 	unsigned int flags = (m_SkeletonDisplayOff |= 0x4000);
 	if ((flags & 0x2000) && (flags & 0x1000) && (flags & 4) != 1) {
 		if (m_pRenderSkin) {
-			if (!GetPlatformSpecificAccelerator()->SkeletalPreRender(m_pRenderSkin)) {
+			const unsigned int lost = PlusVehicle::Figures ? PlusVehicle::Lost(this) : 0; // PLUS: damage that shows
+			if (PlusVehicle::Figures && m_pRenderSkin->m_BlendDirty && Dents::Skin(m_pRenderSkin, lost)) {
+			}
+			else if (!GetPlatformSpecificAccelerator()->SkeletalPreRender(m_pRenderSkin)) {
 				m_pRenderSkin->ProcessBlendVertices();
 				m_pRenderSkin->UpdateModel();
 			}

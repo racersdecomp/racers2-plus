@@ -986,6 +986,9 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 	if ((p_tick + own * 37) % 75 < 3) {
 		p_data.SetButton(3, 1.0f);
 	}
+	if ((p_tick + own * 53) % 90 < 3) {
+		p_data.SetButton(5, 1.0f); // and the oil and ice cards
+	}
 	if (s_numWay < 3 || !body) {
 		return;
 	}

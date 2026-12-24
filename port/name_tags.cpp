@@ -15,15 +15,21 @@
 #include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Plus Settings.h"
+#include "Game Code/Game Control/Race Control.h"
+#include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Game Objects/Lego Car.h"
 #include "Game Code/Game Objects/Lego Racer.h"
 #include "Game Code/Game Objects/Plus Special.h"
 #include "Game Code/Overlay/Font.h"
+#include "Game Code/Overlay/Overlay Textures.h"
 #include "Game Code/Overlay/hud.h"
+#include "port/input.h"
 
 #include <math.h>
 #include <new>
 #include <stdio.h>
+
+int HudSide(const void* p_element, float p_x, float p_y, int& p_rise); // hud.cpp
 
 namespace NameTags
 {
@@ -137,6 +143,84 @@ int On()
 void Set(int p_on)
 {
 	PlusSettings::Set(PlusSettings::eNameTags, p_on != 0);
+}
+
+void DrawDrop()
+{
+	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
+	cRaceManager* race = gTheGameManager.pRaceManager;
+	if (!font || !gpCurrentCamera->bViewObjects || !race || race->m_IsReplay) {
+		return;
+	}
+	cHUD* hud = ThisView();
+	const char* name;
+	float left;
+	if (!hud || !hud->pOverlays[14] || !Tour::DropState(hud->pRacer, name, left)) {
+		return;
+	}
+	// The weapon ring's place and size in this view; ours is to its right, both standing on one line.
+	const sPoint at = *hud->m_manager->GetHUDPosition(0xc);
+	const sPoint size = *hud->m_manager->GetHUDPosition(0xd);
+	const sPoint small(size.m_X * 0.6f, size.m_Y * 0.6f);
+	const sPoint corner(at.m_X + size.m_X * 1.05f, at.m_Y + size.m_Y - small.m_Y);
+	const eOverlayCamera view = (eOverlayCamera) gpCurrentCamera->ViewOverlaysType;
+	ScreenShape::Side() = HudSide(hud->pOverlays[14], at.m_X, at.m_Y, ScreenShape::Rise()); // wide screens: where that ring goes
+
+	// The ring's own pictures: empty (7), and from all red (15) to nearly none (20).
+	int frame = 7;
+	if (left > 0.0f) {
+		const int gone = (int) ((1.0f - left) * 6.0f);
+		frame = 15 + (gone < 0 ? 0 : gone > 5 ? 5 : gone);
+	}
+	sOverlayProps ring;
+	ring.Texture = *gTheGameManager.pOverlayTextureManager->GetTextureRect(frame);
+	ring.Transparency = tAdditiveAlphaOptimised;
+	ring.Colour = cBGRA(0xffffffffu);
+	ring.OverlayCamera = view;
+	ring.ClipWindow[0] = sPoint(0.0f, 0.0f);
+	ring.ClipWindow[1] = sPoint(1.0f, 1.0f);
+	ring.Positions[0] = corner;
+	ring.Positions[1] = sPoint(corner.m_X + small.m_X, corner.m_Y + small.m_Y);
+	cTextureBlends picture;
+	picture.Reset(1);
+	picture.AddLayer(0, ring.Texture.Page, 0, 0);
+	cRenderer::Instance()->RenderOverlay(&ring, picture);
+
+	wchar_t line[96];
+	int length = 0;
+	if (left <= 0.0f) {
+		const wchar_t* button = Input::ButtonText(Tour::Player(hud->pRacer), Input::eAction_Talk);
+		for (int i = 0; button[i] && length < 64; i++) {
+			line[length++] = button[i];
+		}
+		line[length++] = ' ';
+	}
+	for (int i = 0; name[i]; i++) {
+		line[length++] = name[i];
+	}
+	line[length] = 0;
+
+	sTextStringProps props;
+	props.m_font = font;
+	props.TextFlags = 8;
+	props.OverlayCamera = view;
+	props.ClipWindow[0] = sPoint(0.0f, 0.0f);
+	props.ClipWindow[1] = sPoint(1.0f, 1.0f);
+	props.Scale = 0.35f;
+	props.Colour = cBGRA(left > 0.0f ? 0x90ffffffu : 0xffffd820u);
+	const int low = view != tOverlayCameraFull && gOverlayManager.m_bSplitScreenHorizontal; // the view is half as high
+	const float tall = font->GetHeight() * props.Scale * (low ? 2.0f : 1.0f);
+	cTextString* text = String();
+	text->Flags = 3;
+	text->Desc = props;
+	text->SetText(line, 8, 0.0f);
+	text->SetPosition(sPoint(corner.m_X + small.m_X + 0.008f + text->StringWidth * 0.5f, corner.m_Y + (small.m_Y - tall) * 0.5f), 1);
+	cTextureBlends letters;
+	letters.Reset(1);
+	letters.AddLayer(0, 0, 0, 0);
+	text->Render(letters);
+	ScreenShape::Side() = 0;
+	ScreenShape::Rise() = 0;
 }
 
 void Draw()

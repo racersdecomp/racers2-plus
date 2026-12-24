@@ -218,6 +218,8 @@ int cSecondaryBackGroundManager::GetNextMenuBackGround()
 		return 0;
 	case tMenuOnePlayer:
 		return 0;
+	case tMenuPlusTour: // PLUS
+		return gpRaceData->GameType == tGameTypeSplitScreen ? 1 : 0;
 	case tMenuMultiPlayer:
 		return 1;
 	case tMenuBuilder:

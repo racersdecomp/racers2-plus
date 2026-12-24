@@ -75,7 +75,8 @@ enum eMenuType {
 	tMenuPlusUnlock = 56, // PLUS: the one-time ones
 	tMenuPlusPauseSound = 57, // PLUS: music and effects, from the pause menu that has CHANGE CAR in their place
 	tMenuPlusSlotTo = 58, // PLUS: from the slots page: where to copy or move a save
-	MaxMenus = 58
+	tMenuPlusTour = 59, // PLUS: under 1 Player's ARCADE and the split screen's TOUR
+	MaxMenus = 59
 };
 
 // PS2 enums of cMenuManager.

@@ -92,7 +92,7 @@ Without `/windowed` it runs full screen. What to look and listen for:
 5. **Save, quit, start again, load**: the save is there, and new files are only under `$env:LR2_USER_DIR`.
 
 Also: Alt-Tab away and back (sound effects mute without the focus), minimise, another window size. Vehicles, the tour and online play by switch:
-[PLUS.md](PLUS.md) "Special vehicles", "Tour"; [NETWORKING.md](NETWORKING.md). `/windowed /tour`, for example, goes in `-ArgumentList "..."`.
+[PLUS.md](PLUS.md) "Special vehicles", "Tour"; [NETWORKING.md](NETWORKING.md). `/windowed /tourraces 3`, for example, goes in `-ArgumentList "..."`.
 
 **Online play in the Windows build** needs `tools/fetch_portable_toolchain.py --online` before the build (libdatachannel and Mbed TLS), which then puts
 `lr2online.dll` and `cacert.pem` beside the program. Whoever hands on the Windows build adds the licences: `online.add_licenses` in `tools/online.py`.

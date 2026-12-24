@@ -2,9 +2,8 @@
 #define TOUR_CONTROL_H
 
 // PLUS: the tour (PLUS.md). One random track from each of Sandy Bay, Arctic, Dino and Mars, then Rocket Racer's boss
-// race, run as a one-player league; after each race but the last the player picks one of three upgrade cards. The
-// state is this unit's own: nothing is written to the adventure or the save. Turned on by /tour (the menu entry then
-// replaces Arcade). Without it every function here answers "no tour".
+// race, run as a league of the game's, for one player or two on a split screen; after each race but the last each
+// picks one of three upgrade cards. The state is this unit's own: nothing is written to the adventure or the save.
 
 class cLegoRacer;
 class Vector;
@@ -41,7 +40,6 @@ const int UsualRaces = 6;
 const int MostRaces = 10;
 const int CardsOffered = 3;
 
-int Offered(); // /tour was given
 int Active();  // the race data is a tour's
 
 // Netplay (port/netplay.cpp): a tour for up to eight players, who race alone, with each one's own cards. The series,
@@ -54,17 +52,21 @@ int Player(cLegoRacer* p_racer); // whose cards the car uses: 0 to 7; -1: nobody
 int CardMax(int p_card);
 // The cards offered to a player before race p_round (counted from 0): the same for the same arguments.
 void NetOffer(unsigned int p_seed, int p_round, int p_player, const int* p_held, int* p_offered);
-int Finale();  // ... and its world and track are Rocket Racer's (online he is not there: players only)
-void Start();  // draws the tracks, fills the league arrays, clears the cards
+int Finale();  // ... and its world and track are Rocket Racer's (with several players he is not there)
+void Start(int p_couch); // draws the tracks, fills the league arrays, clears the cards; p_couch: two on a split screen
+int Couch();   // the tour that was started is that one
+int Races();   // how long the next tour is
+void ChangeRaces(int p_step);
 // The tracks of a tour of p_count races: the worlds in a random order, then again with other tracks, or some of them left out; last
 // Rocket Racer's. No world twice in a row and no race twice. p_random is the draw's own generator.
 void DrawRaces(unsigned int& p_random, int p_count, int* p_worlds, int* p_tracks);
 void ResetRace(); // the cards' timers, at every start of a race (also a restart or an action replay)
 
 int Cards(int p_card, int p_player = 0); // how many of this card the player holds
-void Offer();          // draws the next three cards
+void Offer();          // draws the first picker's three cards, after a race
+int Picker();          // whose turn it is
 int OfferedCard(int p_slot);
-void Pick(int p_slot);
+int Pick(int p_slot);  // 1: there is another pick, and its cards are drawn
 const char* CardName(int p_card);
 const char* CardText(int p_card);
 // What taking one more does, for one who holds p_held: two short lines, the second what it comes to with it or what it was.
@@ -77,11 +79,16 @@ float EngineUpgrade(int p_player = 0); // the upgrade values of the race setup; 
 float WheelUpgrade(int p_player = 0);
 
 void RaceFinished(int p_playerWon);
-int LastRaceWon();
+int LastRaceWon();     // by the first player
+int Winner();          // of a couch tour: who won more races, or the last one
+float RivalUpgrade();  // what the computer's engines gain as a tour goes on
 
 // Per frame and per event, for the player's car (every one does nothing outside a tour).
 void UpdateRacer(cLegoRacer* p_racer, float p_time);
-void Fire(cLegoRacer* p_racer);      // the fire button: drops oil or ice when no weapon is held
+void Drop(cLegoRacer* p_racer);      // the talk button: drops oil or ice, whatever weapon is held
+// For the ring on the screen: what the card drops next, and how much of the wait for it is left (0 or less: none).
+// 0: no such card.
+int DropState(cLegoRacer* p_racer, const char*& p_name, float& p_left);
 float EngineBonus(cLegoRacer* p_racer, float p_bonus); // added to the car's torque bonus p_bonus: what comes and goes in a race
 float BoostBonus(cLegoRacer* p_racer);  // added to the torque while boosting
 float BoostDrain(cLegoRacer* p_racer);  // boost meter used per second of boost

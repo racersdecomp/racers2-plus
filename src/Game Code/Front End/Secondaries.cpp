@@ -1243,7 +1243,7 @@ void cSecondaryManager::SetRaceData()
 
 			if (Tour::Active()) {
 				// PLUS: the tour's cards
-				int owner = Tour::Net() ? i : 0;
+				int owner = i; // the players are the first racers
 				player->EngineUpgrade = Tour::EngineUpgrade(owner);
 				player->WheelUpgrade = Tour::WheelUpgrade(owner);
 				player->ShieldUpgrade = 0.0f; // ARMOUR is applied where damage is (Tour::CrashDamage)
@@ -1269,7 +1269,7 @@ void cSecondaryManager::SetRaceData()
 			default:
 				player->WheelUpgrade = 0.0f;
 				player->ShieldUpgrade = 0.0f;
-				player->EngineUpgrade = 0.0f;
+				player->EngineUpgrade = Tour::RivalUpgrade(); // PLUS: 0 outside a tour
 			}
 		}
 	}

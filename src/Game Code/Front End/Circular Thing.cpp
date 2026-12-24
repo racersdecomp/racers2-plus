@@ -531,6 +531,13 @@ int cCircularThing::SetUpIconsForMenu(eMenuType p_mode)
 		break;
 	default:
 		break;
+	case tMenuPlusTour: // PLUS: single race, tour, its length
+		count = 4;
+		ids[0] = 0x100;
+		ids[1] = 0x105;
+		ids[2] = 0x100;
+		ids[5] = 0x10b;
+		break;
 	case tMenuSplitScreen:
 	case tMenuHost:
 		count = 4;
