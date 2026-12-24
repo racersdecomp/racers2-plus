@@ -1657,6 +1657,19 @@ for _n, _t in (("bossmars", 135), ("bossarctic", 135), ("bossdino", 135), ("boss
     SCENARIOS[f"{_n}_quit"] = ("/windowed", SCENARIOS[_n][1].split(",102:")[0] + "".join(
         f",{_t + 2 * _i}:{_k}/D" for _i, _k in enumerate(_keys)), _t + 40, SCENARIOS[_n][3] + ", then quit", True)
     _SCENARIO_ENV[f"{_n}_quit"] = _SCENARIO_ENV[_n]
+# Seven times into the adventure's world and back to the main menu: what stays behind in the game's heap adds up. In a browser the fifth
+# return crashed (blocks of the WebGPU library between the game's).
+def _requit(times):
+    keys = []
+    for i in range(times):
+        t = 6 + 50 * i
+        keys += [(t, "ENTER"), (t + 3, "ENTER"), (t + 6, "DOWN"), (t + 8, "ENTER"), (t + 11, "LEFT"), (t + 13, "ENTER"), (t + 30, "ESC"),
+                 (t + 32, "UP"), (t + 35, "ENTER"), (t + 37, "LEFT"), (t + 39, "ENTER")]
+    return ",".join(f"{t}:{key}/D" for t, key in keys)
+
+
+SCENARIOS["requit"] = ("/windowed", _requit(7), 356, "continue the adventure and quit to the menu, seven times", True)
+_SCENARIO_ENV["requit"] = {"LR2_SAVES": "continue1", "LR2HOOK_FIXEDSTEP": "33333"}
 # (cov1) the same with the track list moved down: race_<world>_t<k> = the k-th track below the first (snow, night sky ...)
 for _n, _w in ((1, "dino"), (2, "mars"), (3, "arctic"), (4, "xalax")):
     for _k in (1, 2):

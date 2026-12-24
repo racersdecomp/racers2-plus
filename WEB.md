@@ -157,6 +157,11 @@ with the replay running (`web_browser.mjs` `fps:SECONDS`). No slower machine has
 - emdawnwebgpu (the WebGPU C++ library) allocates through the game's global `operator new`. A movie switches the game's
   new to `malloc` (`m_UseCrt`), so the library's blocks were freed into the other heap: "memory access out of bounds"
   releasing a texture. On wasm `FreeMemory` now gives a block back to the heap its address is in.
+- The same library's blocks then stayed in the game's heap (25 MB) between the game's own. Every world left some, the largest free piece
+  shrank from 22 MB to under 4, and the fifth return from the adventure to the main menu found no 4 MB for a font: `cFont::Load` wrote through
+  null, which is memory like any other in wasm, over the program's variables. The game's `new` has a name of its own now (`web_compat.h`), so
+  libraries get `malloc`'s; and what finds no place in the game's heap comes from `malloc` too, with a line on the console (`FromCrt` in `Memory.cpp`).
+  `web_replay.py requit` goes in and out seven times and fails on that line.
 - clang turns a loop that measures 16-bit text into a call of `wcslen`, and Emscripten's counts 4-byte characters.
   `-fno-builtin-wcslen`. It crashed New Game's name entry.
 - The game's heap must stay the game's: sending its allocations to `malloc` made the menu crash (its overruns then hit

@@ -4,6 +4,7 @@
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Debug Handling.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 
 // Free list, sorted by address.
@@ -132,6 +133,18 @@ void cMemorySystem::SetEngineShutDown()
 	m_EngineShutDown = 1;
 }
 
+// PORT: a full heap (or one in pieces) gave null, which most callers write to: in a browser address 0 is memory like any other, and
+// the program went on with its variables overwritten. The C runtime has room; FreeMemory knows such a block by its address.
+static void* FromCrt(size_t p_size, const char* p_tag)
+{
+	static int s_said = 0;
+	if (s_said < 8) {
+		s_said++;
+		fprintf(stderr, "the game's heap has no %u bytes in one piece (%s): from the C runtime\n", (unsigned int) p_size, p_tag ? p_tag : "");
+	}
+	return malloc(p_size);
+}
+
 // FUNCTION: LEGORACERS2 0x4a4050
 void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 {
@@ -152,11 +165,12 @@ void* cMemorySystem::GetMemory(size_t p_size, char* p_tag)
 
 	if (!ptr) {
 		MyPrintf("Out of memory mallocing:%d bytes", size);
+		ptr = FromCrt(size, p_tag); // PORT
 	}
 
 	ExitFunction();
 #ifdef LR2_ROLLBACK_TEST
-	if (ptr) { // PORT: rollback experiment: who allocated the block, in the header's unused word
+	if (ptr >= (void*) m_pHeap && ptr < (void*) m_pHeapEnd) { // PORT: rollback experiment: who allocated the block, in the header's unused word
 		((sMemBlock*) ptr - 1)->m_pTag = (int) __builtin_return_address(0);
 	}
 #endif
@@ -183,6 +197,7 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 
 	if (!ptr) {
 		MyPrintf("Out of memory mallocing:%d bytes", size);
+		ptr = FromCrt(size, p_tag); // PORT
 	}
 
 	ExitFunction();
@@ -193,7 +208,7 @@ void* cMemorySystem::GetMemoryHigh(size_t p_size, char* p_tag)
 void cMemorySystem::FreeMemory(void* p_ptr)
 {
 	// PORT: a block goes back to the heap it came from, whatever m_UseCrt says now (movies and sound set it for a while): the
-	// device of a pad plugged in later is malloc's, and on the web the WebGPU library's C++ uses the game's new at any time
+	// device of a pad plugged in later is malloc's, and so is what found no place (FromCrt)
 	if ((char*) p_ptr < (char*) m_pHeap || (char*) p_ptr >= m_pHeapEnd) {
 		free(p_ptr);
 		return;
@@ -210,7 +225,8 @@ void* operator new(size_t p_size)
 {
 #ifdef LR2_ROLLBACK_TEST
 	void* ptr = cMemorySystem::GetMemorySys()->GetMemory(p_size, "Memory for New");
-	if (ptr) { // PORT: rollback experiment
+	cMemorySystem* mm = cMemorySystem::GetMemorySys();
+	if (ptr >= (void*) mm->m_pHeap && ptr < (void*) mm->m_pHeapEnd) { // PORT: rollback experiment
 		((sMemBlock*) ptr - 1)->m_pTag = (int) __builtin_return_address(0);
 	}
 	return ptr;
@@ -224,6 +240,10 @@ void operator delete(void* p_ptr)
 {
 	cMemorySystem::GetMemorySys()->FreeMemory(p_ptr);
 }
+#ifdef __EMSCRIPTEN__ // PORT: names of their own (web_compat.h), so the library's arrays do not lead to the two above
+void* operator new[](size_t p_size) { return operator new(p_size); }
+void operator delete[](void* p_ptr) noexcept { operator delete(p_ptr); }
+#endif
 #endif
 
 // FUNCTION: LEGORACERS2 0x4a41d0

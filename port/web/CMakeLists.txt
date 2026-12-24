@@ -58,7 +58,7 @@ add_library(game OBJECT ${SOURCES} "${ROOT}/platform/PlatformSDL.cpp" "${ROOT}/p
   "${ROOT}/platform/Movie.cpp" "${ROOT}/platform/Replay.cpp" ../replay_state.cpp ../touch.cpp "${ROOT}/gfx/Select.cpp"
   "${ROOT}/gfx/DeviceSDL.cpp" "${ROOT}/gfx/Pixels.cpp" ../port_stubs.cpp web_compat.cpp web_sound.cpp web_network.cpp)
 target_include_directories(game PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" "${ROOT}" "${ROOT}/src")
-target_compile_options(game PRIVATE ${PORT_FLAGS} "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/web_compat.h"
+target_compile_options(game PRIVATE ${PORT_FLAGS} $<$<COMPILE_LANGUAGE:CXX>:-fno-sized-deallocation> "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/include/web_compat.h"
   "SHELL:-include ${ROOT}/port/include/port_compat.h")
 target_compile_definitions(game PRIVATE WIN32 _WINDOWS)
 target_link_libraries(game PUBLIC SDL3::SDL3-static plmpeg xiph coremath)

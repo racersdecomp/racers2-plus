@@ -149,6 +149,10 @@ def main():
     finally:
         server.kill()  # ours, by its handle
 
+    full = next((l for l in p.stdout.splitlines() if "the game's heap has no" in l), None)
+    if full:
+        print(f"  {full.strip()}")
+        ok = False
     state = out / "replay.txt"
     lines = state.read_text().splitlines() if state.exists() else []
     theirs = [l.split() for l in lines if l[:1].isdigit()]

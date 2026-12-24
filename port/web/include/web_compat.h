@@ -10,6 +10,16 @@
 #include <string.h>
 #include <unistd.h> // _exit
 
+#if defined(__cplusplus) && defined(__EMSCRIPTEN__) // the Linux build has this header too
+// The game's operator new is one heap of a fixed size. Everything is one program here, so without this the C++ of Emscripten's
+// WebGPU library would use it too: its blocks stayed behind between the game's, the largest free piece shrank with every world,
+// and the fifth return to the menu crashed. Under names of their own the game's are the game's only, and the library gets malloc.
+void* operator new(size_t) __asm__("lr2_new");
+void* operator new[](size_t) __asm__("lr2_new_array");
+void operator delete(void*) noexcept __asm__("lr2_delete");
+void operator delete[](void*) noexcept __asm__("lr2_delete_array");
+#endif
+
 #define __min(a, b) (((a) < (b)) ? (a) : (b))
 #define __max(a, b) (((a) > (b)) ? (a) : (b))
 
