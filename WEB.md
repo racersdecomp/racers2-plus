@@ -47,7 +47,7 @@ installed game's folder (folder picker, or drag and drop). Saves go to IndexedDB
 `Module.bringMovie(path)`, if the page defines it, and waits for its promise before it opens that movie. A file that is still
 empty then is a movie that is skipped. `shell.html` does not use it; the public site does.
 
-**Two players on one network** who hide their addresses from each other: `Module.askForAddress` and `Module.askNoMore`, [NETWORKING.md](NETWORKING.md) "Two players on one network".
+**Two players on one network** who hide their addresses from each other: `Module.askForAddress` and `Module.askNoMore`, [NETWORKING.md](NETWORKING.md) "Two players on one network". `Module.otherBuild`: "Invite links" there.
 
 Query parameters: `?asyncify`, `?perf` ("Measuring"), `?pick`, `?nomovies`, `?args=/width,640` (command line), `?env=NAME=value`.
 

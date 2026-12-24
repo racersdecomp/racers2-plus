@@ -15,8 +15,10 @@ void ShowEmote(int p_slot, int p_emote);
 int UpdateWheel(unsigned int p_now, int p_mayOpen);
 void Draw(int p_lobby); // from the overlay manager
 
-void Copy(const char* p_text); // to the system's clipboard
-int Copied();                 // 1: it is there, -1: it was refused, 0: not known yet
+void Copy(const char* p_text, int p_link); // to the system's clipboard; a link to the share sheet where Shares()
+enum { eShared = 2 };
+int Copied();                 // 1: it is there, eShared: the share sheet was up, -1: it was refused, 0: not known yet
+int Shares();                 // a browser with a share sheet, used by touch
 
 void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align);
 void Box(float p_left, float p_top, float p_right, float p_bottom, unsigned int p_colour);

@@ -26,7 +26,7 @@
 //   testing: /netstates file (every tick's hashes), /netbot file (drive along the waypoints of a tools/steer file), /netend ticks (leave after so many ticks,
 //   or a little after the race), /netvanish ticks (exit without a word), /netbye ticks (leave properly in mid race), /netunlike n (settings unlike the other side's,
 //   the sum of 1 detail, 2 split screen layout, 4 laps, 8 catch-up, 16 volumes), /netspeed n (n times as fast, all sides),
-//   /netseed n (host), /netcut ticks (all sides: racer 1's race is over at that tick; without /netfinish everybody's), /netdata n (pretend to have other game data),
+//   /netseed n (host), /netcut ticks (all sides: racer 1's race is over at that tick; without /netfinish everybody's), /netdata n (pretend to have other game data), /netbuild n (or another build),
 //   /netdesync ticks (this side's state is changed at that tick), /netshaky (with /netbot: steers with a hand that never rests),
 //   /nethitch ms (a slow computer: every frame of a race takes that much longer, so that it runs several ticks)
 
@@ -456,6 +456,9 @@ int EnterByCode(const char* p_code)
 	s_setup.bind = 0;
 	if (Enter()) {
 		Lobby::State().door = 0;
+		if (s_code[0]) {
+			strcpy(Lobby::State().code, s_code); // from the command line: still there if it fails, as a typed one
+		}
 		return 1;
 	}
 	return 0;
@@ -538,7 +541,7 @@ void Prepare(int p_host)
 	int mode = Switch("/netmode", 0);
 	lobby.series.mode = mode >= 0 && mode < Lobby::eModeCount ? mode : 0;
 
-	s_setup.version = s_version;
+	s_setup.version = s_version + Switch("/netbuild", 0);
 	HashData(s_setup.data);
 	s_seed = HasCommandLineSwitch("/netseed") ? GetCommandLineSwitchInt("/netseed") : NetSystem::Seed();
 	s_ready = 1;

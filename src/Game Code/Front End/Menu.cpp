@@ -554,7 +554,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			if ((mouse->EdgeButtons & 2) != 0) {
 				clickRight = 1;
 			}
-			for (int i = 0; i <= 5; i++) {
+			for (int i = 0; i <= LastOption(); i++) { // PLUS: 5
 				if (IsOptionValid(i) != 0 && (mouse->IsCursorWithinStringBounds(pStrings[i]) != 0
 					|| (i < 5 && (CurrMenuType == tMenuPlusSwitches || CurrMenuType == tMenuPlusUnlock) && mouse->IsCursorWithinStringBounds(pStrings[9 + i]) != 0))) { // PLUS
 					MouseActiveItem = i;
@@ -580,8 +580,8 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			do {
 				cur += step;
 				if (cur < 0) {
-					cur = 5;
-				} else if (cur > 5) {
+					cur = LastOption(); // PLUS: 5
+				} else if (cur > LastOption()) {
 					cur = 0;
 				}
 			} while (IsOptionValid(cur) == 0);
@@ -4715,7 +4715,7 @@ void cMenuManager::PlayMenuSound(int p_index)
 // FUNCTION: LEGORACERS2 0x423020
 int cMenuManager::IsOptionValid(int p_index)
 {
-	if (p_index < 0 || p_index > 5 || pStrings[p_index]->Text[0] == 0 || (p_index <= 4 && GreyedOutOptions[p_index] != 0)) {
+	if (p_index < 0 || p_index > LastOption() || pStrings[p_index]->Text[0] == 0 || (p_index <= 4 && GreyedOutOptions[p_index] != 0)) {
 		return 0;
 	}
 	return 1;

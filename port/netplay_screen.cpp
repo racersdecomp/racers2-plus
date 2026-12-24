@@ -19,10 +19,37 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
 // clang-format off
-EM_JS(void, ScreenCopy, (const char* p_text), {
+EM_JS(int, ScreenShares, (), { return navigator.share && matchMedia('(pointer: coarse)').matches ? 1 : 0; });
+EM_JS(void, ScreenCopy, (const char* p_text, int p_share), {
   Module.copied = 0;
-  const copy = navigator.clipboard ? navigator.clipboard.writeText(UTF8ToString(p_text)) : Promise.reject();
-  copy.then(() => Module.copied = 1, () => Module.copied = -1);
+  const text = UTF8ToString(p_text);
+  const copy = async () => {
+    try {
+      if (p_share) {
+        try {
+          await navigator.share({ title: document.title, url: text });
+          return 2;
+        } catch (e) {
+          if (e.name === 'AbortError') return 2; // the player closed it
+        }
+      }
+      await navigator.clipboard.writeText(text);
+      return 1;
+    } catch {
+      return -1;
+    }
+  };
+  // Browsers allow it only just after the player did something, and a finger counts when it is lifted: the game has seen it go down.
+  const ends = ['pointerup', 'touchend', 'keyup'];
+  let timer = 0;
+  const go = () => {
+    clearTimeout(timer);
+    ends.forEach(e => removeEventListener(e, go, true));
+    copy().then(how => Module.copied = how);
+  };
+  if (navigator.userActivation?.isActive ?? true) return go();
+  ends.forEach(e => addEventListener(e, go, true));
+  timer = setTimeout(go, 1000);
 });
 EM_JS(int, ScreenCopied, (), { return Module.copied | 0; });
 // clang-format on
@@ -127,11 +154,13 @@ int UpdateWheel(unsigned int p_now, int p_mayOpen)
 }
 
 #ifdef __EMSCRIPTEN__
-void Copy(const char* p_text) { ScreenCopy(p_text); }
+int Shares() { return ScreenShares(); }
+void Copy(const char* p_text, int p_link) { ScreenCopy(p_text, p_link && Shares()); }
 int Copied() { return ScreenCopied(); }
 #else
 static int s_copied;
-void Copy(const char* p_text) { s_copied = SDL_SetClipboardText(p_text) ? 1 : -1; }
+int Shares() { return 0; }
+void Copy(const char* p_text, int) { s_copied = SDL_SetClipboardText(p_text) ? 1 : -1; }
 int Copied() { return s_copied; }
 #endif
 

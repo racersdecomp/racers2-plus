@@ -54,6 +54,7 @@ public:
 	virtual void Evict(int p_peer) {}                // he is out of the room: the service lets go of him too
 	virtual const char* Trouble(int& p_final) { return 0; } // what went wrong, for the player; final: it will not get better
 	virtual int Pending(int p_mayAsk) { return 0; }  // a player, here or there, is asked for a permission that may help: no time runs out. p_mayAsk: here too
+	virtual void OtherBuild(int p_leads) {}          // the other one's game is of another build. A browser's page may have the new one
 	virtual const char* Readout() { return ""; }     // of the last pair that did not connect: how far it came, what each side had. No addresses
 
 	unsigned int m_sent, m_sentBytes; // what the game sent, before the simulated loss
@@ -89,6 +90,7 @@ namespace Net
 // The room service's address, without a slash at its end; "" if there is none. In this order.
 enum eRooms { eRooms_Switch, eRooms_Environment, eRooms_Player /* the launcher, plus.cfg */, eRooms_BuiltIn };
 const char* RoomService(eRooms* p_from = 0);
+const char* Invite(); // the page that opens a room of this service, the code goes behind it; "" if there is none
 // 0: this is a script's run (a replay, the test harness, "/netkeys", "/netauto", "/netbot") and the room service is not on this
 // computer. Tests must never reach the real one, whatever they press.
 int MayAskRooms();
