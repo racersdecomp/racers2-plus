@@ -543,6 +543,8 @@ def real(tmp, shell, game, upstream):
         sys.exit("--real needs a display")
     source = ROOT / "build-linux/lr2-plus-linux"
     files = {f.relative_to(source).as_posix(): f.read_bytes() for f in source.rglob("*") if f.is_file()}
+    if files["BUILD"].split()[2] != b"site":
+        sys.exit("--real needs a package that follows the site: python3 tools/linux.py package --site")
     first = files | {"BUILD": b"0123456789abcdef 1000 site\n"}
     p = Player(tmp, shell, {k: v for k, v in first.items() if "/" not in k}, "lr2-plus-linux")
     shutil.rmtree(p.dir / "game")
