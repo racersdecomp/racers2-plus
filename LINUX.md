@@ -11,7 +11,7 @@ On Linux, no root; needs python3, cmake and ninja.
 python3 -I tools/fetch_portable_toolchain.py --linux   # once: llvm-mingw, SDL3's source, the Steam Runtime's SDK (pinned, SHA-256 checked)
 python3 tools/linux.py build                           # build-linux/LEGORacers2; the first time also SDL3 (under a minute)
 python3 tools/linux.py test                            # the platform layer's test (needs a display: Xvfb will do)
-python3 tools/linux.py package                         # build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz, for players
+python3 tools/linux.py package                         # build-linux/lr2-plus-linux/ and lr2-plus-linux.tar.gz, for players (--site: "Updates")
 python3 tools/linux.py symbolize lr2.log               # the functions of a crash in a player's log (same build)
 ```
 
@@ -26,6 +26,31 @@ game's files are asked for at the first start ("The launcher" below), then `lr2.
 registry) are in `~/.local/share/LEGO Media/LEGO Racers 2/`; `LR2_USER_DIR` moves them. `lr2.log` beside the script has the
 driver, the exit code and the addresses of a crash.
 
+## Updates
+
+The package follows goldenbrick.racing, so that Linux and web players always have the same netplay version. The site's build makes the package
+(`linux.py package --site`) from the same checkout as its web programs and refuses to deploy when they differ. It stops as well when anything but the
+program is in the package (`CONTENTS` in `tools/linux.py`): never the game's files.
+
+- **`lr2.sh`**, which Steam's shortcut names, never changes by an update. It runs `update.sh` of the version in use (150 seconds at most, whatever happens),
+  picks the version, starts its `play.sh`, and goes back when needed.
+- **`update.sh`** reads `https://goldenbrick.racing/linux/latest.txt` (3 seconds to connect, 5 in all), downloads `lr2-plus-linux.VERSION.tar.gz` (90 seconds, or 15
+  without data; after that not again for two hours; what is there already is kept, if the site can send the rest), compares size and SHA-256, unpacks to `updates/new` and renames that to `updates/VERSION`. It needs the system's
+  `curl`, `flock`, `timeout`, `tar` and `sha256sum`, which SteamOS has; without them there are no updates.
+- The switch is `updates/state`, one line that is replaced as a whole: the version put there by hand, the one in use, the one before, whether it is known to run, a bad one.
+- **It follows the site back too**: another version, not only a newer one. One that is still there is not downloaded again.
+- A package made by hand (without `--site`) stays until the site has a later commit, so that it can be tried before a deploy. Extracting a package over the
+  folder always wins over the updates.
+- **Does it run?** The program makes the file `LR2_STARTED` once it has shown pictures for ten seconds. If a new version ends with an error before that, `lr2.sh` starts the one before at
+  once and does not fetch the bad one again. If it was stopped from outside twice before that (it hangs, the battery), the third start goes back. If the one before does not
+  run either, the new one is not blamed. A crash later on changes nothing.
+- While it loads, the installed program shows it (`/updating`, `port/setup.cpp`), by pad as well: Game Mode has nothing else. Without a picture the update goes on all the same.
+- Off: the launcher's Settings > Updates, or a file `updates/off`. The version in use stays.
+- **Trust**: https, that host only, no forwarding. The SHA-256 comes from the same site: it finds damage, not malice. Whoever controls the site, its Cloudflare account or the
+  computer that deploys can run a program as the player on every installed copy. A signature with a key kept elsewhere would be the next step; there is none.
+
+`python3 tools/update_test.py` tries all of this on this computer; `--real` with the package and the game itself, `--site` with a running `site.mjs local`.
+
 ## The launcher (Windows too)
 
 `port/setup.cpp` (the pages), `platform/GameFiles.cpp` (looking, reading, copying) and `platform/Cabinet.cpp` (the installer's
@@ -36,7 +61,7 @@ archives). By pad, keyboard or mouse. It is part of the program and comes:
 
 Every other start goes straight into the game. The program uses, in this order: the working directory if it has
 `GAMEDATA.GTC` (as ever; the harness), `LR2_GAME_DIR`, the folder chosen in the launcher, the program's own folder, `game` beside it.
-PLAY starts the program again in that folder, because the game's static objects read its files before `main`.
+(`LR2_INSTALL`: the folder of `lr2.sh`, which counts as the program's own.) PLAY starts the program again in that folder, because the game's static objects read its files before `main`.
 
 **The game's files**
 - It looks through Downloads, Desktop, Documents, home, discs in drives, `/run/media`, Wine, Proton and Bottles prefixes (Windows: the
