@@ -2,6 +2,7 @@
 #include "port/touch.h"
 
 #include "Engine/Core/Net Play.h"
+#include "Engine/Core/Timing.h"
 #include "Engine/Input/Control Generic.h"
 #include "Engine/Objects/Pause.h"
 #include "Game Code/Front End/Secondaries.h"
@@ -17,6 +18,8 @@
 namespace
 {
 int s_shown;
+int s_pause, s_pauseHeld;
+unsigned int s_pausedAt;
 unsigned int s_letter; // held on the code's page
 
 // Whoever drives needs the pedals; a menu, a dialogue, the results: arrows, confirm and back.
@@ -82,9 +85,8 @@ void Apply(cController* p_controller)
 		if (touch.m_Steer != 0.0f) {
 			data.SetAxis(0, touch.m_Steer);
 		}
-		// Not pause (9), which the menus' controller has as well, read live: the racers' data is played back a little later, and in
-		// slow frames it came after the pause, which then began again.
-		int buttons = gpNetplay && gpNetplay->Active() ? 10 : 9; // online nothing pauses, and who watches leaves with it
+		// Not pause (9): Pause() below. Online nothing pauses, but who watches leaves with it.
+		int buttons = gpNetplay && gpNetplay->Active() ? 10 : 9;
 		for (i = 0; i < buttons; i++) {
 			if (touch.m_Race >> i & 1) {
 				data.SetButton(i, 1.0f);
@@ -98,10 +100,23 @@ void Apply(cController* p_controller)
 	if (touch.m_Down) {
 		data.SetAxis(1, (float) touch.m_Down);
 	}
-	for (i = 0; i < 7; i++) {
+	int pause = touch.m_Menu >> 6 & 1;
+	if (pause && !s_pauseHeld) {
+		s_pausedAt = gpTimer()->GetTimeInMilliSeconds();
+		s_pause = 1;
+	}
+	s_pauseHeld = pause;
+	for (i = 0; i < 6; i++) {
 		if (touch.m_Menu >> i & 1) {
 			data.SetButton(i, 1.0f);
 		}
 	}
+}
+
+int Pause()
+{
+	int now = s_pause && gpTimer()->GetTimeInMilliSeconds() - s_pausedAt < 2000;
+	s_pause = 0;
+	return now;
 }
 } // namespace Touch

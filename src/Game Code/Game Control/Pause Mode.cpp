@@ -20,6 +20,7 @@
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Effects/Secondary Effects Manager.h"
 #include "Game Code/Effects/Screen Fades.h"
+#include "port/touch.h" // PORT
 
 // The unit starts with maths.h's TWOPI initialiser, followed by compiler-generated initialisers of
 // derived constants (not reproduced).
@@ -90,7 +91,8 @@ int cPauseDetector::UpdateObject(float p_dt)
 
 		cLegoRacer* local = (cLegoRacer*) gTheGameManager.pSecondaryManager;
 		int interrupted = Input::Interrupted(); // PLUS
-		if (gTheGameManager.pSecondaryManager->pControls->KeyboardPauseButtonPressed() != 0 || interrupted) {
+		int touched = Touch::Pause(); // PORT
+		if (gTheGameManager.pSecondaryManager->pControls->KeyboardPauseButtonPressed() != 0 || interrupted || touched) {
 			player = local;
 		}
 		else if (!found) {
