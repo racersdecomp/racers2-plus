@@ -22,6 +22,7 @@ EM_JS(void, FrameShown, (), { Module["lr2Perf"].shown(); });
 #endif
 
 int PlusWantsD3D8(); // PLUS: Plus Settings.cpp
+int PlusWantsEnhanced();
 
 // No initialiser with code: the device can be asked for before the static constructors have run.
 static gfx::Device* s_device;
@@ -43,6 +44,16 @@ int& gfx::VerticalSync()
 {
 	static int s_sync = -1;
 	return s_sync;
+}
+
+int& gfx::Enhanced()
+{
+	static int s_enhanced = -1;
+	if (s_enhanced < 0) {
+		const char* value = getenv("LR2_ENHANCED"); // test: 0 or 1, whatever the player has chosen
+		s_enhanced = value && *value ? atoi(value) != 0 : PlusWantsEnhanced();
+	}
+	return s_enhanced;
 }
 
 int& gfx::ScaledSizes()

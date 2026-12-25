@@ -1,3 +1,4 @@
+#include "gfx/Device.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
 #include "Game Code/Game Control/Save Slots.h" // PLUS
 #include "port/input.h" // PLUS
@@ -642,7 +643,8 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		}
 		if ((rect.EdgeButtons & 0x202) != 0 || clickRight != 0) {
 			if (CanCancelMenu() != 0) {
-				PopMenu(CurrMenuType == tMenuPlusGraphics, 1); // PLUS: going back keeps what was chosen there
+				// PLUS: going back keeps what was chosen on the graphics pages
+				PopMenu(CurrMenuType == tMenuPlusGraphics || (CurrMenuType == tMenuGraphics && !HasCommandLineSwitch("/stretch")), 1);
 				PlayMenuSound(1);
 				goto finish;
 			}
@@ -1224,6 +1226,12 @@ static int ListSizes(int* p_shown)
 	return count;
 }
 
+// The renderer row's choice: enhanced, classic, Direct3D 8.
+static int ShownRenderer()
+{
+	return PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8 ? 2 : !gfx::Enhanced();
+}
+
 // Whether the player can choose between renderers here: on 32-bit Windows, unless the environment has.
 static int HasRenderers()
 {
@@ -1552,8 +1560,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		SetActivePlayers(3);
 		break;
 	case tMenuGraphics: {
-		MenuPos = sPoint(0.375f, HasRenderers() ? 0.37f : 0.4f); // PLUS: one row and a line more
-		rowGap = HasRenderers() ? 0.105f : 0.12f;
+		MenuPos = sPoint(0.375f, !HasCommandLineSwitch("/stretch") ? 0.37f : 0.4f); // PLUS: one row and a line more
+		rowGap = !HasCommandLineSwitch("/stretch") ? 0.105f : 0.12f;
 		style = 0;
 		pStrings[6]->SetText(0x7a, 0, 0);
 		pStrings[0]->SetText(0x32c, 0, 0);
@@ -1564,9 +1572,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		int plusRow = !HasCommandLineSwitch("/stretch");
 		if (plusRow) {
 			pStrings[3]->SetText(PlusText::eUiOffset, 0, 0); // the resolution is on the page before this one
-			if (HasRenderers()) {
-				pStrings[ePlusRow_Renderer]->SetText(PlusText::eRenderer, 0, 0);
-			}
+			pStrings[ePlusRow_Renderer]->SetText(PlusText::eRenderer, 0, 0);
 		}
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
@@ -1639,12 +1645,19 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (offset != 0) {
 			sPoint place(at.m_X + 0.15f, MenuPos.m_Y + titleOffset + titleGap + rowGap * 3.0f);
 			offset->Begin(3, place, PlusSettings::UiOffset(), 0, PlusSettings::c_maxUiOffset, 0);
+			// Enhanced and classic are two looks of the SDL backend; Direct3D 8 where it can be had.
+			int labels[3] = {PlusText::eEnhanced, PlusText::eClassic, PlusText::eDirect3D8};
+			int renderers = HasRenderers() ? 3 : 2;
+			place.m_X += 0.08f;
+			place.m_Y += rowGap;
+			int shown = ShownRenderer();
+#ifdef __EMSCRIPTEN__ // classic only, until the enhanced picture has been tried in browsers
+			labels[0] = PlusText::eClassic;
+			renderers = 1;
+			shown = 0;
+#endif
+			((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Renderer, place, labels, renderers, shown, 0, 1, 1.0f, 0.28f, 1);
 			if (HasRenderers()) {
-				int labels[2] = {PlusText::eSdl, PlusText::eDirect3D8};
-				place.m_X += 0.08f;
-				place.m_Y += rowGap;
-				((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Renderer, place, labels, 2,
-					PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8, 0, 1, 1.0f, 0.28f, 1);
 				pStrings[7]->SetText(PlusText::eNextStart, 0, 0); // after the columns were measured
 			}
 		}
@@ -4473,10 +4486,17 @@ void cMenuManager::SaveMenuData()
 		int c = FloatToInt(GetSliderValue(2) * 4.0f) + 1;
 		if (!HasCommandLineSwitch("/stretch")) {
 			PlusSettings::SetUiOffset(GetNumberValue(3)); // PLUS
-			if (HasRenderers() && pMenuItems[20]->Active) {
+			if (pMenuItems[20]->Active) {
 				int renderer = ((cStringSelect*) pMenuItems[20])->m_Selected;
-				if (renderer != (PlusSettings::Get(PlusSettings::eRenderer) == PlusSettings::eRenderer_D3D8)) {
-					PlusSettings::Set(PlusSettings::eRenderer, renderer ? PlusSettings::eRenderer_D3D8 : PlusSettings::eRenderer_SDL);
+#ifdef __EMSCRIPTEN__
+				renderer = ShownRenderer(); // the one choice there
+#endif
+				if (renderer != ShownRenderer()) {
+					PlusSettings::Set(PlusSettings::eRenderer, renderer == 2 ? PlusSettings::eRenderer_D3D8 : PlusSettings::eRenderer_SDL);
+					if (renderer != 2) { // at once, if SDL is what is running
+						PlusSettings::Set(PlusSettings::eEnhanced, renderer == 0);
+						gfx::Enhanced() = renderer == 0;
+					}
 				}
 			}
 		}

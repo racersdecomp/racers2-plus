@@ -21,10 +21,10 @@ namespace
 
 const char* const c_names[eCount] = {"uioffset", "width", "height", "framelimit", "drawdistance", "renderer", "sfxvolume",
 	"musicvolume", "detail", "quality", "compression", "windowed", "netname", "slot", "launcher",
-	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo", "nametags"};
+	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo", "nametags", "enhanced"};
 const int c_ranges[eCount][2] = {{0, c_maxUiOffset}, {0, 16384}, {0, 16384}, {c_noLimit, 1000}, {0, eDistance_Count - 1},
 	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}, {0, 575}, {1, 8}, {0, 1},
-	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}, {0, 1}};
+	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}, {0, 1}, {0, 1}};
 const int c_distances[eDistance_Count] = {150, 400, 750, 8142}; // 750: the original's at the highest detail level
 int s_values[eCount];
 int s_read;
@@ -240,6 +240,16 @@ void SetUiOffset(int p_offset)
 }
 
 } // namespace PlusSettings
+
+// gfx/Select.cpp asks, before there is a device. Not yet in browsers, where it has not been tried.
+int PlusWantsEnhanced()
+{
+#ifdef __EMSCRIPTEN__
+	return 0;
+#else
+	return !PlusSettings::Original() && PlusSettings::Get(PlusSettings::eEnhanced) != 0;
+#endif
+}
 
 // gfx/Select.cpp asks, before there is a device.
 int PlusWantsD3D8()

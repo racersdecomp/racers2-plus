@@ -7,6 +7,7 @@ namespace NameTags
 {
 int On(); // the player's choice; on until he turns them off
 void Set(int p_on);
+int InRace(); // the camera being drawn is a racer's view
 void Draw(); // the view of gpCurrentCamera, from the overlay manager
 // Beside the view's weapon ring, a smaller one for the oil and ice cards: red after a drop, draining until the next
 // can be made; then the button for it.

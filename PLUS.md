@@ -65,6 +65,9 @@ the boss mech if the limit of 35 loose bricks allows.
 - GAME OPTIONS > GRAPHICS: DISPLAY, SCREEN RESOLUTION, FRAME LIMIT, DRAW DISTANCE, MORE (the original page: detail level, picture quality, texture
   compression; and UI OFFSET, RENDERER). Volumes stay under GAME OPTIONS > SOUND and in the pause menu.
 - Every choice is kept in `plus.cfg` in the saves' folder at once, without saving a game. B keeps them too, as EXIT does.
+- RENDERER has two looks of the SDL backend: **ENHANCED** (the default; browsers have CLASSIC only until it is tried there) and CLASSIC (the original's). Enhanced: 4x antialiasing,
+  anisotropic textures, lighting per pixel (`gfx/shaders/enhanced.hlsl`), and in a race bloom with a little colour (`post.hlsl`) over the scene, under the
+  on-screen display. Changes at once; drawing only. Never under `/stretch`; `LR2_ENHANCED=0|1` overrides.
 - DISPLAY: full screen (the default) or a window, changed on leaving the page. The new one gets the desktop's size, or three quarters of it, unless
   a size was chosen with it. `/windowed` starts in a window whatever is kept.
 - SCREEN RESOLUTION: DESKTOP (full screen; the default), the driver's modes, and the usual heights in the desktop's own shape. A kept size

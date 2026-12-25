@@ -30,6 +30,11 @@ Of the 40 scenarios against the original, all pass but three:
 - Build and `port.py gate`; `port_asan.py` from a fresh `build-port-asan/`. The x64 build has only been run under Wine.
 - Resolution change in a window and full screen, in a race and with Alt-Tab.
 
+## Enhanced graphics (PLUS.md "The settings menu")
+
+- Seen only on one Windows laptop (Direct3D 12). Not tried: the Deck or any Vulkan, browsers (off there), Metal, frame rate on weak hardware.
+- LR2_GFX_DEBUG=1 hangs the program at its start on that laptop.
+
 ## Online play
 
 - Two browsers behind one router that do not find each other's hidden local name and whose router does not send packets back in have no way to each other
