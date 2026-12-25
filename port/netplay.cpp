@@ -274,6 +274,12 @@ unsigned int s_finish;   // the tick the race ended in, or 0
 int s_rated;            // the race that runs counts, and is not settled yet
 int s_ratingBefore;     // the own one at its start
 unsigned int s_ownIn;   // the tick this player finished in, or 0
+// One player's race is given up, by a bit of the controls that no button in a race uses: the same tick on all sides.
+const int c_giveUpButton = 15;
+int s_giveUp; // this player has asked to
+unsigned int s_askedToGiveUp; // the tick pause was first pressed in, or 0: online it pauses nothing
+int s_pauseHeld;
+const int c_giveUpTicks = 180; // to press it again
 int s_ownSettled;       // ... and what he gets for it is kept
 int s_changes[c_players], s_placed[c_players], s_showChanges; // by racer, for the results page
 unsigned int s_over;     // tick the lockstep ended at
@@ -798,6 +804,8 @@ void RecordResult()
 	if (series.round >= series.count) {
 		return;
 	}
+	// The last race of a tour counts as much as it has races: whoever wins that one can still win it all.
+	const int worth = series.mode == Lobby::eModeTour && series.round == series.count - 1 ? series.count : 1;
 	s_numOrder = 0;
 	for (int place = 1; place <= s_count; place++) {
 		for (int i = 0; i < s_count; i++) {
@@ -806,7 +814,7 @@ void RecordResult()
 			}
 			int slot = s_drivers[i].slot;
 			if (!s_drivers[i].ended) {
-				series.points[slot] += s_count - place;
+				series.points[slot] += (s_count - place) * worth;
 				s_order[s_numOrder++] = slot;
 			}
 			Log("result: racer %d (player %d) place %d%s, points %d", i + 1, slot + 1, place, s_drivers[i].ended ? " (left)" : "", series.points[slot]);
@@ -1050,6 +1058,22 @@ unsigned int Sample(unsigned int p_tick)
 	cControlData data = Keys();
 	if (HasCommandLineSwitch("/netbot")) {
 		Bot(data, p_tick);
+	}
+	// Pause, and pause again while the question is up.
+	const int held = data.m_Buttons[0] >> 1 & 1;
+	if (held && !s_pauseHeld && s_phase == eRace && !s_watch && !s_ownIn) {
+		if (s_askedToGiveUp && p_tick - s_askedToGiveUp < c_giveUpTicks) {
+			s_giveUp = 1;
+		}
+		s_askedToGiveUp = p_tick;
+	}
+	s_pauseHeld = held;
+	const int after = Switch("/netgiveup", 0); // ticks into the race
+	if (after && p_tick == s_first + after) {
+		s_giveUp = 1;
+	}
+	if (s_giveUp) {
+		data.SetButton(c_giveUpButton, 1.0f);
 	}
 	return Pack(data);
 }
@@ -1458,6 +1482,22 @@ void TakeOut(int p_racer)
 	racer->LeaveRace();
 }
 
+int GaveUp(cLegoRacer* p_racer)
+{
+	return !p_racer->HasLeftRace() && gTheGameManager.pRaceManager->m_pCheckPointSupervisor->HasWithdrawn(p_racer->m_pRaceProgress);
+}
+
+void GiveUpRace(cLegoRacer* p_racer)
+{
+	if (p_racer->HasLeftRace() || GaveUp(p_racer) || p_racer->m_pRaceProgress->Lap > p_racer->m_pRaceProgress->NumLaps) {
+		return;
+	}
+	gTheGameManager.SetHumanInputRecorded(p_racer, 0);
+	p_racer->SetRacerControl(tRacerControlComputer);
+	Log("a racer gives the race up");
+	gTheGameManager.pRaceManager->m_pCheckPointSupervisor->WithdrawRacer(p_racer->m_pRaceProgress);
+}
+
 // p_tick is netplay's own count: the game's (m_Ticks) starts over during the race's first tick.
 void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, unsigned int p_tick)
 {
@@ -1472,6 +1512,9 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 		if (driver.ended && p_tick == driver.end + 1) {
 			TakeOut(i);
 		}
+		if (Unpack(controls).m_Buttons[0] >> (c_giveUpButton - 8) & 1) {
+			GiveUpRace(Racer(i));
+		}
 		if (s_cut && p_tick == s_first + s_cut && (!i || !s_start.finish)) {
 			Racer(i)->m_pRaceProgress->Lap = Racer(i)->m_pRaceProgress->NumLaps + 1;
 		}
@@ -1485,7 +1528,8 @@ void Step(cObjectList* p_list, cGameLoopTimeController* p_timer, float p_dt, uns
 	if (!s_finish && race && race->m_State >= tRaceManagerStateFinishing && race->m_State < tRaceManagerStateEnded) {
 		s_finish = p_tick;
 	}
-	if (!s_watch && !s_ownIn && race && Racer(s_me)->m_pRaceProgress->Lap > Racer(s_me)->m_pRaceProgress->NumLaps) {
+	if (!s_watch && !s_ownIn && race &&
+		(Racer(s_me)->m_pRaceProgress->Lap > Racer(s_me)->m_pRaceProgress->NumLaps || GaveUp(Racer(s_me)))) {
 		s_ownIn = p_tick;
 	}
 	s_stepMs += Ms() - start;
@@ -2917,6 +2961,8 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_written = s_first - 1;
 	s_rollback = c_never;
 	s_finish = s_over = s_ownIn = 0;
+	s_giveUp = s_pauseHeld = 0;
+	s_askedToGiveUp = 0;
 	s_ownSettled = 0;
 	s_at = -1;
 	s_slow = s_back = 0;
@@ -3570,6 +3616,9 @@ public:
 			char text[64];
 			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
+		}
+		if (s_phase == eRace && !s_ownIn && !s_giveUp && s_askedToGiveUp && (int) (s_next - s_askedToGiveUp) < c_giveUpTicks) {
+			Screen::Text("PRESS PAUSE AGAIN TO GIVE UP THE RACE", 0.5f, 0.3f, 0.5f, 0xffffd820u, Screen::eCentre);
 		}
 	}
 

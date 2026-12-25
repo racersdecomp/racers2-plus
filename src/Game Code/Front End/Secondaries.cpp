@@ -2149,7 +2149,8 @@ cLegoRacer* cSecondaryManager::InformRaceHasFinished()
 
 		gpRaceData->CurrLeagueRace++;
 		if (Tour::Active()) {
-			Tour::RaceFinished(result == race->m_pRacer[LocalRacer()]); // PLUS
+			Tour::RaceFinished(result == race->m_pRacer[LocalRacer()], // PLUS
+				race->m_pRacer[LocalRacer()]->m_pRaceProgress->GetRacePosition(), race->NumberOfRacers);
 		}
 		break;
 	case tRaceTypeAdventureRace:

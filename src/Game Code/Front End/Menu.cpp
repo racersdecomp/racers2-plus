@@ -2594,8 +2594,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		SetActivePlayers(1 << Tour::Picker()); // with their own controls
 		pStrings[6]->SetText((unsigned char*) s_Title, 0, 0);
 		for (i = 0; i < Tour::CardsOffered; i++) {
-			pStrings[i]->SetText((unsigned char*) Tour::CardName(Tour::OfferedCard(i)), 0, 0);
+			const int shown = i < Tour::OfferedCount();
+			pStrings[i]->SetText((unsigned char*) (shown ? Tour::CardName(Tour::OfferedCard(i)) : ""), 0, 0);
+			GreyedOutOptions[i] = !shown;
 		}
+		pStrings[3]->SetText((unsigned char*) (Tour::CanReroll() ? "NEW CARDS" : "NEW CARDS (USED)"), 0, 0);
+		GreyedOutOptions[3] = !Tour::CanReroll();
 		break;
 	}
 	case tMenuPlusLobby: // PLUS
@@ -2741,17 +2745,22 @@ void cMenuManager::LayoutTourCards()
 		cTextString* text = pStrings[9 + i];
 		static char s_Stats[Tour::CardsOffered][2 * Tour::StatLength + 4];
 		char gain[Tour::StatLength], total[Tour::StatLength];
-		const int card = Tour::OfferedCard(i);
-		Tour::CardStats(card, Tour::Cards(card, Tour::Picker()), gain, total);
-		snprintf(s_Stats[i], sizeof(s_Stats[i]), "%s, %s", gain, total);
+		s_Stats[i][0] = 0;
+		if (i < Tour::OfferedCount()) {
+			const int card = Tour::OfferedCard(i);
+			Tour::CardStats(card, Tour::Cards(card, Tour::Picker()), gain, total);
+			snprintf(s_Stats[i], sizeof(s_Stats[i]), "%s, %s", gain, total);
+		}
 		text->SetText((unsigned char*) s_Stats[i], 0, 0);
 		text->SetScale(0.55f);
 		text->SetPosition(pos, 1);
 	}
+	pos.m_Y = 0.65f;
+	pStrings[3]->SetPosition(pos, 1);
 	cTextString* held = pStrings[12];
 	held->SetText((unsigned char*) s_Held, 0, 0);
 	held->SetScale(0.45f);
-	held->SetPosition(sPoint(0.5f, 0.69f), 1);
+	held->SetPosition(sPoint(0.5f, 0.71f), 1);
 	for (i = 9; i <= 12; i++) {
 		pStrings[i]->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f)); // a tab screen may have left them clipped
 	}
@@ -4383,7 +4392,10 @@ int cMenuManager::SelectMenuItem()
 		result = gpNetplay ? gpNetplay->MenuSelect(this, item) : 0;
 		break;
 	case tMenuTourCard: // PLUS
-		if (item >= 0 && item < Tour::CardsOffered) {
+		if (item == Tour::CardsOffered && Tour::CanReroll()) {
+			Tour::Reroll();
+			RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid);
+		} else if (item >= 0 && item < Tour::OfferedCount()) {
 			if (Tour::Pick(item)) {
 				RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid); // the next one's cards
 				break;

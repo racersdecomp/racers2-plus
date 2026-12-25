@@ -29,7 +29,7 @@ Multiplayer:
 - No computer racers online, Rocket Racer included: the multiplayer tour's finale is players only, on his track.
 - Who drops in a race: the car is removed, no computer takes it over. Joining a room with a race running is allowed: watch, then the lobby.
 - 30 s for the others after the winner. Grid: the first race by rating, the best at the back, then the last result, winner first.
-- Catch-up in the tour: the bottom third (rounded down, at least one) takes an extra card.
+- Catch-up in the tour: the bottom third takes an extra card and the leader chooses from two instead of three. One reroll a race. The last race counts enough to win from behind.
 - The tour is also a multiplayer mode that the host picks in the lobby.
 
 Steam Deck (Plus is what gets played there; portable only for compatibility checks): keyboard and gamepad both live with no setting; hints
@@ -404,14 +404,17 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
   Never one world twice in a row, and no race twice. Default laps.
 - Points, not win-to-continue: every race leads to a card and the next one. Alone, beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
 - On a split screen there are two racers and no Rocket Racer. The players pick in turn, each with their own controls, and after the first of them both
-  have, whoever lost the last race picks once more. Most races won takes the tour; level, the last race's winner.
+  have, whoever lost the last race picks once more. The last race decides the tour: points from earlier wins cannot make up for it with two.
+- **Picks by standing** (alone, by the last race's place among the eight): whoever won chooses from two cards, the middle from three, and the bottom third
+  (5th or 6th of eight and back: (racers + 1) / 3 of them, so 3) picks twice, three cards each time. On a split screen whoever has more wins chooses from two.
+  Once a race each player may swap the whole offer for new cards (NEW CARDS).
 - After every race but the last, one of three random cards. The three are a basic card, a trade-off or situational one, and one that builds on
   what is held (the next level of a card held, or a synergy card). "+20 engine" is 0.2 of the engine's torque bonus. Levels held at most in brackets.
-  - Basic: ENGINE (+20, 4), GRIP TYRES (+15 grip, mostly off the road, 2), ARMOUR (-25 all damage, 3), TURBO (boost meter fills in 25 / 12 / 8 s, 3),
+  - Basic: ENGINE (+20, 4), GRIP TYRES (+15 grip, mostly off the road, 2), ARMOUR (-25 all damage, 3), TURBO (boost meter fills in 60 / 30 / 20 s, 3),
     OIL SLICK and ICE SPIKES (the talk button drops one, with a weapon held or not, once in 8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is
     blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and ice do nothing and are not used up.
-  - Trade-offs: TURBO ENGINE (+35 engine, +50 crash damage), OFF-ROAD TYRES (-40 off-road drag, -10 engine), NITRO (+30 boost power a level, lasts 4 / 3 s
-    for 5), SCRAPPER (a crash gives 20 more boost a level, at most once a second, and does +40 damage). 2 each.
+  - Trade-offs: TURBO ENGINE (+35 engine, +150 crash damage), OFF-ROAD TYRES (-40 off-road drag, -10 engine), NITRO (+30 boost power a level, lasts 4 / 3 s
+    for 5), SCRAPPER (a crash gives 20 more boost a level, at most once a second, and does +100 damage). 2 each.
   - Situational: LUCKY DIP (pickups rolled 1 / 2 places further back), UNDERDOG (+30 / +50 engine in the back half), HEAD START (full boost at the start /
     at every lap), DOUBLE SHOT (every 3rd / 2nd weapon comes back to be fired again). 2 each.
   - Synergies: LUCKY BRICKS (boost meter half / full: pickups rolled further back), TRIGGER HAPPY (+25 / +40 boost per weapon fired, a quarter for an oil
@@ -429,10 +432,14 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 - MODE: TOUR in the lobby, and on the row below it the length, 3 to 10 races (6 unless changed; fixed once the tour runs). The races are drawn once for all; back to the lobby after each. The last is on Rocket Racer's track, without him.
 - The pick is a screen of its own over the lobby: three cards with what each adds ("+20 ENGINE") and its level. Left and right move, confirm takes one.
 - Before every race but the first each player takes one of three cards, their own three, and does not see the others' picks until the race. Same cards and limits.
-- **Catch-up**: after each race the third with the fewest points in the tour so far (rounded down, at least one) picks one more. Of two with the same points
-  it is who was behind in the last race. "The bottom" could also have meant the last race only.
+- **Catch-up**, by points in the tour so far: the bottom third ((players + 1) / 3: one of 2 to 4, two of 5 to 7, three of 8) picks one more, and whoever
+  leads chooses from two cards instead of three. Of two with the same points the one behind in the last race counts as lower.
+- Once a race each player may swap the offer for new cards (NEW CARDS, below the cards).
 - Who comes into a running tour picks one card for each race that is done, and has no points from them.
-- Standings are points over all its races, for each race the number of racers finished behind. The most points win.
+- Standings are points over all its races, for each race the number of racers finished behind. The last race counts as many times as the tour has races,
+  so anyone can still win it all. The most points win.
+- **Giving up a race** (any mode): online nothing pauses, so pause (Esc, Start) asks, and pause again within 3 s gives up: last place, the computer drives
+  the car on, and the player watches.
 - Driver and car may be changed between races once the card is taken.
 
 ## Online races

@@ -62,6 +62,9 @@ unsigned int s_Random;
 int s_Net;
 int s_Cards_[Tour::Players][tTourCardCount]; // one player: the first row
 int s_Offered[Tour::CardsOffered];
+int s_NumOffered = Tour::CardsOffered;
+int s_Rerolled[2];  // by picker, before this race
+int s_Place, s_Racers; // of the first player in the last race
 int s_Couch;
 int s_Length = Tour::UsualRaces;
 int s_LengthSet;    // /tourraces has been looked at
@@ -102,7 +105,7 @@ float TurboEngine(int p_held) { return 0.175f * (float) p_held; }
 float OffRoadEngine(int p_held) { return -0.05f * (float) p_held; }
 float Grip(int p_held) { return 0.3f * (float) p_held; }
 float Armour(int p_held) { return 0.25f * (float) p_held; } // of all damage
-float BoostFill(int p_held) { return 25.0f / (float) p_held; } // seconds
+float BoostFill(int p_held) { return 60.0f / (float) p_held; } // seconds
 float DropEvery(int p_held) { return 8.0f / (float) p_held; }
 float BlockEvery(int p_held) { return 12.0f / (float) p_held; }
 float Underdog(int p_held) { return p_held > 1 ? 0.5f : p_held ? 0.3f : 0.0f; }
@@ -322,6 +325,34 @@ int Tour::Cards(int p_card, int p_player)
 	return Active() && p_player >= 0 && p_player < Players ? s_Cards_[p_player][p_card] : 0;
 }
 
+int Tour::BottomThird(int p_racers)
+{
+	return p_racers > 1 ? (p_racers + 1) / 3 : 0;
+}
+
+namespace
+{
+// The cards of the turn: whoever leads sees two of the three.
+void DrawTurn()
+{
+	const int picker = s_Pickers[s_Turn];
+	DrawCards(s_Random, s_Cards_[picker], s_Offered);
+	int leads;
+	if (s_Couch) {
+		const int first = gpRaceData->NumLeagueWins, second = gpRaceData->CurrLeagueRace - first;
+		leads = picker == (first > second ? 0 : second > first ? 1 : !s_LastRaceWon);
+	}
+	else {
+		leads = s_Place == 1;
+	}
+	s_NumOffered = Tour::CardsOffered;
+	if (leads) {
+		s_Offered[1] = s_Offered[1 + (gpRaceData->CurrLeagueRace & 1)]; // the one that builds on others, every other race
+		s_NumOffered = Tour::CardsForLeader;
+	}
+}
+} // namespace
+
 void Tour::Offer()
 {
 	if (s_OfferRace == gpRaceData->CurrLeagueRace) {
@@ -331,17 +362,41 @@ void Tour::Offer()
 	s_Turn = 0;
 	s_NumPickers = 1;
 	s_Pickers[0] = 0;
+	memset(s_Rerolled, 0, sizeof(s_Rerolled));
 	if (s_Couch) {
+		const int first = gpRaceData->NumLeagueWins, second = gpRaceData->CurrLeagueRace - first;
 		s_Pickers[1] = 1;
-		s_Pickers[2] = s_LastRaceWon ? 1 : 0; // catch-up, as online
+		s_Pickers[2] = first > second ? 1 : second > first ? 0 : s_LastRaceWon ? 1 : 0; // whoever is behind, once more
 		s_NumPickers = 3;
 	}
-	DrawCards(s_Random, s_Cards_[s_Pickers[0]], s_Offered);
+	else if (s_Place > s_Racers - BottomThird(s_Racers)) {
+		s_Pickers[1] = 0;
+		s_NumPickers = 2;
+	}
+	DrawTurn();
 }
 
 int Tour::Picker()
 {
 	return s_Pickers[s_Turn];
+}
+
+int Tour::OfferedCount()
+{
+	return s_NumOffered;
+}
+
+int Tour::CanReroll()
+{
+	return !s_Rerolled[Picker()];
+}
+
+void Tour::Reroll()
+{
+	if (CanReroll()) {
+		s_Rerolled[Picker()] = 1;
+		DrawTurn();
+	}
 }
 
 int Tour::OfferedCard(int p_slot)
@@ -356,7 +411,7 @@ int Tour::Pick(int p_slot)
 		return 0;
 	}
 	s_Turn++;
-	DrawCards(s_Random, s_Cards_[Picker()], s_Offered);
+	DrawTurn();
 	return 1;
 }
 
@@ -384,7 +439,7 @@ void Tour::CardStats(int p_card, int p_held, char* p_gain, char* p_total)
 		snprintf(p_total, StatLength, "+%d IN ALL", Rounded(200.0f * Engine(next)));
 		break;
 	case tTourCardTurboEngine:
-		say("+35 ENGINE", "+50 CRASH DAMAGE");
+		say("+35 ENGINE", "+150 CRASH DAMAGE");
 		break;
 	case tTourCardOffRoad:
 		say("-40 OFF-ROAD DRAG", "-10 ENGINE");
@@ -393,7 +448,7 @@ void Tour::CardStats(int p_card, int p_held, char* p_gain, char* p_total)
 		say("+30 BOOST POWER", next > 1 ? "BOOST LASTS 3 S" : "BOOST LASTS 4 S");
 		break;
 	case tTourCardScrapper:
-		say("+20 BOOST PER CRASH", "+40 CRASH DAMAGE");
+		say("+20 BOOST PER CRASH", "+100 CRASH DAMAGE");
 		break;
 	case tTourCardLuckyDip:
 		say("BETTER POWERUPS", next > 1 ? "AS IF 2 BACK" : "AS IF 1 PLACE BACK");
@@ -506,9 +561,11 @@ float Tour::WheelUpgrade(int p_player)
 	return Grip(Cards(tTourCardGrip, p_player));
 }
 
-void Tour::RaceFinished(int p_playerWon)
+void Tour::RaceFinished(int p_playerWon, int p_place, int p_racers)
 {
 	s_LastRaceWon = p_playerWon;
+	s_Place = p_place;
+	s_Racers = p_racers;
 }
 
 int Tour::LastRaceWon()
@@ -518,9 +575,8 @@ int Tour::LastRaceWon()
 
 int Tour::Winner()
 {
-	const int first = gpRaceData->NumLeagueWins;
-	const int second = gpRaceData->CurrLeagueRace - first;
-	return first > second ? 0 : second > first ? 1 : s_LastRaceWon ? 0 : 1;
+	// The last race is worth enough that whoever is behind can still win: with two, that is all of it.
+	return s_LastRaceWon ? 0 : 1;
 }
 
 float Tour::RivalUpgrade()
@@ -754,7 +810,7 @@ float Tour::CrashDamage(cLegoRacer* p_racer, float p_damage)
 	if (player < 0) {
 		return p_damage;
 	}
-	const float more = 1.0f + 0.5f * (float) Cards(tTourCardTurboEngine, player) + 0.4f * (float) Cards(tTourCardScrapper, player);
+	const float more = 1.0f + 1.5f * (float) Cards(tTourCardTurboEngine, player) + 1.0f * (float) Cards(tTourCardScrapper, player);
 	return p_damage * more * (1.0f - Armour(Cards(tTourCardShield, player)));
 }
 

@@ -53,6 +53,7 @@ struct sSeries {
 	unsigned int seed;
 	int points[c_players];  // by slot
 	int extra[c_players];   // the tour: upgrade cards beyond the one a race, for having been far behind; by slot
+	int leader;             // the tour: who leads, and so chooses from fewer cards; -1: nobody yet
 };
 
 enum { c_code = 6 }; // letters of a room code

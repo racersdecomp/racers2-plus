@@ -65,7 +65,13 @@ void ResetRace(); // the cards' timers, at every start of a race (also a restart
 int Cards(int p_card, int p_player = 0); // how many of this card the player holds
 void Offer();          // draws the first picker's three cards, after a race
 int Picker();          // whose turn it is
+// The picks go by standing: the bottom third takes two cards a race, whoever leads chooses from two only.
+int BottomThird(int p_racers); // how many that is
+const int CardsForLeader = 2;
+int OfferedCount();
 int OfferedCard(int p_slot);
+int CanReroll();       // once a race for each player
+void Reroll();
 int Pick(int p_slot);  // 1: there is another pick, and its cards are drawn
 const char* CardName(int p_card);
 const char* CardText(int p_card);
@@ -78,9 +84,9 @@ void Summary(char* p_out, int p_size); // the cards held
 float EngineUpgrade(int p_player = 0); // the upgrade values of the race setup; the engine's may be below 0
 float WheelUpgrade(int p_player = 0);
 
-void RaceFinished(int p_playerWon);
+void RaceFinished(int p_playerWon, int p_place, int p_racers); // p_place: the first player's
 int LastRaceWon();     // by the first player
-int Winner();          // of a couch tour: who won more races, or the last one
+int Winner();          // of a couch tour: the last race decides
 float RivalUpgrade();  // what the computer's engines gain as a tour goes on
 
 // Per frame and per event, for the player's car (every one does nothing outside a tour).

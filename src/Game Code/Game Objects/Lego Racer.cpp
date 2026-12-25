@@ -517,7 +517,8 @@ int cLegoRacer::UpdateObject(float p_time)
 				sound = cLegoRacer::tSoundCheckpoint;
 			}
 		}
-		if (sound != -1) {
+		// PLUS: online the others are human too, and their checkpoints are theirs: only the watched car's are heard.
+		if (sound != -1 && (NetLocalRacer() < 0 || gpRaceData->m_pRacer[NetLocalRacer()] == this)) {
 			PlaySound((eRacerSounds) sound);
 		}
 	}
