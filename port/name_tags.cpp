@@ -223,11 +223,6 @@ void DrawDrop()
 	ScreenShape::Rise() = 0;
 }
 
-int InRace()
-{
-	return gpCurrentCamera->bViewObjects && ThisView() != 0;
-}
-
 void Draw()
 {
 	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;

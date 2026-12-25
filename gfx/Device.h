@@ -50,8 +50,6 @@ public:
 	virtual Result GetRenderTarget(Surface** p_surface) = 0;
 	virtual Result GetDepthStencilSurface(Surface** p_surface) = 0;
 	virtual Result SetRenderTarget(Surface* p_colour, Surface* p_depth) = 0;
-	// PLUS: the race's scene is drawn and what goes over it is next: bloom and colour, in the viewport.
-	virtual void Effects() {}
 
 	// State.
 	virtual Result SetRenderState(int p_state, ULong p_value) = 0;
@@ -118,8 +116,6 @@ int OtherDevice();
 // PLUS: whether the picture waits for the screen: 1, 0, or -1: only in full screen, as the game's present parameters ask. The
 // SDL backend looks at every frame; Direct3D 8 when it is reset.
 int& VerticalSync();
-// PLUS: 1: the SDL backend draws with antialiasing, anisotropic textures, lighting per pixel and effects. It looks at every frame.
-int& Enhanced();
 // PLUS: 1: the SDL backend lists sizes of the desktop's own shape in full screen, where it scales the picture.
 int& ScaledSizes();
 

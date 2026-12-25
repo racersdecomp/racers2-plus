@@ -15,8 +15,6 @@
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
 #include "gfx/Pixels.h"
-#include "gfx/shaders/enhanced_shaders.h"
-#include "gfx/shaders/post_shaders.h"
 #include "gfx/shaders/screen_shaders.h"
 #include "platform/Platform.h"
 #include "platform/PlatformWin32.h"
@@ -248,7 +246,7 @@ struct sClear {
 	float m_z;
 };
 
-enum eCommand { eDraw, eUpload, eClear, eEffects };
+enum eCommand { eDraw, eUpload, eClear };
 
 struct sCommand {
 	eCommand m_type;
@@ -514,14 +512,15 @@ public:
 		SDL_ReleaseGPUShader(m_gpu, m_fragmentShader);
 		SDL_ReleaseGPUTexture(m_gpu, m_white);
 		SDL_ReleaseGPUTexture(m_gpu, m_whiteCube);
-		ReleaseTargets();
+		SDL_ReleaseGPUTexture(m_gpu, m_colour);
+		SDL_ReleaseGPUTexture(m_gpu, m_depth);
 		SDL_ReleaseGPUBuffer(m_gpu, m_vertexBuffer);
 		SDL_ReleaseGPUBuffer(m_gpu, m_indexBuffer);
 		SDL_ReleaseGPUTransferBuffer(m_gpu, m_vertexTransfer);
 		SDL_ReleaseGPUTransferBuffer(m_gpu, m_indexTransfer);
 		m_vertexTransfer = m_indexTransfer = 0;
 		m_vertexShader = m_fragmentShader = 0;
-		m_white = m_whiteCube = 0;
+		m_white = m_whiteCube = m_colour = m_depth = 0;
 		m_vertexBuffer = m_indexBuffer = 0;
 		m_vertexCapacity = m_indexCapacity = 0;
 		if (m_claimed) {
@@ -538,7 +537,9 @@ public:
 			return 0;
 		}
 		Flush();
-		ReleaseTargets();
+		SDL_ReleaseGPUTexture(m_gpu, m_colour);
+		SDL_ReleaseGPUTexture(m_gpu, m_depth);
+		m_colour = m_depth = 0;
 		ResetState(); // as Direct3D's
 		return CreateTargets(p_params) ? 0 : c_fail;
 	}
@@ -638,17 +639,7 @@ public:
 			Dump(frame);
 			g_gfxShot = (int) frame;
 		}
-		if (m_enhanced != Enhanced()) { // the player has changed it
-			ChangeLook();
-		}
 		return 0;
-	}
-	virtual void Effects()
-	{
-		if (m_enhanced && !m_lost) {
-			Command(eEffects, (unsigned int) m_effects.size());
-			m_effects.push_back(ClampedViewport());
-		}
 	}
 	virtual Result SetViewport(const Viewport* p_viewport)
 	{
@@ -1231,7 +1222,7 @@ private:
 
 	SDL_GPUShader* Shader(SDL_GPUShaderStage p_stage, const unsigned char* p_spirv, size_t p_spirvSize,
 						  const unsigned char* p_dxil, size_t p_dxilSize, const unsigned char* p_msl, size_t p_mslSize,
-						  const unsigned char* p_wgsl, size_t p_wgslSize, int p_uniforms = -1, int p_samplers = -1)
+						  const unsigned char* p_wgsl, size_t p_wgslSize)
 	{
 		SDL_GPUShaderCreateInfo info;
 		SDL_zero(info);
@@ -1259,9 +1250,8 @@ private:
 			info.code = p_msl;
 			info.code_size = p_mslSize - 1;
 		}
-		// The enhanced shaders have the lights in the fragment shader.
-		info.num_uniform_buffers = p_uniforms >= 0 ? p_uniforms : (p_stage == SDL_GPU_SHADERSTAGE_VERTEX) != (m_enhanced != 0) ? 2 : 1;
-		info.num_samplers = p_samplers >= 0 ? p_samplers : p_stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? 4 : 0;
+		info.num_uniform_buffers = p_stage == SDL_GPU_SHADERSTAGE_VERTEX ? 2 : 1;
+		info.num_samplers = p_stage == SDL_GPU_SHADERSTAGE_FRAGMENT ? 4 : 0;
 		return SDL_CreateGPUShader(m_gpu, &info);
 	}
 
@@ -1270,28 +1260,15 @@ private:
 		if (m_vertexShader) {
 			return 1;
 		}
-		m_enhanced = Enhanced();
-		m_vertexShader = m_enhanced ? Shader(SDL_GPU_SHADERSTAGE_VERTEX, g_enhanced_vert_spv, sizeof(g_enhanced_vert_spv),
-										  g_enhanced_vert_dxil, sizeof(g_enhanced_vert_dxil), g_enhanced_vert_msl,
-										  sizeof(g_enhanced_vert_msl), g_enhanced_vert_wgsl, sizeof(g_enhanced_vert_wgsl))
-									: Shader(SDL_GPU_SHADERSTAGE_VERTEX, g_screen_vert_spv, sizeof(g_screen_vert_spv),
+		m_vertexShader = Shader(SDL_GPU_SHADERSTAGE_VERTEX, g_screen_vert_spv, sizeof(g_screen_vert_spv),
 			g_screen_vert_dxil, sizeof(g_screen_vert_dxil), g_screen_vert_msl, sizeof(g_screen_vert_msl),
 			g_screen_vert_wgsl, sizeof(g_screen_vert_wgsl));
-		m_fragmentShader = m_enhanced ? Shader(SDL_GPU_SHADERSTAGE_FRAGMENT, g_enhanced_frag_spv, sizeof(g_enhanced_frag_spv),
-											g_enhanced_frag_dxil, sizeof(g_enhanced_frag_dxil), g_enhanced_frag_msl,
-											sizeof(g_enhanced_frag_msl), g_enhanced_frag_wgsl, sizeof(g_enhanced_frag_wgsl))
-									  : Shader(SDL_GPU_SHADERSTAGE_FRAGMENT, g_screen_frag_spv, sizeof(g_screen_frag_spv),
+		m_fragmentShader = Shader(SDL_GPU_SHADERSTAGE_FRAGMENT, g_screen_frag_spv, sizeof(g_screen_frag_spv),
 			g_screen_frag_dxil, sizeof(g_screen_frag_dxil), g_screen_frag_msl, sizeof(g_screen_frag_msl),
 			g_screen_frag_wgsl, sizeof(g_screen_frag_wgsl));
-		if (!m_vertexShader || !m_fragmentShader) {
-			return 0;
-		}
-		if (m_white) {
-			return 1;
-		}
 		m_white = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 1, SDL_GPU_TEXTUREUSAGE_SAMPLER);
 		m_whiteCube = GpuTexture(1, 1, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 6, SDL_GPU_TEXTUREUSAGE_SAMPLER);
-		if (!m_white || !m_whiteCube) {
+		if (!m_vertexShader || !m_fragmentShader || !m_white || !m_whiteCube) {
 			return 0;
 		}
 		WhiteTexel(m_white, 0);
@@ -1310,8 +1287,7 @@ private:
 	}
 
 	SDL_GPUTexture* GpuTexture(unsigned int p_width, unsigned int p_height, unsigned int p_levels,
-							   SDL_GPUTextureFormat p_format, unsigned int p_faces, SDL_GPUTextureUsageFlags p_usage,
-							   SDL_GPUSampleCount p_samples = SDL_GPU_SAMPLECOUNT_1)
+							   SDL_GPUTextureFormat p_format, unsigned int p_faces, SDL_GPUTextureUsageFlags p_usage)
 	{
 		SDL_GPUTextureCreateInfo info;
 		SDL_zero(info);
@@ -1322,163 +1298,7 @@ private:
 		info.height = p_height;
 		info.layer_count_or_depth = p_faces;
 		info.num_levels = p_levels;
-		info.sample_count = p_samples;
 		return SDL_CreateGPUTexture(m_gpu, &info);
-	}
-
-	// What the enhanced picture needs beyond the colour and depth targets.
-	int CreateEnhancedTargets()
-	{
-		if (!m_enhanced) {
-			return 1;
-		}
-		const SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
-		const SDL_GPUTextureUsageFlags both = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
-		unsigned int width = m_width / 2 ? m_width / 2 : 1, height = m_height / 2 ? m_height / 2 : 1;
-		if (m_samples != SDL_GPU_SAMPLECOUNT_1) {
-			m_multi = GpuTexture(m_width, m_height, 1, format, 1, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET, m_samples);
-			if (!m_multi) {
-				return 0;
-			}
-		}
-		m_scene = GpuTexture(m_width, m_height, 1, format, 1, both);
-		m_bloom = GpuTexture(width, height, width > 16 && height > 16 ? 4 : 1, format, 1, both);
-		m_brightPipeline = PostPipeline(SDL_GPU_SAMPLECOUNT_1, 0);
-		m_compositePipeline = PostPipeline(m_samples, 1);
-		SDL_GPUSamplerCreateInfo info;
-		SDL_zero(info);
-		info.min_filter = info.mag_filter = SDL_GPU_FILTER_LINEAR;
-		info.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_NEAREST;
-		info.address_mode_u = info.address_mode_v = info.address_mode_w = SDL_GPU_SAMPLERADDRESSMODE_CLAMP_TO_EDGE;
-		info.max_lod = 1000.0f;
-		m_postSampler = SDL_CreateGPUSampler(m_gpu, &info);
-		return m_scene && m_bloom && m_brightPipeline && m_compositePipeline && m_postSampler;
-	}
-
-	SDL_GPUGraphicsPipeline* PostPipeline(SDL_GPUSampleCount p_samples, int p_depth)
-	{
-		SDL_GPUShader* shaders[2];
-		for (int i = 0; i < 2; i++) {
-			SDL_GPUShaderStage stage = i ? SDL_GPU_SHADERSTAGE_FRAGMENT : SDL_GPU_SHADERSTAGE_VERTEX;
-			shaders[i] = i ? Shader(stage, g_post_frag_spv, sizeof(g_post_frag_spv), g_post_frag_dxil, sizeof(g_post_frag_dxil),
-								 g_post_frag_msl, sizeof(g_post_frag_msl), g_post_frag_wgsl, sizeof(g_post_frag_wgsl), 1, 2)
-						   : Shader(stage, g_post_vert_spv, sizeof(g_post_vert_spv), g_post_vert_dxil, sizeof(g_post_vert_dxil),
-								 g_post_vert_msl, sizeof(g_post_vert_msl), g_post_vert_wgsl, sizeof(g_post_vert_wgsl), 0, 0);
-		}
-		SDL_GPUColorTargetDescription target;
-		SDL_zero(target);
-		target.format = SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM;
-		SDL_GPUGraphicsPipelineCreateInfo info;
-		SDL_zero(info);
-		info.vertex_shader = shaders[0];
-		info.fragment_shader = shaders[1];
-		info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-		info.multisample_state.sample_count = p_samples;
-		info.target_info.color_target_descriptions = &target;
-		info.target_info.num_color_targets = 1;
-		info.target_info.has_depth_stencil_target = p_depth != 0;
-		if (p_depth) {
-			info.target_info.depth_stencil_format = m_depthFormat;
-		}
-		SDL_GPUGraphicsPipeline* pipeline =
-			shaders[0] && shaders[1] ? SDL_CreateGPUGraphicsPipeline(m_gpu, &info) : 0;
-		SDL_ReleaseGPUShader(m_gpu, shaders[0]);
-		SDL_ReleaseGPUShader(m_gpu, shaders[1]);
-		return pipeline;
-	}
-
-	void ReleaseTargets()
-	{
-		SDL_ReleaseGPUTexture(m_gpu, m_colour);
-		SDL_ReleaseGPUTexture(m_gpu, m_depth);
-		SDL_ReleaseGPUTexture(m_gpu, m_multi);
-		SDL_ReleaseGPUTexture(m_gpu, m_scene);
-		SDL_ReleaseGPUTexture(m_gpu, m_bloom);
-		SDL_ReleaseGPUGraphicsPipeline(m_gpu, m_brightPipeline);
-		SDL_ReleaseGPUGraphicsPipeline(m_gpu, m_compositePipeline);
-		SDL_ReleaseGPUSampler(m_gpu, m_postSampler);
-		m_colour = m_depth = m_multi = m_scene = m_bloom = 0;
-		m_brightPipeline = m_compositePipeline = 0;
-		m_postSampler = 0;
-	}
-
-	// Everything that is made for one look or the other. Between two frames.
-	void ReleaseLook()
-	{
-		for (PipelineMap::iterator it = m_pipelines.begin(); it != m_pipelines.end(); ++it) {
-			SDL_ReleaseGPUGraphicsPipeline(m_gpu, it->second);
-		}
-		m_pipelines.clear();
-		for (SamplerMap::iterator it = m_samplers.begin(); it != m_samplers.end(); ++it) {
-			SDL_ReleaseGPUSampler(m_gpu, it->second);
-		}
-		m_samplers.clear();
-		SDL_ReleaseGPUShader(m_gpu, m_vertexShader);
-		SDL_ReleaseGPUShader(m_gpu, m_fragmentShader);
-		m_vertexShader = m_fragmentShader = 0;
-	}
-
-	void ChangeLook()
-	{
-		SDL_WaitForGPUIdle(m_gpu);
-		ReleaseLook();
-		ReleaseTargets();
-		m_enhanced = Enhanced();
-		if (!CreateShaders() || !CreateTargets(&m_params)) {
-			Log("changing the look: %s", SDL_GetError());
-			m_lost = 1;
-			return;
-		}
-		MakePipelines();
-	}
-
-	// Bloom and colour over p_viewport of the picture drawn so far, which the last pass resolved into m_colour.
-	void PostProcess(SDL_GPUCommandBuffer* p_commands, const Viewport& p_viewport)
-	{
-		SDL_GPUBlitInfo blit;
-		SDL_zero(blit);
-		blit.source.texture = m_colour;
-		blit.source.w = blit.destination.w = m_width;
-		blit.source.h = blit.destination.h = m_height;
-		blit.destination.texture = m_scene;
-		blit.load_op = SDL_GPU_LOADOP_DONT_CARE;
-		blit.filter = SDL_GPU_FILTER_NEAREST;
-		SDL_BlitGPUTexture(p_commands, &blit);
-
-		unsigned int width = m_width / 2 ? m_width / 2 : 1, height = m_height / 2 ? m_height / 2 : 1;
-		float numbers[4] = {0.0f, 1.0f / width, 1.0f / height, 0.0f};
-		SDL_GPUColorTargetInfo colour;
-		SDL_zero(colour);
-		colour.texture = m_bloom;
-		colour.load_op = SDL_GPU_LOADOP_CLEAR; // another view's glow does not bleed into this one
-		colour.store_op = SDL_GPU_STOREOP_STORE;
-		SDL_GPUTextureSamplerBinding textures[2] = {{m_scene, m_postSampler}, {m_white, m_postSampler}};
-		SDL_GPUViewport half = {p_viewport.X * 0.5f, p_viewport.Y * 0.5f, p_viewport.Width * 0.5f, p_viewport.Height * 0.5f, 0.0f, 1.0f};
-		SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(p_commands, &colour, 1, 0);
-		SDL_BindGPUGraphicsPipeline(pass, m_brightPipeline);
-		SDL_SetGPUViewport(pass, &half);
-		SDL_PushGPUFragmentUniformData(p_commands, 0, numbers, sizeof(numbers));
-		SDL_BindGPUFragmentSamplers(pass, 0, textures, 2);
-		SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-		SDL_EndGPURenderPass(pass);
-		if (width > 16 && height > 16) {
-			SDL_GenerateMipmapsForGPUTexture(p_commands, m_bloom);
-		}
-
-		sClear keep;
-		memset(&keep, 0, sizeof(keep));
-		pass = BeginPass(p_commands, &keep);
-		SDL_BindGPUGraphicsPipeline(pass, m_compositePipeline);
-		SDL_Rect scissor = {(int) p_viewport.X, (int) p_viewport.Y, (int) p_viewport.Width, (int) p_viewport.Height};
-		SDL_SetGPUScissor(pass, &scissor);
-		numbers[0] = 1.0f;
-		numbers[1] = 1.0f / m_width;
-		numbers[2] = 1.0f / m_height;
-		SDL_PushGPUFragmentUniformData(p_commands, 0, numbers, sizeof(numbers));
-		textures[1].texture = m_bloom;
-		SDL_BindGPUFragmentSamplers(pass, 0, textures, 2);
-		SDL_DrawGPUPrimitives(pass, 3, 1, 0, 0);
-		SDL_EndGPURenderPass(pass);
 	}
 
 	// Test: with LR2_GFX_NOPRESENT no window shows the pictures, and only the frames that are dumped are drawn (replays on
@@ -1501,12 +1321,8 @@ private:
 		}
 		m_colour = GpuTexture(m_width, m_height, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 1,
 			SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
-		m_samples = m_enhanced && SDL_GPUTextureSupportsSampleCount(m_gpu, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, SDL_GPU_SAMPLECOUNT_4) &&
-							SDL_GPUTextureSupportsSampleCount(m_gpu, m_depthFormat, SDL_GPU_SAMPLECOUNT_4)
-						? SDL_GPU_SAMPLECOUNT_4
-						: SDL_GPU_SAMPLECOUNT_1;
-		m_depth = GpuTexture(m_width, m_height, 1, m_depthFormat, 1, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, m_samples);
-		if (!m_colour || !m_depth || !CreateEnhancedTargets()) {
+		m_depth = GpuTexture(m_width, m_height, 1, m_depthFormat, 1, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+		if (!m_colour || !m_depth) {
 			return 0;
 		}
 		SetSurface(m_backBuffer, m_width, m_height, D3DFMT_X8R8G8B8, 0);
@@ -1858,11 +1674,6 @@ private:
 		unsigned int bits = p_stage[D3DTSS_MIPMAPLODBIAS];
 		memcpy(&bias, &bits, 4);
 		info.mip_lod_bias = bias;
-		if (m_enhanced && min >= 2 && mag >= 2 && mip) {
-			info.enable_anisotropy = true;
-			info.max_anisotropy = 8.0f;
-			info.mipmap_mode = SDL_GPU_SAMPLERMIPMAPMODE_LINEAR;
-		}
 		info.min_lod = (float) level;
 		// No mip filter: the top level only. A little above 0, so that minification stays minification.
 		info.max_lod = mip ? 1000.0f : level + 0.25f;
@@ -1956,7 +1767,6 @@ private:
 		info.target_info.num_color_targets = 1;
 		info.target_info.depth_stencil_format = m_depthFormat;
 		info.target_info.has_depth_stencil_target = true;
-		info.multisample_state.sample_count = m_samples;
 
 		SDL_GPUGraphicsPipeline* pipeline = SDL_CreateGPUGraphicsPipeline(m_gpu, &info);
 		if (!pipeline) {
@@ -2374,11 +2184,6 @@ private:
 		colour.texture = m_colour;
 		colour.load_op = SDL_GPU_LOADOP_LOAD;
 		colour.store_op = SDL_GPU_STOREOP_STORE;
-		if (m_multi) { // antialiasing: drawn there, and shown from m_colour
-			colour.texture = m_multi;
-			colour.resolve_texture = m_colour;
-			colour.store_op = SDL_GPU_STOREOP_RESOLVE_AND_STORE;
-		}
 		SDL_GPUDepthStencilTargetInfo depth;
 		SDL_zero(depth);
 		depth.texture = m_depth;
@@ -2467,7 +2272,6 @@ private:
 		sLightUniforms none;
 		memset(&none, 0, sizeof(none));
 		SDL_PushGPUVertexUniformData(commands, 1, &none, sizeof(none));
-		SDL_PushGPUFragmentUniformData(commands, 1, &none, sizeof(none));
 		int lights = -1; // the block that was pushed
 		const sDraw* last = 0; // of this pass: what it set is not set again
 		for (unsigned int i = 0; i < m_commands.size(); i++) {
@@ -2478,24 +2282,6 @@ private:
 					pass = 0;
 				}
 				Merge(&pending, m_clears[command.m_index]);
-			}
-			else if (command.m_type == eEffects) {
-				if (!drawable) {
-					continue;
-				}
-				if (copy) {
-					SDL_EndGPUCopyPass(copy);
-					copy = 0;
-				}
-				if (!pass && pending.m_flags) {
-					pass = BeginPass(commands, &pending);
-					memset(&pending, 0, sizeof(pending));
-				}
-				if (pass) {
-					SDL_EndGPURenderPass(pass);
-					pass = 0;
-				}
-				PostProcess(commands, m_effects[command.m_index]);
 			}
 			else if (command.m_type == eUpload) {
 				if (pass) {
@@ -2560,12 +2346,7 @@ private:
 				}
 				if (draw.m_lights >= 0 && draw.m_lights != lights) {
 					lights = draw.m_lights;
-					if (m_enhanced) {
-						SDL_PushGPUFragmentUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
-					}
-					else {
-						SDL_PushGPUVertexUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
-					}
+					SDL_PushGPUVertexUniformData(commands, 1, &m_lightBlocks[lights], sizeof(sLightUniforms));
 				}
 				// SDL's WebGPU backend forgets the textures when a pipeline is bound.
 				if (!last || last->m_pipeline != draw.m_pipeline ||
@@ -2614,7 +2395,6 @@ private:
 		}
 		m_released.clear();
 		m_lightBlocks.clear();
-		m_effects.clear();
 		m_lightsChanged = 1;
 		m_draws = 0;
 	}
@@ -2736,16 +2516,6 @@ private:
 	int m_windowed;
 	SDL_GPUTexture* m_colour;
 	SDL_GPUTexture* m_depth;
-	// PLUS: the enhanced picture (Device.h)
-	SDL_GPUTexture* m_multi = 0; // the multisampled colour target, or 0
-	SDL_GPUTexture* m_scene = 0; // the picture that the effects read
-	SDL_GPUTexture* m_bloom = 0; // its bright parts, half size, blurred by its levels
-	SDL_GPUGraphicsPipeline* m_brightPipeline = 0;
-	SDL_GPUGraphicsPipeline* m_compositePipeline = 0;
-	SDL_GPUSampler* m_postSampler = 0;
-	SDL_GPUSampleCount m_samples = SDL_GPU_SAMPLECOUNT_1;
-	int m_enhanced = 0;
-	List<Viewport> m_effects;
 	SDL_GPUTextureFormat m_depthFormat;
 	SDL_GPUShader* m_vertexShader;
 	SDL_GPUShader* m_fragmentShader;

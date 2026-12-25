@@ -21,7 +21,6 @@ enum eSetting {
 	eAlien, eTopDown, eMirror, eWideAngle, eSuperSpeed, // the lasting cheats: 0 or 1 (Plus Cheats.h)
 	eElo,                // online: this player's rating (port/rating.h)
 	eNameTags,           // 0: no names above the other players' cars (port/name_tags.h)
-	eEnhanced,           // 0: the SDL backend draws as the original did; else antialiasing, per-pixel light and bloom
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };

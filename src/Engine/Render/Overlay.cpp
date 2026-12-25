@@ -1,4 +1,3 @@
-#include "gfx/Device.h" // PLUS
 #include "Engine/Core/Net Play.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
@@ -367,9 +366,6 @@ void cOverlayManager::RenderOverlay(int p_front)
 	cRenderer::Instance()->SetRenderPipeline(tOverlayRendering);
 	cRenderer::Instance()->SetZBuffer(0);
 	if (!p_front) {
-		if (NameTags::InRace()) {
-			gfx::GetDevice()->Effects(); // PLUS: over the race, under the display
-		}
 		NameTags::Draw(); // PLUS: under all else
 		NameTags::DrawDrop();
 	}

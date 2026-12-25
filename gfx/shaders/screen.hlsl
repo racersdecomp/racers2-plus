@@ -2,20 +2,36 @@
 // texture coordinate generation and transforms, two texture stages (2D or cube), alpha test and specular add.
 // tools/build_shaders.py compiles it into screen_shaders.h.
 
-#ifdef ENHANCED
-// What the fragment shader lights a pixel with.
-#define LIT \
-	float4 position : TEXCOORD4; /* camera space; w: the vertex is lit */ \
-	float4 normal : TEXCOORD5;   /* w: its length, which a blend of two would lose */ \
-	float4 md : TEXCOORD6; \
-	float4 ms : TEXCOORD7; \
-	float4 ma : TEXCOORD8; \
-	float4 me : TEXCOORD9; \
-	float4 world : TEXCOORD10;   /* the world's ambient; w: the material's power */ \
-	float2 view : TEXCOORD11;    /* a local viewer, the highlight's alpha */
-#endif
+#ifdef VERTEX
 
-#if defined(VERTEX) != defined(ENHANCED)
+cbuffer PerDraw : register(b0, space1)
+{
+	float4 viewport; // left, top, 2 / width, 2 / height
+	int4 vertexMode; // transformed (0: screen space), lit, local viewer, unused
+	float4 clipX;    // the columns of world * view * projection (Direct3D's row vectors)
+	float4 clipY;
+	float4 clipZ;
+	float4 clipW;
+	float4 cameraX; // the columns of world * view
+	float4 cameraY;
+	float4 cameraZ;
+	int4 sources; // diffuse, specular, ambient, emissive from: 0 the material, 1 vertex diffuse, 2 vertex specular
+	float4 materialDiffuse;
+	float4 materialSpecular;
+	float4 materialAmbient;
+	float4 materialEmissive;
+	float4 globalAmbient; // w: the material's power
+	// Stage 0 and 1: coordinate source (0, 1: the vertex's set; 2 normal, 3 position, 4 reflection vector, all in camera
+	// space) and the number of transformed coordinates (0: not transformed).
+	int4 coordinates;
+	float4 texture0X; // the columns of the texture matrices
+	float4 texture0Y;
+	float4 texture0Z;
+	float4 texture1X;
+	float4 texture1Y;
+	float4 texture1Z;
+};
+
 struct Light {
 	float4 diffuse;
 	float4 specular;
@@ -26,24 +42,45 @@ struct Light {
 	float4 cone;        // cos(theta / 2), cos(phi / 2)
 };
 
-#ifdef VERTEX
 cbuffer Lights : register(b1, space1)
-#else
-cbuffer Lights : register(b1, space3)
-#endif
 {
 	int4 lightCount;
 	Light lights[8];
 };
 
-// Direct3D 8's fixed-function vertex lighting, in camera space.
-void Lighting(float3 position, float3 normal, float4 md, float4 ms, float4 ma, float4 me, float4 world, bool local,
-	float shineAlpha, out float4 colour, out float4 shine)
+struct VSIn {
+	float4 pos : TEXCOORD0;      // x, y in target pixels, z, 1 / w
+	float4 diffuse : TEXCOORD1;  // D3DCOLOR: B, G, R, A in memory
+	float4 specular : TEXCOORD2;
+	float2 uv0 : TEXCOORD3;
+	float2 uv1 : TEXCOORD4;
+	float3 normal : TEXCOORD5;
+};
+
+struct VSOut {
+	float4 diffuse : TEXCOORD0;
+	float4 specular : TEXCOORD1;
+	float3 uv0 : TEXCOORD2; // stage 0's coordinates
+	float3 uv1 : TEXCOORD3; // stage 1's
+	float4 pos : SV_Position;
+};
+
+float4 Source(int source, float4 material, float4 diffuse, float4 specular)
 {
-	float3 ambient = world.rgb;
+	return source == 1 ? diffuse : source == 2 ? specular : material;
+}
+
+// Direct3D 8's fixed-function vertex lighting, in camera space.
+void Lighting(float3 position, float3 normal, float4 diffuse, float4 specular, out float4 colour, out float4 shine)
+{
+	float4 md = Source(sources.x, materialDiffuse, diffuse, specular);
+	float4 ms = Source(sources.y, materialSpecular, diffuse, specular);
+	float4 ma = Source(sources.z, materialAmbient, diffuse, specular);
+	float4 me = Source(sources.w, materialEmissive, diffuse, specular);
+	float3 ambient = globalAmbient.rgb;
 	float3 direct = 0.0;
 	float3 highlight = 0.0;
-	float3 viewer = local ? -normalize(position) : float3(0.0, 0.0, -1.0);
+	float3 viewer = vertexMode.z ? -normalize(position) : float3(0.0, 0.0, -1.0);
 	for (int n = 0; n < lightCount.x; n++) {
 		Light light = lights[n];
 		float3 l = -light.direction.xyz;
@@ -75,68 +112,12 @@ void Lighting(float3 position, float3 normal, float4 md, float4 ms, float4 ma, f
 			direct += light.diffuse.rgb * (nl * strength);
 			float nh = dot(normal, normalize(l + viewer));
 			if (nh > 0.0) {
-				highlight += light.specular.rgb * (pow(nh, world.w) * strength);
+				highlight += light.specular.rgb * (pow(nh, globalAmbient.w) * strength);
 			}
 		}
 	}
 	colour = saturate(float4(me.rgb + ma.rgb * ambient + md.rgb * direct, md.a));
-	shine = saturate(float4(ms.rgb * highlight, shineAlpha));
-}
-#endif
-
-#ifdef VERTEX
-
-cbuffer PerDraw : register(b0, space1)
-{
-	float4 viewport; // left, top, 2 / width, 2 / height
-	int4 vertexMode; // transformed (0: screen space), lit, local viewer, unused
-	float4 clipX;    // the columns of world * view * projection (Direct3D's row vectors)
-	float4 clipY;
-	float4 clipZ;
-	float4 clipW;
-	float4 cameraX; // the columns of world * view
-	float4 cameraY;
-	float4 cameraZ;
-	int4 sources; // diffuse, specular, ambient, emissive from: 0 the material, 1 vertex diffuse, 2 vertex specular
-	float4 materialDiffuse;
-	float4 materialSpecular;
-	float4 materialAmbient;
-	float4 materialEmissive;
-	float4 globalAmbient; // w: the material's power
-	// Stage 0 and 1: coordinate source (0, 1: the vertex's set; 2 normal, 3 position, 4 reflection vector, all in camera
-	// space) and the number of transformed coordinates (0: not transformed).
-	int4 coordinates;
-	float4 texture0X; // the columns of the texture matrices
-	float4 texture0Y;
-	float4 texture0Z;
-	float4 texture1X;
-	float4 texture1Y;
-	float4 texture1Z;
-};
-
-struct VSIn {
-	float4 pos : TEXCOORD0;      // x, y in target pixels, z, 1 / w
-	float4 diffuse : TEXCOORD1;  // D3DCOLOR: B, G, R, A in memory
-	float4 specular : TEXCOORD2;
-	float2 uv0 : TEXCOORD3;
-	float2 uv1 : TEXCOORD4;
-	float3 normal : TEXCOORD5;
-};
-
-struct VSOut {
-	float4 diffuse : TEXCOORD0;
-	float4 specular : TEXCOORD1;
-	float3 uv0 : TEXCOORD2; // stage 0's coordinates
-	float3 uv1 : TEXCOORD3; // stage 1's
-#ifdef ENHANCED
-	LIT
-#endif
-	float4 pos : SV_Position;
-};
-
-float4 Source(int source, float4 material, float4 diffuse, float4 specular)
-{
-	return source == 1 ? diffuse : source == 2 ? specular : material;
+	shine = saturate(float4(ms.rgb * highlight, specular.a));
 }
 
 float3 Coordinates(int2 mode, float4 columnX, float4 columnY, float4 columnZ, VSIn i, float3 position, float3 normal,
@@ -167,33 +148,13 @@ VSOut main(VSIn i)
 		float3 normal = float3(dot(i.normal, cameraX.xyz), dot(i.normal, cameraY.xyz), dot(i.normal, cameraZ.xyz));
 		float3 eye = vertexMode.z ? -normalize(position) : float3(0.0, 0.0, -1.0);
 		float3 reflection = 2.0 * dot(eye, normal) * normal - eye;
-#ifdef ENHANCED
-		o.position = float4(position, vertexMode.y ? 1.0 : 0.0);
-		o.normal = float4(normal, length(normal));
-		o.md = Source(sources.x, materialDiffuse, i.diffuse.bgra, i.specular.bgra);
-		o.ms = Source(sources.y, materialSpecular, i.diffuse.bgra, i.specular.bgra);
-		o.ma = Source(sources.z, materialAmbient, i.diffuse.bgra, i.specular.bgra);
-		o.me = Source(sources.w, materialEmissive, i.diffuse.bgra, i.specular.bgra);
-		o.world = globalAmbient;
-		o.view = float2(vertexMode.z ? 1.0 : 0.0, i.specular.bgra.a);
-#else
 		if (vertexMode.y) {
-			Lighting(position, normal, Source(sources.x, materialDiffuse, i.diffuse.bgra, i.specular.bgra),
-				Source(sources.y, materialSpecular, i.diffuse.bgra, i.specular.bgra),
-				Source(sources.z, materialAmbient, i.diffuse.bgra, i.specular.bgra),
-				Source(sources.w, materialEmissive, i.diffuse.bgra, i.specular.bgra), globalAmbient, vertexMode.z != 0,
-				i.specular.bgra.a, o.diffuse, o.specular);
+			Lighting(position, normal, i.diffuse.bgra, i.specular.bgra, o.diffuse, o.specular);
 		}
-#endif
 		o.uv0 = Coordinates(coordinates.xy, texture0X, texture0Y, texture0Z, i, position, normal, reflection);
 		o.uv1 = Coordinates(coordinates.zw, texture1X, texture1Y, texture1Z, i, position, normal, reflection);
 	}
 	else {
-#ifdef ENHANCED
-		o.position = o.md = o.ms = o.ma = o.me = o.world = float4(0.0, 0.0, 0.0, 0.0);
-		o.normal = float4(0.0, 0.0, 1.0, 1.0);
-		o.view = float2(0.0, 0.0);
-#endif
 		float x = (i.pos.x - viewport.x) * viewport.z - 1.0;
 		float y = 1.0 - (i.pos.y - viewport.y) * viewport.w;
 		float w = i.pos.w > 0.0 ? 1.0 / i.pos.w : 1.0;
@@ -236,9 +197,6 @@ struct VSOut {
 	float4 specular : TEXCOORD1;
 	float3 uv0 : TEXCOORD2;
 	float3 uv1 : TEXCOORD3;
-#ifdef ENHANCED
-	LIT
-#endif
 };
 
 float4 Argument(int a, float4 diffuse, float4 current, float4 texel, float4 specular)
@@ -288,23 +246,15 @@ float4 main(VSOut i) : SV_Target0
 	float4 round1 = cube1.Sample(cubeSampler1, i.uv1);
 	float4 texel0 = (misc.w & 1) ? round0 : flat0;
 	float4 texel1 = (misc.w & 2) ? round1 : flat1;
-	float4 diffuse = i.diffuse, specular = i.specular;
-#ifdef ENHANCED
-	if (i.position.w > 0.5) {
-		float length2 = dot(i.normal.xyz, i.normal.xyz);
-		float3 normal = length2 > 0.0 ? i.normal.xyz * (i.normal.w / sqrt(length2)) : i.normal.xyz;
-		Lighting(i.position.xyz, normal, i.md, i.ms, i.ma, i.me, i.world, i.view.x > 0.5, i.view.y, diffuse, specular);
-	}
-#endif
-	float4 c = diffuse;
+	float4 c = i.diffuse;
 	if (colour0.x != 1) { // D3DTOP_DISABLE ends the stages
-		c = Stage(colour0, alpha0, diffuse, c, texel0, specular);
+		c = Stage(colour0, alpha0, i.diffuse, c, texel0, i.specular);
 		if (colour1.x != 1) {
-			c = Stage(colour1, alpha1, diffuse, c, texel1, specular);
+			c = Stage(colour1, alpha1, i.diffuse, c, texel1, i.specular);
 		}
 	}
 	if (misc.z) {
-		c.rgb = saturate(c.rgb + specular.rgb);
+		c.rgb = saturate(c.rgb + i.specular.rgb);
 	}
 	if (misc.x) {
 		int a = (int) (c.a * 255.0 + 0.5);
