@@ -241,14 +241,10 @@ void SetUiOffset(int p_offset)
 
 } // namespace PlusSettings
 
-// gfx/Select.cpp asks, before there is a device. Not yet in browsers, where it has not been tried.
+// gfx/Select.cpp asks, before there is a device.
 int PlusWantsEnhanced()
 {
-#ifdef __EMSCRIPTEN__
-	return 0;
-#else
 	return !PlusSettings::Original() && PlusSettings::Get(PlusSettings::eEnhanced) != 0;
-#endif
 }
 
 // gfx/Select.cpp asks, before there is a device.

@@ -1651,11 +1651,6 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			place.m_X += 0.08f;
 			place.m_Y += rowGap;
 			int shown = ShownRenderer();
-#ifdef __EMSCRIPTEN__ // classic only, until the enhanced picture has been tried in browsers
-			labels[0] = PlusText::eClassic;
-			renderers = 1;
-			shown = 0;
-#endif
 			((cStringSelect*) pMenuItems[20])->Begin(ePlusRow_Renderer, place, labels, renderers, shown, 0, 1, 1.0f, 0.28f, 1);
 			if (HasRenderers()) {
 				pStrings[7]->SetText(PlusText::eNextStart, 0, 0); // after the columns were measured
@@ -4488,9 +4483,6 @@ void cMenuManager::SaveMenuData()
 			PlusSettings::SetUiOffset(GetNumberValue(3)); // PLUS
 			if (pMenuItems[20]->Active) {
 				int renderer = ((cStringSelect*) pMenuItems[20])->m_Selected;
-#ifdef __EMSCRIPTEN__
-				renderer = ShownRenderer(); // the one choice there
-#endif
 				if (renderer != ShownRenderer()) {
 					PlusSettings::Set(PlusSettings::eRenderer, renderer == 2 ? PlusSettings::eRenderer_D3D8 : PlusSettings::eRenderer_SDL);
 					if (renderer != 2) { // at once, if SDL is what is running

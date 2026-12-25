@@ -32,7 +32,8 @@ Of the 40 scenarios against the original, all pass but three:
 
 ## Enhanced graphics (PLUS.md "The settings menu")
 
-- Seen only on one Windows laptop (Direct3D 12). Not tried: the Deck or any Vulkan, browsers (off there), Metal, frame rate on weak hardware.
+- Seen only on one Windows laptop (Direct3D 12). In a browser: headless Chrome on the same laptop only. Not tried: the Deck or
+  any Vulkan, Firefox, Safari, phones, Metal, frame rate on weak hardware.
 - LR2_GFX_DEBUG=1 hangs the program at its start on that laptop.
 
 ## Online play
