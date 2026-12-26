@@ -1618,12 +1618,15 @@ void cHUD::UpdateRageGauge(float p_time)
 		sPoint size = *mgr->HUDPositions.GetHUDPosition(7);
 		size.m_X *= 0.2f;
 		pOverlays[8]->SetVisibility(0);
+		// PLUS: a part a hair wide or a hair short is none or all: the level often ends a rounding error past a brick, and
+		// a quad without width came out as a smear.
+		const float sliver = 0.01f;
 		for (int i = 0; i < 5; i++) {
-			if (fill >= 0.2f) {
+			if (fill >= 0.2f - sliver) {
 				pOverlays[3 + i]->SetSize(size);
 				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(22 + i));
 			}
-			else if (fill <= 0.0f) {
+			else if (fill <= sliver) {
 				pOverlays[3 + i]->SetSize(size);
 				pOverlays[3 + i]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(21));
 			}
