@@ -394,9 +394,12 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 
 ## Tour (review)
 
-- One player: 1 PLAYER > ARCADE opens SINGLE RACE, TOUR and TOUR RACES (the one-player menu has no free row). Two on a split screen: TOUR in the
-  split screen's menu, then START TOUR and TOUR RACES. Not under `/stretch`. `/tourseed N` repeats a draw, `/tourraces N` sets the first length.
-- Six races as a league of the game's (3 to 10 on the TOUR RACES row): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
+- One player: TOUR in the 1 PLAYER menu (BEST TIMES, whose row it has, is under TIME ATTACK). It opens the lobby's page without a room: LENGTH, then
+  NAME, DRIVER, CAR (the lobby's YOUR RACER, on the same profile, so any world's cars and the PLUS vehicles), START and BACK, with the car and driver
+  shown. The game's names have nine letters: of a longer two-word name the race shows the second word.
+- Two on a split screen: TOUR in the split screen's menu, then START TOUR and TOUR RACES. Not under `/stretch`. `/tourseed N` repeats a draw,
+  `/tourraces N` sets the first length.
+- Six races as a league of the game's (3 to 10, chosen before the start): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
   then Xalax track 5, Rocket Racer's arena, with the same field (he is not in it). A longer tour goes through the worlds again, on other tracks; a shorter
   one leaves some out. Never one world twice in a row, and no race twice. Default laps.
 - **The same rivals all tour** (alone): seven, with the drivers and cars they have in the first race. On a split screen there are the two players only.

@@ -8,6 +8,7 @@
 #include "Game Code/Front End/Mouse Control.h"
 #include "Game Code/Effects/Sprite Description.h"
 #include "Game Code/Overlay/Overlay Textures.h"
+#include "Game Code/Game Control/Plus Settings.h"
 
 #include <math.h>
 
@@ -524,18 +525,25 @@ int cCircularThing::SetUpIconsForMenu(eMenuType p_mode)
 		count = 6;
 		ids[0] = 0xff;
 		ids[1] = 0x100;
-		ids[2] = 0x101;
+		ids[2] = PlusSettings::Original() ? 0x101 : 0x105; // PLUS: TOUR
 		ids[3] = 0x102;
 		ids[4] = 0x103;
 		ids[5] = 0x10b;
 		break;
 	default:
 		break;
-	case tMenuPlusTour: // PLUS: single race, tour, its length
-		count = 4;
-		ids[0] = 0x100;
-		ids[1] = 0x105;
-		ids[2] = 0x100;
+	case tMenuPlusTour: // PLUS: a split screen's tour and its length; for one player, time attack and best times
+		if (gpRaceData->GameType == tGameTypeSplitScreen) {
+			count = 4;
+			ids[0] = 0x100;
+			ids[1] = 0x105;
+			ids[2] = 0x100;
+		}
+		else {
+			count = 3;
+			ids[0] = 0x102;
+			ids[1] = 0x101;
+		}
 		ids[5] = 0x10b;
 		break;
 	case tMenuSplitScreen:

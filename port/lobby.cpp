@@ -66,6 +66,9 @@ unsigned int Now() { return (unsigned int) NetSystem::Ms(); }
 // The page to be shown: s_page unless something has happened.
 ePage Proper()
 {
+	if (s_state.solo) {
+		return s_page == ePageRacer ? ePageRacer : ePageMain;
+	}
 	if (s_state.door) {
 		return s_page == ePageRacer && s_early ? ePageRacer : ePageDoor;
 	}
@@ -428,6 +431,16 @@ void MainRows(cMenuManager* p_menu)
 	else {
 		snprintf(text, sizeof(text), "TRACK: %s %d", c_worlds[series.world], series.track);
 	}
+	if (s_state.solo) {
+		Set(p_menu, eRowMode, "");
+		snprintf(text, sizeof(text), "LENGTH: %d RACES", Tour::Races());
+		Set(p_menu, eRowTrack, text);
+		Set(p_menu, eRowRacer, "NAME, DRIVER, CAR");
+		Set(p_menu, eRowPlayers, "");
+		Set(p_menu, eRowReady, "START");
+		Set(p_menu, eRowLeave, "BACK");
+		return;
+	}
 	if (Picking()) {
 		// The rows are the shop's until DONE.
 		const TourShop::sShop shop = MyShop();
@@ -487,7 +500,10 @@ void Rows(cMenuManager* p_menu)
 		Set(p_menu, eRowBack, "CANCEL");
 	}
 	else if (s_page == ePageMain) {
-		if (InRoomByCode()) { // wide apart, to be read out
+		if (s_state.solo) {
+			Set(p_menu, c_title, "TOUR");
+		}
+		else if (InRoomByCode()) { // wide apart, to be read out
 			int at = 0;
 			for (const char* c = s_state.room; *c && at < 80; c++) {
 				at += snprintf(text + at, sizeof(text) - at, at ? " %c" : "%c", *c);
@@ -603,6 +619,11 @@ void Lines(cMenuManager* p_menu)
 		Set(p_menu, c_result, "");
 		return;
 	}
+	if (s_state.solo) {
+		Set(p_menu, c_note, s_page == ePageMain ? "POINTS BUY UPGRADES BETWEEN THE RACES" : "");
+		Set(p_menu, c_result, "");
+		return;
+	}
 	if (s_told && (int) (Now() - s_toldUntil) < 0) {
 		note = s_told;
 	}
@@ -676,6 +697,38 @@ void Narrow(cTextString* p_text, float p_most)
 
 const float c_top = 0.2f; // of the rows and of the players
 
+// A tour alone, with what the setup shows: the race starts as it does from the game's last page before one.
+void StartTour(cMenuManager* p_menu)
+{
+	const sLoadout& own = Mine().loadout;
+	sInitRacerData& racer = gpRaceData->RacerData[0];
+	racer.Bricks = own.bricks;
+	racer.Character = own.alien ? PlusCheats::AlienCharacter() : own.character;
+	racer.bMale = own.male;
+	// The game's names have nine letters: of a longer one of two words, the second.
+	const char* from = own.name;
+	const char* space = strrchr(own.name, ' ');
+	if (strlen(from) > 9 && space && strlen(space + 1) <= 9) {
+		from = space + 1;
+	}
+	wchar_t name[10] = {};
+	for (int i = 0; i < 9 && from[i]; i++) {
+		name[i] = (unsigned char) from[i];
+	}
+	gpGameData->SetPlayerName(sPlayerName(name), 0);
+	s_state.solo = s_state.connected = 0;
+	gpRaceData->GameType = tGameTypeOnePlayer;
+	Tour::Start(0);
+	p_menu->FinishMenu(1);
+	p_menu->MenuReturnVal = tMenuReturnRace;
+}
+
+void LeaveSolo(cMenuManager* p_menu)
+{
+	s_state.solo = s_state.connected = 0;
+	p_menu->PopMenu(1, 1);
+}
+
 const float c_leaveY = 0.94f; // LEAVE under the shop
 int OnCards() { return s_page == ePageMain && !s_state.door && Picking(); }
 
@@ -729,9 +782,11 @@ void Arrange(cMenuManager* p_menu)
 	for (i = 0; i < 6; i++) {
 		Place(p_menu, i, 0.07f, c_top + 0.05f * (float) i, 0.5f, 0);
 	}
-	if (s_state.door) { // YOUR RACER, without the list
-		for (i = 0; i < 6; i++) {
-			Place(p_menu, i, 0.5f, 0.19f + 0.06f * (float) i, 0.65f, 1);
+	if (s_state.door || s_state.solo) { // YOUR RACER, without the list
+		int row = 0;
+		for (i = 0; i < 6; i++) { // a tour's setup has rows without text: they take no room
+			Place(p_menu, i, 0.5f, 0.19f + 0.06f * (float) row, 0.65f, 1);
+			row += !s_state.solo || p_menu->pStrings[i]->Text[0];
 		}
 		Narrow(p_menu->pStrings[eRowName], 0.78f);
 	}
@@ -867,6 +922,13 @@ int Change(int p_item, int p_step)
 		}
 		s_letter = s_letter < 0 ? (p_step > 0 ? 0 : letters - 1) : (s_letter + p_step + letters) % letters;
 		s_state.note = 0;
+		return 1;
+	}
+	if (s_page == ePageMain && s_state.solo) {
+		if (p_item != eRowTrack) {
+			return 0;
+		}
+		Tour::ChangeRaces(p_step);
 		return 1;
 	}
 	if (s_page == ePageMain) {
@@ -1305,8 +1367,25 @@ int Choosing()
 	return s_choosing;
 }
 
+void OpenSolo()
+{
+	memset((void*) s_state.players, 0, sizeof(s_state.players));
+	memset((void*) &s_state.series, 0, sizeof(s_state.series));
+	s_state.me = s_state.leader = 0;
+	s_state.players[0].present = 1;
+	s_state.door = s_state.locked = s_state.leave = 0;
+	s_state.note = s_state.detail = s_state.room = 0;
+	s_state.connected = s_state.solo = 1;
+	s_page = ePageMain;
+	s_choosing = 0;
+	unsigned int random;
+	NetSystem::Random(&random, sizeof(random));
+	Default(s_state.players[0].loadout, -1, random); // the profile's, as online
+}
+
 void Door()
 {
+	s_state.solo = 0;
 	s_state.door = 1;
 	s_state.wish = eWishNothing;
 	s_state.room = 0;
@@ -1420,6 +1499,10 @@ int MenuBack(cMenuManager* p_menu)
 		return 1;
 	}
 	if (s_page == ePageMain) {
+		if (s_state.solo) {
+			LeaveSolo(p_menu);
+			return 1;
+		}
 		return OnCards() && TourShop::Back(MyShop());
 	}
 	if (s_state.door) {
@@ -1512,10 +1595,18 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 		ToPage(p_menu, ePagePlayers, eRowWho);
 		return 1;
 	case eRowReady:
+		if (s_state.solo) {
+			StartTour(p_menu);
+			return 1;
+		}
 		Mine().ready = !Mine().ready;
 		Mine().round = s_state.series.round < s_state.series.count ? s_state.series.round : 0;
 		return 1;
 	case eRowLeave:
+		if (s_state.solo) {
+			LeaveSolo(p_menu);
+			return 1;
+		}
 		s_state.leave = 1;
 		return 1;
 	case eRowInvite:
@@ -1536,7 +1627,7 @@ void Draw()
 			Screen::Box(x - 0.014f, 0.54f, x + 0.014f, 0.577f, k == step ? 0xffffd820u : 0x50ffffffu);
 		}
 	}
-	if (s_state.door || s_page == ePageWait) {
+	if (s_state.door || s_state.solo || s_page == ePageWait) {
 		return;
 	}
 	if (OnCards()) {

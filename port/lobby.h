@@ -69,6 +69,7 @@ struct sState {
 	int leave;        // the player chose LEAVE
 	int kick, promote; // the leader chose this slot, or -1
 	int autoReady;    // /netauto
+	int solo;         // not online: the page is where a tour alone is set up
 	// Online by room code: the page before the room.
 	int door;         // it is up
 	eWish wish;       // what the player chose there
@@ -109,6 +110,7 @@ wchar_t* NameToEnter();             // the page for the name is up, or about to 
 void NameEntered(const wchar_t* p_name);
 
 // The menu page.
+void OpenSolo(); // the next one is a tour's setup, for one player: pushed by the 1 PLAYER menu
 void MenuText(cMenuManager* p_menu);   // the rows, before the menu lays them out
 void MenuLayout(cMenuManager* p_menu); // places them and makes the models
 int MenuSelect(cMenuManager* p_menu, int p_item);

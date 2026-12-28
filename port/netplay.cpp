@@ -3303,6 +3303,10 @@ public:
 				gTheGameManager.m_BootVideosPlayed = 1; // straight to the menu
 			}
 		}
+		if (::Lobby::State().solo && OnPage()) { // a tour's setup is the lobby's page, without the room
+			gTheGameManager.pDemoManager->ResetTimer();
+			::Lobby::Refresh(gTheGameManager.pMenuManager);
+		}
 		if (s_phase == eOff) {
 			if (s_left || HasCommandLineSwitch("/netkeys")) {
 				RunScript((unsigned int) Ms());
@@ -3549,9 +3553,10 @@ public:
 		return 1;
 	}
 
-	int WantsText() { return s_phase == eLobby && (::Lobby::Typing() || ::Lobby::Naming()); }
+	int PageInUse() { return s_phase == eLobby || ::Lobby::State().solo; }
+	int WantsText() { return PageInUse() && (::Lobby::Typing() || ::Lobby::Naming()); }
 	void Typed(unsigned int p_char) { ::Lobby::Typed(p_char); }
-	wchar_t* NameToEnter() { return s_phase == eLobby ? ::Lobby::NameToEnter() : 0; }
+	wchar_t* NameToEnter() { return PageInUse() ? ::Lobby::NameToEnter() : 0; }
 	void NameEntered(const wchar_t* p_name) { ::Lobby::NameEntered(p_name); }
 	const char* RacerName(int p_racer) { return p_racer >= 0 && p_racer < s_count ? ::RacerName(p_racer) : ""; }
 
@@ -3574,13 +3579,13 @@ public:
 	void MenuLayout(cMenuManager* p_menu) { ::Lobby::MenuLayout(p_menu); }
 	int MenuSelect(cMenuManager* p_menu, int p_item)
 	{
-		return s_phase == eLobby ? ::Lobby::MenuSelect(p_menu, p_item) : 0;
+		return PageInUse() ? ::Lobby::MenuSelect(p_menu, p_item) : 0;
 	}
 	int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
 	{
-		return s_phase == eLobby ? ::Lobby::MenuSide(p_menu, p_item, p_step) : 0;
+		return PageInUse() ? ::Lobby::MenuSide(p_menu, p_item, p_step) : 0;
 	}
-	int MenuBack(cMenuManager* p_menu) { return s_phase == eLobby ? ::Lobby::MenuBack(p_menu) : 0; }
+	int MenuBack(cMenuManager* p_menu) { return PageInUse() ? ::Lobby::MenuBack(p_menu) : 0; }
 	void MenuRemove(cMenuManager* p_menu) { ::Lobby::Remove(p_menu); }
 
 	void Draw()

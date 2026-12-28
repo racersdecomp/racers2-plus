@@ -49,6 +49,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 #include "Game Code/Front End/Menu Box.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "port/name_tags.h" // PLUS
+#include "port/lobby.h"
 #include "port/tour_shop.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Core/Vec2.h"
@@ -1442,6 +1443,10 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[4]->SetText(0x141, 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
+		if (!PlusSettings::Original()) {
+			// PLUS: in the place of eOnePlayerItem_NoRaceType, BEST TIMES, which is under TIME ATTACK
+			pStrings[2]->SetText((unsigned char*) "TOUR", 0, 0);
+		}
 		gpRaceData->AdventureMode = 0;
 		gpRaceData->GameType = tGameTypeOnePlayer;
 		gpRaceData->RaceType = tRaceTypeInvalid;
@@ -1865,13 +1870,14 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		gpRaceData->RaceType = tRaceTypeInvalid;
 		if (couch) {
 			pStrings[6]->SetText((unsigned char*) "TOUR", 0, 0);
+			pStrings[1]->SetText((unsigned char*) "START TOUR", 0, 0);
+			pStrings[2]->SetText((unsigned char*) TourRacesRow(), 0, 0);
 		}
-		else {
-			pStrings[6]->SetText(0x68, 0, 0); // Arcade
-			pStrings[0]->SetText((unsigned char*) "SINGLE RACE", 0, 0);
+		else { // one player: TIME ATTACK and BEST TIMES
+			pStrings[6]->SetText(0x6a, 0, 0);
+			pStrings[0]->SetText(0x6a, 0, 0);
+			pStrings[1]->SetText(0x69, 0, 0);
 		}
-		pStrings[1]->SetText((unsigned char*) (couch ? "START TOUR" : "TOUR"), 0, 0);
-		pStrings[2]->SetText((unsigned char*) TourRacesRow(), 0, 0);
 		pStrings[5]->SetText(6, 0, 0);
 		pStrings[8]->SetText(0xa8, 0, 0);
 		SetActivePlayers(couch ? 3 : 1);
@@ -3161,18 +3167,23 @@ int cMenuManager::SelectMenuItem()
 			PushMenu(tMenuAdventure, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_Arcade:
-			if (!PlusSettings::Original()) {
-				PushMenu(tMenuPlusTour, tMenuControlSameAsParent, 0); // PLUS: one race or a tour
-				break;
-			}
 			gpRaceData->RaceType = tRaceTypeArcade;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_NoRaceType:
+			if (!PlusSettings::Original()) {
+				Lobby::OpenSolo(); // PLUS: a tour's setup
+				PushMenu(tMenuPlusLobby, tMenuControlSameAsParent, 0);
+				break;
+			}
 			gpRaceData->RaceType = tRaceTypeInvalid;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
 		case eOnePlayerItem_TimeAttack:
+			if (!PlusSettings::Original()) {
+				PushMenu(tMenuPlusTour, tMenuControlSameAsParent, 0); // PLUS: or the best times
+				break;
+			}
 			gpRaceData->RaceType = tRaceTypeTimeAttack;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
@@ -3189,25 +3200,22 @@ int cMenuManager::SelectMenuItem()
 		}
 		break;
 	case tMenuPlusTour: // PLUS
-		switch (item) {
-		case 0:
-			gpRaceData->RaceType = tRaceTypeArcade;
+		if (gpRaceData->GameType != tGameTypeSplitScreen && item <= 1) { // TIME ATTACK, BEST TIMES
+			gpRaceData->RaceType = item ? tRaceTypeInvalid : tRaceTypeTimeAttack;
 			PushMenu(tMenuChooseWorld, tMenuControlSameAsParent, 0);
 			break;
-		case 1: {
-			const int couch = gpRaceData->GameType == tGameTypeSplitScreen;
-			if (couch && demos->StateMenu(1) == 0) {
+		}
+		switch (item) {
+		case 1:
+			if (demos->StateMenu(1) == 0) {
 				result = 0;
 				PlayMenuSound(2);
 				break;
 			}
-			Tour::Start(couch); // the tracks are drawn; next the names, drivers and cars
-			if (couch) {
-				NextActivePlayers = 1;
-			}
+			Tour::Start(1); // the tracks are drawn; next the names, drivers and cars
+			NextActivePlayers = 1;
 			PushMenu(tMenuEnterName, tMenuControlSameAsParent, 0);
 			break;
-		}
 		case 2:
 			ChangeTourRaces(1);
 			break;
