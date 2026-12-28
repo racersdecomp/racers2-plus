@@ -33,7 +33,7 @@ struct sPlayer {
 	sLoadout loadout;
 	int ready;
 	int round;   // the series round this player is ready for
-	int cards[tTourCardCount]; // tour: the upgrade cards picked in the running series
+	int cards[tTourCardCount]; // tour: the stat levels and cards bought in the running series
 	int away;    // still in the last race
 	int linked, rtt;
 	int rating;  // port/rating.h; 0: not known yet
@@ -52,8 +52,7 @@ struct sSeries {
 	sRace races[c_maxRaces];
 	unsigned int seed;
 	int points[c_players];  // by slot
-	int extra[c_players];   // the tour: upgrade cards beyond the one a race, for having been far behind; by slot
-	int leader;             // the tour: who leads, and so chooses from fewer cards; -1: nobody yet
+	int earned[c_players];  // the tour: points to spend on stats and cards, all told; by slot
 };
 
 enum { c_code = 6 }; // letters of a room code
@@ -95,14 +94,11 @@ void Default(sLoadout& p_loadout, int p_car, unsigned int p_random);
 void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
 int SeriesRunning(const sSeries& p_series);
 int ValidCards(const int* p_cards);
-int Held(const int* p_cards);
-int Due(const sSeries& p_series, int p_slot); // cards he should hold by now
-// The tour, after a race: the third with the fewest points (rounded down, at least one) picks one card more. p_order: the
-// slots of those still here, the winner first.
-void CatchUp(sSeries& p_series, const int* p_order, int p_count);
-// This player has a tour card to pick before the next race.
+// The tour, after a race: points to spend, more the further back. p_order: the slots of those still here, the winner first.
+void Pay(sSeries& p_series, const int* p_order, int p_count);
+// This player has not yet finished in the shop before the next race.
 int Picking();
-void Pick(int p_slot); // one of the three offered
+void Shop(); // does the shopping by itself (/netauto)
 
 void Move(int p_slot); // the own player's slot is this one from now on
 void Come(int p_slot);

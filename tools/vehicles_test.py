@@ -24,10 +24,10 @@ sys.path.insert(0, str(ROOT / "tools"))
 import port  # noqa: E402
 
 EXE = ROOT / "build-linux/LEGORacers2"
-NAMES = """bricks berg blimp shuttle trex stegosaurus triceratops pteranodon plane 3wheeler redwalker fourlegs boulder bluemech marshopper
-postvan towtruck policecar towncar coastcar coasttrike digger dumper sitedumper lifeboat dinghy firedinghy coastheli fireheli policeheli newsheli
-transporter arcticheli cargoplane snowplane submarine redhover bluehover purplehover beigehover spacebuggy polarbear albatross icemonster firetruck
-chill duster freeze ghost lightor snake warrior rocketracer sinister bonuscar""".split()  # in the order of /netcar 100, 101 ...
+NAMES = """bricks berg blimp shuttle trex stegosaurus triceratops pteranodon plane 3wheeler redwalker fourlegs boulder bluemech marshopper towtruck towncar
+coasttrike dumper lifeboat dinghy firedinghy coastheli fireheli policeheli newsheli transporter arcticheli cargoplane snowplane submarine redhover
+bluehover purplehover beigehover spacebuggy polarbear albatross icemonster firetruck chill duster freeze ghost lightor snake warrior rocketracer
+sinister bonuscar postvan policecar coastcar digger sitedumper""".split()  # in the order of /netcar 100, 101 ...
 WALKERS = ["bricks", "redwalker", "fourlegs", "bluemech", "marshopper"]
 SWAPS = [["fourlegs", "redwalker", "fourlegs"], ["trex", "fourlegs", "shuttle"], ["bluemech", "fourlegs", "bricks"], ["boulder", "berg", "fourlegs"]]
 

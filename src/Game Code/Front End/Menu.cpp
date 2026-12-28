@@ -49,6 +49,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 #include "Game Code/Front End/Menu Box.h"
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "port/name_tags.h" // PLUS
+#include "port/tour_shop.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Core/Vec2.h"
 
@@ -626,6 +627,20 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 			ChangeTags();
 			PlayMenuSound(3);
 			goto finish;
+		}
+		if (CurrMenuType == tMenuTourCard) { // PLUS: left and right move between the cards, back takes the last choice back
+			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
+			if (side && cur < 3) {
+				HighlightItem(cur, 0);
+				Selected(MenuDepth) = TourShop::Side(TourShop::Local(), cur, side);
+				HighlightItem(Selected(MenuDepth), 1);
+				PlayMenuSound(3);
+				goto finish;
+			}
+			if (((rect.EdgeButtons & 0x202) != 0 || clickRight != 0) && TourShop::Back(TourShop::Local())) {
+				PlayMenuSound(1);
+				goto finish;
+			}
 		}
 		if (CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: left and right change a row's choice, back leaves a sub-page
 			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
@@ -2252,7 +2267,7 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 						total++;
 					}
 				}
-				for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS
+				for (i = 0; i < PlusSpecial::Listed(); i++) { // PLUS
 					blob->AddCar(PlusSpecial::Set(i), PlusSpecial::Category);
 					total++;
 				}
@@ -2498,10 +2513,18 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		}
 		pStrings[6]->SetText(title, 0, 0);
 		if (Tour::Active() && !Tour::Net() && gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces) {
-			// PLUS: a tour for one is won by beating Rocket Racer, for two by winning more of its races
-			static char s_Winner[32];
-			snprintf(s_Winner, sizeof(s_Winner), "PLAYER %d WINS THE TOUR", Tour::Winner() + 1);
-			pStrings[6]->SetText((unsigned char*) (Tour::Couch() ? s_Winner : Tour::LastRaceWon() ? "TOUR WON!" : "TOUR OVER"), 0, 0);
+			// PLUS: won by points
+			static char s_Winner[40];
+			if (Tour::Couch()) {
+				snprintf(s_Winner, sizeof(s_Winner), "PLAYER %d WINS THE TOUR", Tour::Winner() + 1);
+			}
+			else if (Tour::Winner() == 0) {
+				snprintf(s_Winner, sizeof(s_Winner), "TOUR WON!");
+			}
+			else {
+				snprintf(s_Winner, sizeof(s_Winner), "TOUR OVER: YOU ARE %d OF 8", Tour::Standing(0));
+			}
+			pStrings[6]->SetText((unsigned char*) s_Winner, 0, 0);
 		}
 		if (gpRaceData->AdventureMode != 0) {
 			pStrings[0]->SetText(0x14c, 0, 0);
@@ -2582,24 +2605,15 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		pStrings[3]->SetText(0x88, 0, 0);
 		break;
 	case tMenuTourCard: {
-		// PLUS: three cards; their descriptions and the lines around them are placed below
+		// PLUS: a tour's shop, drawn over the menu (port/tour_shop.cpp); these rows are what can be chosen
 		MenuPos = sPoint(0.5f, 0.5f);
 		style = 1;
 		MenuCancellable = 0;
-		static char s_Title[48];
-		static char s_Who[16];
-		snprintf(s_Who, sizeof(s_Who), Tour::Couch() ? "PLAYER %d" : "NEXT", Tour::Picker() + 1);
-		snprintf(s_Title, sizeof(s_Title), "%s: %s (%d/%d)", s_Who, Tour::NextRaceName(gpRaceData->CurrLeagueRace),
-			gpRaceData->CurrLeagueRace + 1, gpRaceData->NumLeagueRaces);
-		SetActivePlayers(1 << Tour::Picker()); // with their own controls
-		pStrings[6]->SetText((unsigned char*) s_Title, 0, 0);
-		for (i = 0; i < Tour::CardsOffered; i++) {
-			const int shown = i < Tour::OfferedCount();
-			pStrings[i]->SetText((unsigned char*) (shown ? Tour::CardName(Tour::OfferedCard(i)) : ""), 0, 0);
-			GreyedOutOptions[i] = !shown;
+		const TourShop::sShop shop = TourShop::Local();
+		SetActivePlayers(1 << Tour::Shopper()); // with their own controls
+		for (i = 0; i < TourShop::c_rows; i++) {
+			pStrings[i]->SetText((unsigned char*) TourShop::Row(shop, i), 0, 0);
 		}
-		pStrings[3]->SetText((unsigned char*) (Tour::CanReroll() ? "NEW CARDS" : "NEW CARDS (USED)"), 0, 0);
-		GreyedOutOptions[3] = !Tour::CanReroll();
 		break;
 	}
 	case tMenuPlusLobby: // PLUS
@@ -2729,54 +2743,18 @@ int cMenuManager::ChooseCarsFrom(int p_step)
 	return 1;
 }
 
-// PLUS: the card page: each name, how it is used under it where it has to be, then the cards held. The menu box is made to cover all
-// of them (FindMenuBounds knows only the first eight texts).
+// PLUS: the tour's shop page: its rows where the drawing has them, for the mouse. Every frame: what they say changes.
 void cMenuManager::LayoutTourCards()
 {
-	int i;
-	sPoint pos(0.5f, 0.24f);
-	pStrings[6]->SetPosition(pos, 1);
-	static char s_Held[128];
-	Tour::Summary(s_Held, sizeof(s_Held));
-	for (i = 0; i < Tour::CardsOffered; i++) {
-		pos.m_Y = 0.35f + 0.1f * (float) i;
-		pStrings[i]->SetPosition(pos, 1);
-		pos.m_Y += 0.045f;
-		cTextString* text = pStrings[9 + i];
-		static char s_Stats[Tour::CardsOffered][2 * Tour::StatLength + 4];
-		char gain[Tour::StatLength], total[Tour::StatLength];
-		s_Stats[i][0] = 0;
-		if (i < Tour::OfferedCount()) {
-			const int card = Tour::OfferedCard(i);
-			Tour::CardStats(card, Tour::Cards(card, Tour::Picker()), gain, total);
-			snprintf(s_Stats[i], sizeof(s_Stats[i]), "%s, %s", gain, total);
-		}
-		text->SetText((unsigned char*) s_Stats[i], 0, 0);
-		text->SetScale(0.55f);
-		text->SetPosition(pos, 1);
-	}
-	pos.m_Y = 0.65f;
-	pStrings[3]->SetPosition(pos, 1);
-	cTextString* held = pStrings[12];
-	held->SetText((unsigned char*) s_Held, 0, 0);
-	held->SetScale(0.45f);
-	held->SetPosition(sPoint(0.5f, 0.71f), 1);
-	for (i = 9; i <= 12; i++) {
-		pStrings[i]->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f)); // a tab screen may have left them clipped
+	const TourShop::sShop shop = TourShop::Local();
+	for (int i = 0; i < TourShop::c_rows; i++) {
+		float x, y;
+		TourShop::RowPlace(shop, i, x, y);
+		pStrings[i]->SetText((unsigned char*) TourShop::Row(shop, i), 0, 0);
+		pStrings[i]->SetScale(0.55f);
+		pStrings[i]->SetPosition(sPoint(x, y), 1);
 	}
 	FindMenuBounds();
-	for (i = 9; i <= 12; i++) {
-		sPoint low;
-		sPoint high;
-		if (!pStrings[i]->Text[0]) {
-			continue;
-		}
-		pStrings[i]->GetStringBounds(low, high);
-		MenuBoundMin.m_X = low.m_X < MenuBoundMin.m_X ? low.m_X : MenuBoundMin.m_X;
-		MenuBoundMin.m_Y = low.m_Y < MenuBoundMin.m_Y ? low.m_Y : MenuBoundMin.m_Y;
-		MenuBoundMax.m_X = high.m_X > MenuBoundMax.m_X ? high.m_X : MenuBoundMax.m_X;
-		MenuBoundMax.m_Y = high.m_Y > MenuBoundMax.m_Y ? high.m_Y : MenuBoundMax.m_Y;
-	}
 }
 
 int cMenuManager::CarInPause()
@@ -4297,7 +4275,7 @@ int cMenuManager::SelectMenuItem()
 		case ePostRaceItem_NextRace:
 			if (demos->StateMenu(ActivePlayers) != 0) {
 				if (Tour::Active()) {
-					Tour::Offer(); // PLUS: a card first
+					Tour::OpenShop(); // PLUS: points to spend first
 					PushMenu(tMenuTourCard, tMenuControlSameAsParent, 0);
 					break;
 				}
@@ -4392,16 +4370,23 @@ int cMenuManager::SelectMenuItem()
 		result = gpNetplay ? gpNetplay->MenuSelect(this, item) : 0;
 		break;
 	case tMenuTourCard: // PLUS
-		if (item == Tour::CardsOffered && Tour::CanReroll()) {
-			Tour::Reroll();
-			RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid);
-		} else if (item >= 0 && item < Tour::OfferedCount()) {
-			if (Tour::Pick(item)) {
-				RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid); // the next one's cards
+		if (item >= 0 && item < TourShop::c_rows) {
+			const int buying = !strcmp(TourShop::Row(TourShop::Local(), 4), "BACK"); // the three cards are up
+			if (TourShop::Choose(TourShop::Local(), item)) {
+				if (Tour::NextShopper()) {
+					RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid); // the next one's turn
+					break;
+				}
+				FinishMenu(1);
+				MenuReturnVal = tMenuReturnNextRace;
 				break;
 			}
-			FinishMenu(1);
-			MenuReturnVal = tMenuReturnNextRace;
+			const int now = !strcmp(TourShop::Row(TourShop::Local(), 4), "BACK");
+			if (now != buying) {
+				HighlightItem(Selected(MenuDepth), 0);
+				Selected(MenuDepth) = now ? 0 : TourShop::c_rows - 2;
+				HighlightItem(Selected(MenuDepth), 1);
+			}
 		} else {
 			result = 0;
 		}
@@ -4651,6 +4636,9 @@ int cMenuManager::UpdateLeftRightMenuItems(const sEdgeControlData& p_rect, int& 
 // FUNCTION: LEGORACERS2 0x422c60
 void cMenuManager::UpdateDynamicMenuOptions(const sEdgeControlData& p_input)
 {
+	if (CurrMenuType == tMenuTourCard) { // PLUS
+		LayoutTourCards();
+	}
 	if (MenuDepth != 0 && FadeMode == tMenuFadeModeNormal) {
 		switch (CurrMenuType) {
 		case tMenuLeague: {

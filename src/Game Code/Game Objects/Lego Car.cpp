@@ -686,7 +686,6 @@ int cLegoCar::UpdateObject(float p_time)
 		}
 		if (f1 != 0.0f) {
 			f12 = (f1 + f1) + f12;
-			f12 += Tour::BoostBonus(m_pRacer); // PLUS: the NITRO card
 			m_CarFlags |= 4;
 		}
 		else {

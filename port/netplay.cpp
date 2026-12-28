@@ -716,7 +716,7 @@ void StartRace()
 		}
 		for (i = 0; i < c_players; i++) { // whose slot has become free starts from nothing, as with those who race
 			if (RacerOf(i) < 0) {
-				lobby.series.points[i] = lobby.series.extra[i] = 0;
+				lobby.series.points[i] = lobby.series.earned[i] = 0;
 			}
 		}
 	}
@@ -821,9 +821,9 @@ void RecordResult()
 		}
 	}
 	if (series.mode == Lobby::eModeTour) {
-		Lobby::CatchUp(series, s_order, s_numOrder);
+		Lobby::Pay(series, s_order, s_numOrder);
 		for (int k = 0; k < s_numOrder; k++) {
-			Log("cards due: player %d %d", s_order[k] + 1, Lobby::Due(series, s_order[k]) + 1);
+			Log("points to spend: player %d %d", s_order[k] + 1, series.earned[s_order[k]]);
 		}
 	}
 	series.round++;
@@ -2833,8 +2833,8 @@ int Offer(unsigned int p_now)
 			continue;
 		}
 		count++;
-		int carded = lobby.series.mode != Lobby::eModeTour || !round || Lobby::Held(player.cards) >= Lobby::Due(lobby.series, i);
-		if (!player.known || !player.ready || player.round != round || !carded || player.away) {
+		// (In a tour nobody can be ready before he has left the shop.)
+		if (!player.known || !player.ready || player.round != round || player.away) {
 			return 0;
 		}
 	}
@@ -3479,14 +3479,14 @@ public:
 			return;
 		}
 		if (lobby.autoReady && ::Lobby::Picking() && p_now - s_menuSince > 1500) {
-			::Lobby::Pick(Room::Me() % 3);
+			::Lobby::Shop();
 			return;
 		}
 		// A script (/netkeys) gets to see the final standings: no new series by itself.
 		int shown = lobby.series.count > 1 && lobby.series.round >= lobby.series.count &&
 			HasCommandLineSwitch("/netkeys");
 		int expected = Room::Count() >= s_players || s_racesDone;
-		if (lobby.autoReady && !shown && expected && !::Lobby::Mine().ready && p_now - s_menuSince > 1500) {
+		if (lobby.autoReady && !shown && expected && !::Lobby::Mine().ready && !::Lobby::Picking() && p_now - s_menuSince > 1500) {
 			::Lobby::Mine().ready = 1;
 			::Lobby::Mine().round = lobby.series.round < lobby.series.count ? lobby.series.round : 0;
 		}

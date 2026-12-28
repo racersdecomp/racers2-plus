@@ -20,6 +20,7 @@ namespace PlusSpecial
 {
 enum { Category = 5 }; // beside the five worlds, where cars are chosen
 int Kinds();                                    // how many there are to choose; none in the original's mode ("/stretch")
+int Listed();                                   // the first so many are in the menus
 const char* Title(int p_kind);                  // "RED MECH"
 sBrickCreationWrapper* Set(int p_kind);         // its brick set
 int KindOf(const sBrickCreationWrapper& p_set); // which one the set is, -1: a car

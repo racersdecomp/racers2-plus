@@ -1052,9 +1052,6 @@ static inline void SetComputerRacerType(int racer) // HELPER-FIT
 	default:
 		gpRaceData->RacerData[racer].RacerType = tRacerTypeNormal;
 	}
-	if (Tour::Finale()) {
-		gpRaceData->RacerData[racer].RacerType = tRacerTypeXalaxBoss; // PLUS: the tour ends against Rocket Racer
-	}
 }
 
 // FUNCTION: LEGORACERS2 0x428650
@@ -1115,9 +1112,6 @@ void cSecondaryManager::SetRaceData()
 				if (gpRaceData->NumberOfRacers < 1 || gpRaceData->NumberOfRacers > 8) { // PLUS: the tracks' start places
 					gpRaceData->NumberOfRacers = 8;
 				}
-			}
-			if (Tour::Finale()) {
-				gpRaceData->NumberOfRacers = 2; // PLUS: one against one, as in the adventure
 			}
 		}
 	}
@@ -1269,7 +1263,13 @@ void cSecondaryManager::SetRaceData()
 			default:
 				player->WheelUpgrade = 0.0f;
 				player->ShieldUpgrade = 0.0f;
-				player->EngineUpgrade = Tour::RivalUpgrade(); // PLUS: 0 outside a tour
+				player->EngineUpgrade = 0.0f;
+			}
+			if (Tour::Active()) {
+				// PLUS: the rivals' own stats
+				player->EngineUpgrade = Tour::EngineUpgrade(i);
+				player->WheelUpgrade = Tour::WheelUpgrade(i);
+				player->ShieldUpgrade = 0.0f;
 			}
 		}
 	}
@@ -1362,7 +1362,13 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo* p_characters, int* p_mode
 			sCharacterInfo* pc = &p_characters[i];
 			int* pm = &p_models[i];
 			int index;
-			switch (gpRaceData->WorldID) {
+			// PLUS: a tour's rivals are the same all through it, in the cars they had in its first race
+			const int world = Tour::Active() ? gpRaceData->LeagueWorldIDs[0] : gpRaceData->WorldID;
+			if (Tour::Active()) {
+				base = FirstCarsPerWorld[world];
+				count = NumCarsPerWorld[world];
+			}
+			switch (Tour::Active() ? (int) tWorldSandyBay : (int) gpRaceData->WorldID) {
 			case tWorldDino:
 				if (gpRaceData->RaceType == tRaceTypeAdventureRace && gpRaceData->TrackID == 5) {
 					index = 0x1f;
@@ -1372,7 +1378,7 @@ int cSecondaryManager::ChooseAIPlayers(sCharacterInfo* p_characters, int* p_mode
 				}
 				break;
 			case tWorldXalax:
-				if ((gpRaceData->RaceType == tRaceTypeAdventureRace && gpRaceData->TrackID == 5) || Tour::Finale()) { // PLUS
+				if (gpRaceData->RaceType == tRaceTypeAdventureRace && gpRaceData->TrackID == 5) {
 					index = 0x35;
 				}
 				else {
@@ -2149,8 +2155,12 @@ cLegoRacer* cSecondaryManager::InformRaceHasFinished()
 
 		gpRaceData->CurrLeagueRace++;
 		if (Tour::Active()) {
-			Tour::RaceFinished(result == race->m_pRacer[LocalRacer()], // PLUS
-				race->m_pRacer[LocalRacer()]->m_pRaceProgress->GetRacePosition(), race->NumberOfRacers);
+			int places[Tour::Players]; // PLUS
+			const int racers = race->NumberOfRacers < Tour::Players ? race->NumberOfRacers : Tour::Players;
+			for (i = 0; i < racers; i++) {
+				places[i] = race->m_pRacer[i]->m_pRaceProgress->GetRacePosition();
+			}
+			Tour::RaceFinished(places, racers);
 		}
 		break;
 	case tRaceTypeAdventureRace:

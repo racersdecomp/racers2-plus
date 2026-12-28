@@ -209,7 +209,7 @@ Dino Island's volcano. Here it ends a little past the first road, ground or buil
 
 ## Special vehicles
 
-Wherever a car is chosen they are under PLUS, all 55 from the start: car select (arcade, quick, league, time attack, bonus games, split screen, battle), the
+Wherever a car is chosen they are under PLUS, all 50 from the start: car select (arcade, quick, league, time attack, bonus games, split screen, battle), the
 lobby and online races, and the car builder, whose top row has BUILD A CAR, the garage and PLUS; so also in the adventure ("PLUS vehicles in the adventure").
 In the order of the table below.
 
@@ -217,25 +217,23 @@ In the order of the table below.
 
 | Vehicle | `/netcar` | | Vehicle | `/netcar` | | Vehicle | `/netcar` |
 |---|---|---|---|---|---|---|---|
-| `bricks` (red mech) | 100 |  | `coastcar` | 119 |  | `purplehover` | 138 |
-| `berg` | 101 |  | `coasttrike` | 120 |  | `beigehover` | 139 |
-| `blimp` | 102 |  | `digger` | 121 |  | `spacebuggy` | 140 |
-| `shuttle` | 103 |  | `dumper` | 122 |  | `polarbear` | 141 |
-| `trex` | 104 |  | `sitedumper` | 123 |  | `albatross` | 142 |
-| `stegosaurus` | 105 |  | `lifeboat` | 124 |  | `icemonster` | 143 |
-| `triceratops` | 106 |  | `dinghy` | 125 |  | `firetruck` | 144 |
-| `pteranodon` | 107 |  | `firedinghy` | 126 |  | `chill` | 145 |
-| `plane` (sea plane) | 108 |  | `coastheli` | 127 |  | `duster` | 146 |
-| `3wheeler` | 109 |  | `fireheli` | 128 |  | `freeze` | 147 |
-| `redwalker` | 110 |  | `policeheli` | 129 |  | `ghost` | 148 |
-| `fourlegs` (Mars crawler) | 111 |  | `newsheli` | 130 |  | `lightor` | 149 |
-| `boulder` | 112 |  | `transporter` | 131 |  | `snake` | 150 |
-| `bluemech` | 113 |  | `arcticheli` | 132 |  | `warrior` | 151 |
-| `marshopper` | 114 |  | `cargoplane` | 133 |  | `rocketracer` | 152 |
-| `postvan` | 115 |  | `snowplane` | 134 |  | `sinister` | 153 |
-| `towtruck` | 116 |  | `submarine` | 135 |  | `bonuscar` | 154 |
-| `policecar` | 117 |  | `redhover` | 136 |  |  |  |
-| `towncar` | 118 |  | `bluehover` | 137 |  |  |  |
+| `bricks` (red mech) | 100 | | `coasttrike` | 117 | | `beigehover` | 134 |
+| `berg` | 101 | | `dumper` | 118 | | `spacebuggy` | 135 |
+| `blimp` | 102 | | `lifeboat` | 119 | | `polarbear` | 136 |
+| `shuttle` | 103 | | `dinghy` | 120 | | `albatross` | 137 |
+| `trex` | 104 | | `firedinghy` | 121 | | `icemonster` | 138 |
+| `stegosaurus` | 105 | | `coastheli` | 122 | | `firetruck` | 139 |
+| `triceratops` | 106 | | `fireheli` | 123 | | `chill` | 140 |
+| `pteranodon` | 107 | | `policeheli` | 124 | | `duster` | 141 |
+| `plane` (sea plane) | 108 | | `newsheli` | 125 | | `freeze` | 142 |
+| `3wheeler` | 109 | | `transporter` | 126 | | `ghost` | 143 |
+| `redwalker` | 110 | | `arcticheli` | 127 | | `lightor` | 144 |
+| `fourlegs` (Mars crawler) | 111 | | `cargoplane` | 128 | | `snake` | 145 |
+| `boulder` | 112 | | `snowplane` | 129 | | `warrior` | 146 |
+| `bluemech` | 113 | | `submarine` | 130 | | `rocketracer` | 147 |
+| `marshopper` | 114 | | `redhover` | 131 | | `sinister` | 148 |
+| `towtruck` | 115 | | `bluehover` | 132 | | `bonuscar` | 149 |
+| `towncar` | 116 | | `purplehover` | 133 | |  | |
 
 For all of them (review):
 
@@ -321,8 +319,8 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 
 ### Machines: the worlds' traffic and parked vehicles (decided, review)
 
-- 26 vehicles of the worlds, chopped like the 3-wheeler but by rule when they are loaded (`CutByRule` in `Plus Chop.cpp`): `sMachines` in `Plus Chop Table.h` has a row
-  for each with model, front, size, seat, engine and rotors, no parts. Wheels are found by their shape and turn and steer; 30 chunks come off.
+- 26 vehicles of the worlds (21 in the menus: the model postman's van, patrol car, coast guard car, digger and site dumper are left out, Sandy Bay has them as cars of bricks; a save with one still loads), chopped like the 3-wheeler but by rule when they are loaded (`CutByRule` in `Plus Chop.cpp`): `sMachines` in `Plus Chop Table.h` has a row
+  for each with model, front, size, seat, engine and rotors, no parts. Wheels are found by their shape, turn and steer, and go up and down with the car's suspension; 30 chunks come off.
 - Sizes: near a car's, so that all fit where a car fits. The dino transporter is long, its collision box is not.
 - Boats, helicopters, planes, the submarine and Mars' hovercraft hover low over the road and lean; they do not fly or dive. Rotors turn. Their engines are the
   game's own loops for such a vehicle.
@@ -334,8 +332,7 @@ Asked for: the walkers big, "janky and kinda weird", brick-built by chopping the
 - **The Xalax racers** (Chill, Duster, Freeze, Ghost, Lightor, Snake, Warrior) are ordinary brick cars that only computers drove. They are offered as they are.
 - Rocket Racer's car, Sam Sinister's and Sandy Bay's bonus car too, without being unlocked first. The unlocks stay: won in the adventure, the first two are also
   among their world's cars, as before.
-- The big fire truck is one of Sandy Bay's garage cars; here it can also be had in the other worlds. The brick post van is there too, but not here: the postman's van
-  is the same.
+- The big fire truck is one of Sandy Bay's garage cars; here it can also be had in the other worlds. The brick post van too.
 
 ### Every vehicle in the worlds
 
@@ -400,47 +397,42 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 - One player: 1 PLAYER > ARCADE opens SINGLE RACE, TOUR and TOUR RACES (the one-player menu has no free row). Two on a split screen: TOUR in the
   split screen's menu, then START TOUR and TOUR RACES. Not under `/stretch`. `/tourseed N` repeats a draw, `/tourraces N` sets the first length.
 - Six races as a league of the game's (3 to 10 on the TOUR RACES row): a random track 1-4 of each of Sandy Bay, Arctic, Dino, Mars and Xalax in a random order,
-  then Xalax track 5 one against one with Rocket Racer. A longer tour goes through the worlds again, on other tracks; a shorter one leaves some out.
-  Never one world twice in a row, and no race twice. Default laps.
-- Points, not win-to-continue: every race leads to a card and the next one. Alone, beating Rocket Racer wins the tour ("TOUR WON!", else "TOUR OVER").
-- On a split screen there are two racers and no Rocket Racer. The players pick in turn, each with their own controls, and after the first of them both
-  have, whoever lost the last race picks once more. The last race decides the tour: points from earlier wins cannot make up for it with two.
-- **Picks by standing** (alone, by the last race's place among the eight): whoever won chooses from two cards, the middle from three, and the bottom third
-  (5th or 6th of eight and back: (racers + 1) / 3 of them, so 3) picks twice, three cards each time. On a split screen whoever has more wins chooses from two.
-  Once a race each player may swap the whole offer for new cards (NEW CARDS).
-- After every race but the last, one of three random cards. The three are a basic card, a trade-off or situational one, and one that builds on
-  what is held (the next level of a card held, or a synergy card). "+20 engine" is 0.2 of the engine's torque bonus. Levels held at most in brackets.
-  - Basic: ENGINE (+20, 4), GRIP TYRES (+15 grip, mostly off the road, 2), ARMOUR (-25 all damage, 3), TURBO (boost meter fills in 60 / 30 / 20 s, 3),
-    OIL SLICK and ICE SPIKES (the talk button drops one, with a weapon held or not, once in 8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is
-    blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and ice do nothing and are not used up.
-  - Trade-offs: TURBO ENGINE (+35 engine, +150 crash damage), OFF-ROAD TYRES (-40 off-road drag, -10 engine), NITRO (+30 boost power a level, lasts 4 / 3 s
-    for 5), SCRAPPER (a crash gives 20 more boost a level, at most once a second, and does +100 damage). 2 each.
-  - Situational: LUCKY DIP (pickups rolled 1 / 2 places further back), UNDERDOG (+30 / +50 engine in the back half), HEAD START (full boost at the start /
-    at every lap), DOUBLE SHOT (every 3rd / 2nd weapon comes back to be fired again). 2 each.
-  - Synergies: LUCKY BRICKS (boost meter half / full: pickups rolled further back), TRIGGER HAPPY (+25 / +40 boost per weapon fired, a quarter for an oil
-    or ice drop), CLEAN RUN (+2 / +3 engine a second up to +30 / +50, lost on a crash or weapon hit), BRICK ARMOUR (a weapon hit that the boost meter can
-    pay for costs boost instead: 10 / 6 per point of damage), HOARDER (+20 / +35 engine while a weapon is held). 2 each.
-  - All engine cards together add at most +120; boosting is not counted. LUCKY DIP and LUCKY BRICKS move at most 2 places with up to 4 racers, else 3.
+  then Xalax track 5, Rocket Racer's arena, with the same field (he is not in it). A longer tour goes through the worlds again, on other tracks; a shorter
+  one leaves some out. Never one world twice in a row, and no race twice. Default laps.
+- **The same rivals all tour** (alone): seven, with the drivers and cars they have in the first race. On a split screen there are the two players only.
+- Standings are points, for each race the number of racers finished behind. The last race counts as many times as the tour has races, so anyone can
+  still win it all. The most points win; of two equal ones the better in the last race.
+- **The shop**, after every race but the last (the same screen alone, on a split screen and online): each player gets points to spend, 4 for first up
+  to 8 for last, so whoever trails earns more. Unspent points stay.
+  - POWER, SHIELD and GRIP, 5 levels each; the next level costs its number (1, 2, 3, 4, 5). A level is +8 engine, 12 less damage, or 15 grip.
+    Back takes the last stat bought back.
+  - BUY A CARD, 4 points: one of three cards. NEW CARDS swaps the offer, once a race. A third of the time or so the third one is the next level of a card held.
+- **Cards** all change how a race is driven; the plain numbers are the three stats. Levels held at most in brackets.
+  - TURBO (boost meter fills by itself in 60 / 30 / 20 s, 3), OIL SLICK and ICE SPIKES (the talk button drops one, with a weapon held or not, once in
+    8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and
+    ice do nothing and are not used up.
+  - SLIPSTREAM (boost meter fills close behind another car), BIG AIR (in the air), DRIFTER (sliding), BATTERING RAM (boosting into a car hits it). 2 each.
+  - OFF-ROAD TYRES (less off-road drag), SCRAPPER (a crash gives boost, and does +100 damage), LUCKY DIP (pickups rolled 1 / 2 places further back),
+    HEAD START (full boost at the start / at every lap), DOUBLE SHOT (every 3rd / 2nd weapon comes back to be fired again). 2 each.
+  - LUCKY BRICKS (boost meter half / full: pickups rolled further back), TRIGGER HAPPY (+25 / +40 boost per weapon fired, a quarter for an oil or ice
+    drop), CLEAN RUN (engine builds up until a crash or weapon hit), BRICK ARMOUR (a weapon hit that the boost meter can pay for costs boost instead),
+    HOARDER (more engine while a weapon is held). 2 each.
   None of the numbers have been playtested. No "top speed" card: the game's only speed factors are the engine's and the boost's.
-- Cards and a tour in progress are not saved; the adventure save is not touched. The computer's drivers get no cards; their engines gain 0.03 for each race done. Catch-up is off in a tour (it would hide
-  what the cards do).
+- **Rivals** earn points and spend them between races: mostly on stats, now and then on OIL SLICK, ICE SPIKES, TURBO or HEAD START. They drop oil and
+  ice when somebody is close behind.
+- A tour in progress is not saved; the adventure save is not touched. Catch-up is off in a tour (it would hide what the cards do).
 
 - A card that drops things shows as a second, smaller ring by the weapon's: red after a drop and draining, then the button and OIL or ICE.
 
 ### The tour for several players (review)
 
 - MODE: TOUR in the lobby, and on the row below it the length, 3 to 10 races (6 unless changed; fixed once the tour runs). The races are drawn once for all; back to the lobby after each. The last is on Rocket Racer's track, without him.
-- The pick is a screen of its own over the lobby: three cards with what each adds ("+20 ENGINE") and its level. Left and right move, confirm takes one.
-- Before every race but the first each player takes one of three cards, their own three, and does not see the others' picks until the race. Same cards and limits.
-- **Catch-up**, by points in the tour so far: the bottom third ((players + 1) / 3: one of 2 to 4, two of 5 to 7, three of 8) picks one more, and whoever
-  leads chooses from two cards instead of three. Of two with the same points the one behind in the last race counts as lower.
-- Once a race each player may swap the offer for new cards (NEW CARDS, below the cards).
-- Who comes into a running tour picks one card for each race that is done, and has no points from them.
-- Standings are points over all its races, for each race the number of racers finished behind. The last race counts as many times as the tour has races,
-  so anyone can still win it all. The most points win.
+- Between races the same shop, over the lobby, each player's own; the others do not see what was bought until the race. No computer drivers.
+- Who comes into a running tour gets 6 points to spend for each race that is done, and has none in the standings.
+- Standings and the last race's weight are as above.
 - **Giving up a race** (any mode): online nothing pauses, so pause (Esc, Start) asks, and pause again within 3 s gives up: last place, the computer drives
   the car on, and the player watches.
-- Driver and car may be changed between races once the card is taken.
+- Driver and car may be changed between races after DONE in the shop.
 
 ## Online races
 

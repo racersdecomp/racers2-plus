@@ -3,6 +3,7 @@
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
 #include "port/name_tags.h"
+#include "port/tour_shop.h" // PLUS
 #include "port/touch.h" // PLUS
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Models.h" // cRenderer (gpRenderer)
@@ -475,6 +476,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 	ScreenShape::Rise() = 0;
 	if (!p_front && viewport == tOverlayCameraFull) {
 		AutoSave::Draw(); // PLUS
+		TourShop::DrawMenu(); // PLUS
 		if (gpNetplay) {
 			gpNetplay->Draw();
 		}

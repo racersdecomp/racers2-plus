@@ -39,15 +39,10 @@ static const int s_Order[] = {
 	c_chop + 3, // the boulder
 	c_chop + 4, // the blue mech
 	c_chop + 5, // the hopper
-	c_chop + 6, // postvan
 	c_chop + 7, // towtruck
-	c_chop + 8, // policecar
 	c_chop + 9, // towncar
-	c_chop + 10, // coastcar
 	c_chop + 11, // coasttrike
-	c_chop + 12, // digger
 	c_chop + 13, // dumper
-	c_chop + 14, // sitedumper
 	c_chop + 15, // lifeboat
 	c_chop + 16, // dinghy
 	c_chop + 17, // firedinghy
@@ -79,8 +74,15 @@ static const int s_Order[] = {
 	c_car + 0x25, // Rocket Racer's
 	c_car + 15, // Sam Sinister's
 	c_car + 0x2d, // of Sandy Bay's bonus games
+	// Not listed: Sandy Bay has each as a car of bricks. Saves with one still load it.
+	c_chop + 6, // postvan
+	c_chop + 8, // policecar
+	c_chop + 10, // coastcar
+	c_chop + 12, // digger
+	c_chop + 14, // sitedumper
 };
 static const int c_kinds = sizeof(s_Order) / sizeof(s_Order[0]);
+static const int c_twins = 5; // at the end
 
 static int Brick(int p_kind) // which brick-built one, -1: one of PlusVehicle's
 {
@@ -141,6 +143,11 @@ int PlusSpecial::Kinds()
 		s_offered = !HasCommandLineSwitch("/stretch");
 	}
 	return s_offered ? c_kinds : 0;
+}
+
+int PlusSpecial::Listed()
+{
+	return Kinds() ? c_kinds - c_twins : 0;
 }
 
 const char* PlusSpecial::Title(int p_kind)

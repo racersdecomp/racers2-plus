@@ -87,7 +87,10 @@ void cPostRaceInfo::Begin(int p_id, const sPoint& p_pos)
 			*text = gOverlayManager.GetTextString(desc, -1);
 			(*text)->SetScale(k_leagueTextScale);
 			int n;
-			if (i == 0) {
+			if (Tour::Active()) { // PLUS: a tour counts points, and player 2 is the second of them
+				n = Tour::RacePoints(i);
+			}
+			else if (i == 0) {
 				n = gpRaceData->NumLeagueWins;
 			}
 			else {

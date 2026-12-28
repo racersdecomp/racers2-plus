@@ -1658,6 +1658,41 @@ void Roll(const sSource& p_source, float p_spin, float p_steer, float p_rotors, 
 	}
 }
 
+// A model's wheels go up and down with the car's own four: by how far the nearest of those stands above or below the road
+// that the model is set on. One between the axles (a third, or a three-wheeler's only one in front) takes its share of both.
+void Suspend(const cLegoCar* p_car, const sSource& p_source, sPlace* p_joints)
+{
+	float height[2][2]; // [front][right]
+	float axle[2] = {0.0f, 0.0f};
+	int i;
+	for (i = 0; i < 4; i++) {
+		if (!p_car->m_Wheels[i]) {
+			return;
+		}
+		axle[0] += p_car->m_Wheels[i]->OffsetPos.z * 0.25f;
+	}
+	const float middle = axle[0];
+	axle[0] = axle[1] = 0.0f;
+	for (i = 0; i < 4; i++) {
+		const Vector& at = p_car->m_Wheels[i]->OffsetPos;
+		const int front = at.z > middle;
+		height[front][at.x > 0.0f] = Clamp(at.y - p_car->m_Wheels[i]->m_Radius - c_groundY, -0.35f, 0.35f);
+		axle[front] += at.z * 0.5f;
+	}
+	const float base = axle[1] - axle[0];
+	for (int j = 1; j < p_source.m_numJoints; j++) {
+		if (p_source.m_Axes[j] >= 0) {
+			continue; // a rotor
+		}
+		sPlace& joint = p_joints[j];
+		const float fore = base > 0.1f ? Clamp((joint.m_Pos.z - axle[0]) / base, 0.0f, 1.0f) : 0.5f;
+		const float right = Clamp(joint.m_Pos.x + 0.5f, 0.0f, 1.0f);
+		const float rear = height[0][0] + (height[0][1] - height[0][0]) * right;
+		const float front = height[1][0] + (height[1][1] - height[1][0]) * right;
+		joint.m_Pos.y += rear + (front - rear) * fore;
+	}
+}
+
 // Every chunk of the frame to its place in the world.
 void PlaceFrame(sVehicle& p_vehicle, int p_track)
 {
@@ -2190,6 +2225,9 @@ void PlusChop::Update(cLegoCar* p_car, float p_time)
 		vehicle->m_Steer = Towards(vehicle->m_Steer, Clamp(yaw * 5.0f / along, -0.4f, 0.4f), p_time * 10.0f);
 	}
 	Pose(*vehicle, turn, feet);
+	if (!giant.m_pChips && !giant.m_Bones && !Hangs(giant)) {
+		Suspend(p_car, source, vehicle->m_Joints);
+	}
 
 	// Feet that come down.
 	for (f = 0; f < source.m_numFeet; f++) {

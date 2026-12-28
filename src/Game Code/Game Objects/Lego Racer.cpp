@@ -1289,7 +1289,7 @@ void cLegoRacer::TriggerShield(float p_unused)
 {
 	// PLUS: in a tour it shows for the ARMOUR card, and while MARS SHIELD blocks
 	if (m_ShieldTexture != -1 && (gpRaceData->AdventureMode != 0
-			|| (Tour::Active() && (m_ShieldUpgrade > 0.0f || Tour::Blocking(this))))) {
+			|| (Tour::Active() && (Tour::Cards(tTourStatShield, Tour::Player(this)) || Tour::Blocking(this))))) {
 		if (m_RacerType != tRacerTypeMarsBoss && !Tour::Active()) {
 			cStoryManager* save = gTheGameManager.pStoryManager;
 			if (save->m_Medals.HasCarUpgrade(tCarUpgradeShield) == 0) {

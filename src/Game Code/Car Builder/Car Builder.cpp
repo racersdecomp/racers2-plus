@@ -385,7 +385,7 @@ void cCarBuilderManager::LoadPreBuiltCars()
 	m_CountA = 0;
 	m_CountB = 0;
 	if (m_Special) { // PLUS
-		for (; m_CountA < PlusSpecial::Kinds(); m_CountA++) {
+		for (; m_CountA < PlusSpecial::Listed(); m_CountA++) {
 			m_List[m_CountA] = PlusSpecial::Set(m_CountA);
 		}
 		return;
@@ -590,7 +590,7 @@ void cCarBuilderManager::ListCars(int p_special)
 // PLUS: their icons' sizes; not before the screen is begun, their models are not ready while the front end loads
 void cCarBuilderManager::ScaleSpecials()
 {
-	for (int i = 0; i < PlusSpecial::Kinds(); i++) {
+	for (int i = 0; i < PlusSpecial::Listed(); i++) {
 		Vector low, high;
 		PlusSpecial::Bounds(i, low, high);
 		float wide = MaxF(high.x - low.x, high.z - low.z), tall = high.y - low.y;
@@ -1150,7 +1150,7 @@ void cCarBuilderManager::BuildScrollingMenu()
 		}
 	}
 
-	for (i = 0; i < PlusSpecial::Kinds(); i++) { // PLUS
+	for (i = 0; i < PlusSpecial::Listed(); i++) { // PLUS
 		if (i == 0) {
 			sInitScrollingMenuTier tier = {CBR_PlusCar, 0, 89, 1};
 			m_MenuB.AddTier(tier);
