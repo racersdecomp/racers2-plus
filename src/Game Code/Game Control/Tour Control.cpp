@@ -5,6 +5,10 @@
 #include "Game Code/Game Control/Tour Control.h"
 
 #include "Engine/Objects/CheckPoint.h"
+#include "Game Code/Front End/Lego Cheats.h"
+#include "Game Code/Front End/Secondaries.h"
+#include "Game Code/Weather/Rain.h"
+#include "Game Code/Weather/Snow.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Game Code/AI/Berg AI.h" // sAIEventData
 #include "Game Code/Front End/Secondaries.h"
@@ -26,39 +30,41 @@ namespace
 {
 struct sTourCardInfo {
 	const char* m_Name;
-	const char* m_Text; // how it is used, where the player has to do something
 	int m_Max;
 };
 
 const sTourCardInfo s_Cards[tTourCardCount] = {
-	{"POWER", "", 5},
-	{"SHIELD", "", 5},
-	{"GRIP", "", 5},
-	{"TURBO", "", 3},
-	{"OIL SLICK", "", 3},
-	{"ICE SPIKES", "", 3},
-	{"MARS SHIELD", "", 2},
-	{"OFF-ROAD TYRES", "", 2},
-	{"SCRAPPER", "", 2},
-	{"LUCKY DIP", "", 2},
-	{"HEAD START", "", 2},
-	{"DOUBLE SHOT", "", 2},
-	{"LUCKY BRICKS", "", 2},
-	{"TRIGGER HAPPY", "", 2},
-	{"CLEAN RUN", "", 2},
-	{"BRICK ARMOUR", "", 2},
-	{"HOARDER", "", 2},
-	{"SLIPSTREAM", "", 2},
-	{"BIG AIR", "", 2},
-	{"DRIFTER", "", 2},
-	{"BATTERING RAM", "", 2},
+	{"POWER", 5},
+	{"SHIELD", 5},
+	{"GRIP", 5},
+	{"TURBO", 3},
+	{"OIL SLICK", 3},
+	{"ICE SPIKES", 3},
+	{"MARS SHIELD", 2},
+	{"OFF-ROAD TYRES", 2},
+	{"SCRAPPER", 2},
+	{"LUCKY DIP", 2},
+	{"HEAD START", 2},
+	{"DOUBLE SHOT", 2},
+	{"LUCKY BRICKS", 2},
+	{"TRIGGER HAPPY", 2},
+	{"CLEAN RUN", 2},
+	{"BRICK ARMOUR", 2},
+	{"HOARDER", 2},
+	{"SLIPSTREAM", 2},
+	{"BIG AIR", 2},
+	{"DRIFTER", 2},
+	{"BATTERING RAM", 2},
 };
 
 int s_Active;
 unsigned int s_Random;
 int s_Net;
+unsigned int s_NetSeed; // of the race: online the lobby draws
+int s_NetRound;
 int s_Cards_[Tour::Players][tTourCardCount]; // one player: the first row
 int s_Points[Tour::Players]; // of the standings
+int s_Gained[Tour::Players]; // of those, in the last race
 int s_Earned[Tour::Players]; // points to spend, all told
 int s_Places[Tour::Players]; // in the last race
 int s_Racers;
@@ -92,6 +98,7 @@ float Capped(float p_value)
 float Power(int p_held) { return 0.08f * (float) p_held; }
 float Grip(int p_held) { return 0.15f * (float) p_held; }
 float Armour(int p_held) { return 0.12f * (float) p_held; } // of all damage
+float Steady(int p_held) { return 0.15f * (float) p_held; } // of a weapon's shove
 float BoostFill(int p_held) { return 60.0f / (float) p_held; } // seconds
 float DropEvery(int p_held) { return 8.0f / (float) p_held; }
 float BlockEvery(int p_held) { return 12.0f / (float) p_held; }
@@ -161,8 +168,10 @@ void Tour::ChangeRaces(int p_step)
 	s_Length = LeastRaces + (Races() - LeastRaces + p_step + kinds) % kinds;
 }
 
-void Tour::NetStart(const int (*p_cards)[tTourCardCount])
+void Tour::NetStart(const int (*p_cards)[tTourCardCount], unsigned int p_seed, int p_round)
 {
+	s_NetSeed = p_seed;
+	s_NetRound = p_round;
 	s_Net = 1;
 	memcpy(s_Cards_, p_cards, sizeof(s_Cards_));
 	ResetRace();
@@ -220,10 +229,33 @@ int Tour::Spent(const int* p_held)
 	return sum;
 }
 
-int Tour::Income(int p_place, int p_racers)
+int Tour::FinalWorth(int p_races)
 {
-	// First 4, last 8.
-	return p_racers > 1 ? 4 + (8 * (p_place - 1) + (p_racers - 1)) / (2 * (p_racers - 1)) : 4;
+	return (p_races + 1) / 2;
+}
+
+void Tour::Award(const int* p_order, int p_count, int p_worth, int* p_points, int* p_earned)
+{
+	// Finishing higher never gets less of anything. Catch-up is for beating whoever leads the tour, not for losing.
+	static const int c_points[Players] = {10, 8, 6, 5, 4, 3, 2, 1};
+	int most = 0;
+	for (int i = 0; i < Players; i++) {
+		most = p_points[i] > most ? p_points[i] : most;
+	}
+	int leads[Players], first = p_count; // where the best placed leader finished; a leader not there is last
+	for (int i = 0; i < Players; i++) {
+		leads[i] = most > 0 && p_points[i] == most;
+	}
+	for (int k = p_count - 1; k >= 0; k--) {
+		if (leads[p_order[k]]) {
+			first = k;
+		}
+	}
+	for (int k = 0; k < p_count && k < Players; k++) {
+		const int player = p_order[k];
+		p_earned[player] += 5 + (k == 0 ? 2 : k == 1 ? 1 : 0) + (most > 0 && !leads[player] && k < first ? 2 : 0);
+		p_points[player] += c_points[k] * p_worth;
+	}
 }
 
 void Tour::Deal(unsigned int p_seed, int p_round, int p_player, int p_reroll, const int* p_held, int* p_offered)
@@ -421,100 +453,161 @@ int Tour::Standing(int p_player)
 	return place;
 }
 
+int Tour::Racers()
+{
+	return s_Racers;
+}
+
+int Tour::Gained(int p_player)
+{
+	return s_Gained[p_player];
+}
+
 const char* Tour::CardName(int p_card)
 {
 	return s_Cards[p_card].m_Name;
 }
 
-const char* Tour::CardText(int p_card)
-{
-	return s_Cards[p_card].m_Text;
-}
-
-void Tour::CardStats(int p_card, int p_held, char* p_gain, char* p_total)
+void Tour::CardAbout(int p_card, int p_level, char* p_text)
 {
 	// No "%" in these: the menu's font has none.
-	const int next = p_held + 1;
-	const auto say = [&](const char* p_first, const char* p_second) {
-		snprintf(p_gain, StatLength, "%s", p_first);
-		snprintf(p_total, StatLength, "%s", p_second);
+	const int second = p_level > 1;
+	const auto say = [&](const char* p_first, const char* p_next) {
+		snprintf(p_text, AboutLength, "%s", second ? p_next : p_first);
 	};
 	switch (p_card) {
 	case tTourStatPower:
-		say("MORE ENGINE", "");
+		snprintf(p_text, AboutLength, "A STRONGER ENGINE.");
 		break;
 	case tTourStatShield:
-		say("LESS DAMAGE", "");
+		snprintf(p_text, AboutLength, "LESS DAMAGE, AND WEAPONS THROW YOU AROUND LESS.");
 		break;
 	case tTourStatGrip:
-		say("MORE GRIP", "");
-		break;
-	case tTourCardOffRoad:
-		say(next > 1 ? "NO DRAG" : "HALF THE DRAG", "OFF THE ROAD");
-		break;
-	case tTourCardScrapper:
-		say(next > 1 ? "+40 BOOST PER CRASH" : "+20 BOOST PER CRASH", "+100 CRASH DAMAGE");
-		break;
-	case tTourCardLuckyDip:
-		say("BETTER POWERUPS", next > 1 ? "AS IF 2 BACK" : "AS IF 1 PLACE BACK");
-		break;
-	case tTourCardHeadStart:
-		say("FULL BOOST", next > 1 ? "EVERY LAP" : "AT THE START");
-		break;
-	case tTourCardDoubleShot:
-		say(next > 1 ? "EVERY 2ND WEAPON" : "EVERY 3RD WEAPON", "FIRES TWICE");
-		break;
-	case tTourCardLuckyBricks:
-		say(next > 1 ? "EVEN BETTER" : "FULLER BOOST METER", next > 1 ? "POWERUPS" : "BETTER POWERUPS");
-		break;
-	case tTourCardTrigger:
-		say(next > 1 ? "+40 BOOST" : "+25 BOOST", "PER WEAPON FIRED");
-		break;
-	case tTourCardCleanRun:
-		say(next > 1 ? "ENGINE BUILDS FASTER" : "ENGINE BUILDS UP", "UNTIL YOU ARE HIT");
-		break;
-	case tTourCardBrickArmour:
-		say(next > 1 ? "HITS COST LESS" : "WEAPON HITS USE", next > 1 ? "BOOST" : "BOOST NOT BRICKS");
-		break;
-	case tTourCardHoarder:
-		say(next > 1 ? "BIG ENGINE BONUS" : "ENGINE BONUS", "HOLDING A WEAPON");
-		break;
-	case tTourCardSlipstream:
-		say(next > 1 ? "BOOST FILLS FAST" : "BOOST FILLS", "BEHIND A RIVAL");
-		break;
-	case tTourCardBigAir:
-		say(next > 1 ? "BOOST FILLS FAST" : "BOOST FILLS", "IN THE AIR");
-		break;
-	case tTourCardDrifter:
-		say(next > 1 ? "BOOST FILLS FAST" : "BOOST FILLS", "WHILE SLIDING");
-		break;
-	case tTourCardRam:
-		say("BOOST INTO RIVALS", next > 1 ? "HITS TWICE AS OFTEN" : "TO HIT THEM");
+		snprintf(p_text, AboutLength, "BETTER GRIP IN THE CORNERS.");
 		break;
 	case tTourCardTurbo:
-		snprintf(p_gain, StatLength, "BOOST FILLS IN %d S", Rounded(BoostFill(next)));
-		if (p_held) {
-			snprintf(p_total, StatLength, "NOW %d S", Rounded(BoostFill(p_held)));
-		}
-		else {
-			snprintf(p_total, StatLength, "BY ITSELF");
-		}
+		snprintf(p_text, AboutLength, "YOUR BOOST METER FILLS BY ITSELF, FULL IN %d SECONDS.", Rounded(BoostFill(p_level)));
 		break;
 	case tTourCardOil:
+		snprintf(p_text, AboutLength, "YOU DROP AN OIL SLICK BEHIND YOU EVERY %d SECONDS.", Rounded(DropEvery(p_level)));
+		break;
 	case tTourCardIce:
-	case tTourCardBlock: {
-		const float every = p_card == tTourCardBlock ? BlockEvery(next) : DropEvery(next);
-		if (p_held) {
-			const float now = p_card == tTourCardBlock ? BlockEvery(p_held) : DropEvery(p_held);
-			snprintf(p_gain, StatLength, "EVERY %d S", Rounded(every));
-			snprintf(p_total, StatLength, "NOW %d S", Rounded(now));
-		}
-		else {
-			snprintf(p_gain, StatLength, p_card == tTourCardBlock ? "BLOCKS A WEAPON" : "TALK DROPS IT");
-			snprintf(p_total, StatLength, "EVERY %d S", Rounded(every));
-		}
+		snprintf(p_text, AboutLength, "YOU DROP ICE SPIKES BEHIND YOU EVERY %d SECONDS.", Rounded(DropEvery(p_level)));
+		break;
+	case tTourCardBlock:
+		snprintf(p_text, AboutLength, "BLOCKS A WEAPON THAT HITS YOU, THEN RECHARGES FOR %d SECONDS.", Rounded(BlockEvery(p_level)));
+		break;
+	case tTourCardOffRoad:
+		say("LEAVING THE ROAD SLOWS YOU HALF AS MUCH.", "LEAVING THE ROAD DOES NOT SLOW YOU AT ALL.");
+		break;
+	case tTourCardScrapper:
+		say("A CRASH GIVES YOU A BOOST BRICK, BUT DOES DOUBLE DAMAGE.", "A CRASH GIVES YOU TWO BOOST BRICKS, BUT DOES DOUBLE DAMAGE.");
+		break;
+	case tTourCardLuckyDip:
+		say("PICKUPS ARE AS GOOD AS IF YOU WERE ONE PLACE FURTHER BACK.", "PICKUPS ARE AS GOOD AS IF YOU WERE TWO PLACES FURTHER BACK.");
+		break;
+	case tTourCardHeadStart:
+		say("START THE RACE WITH FULL BOOST.", "START EVERY LAP WITH FULL BOOST.");
+		break;
+	case tTourCardDoubleShot:
+		say("EVERY THIRD WEAPON YOU FIRE COMES BACK TO FIRE AGAIN.", "EVERY SECOND WEAPON YOU FIRE COMES BACK TO FIRE AGAIN.");
+		break;
+	case tTourCardLuckyBricks:
+		say("BETTER PICKUPS WHILE YOUR BOOST METER IS HALF FULL OR MORE.", "MUCH BETTER PICKUPS WHILE YOUR BOOST METER IS HALF FULL OR MORE.");
+		break;
+	case tTourCardTrigger:
+		say("EVERY WEAPON YOU FIRE FILLS A QUARTER OF YOUR BOOST METER.", "EVERY WEAPON YOU FIRE GIVES YOU TWO BOOST BRICKS.");
+		break;
+	case tTourCardCleanRun:
+		say("YOUR ENGINE GROWS STRONGER UNTIL YOU CRASH OR ARE HIT.", "YOUR ENGINE GROWS STRONGER, AND FASTER, UNTIL YOU CRASH OR ARE HIT.");
+		break;
+	case tTourCardBrickArmour:
+		say("A WEAPON HIT COSTS BOOST INSTEAD OF BRICKS, IF YOU HAVE ENOUGH.", "A WEAPON HIT COSTS A LITTLE BOOST INSTEAD OF BRICKS.");
+		break;
+	case tTourCardHoarder:
+		say("MORE ENGINE WHILE YOU HOLD A WEAPON.", "MUCH MORE ENGINE WHILE YOU HOLD A WEAPON.");
+		break;
+	case tTourCardSlipstream:
+		say("FOLLOW A RIVAL CLOSELY TO FILL YOUR BOOST METER.", "FOLLOW A RIVAL CLOSELY TO FILL YOUR BOOST METER FAST.");
+		break;
+	case tTourCardBigAir:
+		say("YOUR BOOST METER FILLS WHILE YOU ARE IN THE AIR.", "YOUR BOOST METER FILLS FAST WHILE YOU ARE IN THE AIR.");
+		break;
+	case tTourCardDrifter:
+		say("YOUR BOOST METER FILLS WHILE YOU SLIDE.", "YOUR BOOST METER FILLS FAST WHILE YOU SLIDE.");
+		break;
+	case tTourCardRam:
+		say("BOOST INTO A RIVAL TO HIT THEM LIKE A WEAPON.", "BOOST INTO RIVALS TO HIT THEM, TWICE AS OFTEN.");
+		break;
+	default:
+		p_text[0] = 0;
 		break;
 	}
+}
+
+namespace
+{
+enum { eClear, eRain, eSnow };
+
+// Half the races are clear; a third are mirrored. No rain over the Arctic's snow.
+void Draw(unsigned int p_seed, int p_round, int p_world, int& p_weather, int& p_mirrored)
+{
+	unsigned int random = p_seed + 0x6c8e9cf5u * (unsigned int) (p_round + 1);
+	random ^= random >> 15;
+	random *= 0x2c1b3c6du;
+	random ^= random >> 13;
+	const unsigned int sky = random % 4;
+	p_weather = sky == 2 ? (p_world == tWorldArctic ? eSnow : eRain) : sky == 3 ? eSnow : eClear;
+	p_mirrored = (random >> 8) % 3 == 0;
+}
+
+// The race that is on; 0: it is not a tour's.
+int Drawn(int& p_weather, int& p_mirrored)
+{
+	if (!Tour::Active()) {
+		return 0;
+	}
+	const unsigned int seed = s_Net ? s_NetSeed : Tour::Seed();
+	Draw(seed, s_Net ? s_NetRound : gpRaceData->CurrLeagueRace, gpRaceData->WorldID, p_weather, p_mirrored);
+	return 1;
+}
+} // namespace
+
+const char* Tour::Conditions(unsigned int p_seed, int p_round, int p_world)
+{
+	static const char* const Names[3][2] = {{"", " - MIRRORED"}, {" - RAIN", " - RAIN, MIRRORED"}, {" - SNOW", " - SNOW, MIRRORED"}};
+	int weather, mirrored;
+	Draw(p_seed, p_round, p_world, weather, mirrored);
+	return Names[weather][mirrored];
+}
+
+int Tour::Mirrored()
+{
+	int weather, mirrored = 0;
+	Drawn(weather, mirrored);
+	return mirrored || ((gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1);
+}
+
+void Tour::AddWeather()
+{
+	int weather, mirrored;
+	if (!Drawn(weather, mirrored) || weather == eClear) {
+		return;
+	}
+	// As the tracks that have weather of their own make it: the unloading of the track takes it away.
+	const cObjectControl state(1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+	if (weather == eRain) {
+		static sInitRain desc;
+		desc.State = state;
+		desc.m_numDrops = 500;
+		(new cWorldRainManager(&desc))->InitialiseObject();
+	}
+	else {
+		static sInitSnow desc;
+		desc.State = state;
+		desc.m_numFlakes = 400;
+		desc.m_Mode = 0;
+		(new cWorldSnowManager(&desc))->InitialiseObject();
 	}
 }
 
@@ -540,14 +633,24 @@ float Tour::WheelUpgrade(int p_player)
 
 void Tour::RaceFinished(const int* p_places, int p_racers)
 {
-	// The last race counts as much as the tour has races: whoever wins that one can still win it all.
 	const int last = gpRaceData->CurrLeagueRace >= gpRaceData->NumLeagueRaces;
-	const int worth = last ? gpRaceData->NumLeagueRaces : 1;
 	s_Racers = p_racers < Players ? p_racers : Players;
+	int order[Players];
 	for (int i = 0; i < s_Racers; i++) {
 		s_Places[i] = p_places[i];
-		s_Points[i] += (s_Racers - p_places[i]) * worth;
-		s_Earned[i] += Income(p_places[i], s_Racers);
+		order[i] = i;
+		for (int k = i; k > 0 && p_places[order[k - 1]] > p_places[order[k]]; k--) {
+			const int swapped = order[k];
+			order[k] = order[k - 1];
+			order[k - 1] = swapped;
+		}
+	}
+	memcpy(s_Gained, s_Points, sizeof(s_Gained));
+	Award(order, s_Racers, last ? FinalWorth(gpRaceData->NumLeagueRaces) : 1, s_Points, s_Earned);
+	for (int i = 0; i < Players; i++) {
+		s_Gained[i] = s_Points[i] - s_Gained[i];
+	}
+	for (int i = 0; i < s_Racers; i++) {
 		if (!s_Couch && i && !last) {
 			RivalShop(i);
 		}
@@ -700,7 +803,8 @@ void Drive(cLegoRacer* p_racer, int p_player, float p_time)
 	if (slip && drafting) {
 		p_racer->UpdateRage(p_time * Slipstream(slip));
 	}
-	if (computer && behind) {
+	// The players' oil and ice drop by themselves as soon as they are there; the rivals wait for somebody to drop them on.
+	if (computer ? behind != 0 : speed > 10.0f) {
 		Tour::Drop(p_racer);
 	}
 }
@@ -896,6 +1000,12 @@ float Tour::WeaponDamage(cLegoRacer* p_racer, float p_damage)
 	}
 	s_Clean[player] = 0.0f;
 	return p_damage;
+}
+
+float Tour::Knock(cLegoRacer* p_racer)
+{
+	const int player = Active() ? Player(p_racer) : -1;
+	return player < 0 ? 1.0f : 1.0f - Steady(Cards(tTourStatShield, player));
 }
 
 int Tour::PowerupShift(cLegoRacer* p_racer)

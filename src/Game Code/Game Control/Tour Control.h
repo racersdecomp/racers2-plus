@@ -50,14 +50,16 @@ int Active();  // the race data is a tour's
 // Netplay (port/netplay.cpp): a tour for up to eight players, who race alone, with each one's own stats and cards. The
 // series and the points are the lobby's (port/lobby.cpp); here only what they do in the race.
 const int Players = 8;
-void NetStart(const int (*p_cards)[tTourCardCount]); // a row for each racer; before the race is set up
+void NetStart(const int (*p_cards)[tTourCardCount], unsigned int p_seed, int p_round); // a row for each racer; before the race is set up
 void NetEnd();
 int Net();
 int Player(cLegoRacer* p_racer); // whose cards the car uses: its number, 0 to 7 (alone, rivals too); -1: nobody's
 int CardMax(int p_card);
 int StatCost(int p_level);       // of the next level, for one who holds p_level
 int Spent(const int* p_held);    // the points that what is held has cost
-int Income(int p_place, int p_racers); // points for a race: the further back, the more
+// After a race of a tour: p_order is the finishers, first first; p_points (standings) and p_earned (for the shop) are by player.
+void Award(const int* p_order, int p_count, int p_worth, int* p_points, int* p_earned);
+int FinalWorth(int p_races);     // how many times the last race of a tour counts
 // The cards offered to a player before race p_round (counted from 0): the same for the same arguments.
 void Deal(unsigned int p_seed, int p_round, int p_player, int p_reroll, const int* p_held, int* p_offered);
 
@@ -80,13 +82,18 @@ int Earned(int p_player);
 unsigned int Seed();
 int RacePoints(int p_player);  // of the standings
 int Standing(int p_player);    // 1: the most points
+int Racers();                  // of the last race, 0 before one
+int Gained(int p_player);      // of the standings, in the last race
 
 const char* CardName(int p_card);
-const char* CardText(int p_card);
-// What taking one more does, for one who holds p_held: two short lines, the second what it comes to with it or what it was.
-const int StatLength = 40;
-void CardStats(int p_card, int p_held, char* p_gain, char* p_total);
+// What the card or stat does at level p_level, in a sentence.
+const int AboutLength = 96;
+void CardAbout(int p_card, int p_level, char* p_text);
 const char* NextRaceName(int p_race);
+// Each race of a tour has weather and may be mirrored, drawn from the tour's seed: the same for all who race it.
+const char* Conditions(unsigned int p_seed, int p_round, int p_world); // for the shop's line about the next race, "" none
+int Mirrored();      // this race is: by the tour, or by the cheat
+void AddWeather();   // at the end of a track's loading
 float EngineUpgrade(int p_player = 0); // the upgrade values of the race setup
 float WheelUpgrade(int p_player = 0);
 
@@ -95,7 +102,7 @@ int Winner();          // the racer with the most points; of two equal ones the 
 
 // Per frame and per event, for the player's car (every one does nothing outside a tour).
 void UpdateRacer(cLegoRacer* p_racer, float p_time);
-void Drop(cLegoRacer* p_racer);      // the talk button: drops oil or ice, whatever weapon is held; rivals drop by themselves
+void Drop(cLegoRacer* p_racer);      // oil or ice, if it is time, whatever weapon is held
 // For the ring on the screen: what the card drops next, and how much of the wait for it is left (0 or less: none).
 // 0: no such card.
 int DropState(cLegoRacer* p_racer, const char*& p_name, float& p_left);
@@ -106,6 +113,7 @@ float CrashDamage(cLegoRacer* p_racer, float p_damage);
 void Crashed(cLegoRacer* p_racer);      // after a crash that counted
 // A weapon that damages is about to hit: what is left of p_damage; below 0: the boost meter took the hit.
 float WeaponDamage(cLegoRacer* p_racer, float p_damage);
+float Knock(cLegoRacer* p_racer);     // of the speed a hit takes and the hop it gives: what is left
 int PowerupShift(cLegoRacer* p_racer);  // places further back that pickups are rolled for
 void Used(cLegoRacer* p_racer, int p_weapon); // fired a held weapon
 int BlockHit(cLegoRacer* p_racer);   // 1: a weapon hit is absorbed

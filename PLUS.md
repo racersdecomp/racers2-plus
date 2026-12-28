@@ -403,17 +403,23 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
   then Xalax track 5, Rocket Racer's arena, with the same field (he is not in it). A longer tour goes through the worlds again, on other tracks; a shorter
   one leaves some out. Never one world twice in a row, and no race twice. Default laps.
 - **The same rivals all tour** (alone): seven, with the drivers and cars they have in the first race. On a split screen there are the two players only.
-- Standings are points, for each race the number of racers finished behind. The last race counts as many times as the tour has races, so anyone can
-  still win it all. The most points win; of two equal ones the better in the last race.
-- **The shop**, after every race but the last (the same screen alone, on a split screen and online): each player gets points to spend, 4 for first up
-  to 8 for last, so whoever trails earns more. Unspent points stay.
+- **Points**: 10, 8, 6, 5, 4, 3, 2, 1 by place, for the standings. The last race counts (races + 1) / 2 times, halves dropped. The most points
+  win; of two equal ones the better in the last race.
+- **To spend**: 5 for everybody after a race, 2 more for winning, 1 more for second, and 2 more for finishing ahead of the best-placed of those
+  who lead the tour (not for a leader). So first is always worth going for, and whoever trails can still catch up.
+- **After every race** the finish screen shows the standings (name, points from this race, total). Alone, the rivals have made-up names.
+- **The shop** (UPGRADE YOUR CAR, after every race but the last, over the race; the same alone, on a split screen and online). The car's three
+  stats on the left with the race's own upgrade pictures, three cards on the right; LB and RB (Q and E) go between them. Unspent points stay.
   - POWER, SHIELD and GRIP, 5 levels each; the next level costs its number (1, 2, 3, 4, 5). A level is +8 engine, 12 less damage, or 15 grip.
-    Back takes the last stat bought back.
-  - BUY A CARD, 4 points: one of three cards. NEW CARDS swaps the offer, once a race. A third of the time or so the third one is the next level of a card held.
+    A SHIELD level also takes 15 off the speed a weapon hit costs and the hop it gives. Back takes the last stat bought back.
+  - A card, 4 points: one of three. NEW CARDS swaps the offer, once a race. A third of the time or so the third one is the next level of a card held.
+- **What the car has** shows on the HUD (the three stats) and on the pause page (the cards and what they do).
+- **Weather and mirroring** are drawn for each race from the tour's seed: rain or snow (snow for rain in the Arctic) half of the time, mirrored
+  a third of the time. The shop names both for the next race.
 - **Cards** all change how a race is driven; the plain numbers are the three stats. Levels held at most in brackets.
-  - TURBO (boost meter fills by itself in 60 / 30 / 20 s, 3), OIL SLICK and ICE SPIKES (the talk button drops one, with a weapon held or not, once in
-    8 / 4 / 2.7 s; with both they take turns, 3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). Pressed in the air, oil and
-    ice do nothing and are not used up.
+  - TURBO (boost meter fills by itself in 60 / 30 / 20 s, 3), OIL SLICK and ICE SPIKES (one drops behind the car by itself, with a weapon held or not, once in
+    8 / 4 / 2.7 s while it drives; with both they take turns, 3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). In the air oil and ice wait
+    for the ground.
   - SLIPSTREAM (boost meter fills close behind another car), BIG AIR (in the air), DRIFTER (sliding), BATTERING RAM (boosting into a car hits it). 2 each.
   - OFF-ROAD TYRES (less off-road drag), SCRAPPER (a crash gives boost, and does +100 damage), LUCKY DIP (pickups rolled 1 / 2 places further back),
     HEAD START (full boost at the start / at every lap), DOUBLE SHOT (every 3rd / 2nd weapon comes back to be fired again). 2 each.
@@ -421,20 +427,21 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
     drop), CLEAN RUN (engine builds up until a crash or weapon hit), BRICK ARMOUR (a weapon hit that the boost meter can pay for costs boost instead),
     HOARDER (more engine while a weapon is held). 2 each.
   None of the numbers have been playtested. No "top speed" card: the game's only speed factors are the engine's and the boost's.
-- **Rivals** earn points and spend them between races: mostly on stats, now and then on OIL SLICK, ICE SPIKES, TURBO or HEAD START. They drop oil and
-  ice when somebody is close behind.
+- **Rivals** earn points to spend and use them between races: mostly on stats, now and then on OIL SLICK, ICE SPIKES, TURBO or HEAD START. They keep oil and ice
+  for somebody close behind.
 - A tour in progress is not saved; the adventure save is not touched. Catch-up is off in a tour (it would hide what the cards do).
 
-- A card that drops things shows as a second, smaller ring by the weapon's: red after a drop and draining, then the button and OIL or ICE.
+- A card that drops things shows as a second, smaller ring by the weapon's: red after a drop and draining, under it OIL or ICE.
 
 ### The tour for several players (review)
 
 - MODE: TOUR in the lobby, and on the row below it the length, 3 to 10 races (6 unless changed; fixed once the tour runs). The races are drawn once for all; back to the lobby after each. The last is on Rocket Racer's track, without him.
-- Between races the same shop, over the lobby, each player's own; the others do not see what was bought until the race. No computer drivers.
+- Between races the same shop, over the finished race, each player's own; who left it unfinished finds it in the lobby. The others do not see what
+  was bought until the race. No computer drivers.
 - Who comes into a running tour gets 6 points to spend for each race that is done, and has none in the standings.
-- Standings and the last race's weight are as above.
-- **Giving up a race** (any mode): online nothing pauses, so pause (Esc, Start) asks, and pause again within 3 s gives up: last place, the computer drives
-  the car on, and the player watches.
+- The last race's weight is as above.
+- **Giving up a race** (any mode): online the race goes on under the pause page (Esc, Start), with the car's keys let go. Fire there, and fire
+  again within 3 s, gives up: last place, the computer drives the car on, and the player watches.
 - Driver and car may be changed between races after DONE in the shop.
 
 ## Online races

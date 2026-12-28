@@ -11,9 +11,16 @@
 
 class cMenuManager;
 
+namespace TourShop
+{
+struct sShop;
+}
+
 namespace Lobby
 {
 int IsCharacter(const sCharacterInfo& p_who); // its parts are among the game's
+// Two words, as for a player who has typed no name; by any number.
+void MadeName(unsigned int p_words, char* p_name, int p_size);
 enum eMode { eModeRace, eModeLeague, eModeTour, eModeCount };
 enum { c_maxRaces = 10, c_players = 8, c_nameWords = 24 };
 
@@ -96,9 +103,11 @@ void StartSeries(sSeries& p_series, unsigned int p_seed, int p_laps);
 int SeriesRunning(const sSeries& p_series);
 int ValidCards(const int* p_cards);
 // The tour, after a race: points to spend, more the further back. p_order: the slots of those still here, the winner first.
-void Pay(sSeries& p_series, const int* p_order, int p_count);
+void Pay(sSeries& p_series, const int* p_order, int p_count, int p_last); // a tour's race: points and money
 // This player has not yet finished in the shop before the next race.
 int Picking();
+int ShopNow(TourShop::sShop& p_shop); // the own shop, filled in; 1: it is still to do
+void Shopped();                       // done with it
 void Shop(); // does the shopping by itself (/netauto)
 
 void Move(int p_slot); // the own player's slot is this one from now on

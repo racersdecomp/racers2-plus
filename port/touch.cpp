@@ -10,7 +10,6 @@
 #include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Race Control.h"
-#include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Scripting/Scripted Event List.h"
 #include "platform/Platform.h"
 #include "port/input.h"
@@ -42,14 +41,6 @@ Platform::eTouchSet Wanted()
 		const cRaceManager* race = gTheGameManager.pRaceManager;
 		if (!driving || !race || race->m_IsReplay || race->m_State > tRaceManagerStateRacing || gpRaceData->RaceType == tRaceTypeDemo) {
 			return Platform::eTouch_Menu;
-		}
-		// The oil and ice cards are dropped with the talk button.
-		for (int i = 0; i < gpRaceData->NumberOfRacers; i++) {
-			const char* name;
-			float wait;
-			if (gpRaceData->m_pRacer[i] && Tour::DropState(gpRaceData->m_pRacer[i], name, wait)) {
-				return Platform::eTouch_Explore;
-			}
 		}
 		return Platform::eTouch_Drive;
 	}

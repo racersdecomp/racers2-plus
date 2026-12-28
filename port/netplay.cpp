@@ -43,6 +43,7 @@
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/Object Control.h"
 #include "Engine/Objects/Pause.h"
+#include "port/tour_shop.h"
 #include "Engine/Physics/Rigid Physics.h"
 #include "Engine/Windows/Window Setup.h"
 #include "Engine/Render/Overlay.h"
@@ -277,11 +278,14 @@ unsigned int s_ownIn;   // the tick this player finished in, or 0
 // One player's race is given up, by a bit of the controls that no button in a race uses: the same tick on all sides.
 const int c_giveUpButton = 15;
 int s_giveUp; // this player has asked to
-unsigned int s_askedToGiveUp; // the tick pause was first pressed in, or 0: online it pauses nothing
+unsigned int s_askedToGiveUp; // the tick fire was first pressed in, in the pause page, or 0
+int s_paused; // the pause page is up: online the race goes on under it, and this car's keys are let go
+int s_fireHeld;
 int s_pauseHeld;
 const int c_giveUpTicks = 180; // to press it again
 int s_ownSettled;       // ... and what he gets for it is kept
 int s_changes[c_players], s_placed[c_players], s_showChanges; // by racer, for the results page
+int s_gained[c_players]; // by slot: the tour points of the last race
 unsigned int s_over;     // tick the lockstep ended at
 unsigned int s_progress; // ms: when s_confirmed last grew
 unsigned int s_loadedAt, s_lastSent;
@@ -752,7 +756,7 @@ void StartRace()
 	gpRaceData->TrackID = race.track;
 	gpRaceData->AdventureMode = 0;
 	if (lobby.series.mode == Lobby::eModeTour) {
-		Tour::NetStart(start.cards);
+		Tour::NetStart(start.cards, lobby.series.seed, lobby.series.round);
 		for (i = 0; i < s_count; i++) {
 			const int* c = start.cards[i];
 			char held[3 * tTourCardCount + 1];
@@ -804,8 +808,7 @@ void RecordResult()
 	if (series.round >= series.count) {
 		return;
 	}
-	// The last race of a tour counts as much as it has races: whoever wins that one can still win it all.
-	const int worth = series.mode == Lobby::eModeTour && series.round == series.count - 1 ? series.count : 1;
+	const int tour = series.mode == Lobby::eModeTour;
 	s_numOrder = 0;
 	for (int place = 1; place <= s_count; place++) {
 		for (int i = 0; i < s_count; i++) {
@@ -814,23 +817,30 @@ void RecordResult()
 			}
 			int slot = s_drivers[i].slot;
 			if (!s_drivers[i].ended) {
-				series.points[slot] += (s_count - place) * worth;
+				if (!tour) {
+					series.points[slot] += s_count - place;
+				}
 				s_order[s_numOrder++] = slot;
 			}
 			Log("result: racer %d (player %d) place %d%s, points %d", i + 1, slot + 1, place, s_drivers[i].ended ? " (left)" : "", series.points[slot]);
 		}
 	}
-	if (series.mode == Lobby::eModeTour) {
-		Lobby::Pay(series, s_order, s_numOrder);
+	if (tour) {
+		int before[c_players];
+		memcpy(before, series.points, sizeof(before));
+		Lobby::Pay(series, s_order, s_numOrder, series.round == series.count - 1);
+		for (int slot = 0; slot < c_players; slot++) {
+			s_gained[slot] = series.points[slot] - before[slot];
+		}
 		for (int k = 0; k < s_numOrder; k++) {
-			Log("points to spend: player %d %d", s_order[k] + 1, series.earned[s_order[k]]);
+			Log("tour: player %d points %d, to spend %d", s_order[k] + 1, series.points[s_order[k]], series.earned[s_order[k]]);
 		}
 	}
 	series.round++;
 	s_racesDone++;
 }
 
-// /netkeys file: "seconds KEY" (UP DOWN LEFT RIGHT ENTER ESC SPACE), "seconds QUIT" or "seconds SHOT name", the seconds counted from the
+// /netkeys file: "seconds KEY" (UP DOWN LEFT RIGHT ENTER ESC SPACE FIRE), "seconds QUIT" or "seconds SHOT name", the seconds counted from the
 // lobby's first showing, or "seconds PAD A" (B START UP DOWN LEFT RIGHT), "seconds CLICK 0.5/0.4", "seconds RCLICK 0.5/0.4" (parts of the
 // window; the pointer is there 0.1 s before); the screenshot is a frame dump (LR2_GFX=sdl, LR2_FRAMEDUMP_DIR).
 void RunScript(unsigned int p_now)
@@ -899,7 +909,7 @@ void RunScript(unsigned int p_now)
 		const char* name;
 		int key;
 	} keys[] = {{"UP", 0xc8}, {"DOWN", 0xd0}, {"LEFT", 0xcb}, {"RIGHT", 0xcd}, {"ENTER", 0x1c}, {"ESC", 0x01},
-		{"SPACE", 0x39}, {"F1", 0x3b}, {"F2", 0x3c}, {"F4", 0x3e}, {"T", 0x14}, {"C", 0x2e}};
+		{"SPACE", 0x39}, {"F1", 0x3b}, {"F2", 0x3c}, {"F4", 0x3e}, {"T", 0x14}, {"C", 0x2e}, {"FIRE", 0x02}};
 	if (!strcmp(step.what, "QUIT")) {
 		Log("quit");
 		cSecondaryManager::RequestExitGame();
@@ -994,9 +1004,6 @@ void Bot(cControlData& p_data, unsigned int p_tick)
 	if ((p_tick + own * 37) % 75 < 3) {
 		p_data.SetButton(3, 1.0f);
 	}
-	if ((p_tick + own * 53) % 90 < 3) {
-		p_data.SetButton(5, 1.0f); // and the oil and ice cards
-	}
 	if (s_numWay < 3 || !body) {
 		return;
 	}
@@ -1056,18 +1063,33 @@ cControlData Keys()
 unsigned int Sample(unsigned int p_tick)
 {
 	cControlData data = Keys();
+	const cControlData keys = data; // the pause page listens to these, whoever drives
 	if (HasCommandLineSwitch("/netbot")) {
 		Bot(data, p_tick);
 	}
-	// Pause, and pause again while the question is up.
-	const int held = data.m_Buttons[0] >> 1 & 1;
-	if (held && !s_pauseHeld && s_phase == eRace && !s_watch && !s_ownIn) {
+	// Pause brings up a page and takes it away again; on it, fire twice gives the race up.
+	const int held = keys.m_Buttons[0] >> 1 & 1, fire = keys.m_Buttons[1] >> 3 & 1;
+	const int may = s_phase == eRace && !s_watch && !s_ownIn && !s_giveUp;
+	if (!may) {
+		s_paused = 0;
+	}
+	else if (held && !s_pauseHeld) {
+		s_paused = !s_paused;
+		s_askedToGiveUp = 0;
+		Log("pause page %s at tick %u", s_paused ? "up" : "away", p_tick);
+	}
+	else if (s_paused && fire && !s_fireHeld) {
 		if (s_askedToGiveUp && p_tick - s_askedToGiveUp < c_giveUpTicks) {
 			s_giveUp = 1;
+			s_paused = 0;
 		}
 		s_askedToGiveUp = p_tick;
 	}
 	s_pauseHeld = held;
+	s_fireHeld = fire;
+	if (s_paused) {
+		data = cControlData();
+	}
 	const int after = Switch("/netgiveup", 0); // ticks into the race
 	if (after && p_tick == s_first + after) {
 		s_giveUp = 1;
@@ -1665,6 +1687,19 @@ void Rate()
 // On the results page, below its box.
 void DrawChanges()
 {
+	const Lobby::sSeries& series = Lobby::State().series;
+	if (series.mode == Lobby::eModeTour) { // the tour's standings instead
+		TourShop::sStanding rows[c_players];
+		for (int i = 0; i < s_count; i++) {
+			const int slot = s_drivers[i].slot;
+			snprintf(rows[i].name, sizeof(rows[i].name), "%s", RacerName(i));
+			rows[i].gained = s_gained[slot];
+			rows[i].total = series.points[slot];
+			rows[i].mine = i == s_me;
+		}
+		TourShop::DrawStandings(rows, s_count, 0.52f);
+		return;
+	}
 	const float top = 0.52f, line = 0.042f;
 	Screen::Box(0.2f, top - 0.015f, 0.8f, top + line * (float) s_count + 0.01f, 0xb0000060u);
 	for (int i = 0; i < s_count; i++) {
@@ -2961,7 +2996,7 @@ void EnterSync(cGameLoopTimeController* p_timer)
 	s_written = s_first - 1;
 	s_rollback = c_never;
 	s_finish = s_over = s_ownIn = 0;
-	s_giveUp = s_pauseHeld = 0;
+	s_giveUp = s_pauseHeld = s_paused = s_fireHeld = 0;
 	s_askedToGiveUp = 0;
 	s_ownSettled = 0;
 	s_at = -1;
@@ -3622,8 +3657,13 @@ public:
 			snprintf(text, sizeof(text), "WATCHING %s", RacerName(s_view));
 			Screen::Text(text, 0.5f, 0.88f, 0.45f, 0xffffffffu, Screen::eCentre);
 		}
-		if (s_phase == eRace && !s_ownIn && !s_giveUp && s_askedToGiveUp && (int) (s_next - s_askedToGiveUp) < c_giveUpTicks) {
-			Screen::Text("PRESS PAUSE AGAIN TO GIVE UP THE RACE", 0.5f, 0.3f, 0.5f, 0xffffd820u, Screen::eCentre);
+		if (s_phase == eRace && s_paused) {
+			const int asked = s_askedToGiveUp && (int) (s_next - s_askedToGiveUp) < c_giveUpTicks;
+			TourShop::Panel(0.24f, 0.22f, 0.74f, 0.39f, 1);
+			Screen::Text("PAUSED", 0.49f, 0.235f, 0.75f, 0xffffffa0u, Screen::eCentre);
+			Screen::Text(asked ? "FIRE AGAIN TO GIVE UP THE RACE" : "FIRE: GIVE UP THE RACE", 0.49f, 0.32f, 0.34f,
+				asked ? 0xffff6868u : 0xff8890b8u, Screen::eCentre, 0.46f);
+			TourShop::DrawCards(LocalRacer(), 0.16f, 0.42f, 0.82f, 0.95f, 2);
 		}
 	}
 

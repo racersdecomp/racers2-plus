@@ -213,9 +213,6 @@ int cLegoNormalRacer::UpdateObject(float p_time)
 					GetWeaponsManager()->ProcessMessage(LRMSG_PlayerFiresWeapon, this);
 					SetWeaponFiredTimer();
 				}
-				if (GetEdgeControlData(0)->EdgeButtons & 0x20) {
-					Tour::Drop(this); // PLUS: the oil and ice cards, on the talk button
-				}
 				if (GetControlData(0)->m_Buttons[1] & 0x10) {
 					m_RageRequested = 1.0f;
 				}
@@ -501,6 +498,7 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 		if (Tour::BlockHit(this)) {
 			return; // PLUS: the MARS SHIELD card
 		}
+		const float knock = Tour::Knock(this); // PLUS: what SHIELD leaves of a hit's shove; 1 outside a tour
 		switch (p_a) {
 		case tWeaponTornado: {
 			cLegoCar* car = m_pCar;
@@ -509,15 +507,15 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 				default: {
 					Vector vel = car->GetVel();
 					Vector dir = ((sRacerHitForce*) p_c)->m_dir;
-					dir *= ((sRacerHitForce*) p_c)->m_mag;
+					dir *= ((sRacerHitForce*) p_c)->m_mag * knock;
 					vel += dir;
 					car->SetVelocity(vel);
 					return;
 				}
 				case 1: {
 					Vector vel = car->GetVel();
-					vel *= 0.5f;
-					vel.y += 20.0f;
+					vel *= 1.0f - 0.5f * knock;
+					vel.y += 20.0f * knock;
 					car->SetVelocity(vel);
 					m_HitTimer = m_HitTimer + 2.0f;
 					m_RacerFlags |= 2;
@@ -543,10 +541,10 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 				Vector vel = car->GetVel();
 				car->DamageCar(damage);
 				m_pCar->m_pRacer->TriggerShield(0.0f);
-				vel.x = vel.x * 0.5f;
+				vel.x = vel.x * (1.0f - 0.5f * knock);
 				cLegoCar* body = m_pCar;
-				vel.y = (p_b + p_b) + vel.y;
-				vel.z = vel.z * 0.5f;
+				vel.y = (p_b + p_b) * knock + vel.y;
+				vel.z = vel.z * (1.0f - 0.5f * knock);
 				m_HitTimer = m_HitTimer + 2.0f;
 				body->SetVelocity(vel);
 				return;
@@ -563,10 +561,10 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 				}
 				car->DamageCar(damage); // PORT: times the reciprocal, as VC6 compiled the division
 				m_pCar->m_pRacer->TriggerShield(0.0f);
-				vel.x = vel.x * 0.5f;
+				vel.x = vel.x * (1.0f - 0.5f * knock);
 				cLegoCar* body = m_pCar;
-				vel.y = (p_b + p_b) + vel.y;
-				vel.z = vel.z * 0.5f;
+				vel.y = (p_b + p_b) * knock + vel.y;
+				vel.z = vel.z * (1.0f - 0.5f * knock);
 				m_HitTimer = m_HitTimer + 2.0f;
 				body->SetVelocity(vel);
 				return;
@@ -582,10 +580,10 @@ void cLegoNormalRacer::HitRacerWithWeapon(int p_a, float p_b, void* p_c)
 				Vector vel = car->GetVel();
 				car->DamageCar(damage);
 				m_pCar->m_pRacer->TriggerShield(0.0f);
-				vel.x = vel.x * 0.5f;
+				vel.x = vel.x * (1.0f - 0.5f * knock);
 				cLegoCar* body = m_pCar;
-				vel.z = vel.z * 0.5f;
-				vel.y = vel.y + k_slizerDiskLaunchSpeed;
+				vel.z = vel.z * (1.0f - 0.5f * knock);
+				vel.y = vel.y + k_slizerDiskLaunchSpeed * knock;
 				body->SetVelocity(vel);
 				m_HitTimer = m_HitTimer + 2.0f;
 				m_RacerFlags |= 2;

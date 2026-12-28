@@ -1,3 +1,4 @@
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Engine/Core/Net Play.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "platform/Platform.h"
@@ -515,7 +516,7 @@ int cGameManager::UpdateObject(float p_time)
 
 		Waiting = 0;
 		LoadWorld();
-		unsigned int option = (pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1;
+		unsigned int option = Tour::Mirrored(); // PLUS: the cheat, or a tour's race
 		gpRenderer->SetMirrored(option);
 		gpControlInterface->m_MirrorSteering = option;
 		break;
@@ -1119,6 +1120,9 @@ void cGameManager::LoadTrack()
 	pLoadingScreensManager->SetLoadingProgress(0.25f);
 	pLoadingScreensManager->Update(0);
 	pWorld->InitialiseGameObjects(0.25f, 0.85f);
+	if (GameState == tGSRace) {
+		Tour::AddWeather(); // PLUS
+	}
 
 	sInitHUDManager hudDesc(sInitCObject(cObjectControl(1, 0, 0, 0, 0, 0, 0, 0, 0, 0), &String24("HUD Manager"), &String24("")), HUDModeRace);
 	if (GameState == tGSBonus) {

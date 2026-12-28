@@ -1,3 +1,5 @@
+#include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "Engine/Render/Sub Frame.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
@@ -772,7 +774,9 @@ void cHUD::SetUpHUD()
 // FUNCTION: LEGORACERS2 0x430090
 void cHUD::SetUpCarUpgrades()
 {
-	if (gpRaceData->AdventureMode) {
+	// PLUS: a tour's car has the three too, each with the level bought: the same pictures in the same place.
+	const int tour = Tour::Active() ? Tour::Player(pRacer) : -1;
+	if (gpRaceData->AdventureMode || tour >= 0) {
 		cCarUpgradeAwards count = gTheGameManager.pStoryManager->m_Medals;
 		cFont* font = gTheGameManager.pFontManager->m_pFonts[FontHandleHUDNormal];
 		pStrings[1]->SetFont(*font);
@@ -800,7 +804,9 @@ void cHUD::SetUpCarUpgrades()
 				break;
 			}
 			char buffer[16];
-			sprintf(buffer, "%d", count.GetNumCarBonuses((eCarUpgradeType) key));
+			// by eCarUpgradeType: wheels, shield, engine
+			static const int c_tourStats[3] = {tTourStatGrip, tTourStatShield, tTourStatPower};
+			sprintf(buffer, "%d", tour >= 0 ? Tour::Cards(c_tourStats[key], tour) : count.GetNumCarBonuses((eCarUpgradeType) key));
 			pStrings[index]->SetText((unsigned char*) buffer, 4, 0);
 		}
 		cHUDManager* m1 = m_manager;
@@ -839,7 +845,8 @@ void cHUD::SetUpCarUpgrades()
 				key = 0;
 				break;
 			}
-			if (count.HasCarUpgrade((eCarUpgradeType) key) == 0) {
+			static const int c_tourStats[3] = {tTourStatGrip, tTourStatShield, tTourStatPower};
+			if (tour >= 0 ? !Tour::Cards(c_tourStats[key], tour) : count.HasCarUpgrade((eCarUpgradeType) key) == 0) {
 				rect++;
 			}
 			pOverlays[sprite]->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(rect));
@@ -1655,6 +1662,11 @@ void cHUD::UpdateRageGauge(float p_time)
 			pos.m_X += size.m_X;
 			fill -= 0.2f;
 		}
+		// PLUS: nothing to draw between two ticks (port/sub_frame.cpp): as a brick empties its quad goes from a sliver to the
+		// whole width with another picture, and the empty part's quad goes on to the next brick. Half way it flickered.
+		for (int i = 3; i <= 8; i++) {
+			SubFrame::Fresh(pOverlays[i]);
+		}
 	}
 }
 
@@ -2011,7 +2023,7 @@ int cHUD::CalcScreenPosOfObject(cObject* p_object, sPoint& p_screen, float& p_di
 		local *= transposed;
 		if (fabs(local.z) >= 0.001f) {
 			float inverse = 1.0f / local.z;
-			float x = (gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatMirrorMode)) ? local.x * -1.0f : local.x;
+			float x = Tour::Mirrored() ? local.x * -1.0f : local.x; // PLUS
 			p_screen.m_X = x * m_ScreenProjectionScaleX * inverse + 0.5f;
 			p_screen.m_Y = 0.5f - local.y * m_ScreenProjectionScaleY * inverse;
 			if (ScreenShape::Get() && ScreenShape::Tiles(pCamera->WindowCoords.Width)) {

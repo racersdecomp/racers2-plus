@@ -110,22 +110,10 @@ TourShop::sShop MyShop()
 	static const char* const Names[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
 	const sRace& race = series.races[series.round];
 	shop.next = race.world == tWorldXalax && race.track == 5 ? "XALAX ARENA" : Names[race.world];
-	shop.points = series.points[s_state.me];
-	shop.standing = 1;
-	shop.racers = 0;
-	for (int i = 0; i < c_players; i++) {
-		if (s_state.players[i].present) {
-			shop.racers++;
-			shop.standing += series.points[i] > shop.points;
-		}
-	}
+	shop.sky = Tour::Conditions(series.seed, series.round, race.world);
+	shop.done = "DONE";
+	shop.over = 0;
 	return shop;
-}
-
-void Shopped()
-{
-	s_shoppedSeed = s_state.series.seed;
-	s_shoppedRound = s_state.series.round;
 }
 
 const char* const c_worlds[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
@@ -402,6 +390,21 @@ sBrickCreationWrapper s_kept; // KeptCar's
 
 int MayChoose() { return Leads() && !SeriesRunning(s_state.series); }
 
+// The shop has more rows than the lobby: two of the menu's texts that it has no other use for.
+const int c_shopLeave = TourShop::c_rows;
+void Extra(cMenuManager* p_menu, int p_row, const char* p_text)
+{
+	cTextString* text = p_menu->pStrings[p_row];
+	if (!p_text[0]) {
+		if (text->Text[0]) {
+			text->SetText((unsigned char*) "", 0, 0);
+		}
+		return;
+	}
+	text->SetFont(*gTheGameManager.pFontManager->m_pFonts[FontHandleMenu]);
+	text->SetText((unsigned char*) p_text, 0, 0);
+}
+
 void MainRows(cMenuManager* p_menu)
 {
 	const sSeries& series = s_state.series;
@@ -412,7 +415,7 @@ void MainRows(cMenuManager* p_menu)
 	if (SeriesRunning(series)) {
 		const sRace& race = series.races[series.round];
 		if (series.mode == eModeTour && series.round == series.count - 1) {
-			snprintf(text, sizeof(text), "LAST RACE: POINTS COUNT X%d", series.count);
+			snprintf(text, sizeof(text), "LAST RACE: POINTS COUNT X%d", Tour::FinalWorth(series.count));
 		}
 		else if (race.world == tWorldXalax && race.track == 5) {
 			snprintf(text, sizeof(text), "RACE %d OF %d: ROCKET RACER'S TRACK", series.round + 1, series.count);
@@ -442,11 +445,14 @@ void MainRows(cMenuManager* p_menu)
 		return;
 	}
 	if (Picking()) {
-		// The rows are the shop's until DONE.
+		// The rows are the shop's until DONE, and LEAVE after them.
 		const TourShop::sShop shop = MyShop();
-		for (int i = 0; i < TourShop::c_rows; i++) {
+		for (int i = 0; i < c_title; i++) {
 			Set(p_menu, i, TourShop::Row(shop, i));
 		}
+		Extra(p_menu, c_title, TourShop::Row(shop, c_title));
+		Extra(p_menu, c_shopLeave, "LEAVE");
+		return;
 	}
 	else {
 		Set(p_menu, eRowTrack, text);
@@ -729,7 +735,7 @@ void LeaveSolo(cMenuManager* p_menu)
 	p_menu->PopMenu(1, 1);
 }
 
-const float c_leaveY = 0.94f; // LEAVE under the shop
+const float c_leaveX = 0.82f, c_leaveY = 0.877f; // LEAVE, beside the shop's DONE
 int OnCards() { return s_page == ePageMain && !s_state.door && Picking(); }
 
 void Select(cMenuManager* p_menu, int p_row)
@@ -782,6 +788,10 @@ void Arrange(cMenuManager* p_menu)
 	for (i = 0; i < 6; i++) {
 		Place(p_menu, i, 0.07f, c_top + 0.05f * (float) i, 0.5f, 0);
 	}
+	if (!OnCards()) {
+		Extra(p_menu, c_title, "");
+		Extra(p_menu, c_shopLeave, "");
+	}
 	if (s_state.door || s_state.solo) { // YOUR RACER, without the list
 		int row = 0;
 		for (i = 0; i < 6; i++) { // a tour's setup has rows without text: they take no room
@@ -796,12 +806,20 @@ void Arrange(cMenuManager* p_menu)
 	Place(p_menu, c_note, 0.5f, 0.53f, 0.5f, 1);
 	if (OnCards()) {
 		const TourShop::sShop shop = MyShop();
-		for (i = 0; i < TourShop::c_rows; i++) {
-			float x, y;
-			TourShop::RowPlace(shop, i, x, y);
-			Place(p_menu, i, x, y, 0.5f, 1);
+		const int selected = p_menu->Selected(p_menu->MenuDepth), to = TourShop::Bumper(selected);
+		if (to != selected) {
+			Select(p_menu, to);
 		}
-		Place(p_menu, eRowLeave, 0.5f, c_leaveY, 0.45f, 1);
+		for (i = 0; i <= TourShop::c_rows; i++) {
+			float x = c_leaveX, y = c_leaveY;
+			if (i < TourShop::c_rows) {
+				TourShop::RowPlace(shop, i, x, y);
+			}
+			cTextString* text = p_menu->pStrings[i];
+			text->SetScale(0.45f);
+			text->SetPosition(sPoint(x, y), 1);
+			text->SetClipWindow(sPoint(0.0f, 0.0f), sPoint(1.0f, 1.0f));
+		}
 	}
 }
 
@@ -1198,7 +1216,7 @@ int ValidSeries(const sSeries& p_series)
 		}
 	}
 	for (int k = 0; k < c_players; k++) {
-		if (p_series.points[k] < 0 || p_series.points[k] > 1000 || p_series.earned[k] < 0 || p_series.earned[k] > 8 * c_maxRaces) {
+		if (p_series.points[k] < 0 || p_series.points[k] > 1000 || p_series.earned[k] < 0 || p_series.earned[k] > 9 * c_maxRaces) {
 			return 0;
 		}
 	}
@@ -1233,7 +1251,7 @@ int ValidCards(const int* p_cards)
 			return 0;
 		}
 	}
-	return Tour::Spent(p_cards) <= 8 * c_maxRaces;
+	return Tour::Spent(p_cards) <= 9 * c_maxRaces;
 }
 
 int Picking()
@@ -1243,11 +1261,21 @@ int Picking()
 		   (s_shoppedSeed != series.seed || s_shoppedRound != series.round);
 }
 
-void Pay(sSeries& p_series, const int* p_order, int p_count)
+void Shopped()
 {
-	for (int k = 0; k < p_count; k++) {
-		p_series.earned[p_order[k]] += Tour::Income(k + 1, p_count);
-	}
+	s_shoppedSeed = s_state.series.seed;
+	s_shoppedRound = s_state.series.round;
+}
+
+int ShopNow(TourShop::sShop& p_shop)
+{
+	p_shop = MyShop();
+	return Picking();
+}
+
+void Pay(sSeries& p_series, const int* p_order, int p_count, int p_last)
+{
+	Tour::Award(p_order, p_count, p_last ? Tour::FinalWorth(p_series.count) : 1, p_series.points, p_series.earned);
 }
 
 void Shop()
@@ -1400,6 +1428,12 @@ int Typing()
 	return s_state.door && s_page == ePageDoor && !s_choosing && menu && menu->Selected(menu->MenuDepth) == eRowCode;
 }
 
+void MadeName(unsigned int p_words, char* p_name, int p_size)
+{
+	p_words %= c_nameWords * c_nameWords;
+	snprintf(p_name, p_size, "%s %s", c_first[p_words / c_nameWords], c_second[p_words % c_nameWords]);
+}
+
 void Typed(unsigned int p_char)
 {
 	if (Naming()) {
@@ -1522,15 +1556,13 @@ int MenuSelect(cMenuManager* p_menu, int p_item)
 	if (s_page == ePageWait) {
 		return MenuBack(p_menu);
 	}
-	if (OnCards() && p_item < TourShop::c_rows) {
-		const int buying = !strcmp(TourShop::Row(MyShop(), 4), "BACK"); // the three cards are up
-		if (TourShop::Choose(MyShop(), p_item)) {
+	if (OnCards()) {
+		if (p_item >= TourShop::c_rows) {
+			s_state.leave = 1;
+		}
+		else if (TourShop::Choose(MyShop(), p_item)) {
 			Shopped();
 			Select(p_menu, eRowReady);
-			s_quietUntil = Now() + c_quiet;
-		}
-		else if (!strcmp(TourShop::Row(MyShop(), 4), "BACK") != buying) {
-			Select(p_menu, buying ? TourShop::c_rows - 2 : 0);
 			s_quietUntil = Now() + c_quiet;
 		}
 		return 1;
@@ -1634,7 +1666,7 @@ void Draw()
 		cMenuManager* menu = gTheGameManager.pMenuManager;
 		const int selected = menu->Selected(menu->MenuDepth);
 		TourShop::Draw(MyShop(), selected);
-		Screen::Text("LEAVE", 0.5f, c_leaveY, 0.45f, selected == eRowLeave ? 0xffffd820u : 0xff808080u, Screen::eCentre);
+		Screen::Text("LEAVE", c_leaveX, c_leaveY, 0.45f, selected == c_shopLeave ? 0xffff6868u : 0xff8890b8u, Screen::eCentre);
 		return;
 	}
 	if (s_page == ePageMain && InRoomByCode()) {

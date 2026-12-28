@@ -50,6 +50,7 @@ const float g_menuFadeTime = 0.5f; // menu fade out + fade in time (each half). 
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "port/name_tags.h" // PLUS
 #include "port/lobby.h"
+#include "port/lobby.h"
 #include "port/tour_shop.h" // PLUS
 #include "Engine/Sound/PC Sound Engine.h"
 #include "Engine/Core/Vec2.h"
@@ -631,7 +632,7 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		}
 		if (CurrMenuType == tMenuTourCard) { // PLUS: left and right move between the cards, back takes the last choice back
 			int side = (rect.EdgeAxesBits & 2) != 0 ? 1 : (rect.EdgeAxesBits & 1) != 0 ? -1 : 0;
-			if (side && cur < 3) {
+			if (side && cur < TourShop::c_newRow) {
 				HighlightItem(cur, 0);
 				Selected(MenuDepth) = TourShop::Side(TourShop::Local(), cur, side);
 				HighlightItem(Selected(MenuDepth), 1);
@@ -2541,9 +2542,12 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 		if (gpRaceData->RaceType == tRaceTypeLeague) {
 			if (gpRaceData->CurrLeagueRace < gpRaceData->NumLeagueRaces) {
 				pStrings[0]->SetText(0x13f, 0, 0);
+				if (Tour::Active() && !Tour::Net()) { // PLUS: the shop first; the next race is its way out
+					pStrings[0]->SetText((unsigned char*) "UPGRADE YOUR CAR", 0, 0);
+				}
 			}
 			cPostRaceInfo* page = (cPostRaceInfo*) GetMenuItem(2);
-			if (page != 0) {
+			if (page != 0 && !Tour::Active()) { // PLUS: a tour has its standings there (port/tour_shop.cpp)
 				sPoint at = MenuPos;
 				at.m_Y = rowGap * 3.0f + at.m_Y + titleGap + titleOffset + 0.1f;
 				page->Begin(-1, at);
@@ -2580,7 +2584,8 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 			for (i = 0; i < 5; i++) {
 				pStrings[i]->SetText(-1, 0, 0);
 			}
-			pStrings[5]->SetText((unsigned char*) "BACK TO THE LOBBY", 0, 0);
+			// The tour's shop comes first, over the race.
+			pStrings[5]->SetText((unsigned char*) (TourShop::Due() ? "UPGRADE YOUR CAR" : "BACK TO THE LOBBY"), 0, 0);
 		}
 		break;
 	}
@@ -2613,10 +2618,11 @@ void cMenuManager::CreateMenu(eMenuType p_screen, int p_selected)
 	case tMenuTourCard: {
 		// PLUS: a tour's shop, drawn over the menu (port/tour_shop.cpp); these rows are what can be chosen
 		MenuPos = sPoint(0.5f, 0.5f);
-		style = 1;
+		MenuTransparent = 1;
+		style = 0;
 		MenuCancellable = 0;
 		const TourShop::sShop shop = TourShop::Local();
-		SetActivePlayers(1 << Tour::Shopper()); // with their own controls
+		SetActivePlayers(1 << (Tour::Net() ? 0 : Tour::Shopper())); // with their own controls
 		for (i = 0; i < TourShop::c_rows; i++) {
 			pStrings[i]->SetText((unsigned char*) TourShop::Row(shop, i), 0, 0);
 		}
@@ -2752,6 +2758,13 @@ int cMenuManager::ChooseCarsFrom(int p_step)
 // PLUS: the tour's shop page: its rows where the drawing has them, for the mouse. Every frame: what they say changes.
 void cMenuManager::LayoutTourCards()
 {
+	const int to = TourShop::Bumper(Selected(MenuDepth));
+	if (to != Selected(MenuDepth)) {
+		HighlightItem(Selected(MenuDepth), 0);
+		Selected(MenuDepth) = to;
+		HighlightItem(to, 1);
+		PlayMenuSound(3);
+	}
 	const TourShop::sShop shop = TourShop::Local();
 	for (int i = 0; i < TourShop::c_rows; i++) {
 		float x, y;
@@ -2759,6 +2772,7 @@ void cMenuManager::LayoutTourCards()
 		pStrings[i]->SetText((unsigned char*) TourShop::Row(shop, i), 0, 0);
 		pStrings[i]->SetScale(0.55f);
 		pStrings[i]->SetPosition(sPoint(x, y), 1);
+		pStrings[i]->SetColour(cBGRA(0x00000000u)); // the page shows them
 	}
 	FindMenuBounds();
 }
@@ -4303,7 +4317,9 @@ int cMenuManager::SelectMenuItem()
 			MenuReturnVal = tMenuReturnExplore;
 			break;
 		case ePostRaceItem_Quit:
-			if (gpRaceData->AdventureMode != 0) {
+			if (TourShop::Due()) { // PLUS
+				PushMenu(tMenuTourCard, tMenuControlSameAsParent, 0);
+			} else if (gpRaceData->AdventureMode != 0) {
 				PushMenu(tMenuPauseQuitYesNo, tMenuControlSameAsParent, 0);
 			} else {
 				FinishMenu(1);
@@ -4379,8 +4395,13 @@ int cMenuManager::SelectMenuItem()
 		break;
 	case tMenuTourCard: // PLUS
 		if (item >= 0 && item < TourShop::c_rows) {
-			const int buying = !strcmp(TourShop::Row(TourShop::Local(), 4), "BACK"); // the three cards are up
 			if (TourShop::Choose(TourShop::Local(), item)) {
+				if (Tour::Net()) {
+					Lobby::Shopped();
+					FinishMenu(1);
+					MenuReturnVal = tMenuReturnQuit; // back to the lobby
+					break;
+				}
 				if (Tour::NextShopper()) {
 					RestartMenu(tMenuControlSecondaries, tMenuTypeInvalid); // the next one's turn
 					break;
@@ -4388,12 +4409,6 @@ int cMenuManager::SelectMenuItem()
 				FinishMenu(1);
 				MenuReturnVal = tMenuReturnNextRace;
 				break;
-			}
-			const int now = !strcmp(TourShop::Row(TourShop::Local(), 4), "BACK");
-			if (now != buying) {
-				HighlightItem(Selected(MenuDepth), 0);
-				Selected(MenuDepth) = now ? 0 : TourShop::c_rows - 2;
-				HighlightItem(Selected(MenuDepth), 1);
 			}
 		} else {
 			result = 0;

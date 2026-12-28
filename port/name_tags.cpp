@@ -23,7 +23,6 @@
 #include "Game Code/Overlay/Font.h"
 #include "Game Code/Overlay/Overlay Textures.h"
 #include "Game Code/Overlay/hud.h"
-#include "port/input.h"
 
 #include <math.h>
 #include <new>
@@ -117,7 +116,7 @@ int Project(const Vector& p_from, sTag& p_tag, float p_marginX, float p_marginY)
 	if (!(local.z > 1.0f)) {
 		return 0;
 	}
-	if (gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated & (1 << tLegoCheatMirrorMode)) {
+	if (Tour::Mirrored()) {
 		local.x = -local.x;
 	}
 	float x = 0.5f + local.x * 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z);
@@ -188,13 +187,6 @@ void DrawDrop()
 
 	wchar_t line[96];
 	int length = 0;
-	if (left <= 0.0f) {
-		const wchar_t* button = Input::ButtonText(Tour::Player(hud->pRacer), Input::eAction_Talk);
-		for (int i = 0; button[i] && length < 64; i++) {
-			line[length++] = button[i];
-		}
-		line[length++] = ' ';
-	}
 	for (int i = 0; name[i]; i++) {
 		line[length++] = name[i];
 	}

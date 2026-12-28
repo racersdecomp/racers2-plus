@@ -166,11 +166,13 @@ int Copied() { return s_copied; }
 
 // --- drawing
 
-void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align, float p_most)
+namespace
+{
+cTextString* String(const char* p_text, float p_scale, unsigned int p_colour)
 {
 	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
 	if (!font || !p_text[0]) {
-		return;
+		return 0;
 	}
 	static double s_memory[(sizeof(cTextString) + 7) / 8];
 	static cTextString* s_string;
@@ -185,6 +187,22 @@ void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int 
 	s_string->Desc = props;
 	s_string->Flags = 3;
 	s_string->SetText((unsigned char*) p_text, 8, 0.0f);
+	return s_string;
+}
+} // namespace
+
+float Width(const char* p_text, float p_scale)
+{
+	cTextString* string = String(p_text, p_scale, c_white);
+	return string ? string->CalcStringWidth() : 0.0f;
+}
+
+void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align, float p_most)
+{
+	cTextString* s_string = String(p_text, p_scale, p_colour);
+	if (!s_string) {
+		return;
+	}
 	if (p_most > 0.0f && s_string->CalcStringWidth() > p_most) {
 		s_string->SetScale(p_scale * p_most / s_string->CalcStringWidth());
 	}

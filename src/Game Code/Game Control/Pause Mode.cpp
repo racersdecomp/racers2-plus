@@ -1,3 +1,4 @@
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Engine/Core/Net Play.h"
 #include "port/input.h"
 #include "Engine/Core/Speed Conversion.h"
@@ -181,7 +182,7 @@ void cLegoPauseController::EndPauseMode()
 		m_pSprite = 0;
 	}
 	gPauseMode.SetTimeBlock(0.3f);
-	unsigned int bit = (gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1;
+	unsigned int bit = Tour::Mirrored(); // PLUS
 	cRenderer::Instance()->SetMirrored(bit);
 	gpControlInterface->m_MirrorSteering = bit;
 	cPauseModeController::EndPauseMode(); // 0x5075d0, folded with scListPtr::Init

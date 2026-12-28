@@ -22,6 +22,7 @@ int Shares();                 // a browser with a share sheet, used by touch
 
 void Text(const char* p_text, float p_x, float p_y, float p_scale, unsigned int p_colour, eAlign p_align,
 	float p_most = 0.0f /* smaller if it is wider than this */);
+float Width(const char* p_text, float p_scale); // as Text would draw it
 void Box(float p_left, float p_top, float p_right, float p_bottom, unsigned int p_colour);
 } // namespace Screen
 
