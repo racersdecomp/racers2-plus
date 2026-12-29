@@ -2356,76 +2356,7 @@ void cSecondaryManager::FindKeyboardLayoutType()
 // FUNCTION: LEGORACERS2 0x42ac90
 int cSecondaryManager::DoCDCheck(int p_a)
 {
-#ifndef _WIN32 // PORT: no disc drive to look at in a page or on Linux: the player hands the game its files (WEB.md, LINUX.md)
-	return 1;
-#endif
-	if (Setup::Chosen()) { // PLUS: a folder the setup found or made: there is no installer's note of a drive for it
-		return 1;
-	}
-	if (cFile::UserFunc_GetFileSysMode() != tFileSysModeCD) {
-		return 1;
-	}
-
-	if (m_CDCheckActive != 0) {
-		if (SecState == tSSSleep) {
-			pControls->ReadSecondaryControllerData(-1);
-		}
-
-		if (pControls->AnyControllerActivity() == 0) {
-			return 0;
-		}
-	}
-
-	int result = gTheGameManager.CheckCD();
-	if (p_a) {
-		if (result) {
-			for (int i = 0; i < 2; i++) {
-				if (m_pCDCheckStrings[i]) {
-					m_pCDCheckStrings[i]->Free();
-					m_pCDCheckStrings[i] = 0;
-				}
-			}
-
-			m_CDCheckActive = 0;
-		}
-		else {
-			if (m_pCDCheckStrings[0] == 0) {
-				sTextStringProps desc;
-				desc.m_font = gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle];
-				desc.Layer = 0xf;
-				m_pCDCheckStrings[0] = gOverlayManager.GetTextString(desc, -1);
-				m_pCDCheckStrings[1] = gOverlayManager.GetTextString(desc, -1);
-
-				float scale = 0.5f;
-				m_pCDCheckStrings[0]->SetScale(scale);
-				m_pCDCheckStrings[0]->SetText(0x39f, 9, 0);
-				float width0 = m_pCDCheckStrings[0]->StringWidth;
-				if (width0 > 0.8f) {
-					scale = (0.8f / width0) * 0.5f;
-				}
-
-				m_pCDCheckStrings[0]->SetScale(scale);
-				m_pCDCheckStrings[0]->SetPosition(sPoint(0.5f, 0.45f), -1);
-				m_pCDCheckStrings[0]->SetText(0x39f, 9, 0);
-
-				scale = 0.5f;
-				m_pCDCheckStrings[1]->SetScale(scale);
-				m_pCDCheckStrings[1]->SetText(0x2b, 9, 0);
-				float width1 = m_pCDCheckStrings[1]->StringWidth;
-				if (width1 > 0.8f) {
-					scale = (0.8f / width1) * 0.5f;
-				}
-
-				m_pCDCheckStrings[1]->SetScale(scale);
-				m_pCDCheckStrings[1]->SetPosition(sPoint(0.5f, 0.52f), -1);
-				m_pCDCheckStrings[1]->SetText(0x2b, 9, 0);
-			}
-
-			m_CDCheckActive = 1;
-		}
-	}
-
-	return result;
+	return 1; // PLUS: the game runs from its own files and asks for no disc, on Windows as in a page and on Linux
 }
 
 // FUNCTION: LEGORACERS2 0x42af30

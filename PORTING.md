@@ -43,7 +43,7 @@ python3 tools/port.py gate
 
 Once per prefix and checkout, besides:
 
-- The original's disc check (ours makes it too): the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2`
+- The original's disc check (the retail game's only: ours asks for no disc): the registry key `HKLM\SOFTWARE\LEGO media\games\LEGO Racers 2`
   (`CDpath`, `moviespath`) and a Wine drive of type `cdrom` holding the disc, as an installed game has them. Without them
   the game waits at "insert the CD": a replay stays in game mode 0. An empty `language/export.Swe` will do as the disc:
 

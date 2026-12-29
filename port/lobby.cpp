@@ -1520,6 +1520,11 @@ int MenuSide(cMenuManager* p_menu, int p_item, int p_step)
 	return Change(p_item, p_step);
 }
 
+int MenuVertical(int p_item, int p_step)
+{
+	return OnCards() ? TourShop::Vertical(p_item, p_step, c_shopLeave + 1) : -1;
+}
+
 int MenuBack(cMenuManager* p_menu)
 {
 	if (s_page == ePageWait) {

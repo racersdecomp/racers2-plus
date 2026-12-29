@@ -64,8 +64,8 @@ Every other start goes straight into the game. The program uses, in this order: 
 - A disc or image is copied; an installed folder is used where it is or copied. The copy goes to `game` in the saves'
   folder (Windows: `%LOCALAPPDATA%\LEGO Racers 2 plus`), first as `game.new`. `gamefolder.txt` there holds the chosen
   folder. A source is never changed.
-- Windows, in a folder set up this way: no check for the disc, and movies and music come from that folder and not from
-  where the installer's registry values say. Started in the installed folder itself, everything is as before.
+- Windows asks for no disc, wherever it is started; movies in the game's folder are used rather than those where the
+  installer's registry values say.
 
 **Settings**: display, picture size, frame rate limit, draw distance, renderer (32-bit Windows), volumes, language. They are the ones
 of the game's own menus in the same place (`plus.cfg`; the language where the original keeps it).

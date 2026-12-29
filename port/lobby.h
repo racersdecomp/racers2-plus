@@ -125,6 +125,7 @@ void MenuLayout(cMenuManager* p_menu); // places them and makes the models
 int MenuSelect(cMenuManager* p_menu, int p_item);
 int MenuSide(cMenuManager* p_menu, int p_item, int p_step);
 int MenuBack(cMenuManager* p_menu);
+int MenuVertical(int p_item, int p_step);
 void Refresh(cMenuManager* p_menu); // every frame the page is up
 void Remove(cMenuManager* p_menu);  // the page goes: frees the models, text sizes as they were
 void Close();                       // frees the models

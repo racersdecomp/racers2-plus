@@ -94,6 +94,7 @@ const char* NextRaceName(int p_race);
 const char* Conditions(unsigned int p_seed, int p_round, int p_world); // for the shop's line about the next race, "" none
 int Mirrored();      // this race is: by the tour, or by the cheat
 void AddWeather();   // at the end of a track's loading
+void RemoveWeather(); // before the track is unloaded: the weather is not among its objects
 float EngineUpgrade(int p_player = 0); // the upgrade values of the race setup
 float WheelUpgrade(int p_player = 0);
 
@@ -106,6 +107,10 @@ void Drop(cLegoRacer* p_racer);      // oil or ice, if it is time, whatever weap
 // For the ring on the screen: what the card drops next, and how much of the wait for it is left (0 or less: none).
 // 0: no such card.
 int DropState(cLegoRacer* p_racer, const char*& p_name, float& p_left);
+// For the card's mark in the race: 1 while it is doing something (or has just done it). p_value: its strength or
+// count, "" for none.
+const int ValueLength = 12;
+int Working(cLegoRacer* p_racer, int p_card, char* p_value);
 float EngineBonus(cLegoRacer* p_racer, float p_bonus); // added to the car's torque bonus p_bonus: what comes and goes in a race
 float BoostDrain(cLegoRacer* p_racer);  // boost meter used per second of boost
 float Drag(cLegoRacer* p_racer, float p_drag); // of the surface under the car

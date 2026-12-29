@@ -546,6 +546,13 @@ eMenuReturnType cMenuManager::UpdateMenu(float p_dt, eMenuControllers p_item, sE
 		} else if ((rect.EdgeAxesBits & 4) != 0) {
 			step = -1;
 		}
+		if (step != 0 && CurrMenuType == tMenuTourCard) { // PLUS: the shop's rows are not one under another
+			step = TourShop::Vertical(cur, step, TourShop::c_rows) - cur;
+		}
+		else if (step != 0 && CurrMenuType == tMenuPlusLobby && gpNetplay) { // PLUS: nor the lobby's, while it is the shop
+			const int to = gpNetplay->MenuVertical(cur, step);
+			step = to >= 0 ? to - cur : step;
+		}
 		clickLeft = 0;
 		clickRight = 0;
 		// The original reads the cursor here without a null check.

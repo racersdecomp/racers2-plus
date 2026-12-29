@@ -43,6 +43,7 @@
 #include "Engine/Objects/CheckPoint.h"
 #include "Engine/Objects/Object Control.h"
 #include "Engine/Objects/Pause.h"
+#include "port/name_tags.h"
 #include "port/tour_shop.h"
 #include "Engine/Physics/Rigid Physics.h"
 #include "Engine/Windows/Window Setup.h"
@@ -1087,6 +1088,7 @@ unsigned int Sample(unsigned int p_tick)
 	}
 	s_pauseHeld = held;
 	s_fireHeld = fire;
+	NameTags::HideCards(s_paused);
 	if (s_paused) {
 		data = cControlData();
 	}
@@ -3404,10 +3406,19 @@ public:
 	// /netauto: presses "back to the lobby" after a race.
 	void AutoContinue(unsigned int p_now)
 	{
+		if (s_releaseEnter && p_now > s_releaseEnter) { // here too: the race goes on behind the menus
+			Platform::SetKey(0x1c, 0);
+			s_releaseEnter = 0;
+		}
 		cMenuManager* menu = gTheGameManager.pMenuManager;
-		if (!menu || menu->CurrMenuType != tMenuPostRace || menu->FadeMode != tMenuFadeModeNormal) {
+		const int shop = menu && menu->CurrMenuType == tMenuTourCard; // a tour: the shop comes before the lobby
+		if (!menu || (menu->CurrMenuType != tMenuPostRace && !shop) || menu->FadeMode != tMenuFadeModeNormal) {
 			s_continueAt = 0;
 			return;
+		}
+		if (shop) {
+			::Lobby::Shop();
+			menu->Selected(menu->MenuDepth) = TourShop::c_doneRow;
 		}
 		if (!s_continueAt) {
 			s_continueAt = p_now + 1500;
@@ -3621,6 +3632,7 @@ public:
 		return PageInUse() ? ::Lobby::MenuSide(p_menu, p_item, p_step) : 0;
 	}
 	int MenuBack(cMenuManager* p_menu) { return PageInUse() ? ::Lobby::MenuBack(p_menu) : 0; }
+	int MenuVertical(int p_item, int p_step) { return PageInUse() ? ::Lobby::MenuVertical(p_item, p_step) : -1; }
 	void MenuRemove(cMenuManager* p_menu) { ::Lobby::Remove(p_menu); }
 
 	void Draw()

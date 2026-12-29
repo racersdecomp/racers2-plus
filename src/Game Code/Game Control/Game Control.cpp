@@ -1233,6 +1233,7 @@ void cGameManager::DestroyTrack()
 		pRaceManager->RemoveSoundsThatNeedLoadingLastCosOfThePoxyPCSoundEngineGrrrrrrr();
 	}
 
+	Tour::RemoveWeather(); // PLUS: while its cameras are there
 	CachePlayerExpressions(0);
 	for (int i = gpRaceData->NumberOfRacers - 1; i >= 0; i--) {
 		if (gpRaceData->m_pRacer[i]) {
@@ -1519,7 +1520,7 @@ int cGameManager::GetLR2DirectoryPath(char** p_path, int p_cd)
 	const char* name = g_regValueCDPath;
 	if (!p_cd) {
 		name = g_regValueMoviesPath;
-		if (Setup::Chosen() && Platform::PathExists("Game Data\\Movies")) { // PLUS: the setup's folder has its own
+		if (Platform::PathExists("Game Data\\Movies")) { // PLUS: the game's folder has its own: no disc for them
 			return 0;
 		}
 	}

@@ -31,6 +31,7 @@ public:
 	virtual int MenuSelect(cMenuManager* p_menu, int p_item) = 0;
 	virtual int MenuSide(cMenuManager* p_menu, int p_item, int p_step) = 0; // left (-1) or right (1) on a row; 1: done
 	virtual int MenuBack(cMenuManager* p_menu) = 0;                         // 1: it was a sub-page
+	virtual int MenuVertical(int p_item, int p_step) = 0; // up (-1) or down (1) from a row -> the row; -1: the next one
 	virtual void MenuRemove(cMenuManager* p_menu) = 0;
 	virtual int BackToLobby() = 0;        // the front end starts, and its first page is the lobby's
 	virtual int GoOnline() = 0;           // from the menu: the page where a room is opened or a code entered. 0: not possible

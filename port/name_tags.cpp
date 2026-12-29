@@ -1,9 +1,11 @@
 // PLUS: name_tags.h.
 #include "port/name_tags.h"
 #include "port/player_name.h"
+#include "port/tour_shop.h"
 
 #include "Engine/Core/Net Play.h"
 #include "Engine/Core/maths.h"
+#include "Engine/Objects/Pause.h"
 #include "Engine/Render/Camera.h"
 #include "Engine/Render/Overlay.h"
 #include "Engine/Render/Renderer.h"
@@ -213,6 +215,91 @@ void DrawDrop()
 	text->Render(letters);
 	ScreenShape::Side() = 0;
 	ScreenShape::Rise() = 0;
+}
+
+namespace
+{
+int s_hideCards;
+}
+
+void HideCards(int p_hide)
+{
+	s_hideCards = p_hide;
+}
+
+void DrawCards()
+{
+	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
+	cRaceManager* race = gTheGameManager.pRaceManager;
+	if (!font || !gpCurrentCamera->bViewObjects || !Tour::Active() || !race || race->m_IsReplay || s_hideCards || gPauseMode.m_Paused) {
+		return;
+	}
+	cHUD* hud = ThisView();
+	const int player = hud ? Tour::Player(hud->pRacer) : -1;
+	if (player < 0) {
+		return;
+	}
+	int held[tTourCardCount], count = 0, i;
+	for (i = Tour::Stats; i < tTourCardCount; i++) {
+		if (Tour::Cards(i, player)) {
+			held[count++] = i;
+		}
+	}
+	if (!count) {
+		return;
+	}
+	const eOverlayCamera view = (eOverlayCamera) gpCurrentCamera->ViewOverlaysType;
+	const int low = view != tOverlayCameraFull && gOverlayManager.m_bSplitScreenHorizontal; // the view is half as high
+	const float tall = low ? 2.0f : 1.0f;
+	const float step = count > 8 ? 0.46f / (float) count : 0.058f, width = step * 0.72f;
+	cTextureBlends flat, letters;
+	flat.Reset(1);
+	flat.AddLayer(0, -1, 0, 0);
+	letters.Reset(1);
+	letters.AddLayer(0, 0, 0, 0);
+	cTextString* text = String();
+	sTextStringProps props;
+	props.m_font = font;
+	props.TextFlags = 8;
+	props.OverlayCamera = view;
+	props.ClipWindow[0] = sPoint(0.0f, 0.0f);
+	props.ClipWindow[1] = sPoint(1.0f, 1.0f);
+	props.Scale = count > 8 ? 0.2f : 0.24f;
+	for (i = 0; i < count; i++) {
+		char value[Tour::ValueLength];
+		const int working = Tour::Working(hud->pRacer, held[i], value);
+		// One that is working stands up, in full colour.
+		const float left = 0.5f + step * ((float) i - 0.5f * (float) count) + (step - width) * 0.5f;
+		const float high = width * 4.0f / 3.0f * tall, top = 0.985f - high - (working ? 0.012f * tall : 0.0f);
+		sOverlayProps box;
+		box.Texture = cTextureRect(-1, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+		box.Transparency = tAdditiveAlpha;
+		box.OverlayCamera = view;
+		box.ClipWindow[0] = sPoint(0.0f, 0.0f);
+		box.ClipWindow[1] = sPoint(1.0f, 1.0f);
+		const unsigned int colour = TourShop::CardColour(held[i]) & 0xffffffu;
+		if (working) { // a yellow edge
+			box.Colour = cBGRA(0xffffd820u);
+			box.Positions[0] = sPoint(left - 0.003f, top - 0.004f * tall);
+			box.Positions[1] = sPoint(left + width + 0.003f, top + high + 0.004f * tall);
+			cRenderer::Instance()->RenderOverlay(&box, flat);
+		}
+		box.Colour = cBGRA((working ? 0xff000000u : 0x60000000u) | colour);
+		box.Positions[0] = sPoint(left, top);
+		box.Positions[1] = sPoint(left + width, top + high);
+		cRenderer::Instance()->RenderOverlay(&box, flat);
+		TourShop::DrawIcon(held[i], left + width * 0.12f, top + high * 0.12f, left + width * 0.88f, top + high * 0.88f,
+			working ? 0xffffffffu : 0x70ffffffu, view);
+		if (!value[0]) {
+			continue;
+		}
+		props.Colour = cBGRA(working ? 0xffffd820u : 0xa0ffffffu);
+		text->Flags = 3;
+		text->Desc = props;
+		text->SetText((unsigned char*) value, 8, 0.0f);
+		text->SetPosition(sPoint(left + width * 0.5f, top - font->GetHeight() * props.Scale * tall - 0.004f), 1);
+		text->Render(letters);
+	}
 }
 
 void Draw()

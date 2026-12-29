@@ -6,6 +6,7 @@
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Tour Control.h"
 #include "Engine/Core/Net Play.h"
+#include "Engine/Render/Camera.h"
 #include "Engine/Objects/Pause.h"
 #include "port/lobby.h"
 #include "port/netplay_screen.h"
@@ -36,6 +37,28 @@ const unsigned int c_colours[tTourCardCount] = {0xff8c1c18u, 0xff55606cu, 0xff1c
 	0xff1c4c9cu, 0xff33281cu, 0xff1c7488u, 0xff94500cu, 0xff4c6418u, 0xff6c4434u, 0xff5c2c94u, 0xff2c7c54u, 0xff8c2430u,
 	0xff74388cu, 0xffa0600cu, 0xff1c6c8cu, 0xff3c4c7cu, 0xff6c6018u, 0xff245c6cu, 0xff7a1c50u, 0xff7c3c14u, 0xffa02c10u};
 
+// The cards' pictures, seven by seven; a bit for a square, the first row's left one the highest.
+const unsigned char c_pictures[tTourCardCount - Tour::Stats][7] = {
+	{0x08, 0x18, 0x30, 0x7e, 0x0c, 0x18, 0x10}, // TURBO: a flash of lightning
+	{0x08, 0x08, 0x1c, 0x3e, 0x7f, 0x7f, 0x3e}, // OIL SLICK: a drop
+	{0x08, 0x08, 0x1c, 0x5d, 0x5d, 0x7f, 0x7f}, // ICE SPIKES
+	{0x7f, 0x77, 0x77, 0x41, 0x36, 0x36, 0x08}, // MARS SHIELD: a shield with a cross
+	{0x2a, 0x3e, 0x63, 0x6b, 0x63, 0x3e, 0x2a}, // OFF-ROAD TYRES: a knobbly wheel
+	{0x66, 0x66, 0x7e, 0x3c, 0x18, 0x18, 0x18}, // SCRAPPER: a spanner
+	{0x1c, 0x22, 0x02, 0x0c, 0x08, 0x00, 0x08}, // LUCKY DIP: ?
+	{0x7a, 0x56, 0x6a, 0x56, 0x40, 0x40, 0x40}, // HEAD START: a chequered flag
+	{0x48, 0x24, 0x12, 0x09, 0x12, 0x24, 0x48}, // DOUBLE SHOT: two arrows
+	{0x36, 0x7f, 0x7f, 0x00, 0x08, 0x3e, 0x08}, // LUCKY BRICKS: a brick and a star
+	{0x08, 0x3e, 0x2a, 0x77, 0x2a, 0x3e, 0x08}, // TRIGGER HAPPY: a gun sight
+	{0x08, 0x08, 0x2a, 0x7f, 0x2a, 0x08, 0x08}, // CLEAN RUN: a sparkle
+	{0x77, 0x77, 0x00, 0x5d, 0x00, 0x77, 0x77}, // BRICK ARMOUR: a wall
+	{0x3e, 0x41, 0x7f, 0x49, 0x41, 0x41, 0x7f}, // HOARDER: a chest
+	{0x3c, 0x02, 0x7e, 0x00, 0x7c, 0x02, 0x0c}, // SLIPSTREAM: wind
+	{0x08, 0x1c, 0x3e, 0x6b, 0x08, 0x08, 0x3e}, // BIG AIR: up, off the ground
+	{0x0e, 0x10, 0x10, 0x0c, 0x02, 0x22, 0x1c}, // DRIFTER: a slide
+	{0x09, 0x0d, 0x7f, 0x7f, 0x7f, 0x0d, 0x09}, // BATTERING RAM
+};
+
 // What the player is looking at; nothing of it matters to anybody else.
 unsigned int s_seed;
 int s_round = -1, s_player = -1;
@@ -43,6 +66,7 @@ int s_bought[32], s_numBought;       // stats bought on this visit, to take back
 unsigned int s_rerollSeed[Tour::Players];
 int s_rerollRound[Tour::Players];    // + 1: the race that the one new offer was asked before
 int s_rerollCards[Tour::Players];    // the cards held then
+int s_rerollPaid[Tour::Players];     // points spent on new offers in this tour
 
 void Look(const sShop& p_shop)
 {
@@ -54,7 +78,14 @@ void Look(const sShop& p_shop)
 	}
 }
 
-int Money(const sShop& p_shop) { return p_shop.earned - Tour::Spent(p_shop.held); }
+// What this tour's rerolls have cost. Another seed, or an earlier race, is another tour.
+int Paid(const sShop& p_shop)
+{
+	const int p = p_shop.player;
+	return s_rerollSeed[p] == p_shop.seed && s_rerollRound[p] <= p_shop.round + 1 ? s_rerollPaid[p] : 0;
+}
+
+int Money(const sShop& p_shop) { return p_shop.earned - Tour::Spent(p_shop.held) - Paid(p_shop); }
 
 int CardsHeld(const sShop& p_shop)
 {
@@ -266,18 +297,13 @@ void DrawCard(const sShop& p_shop, int p_slot, int p_card, int p_on)
 		return;
 	}
 	const int held = p_shop.held[p_card], most = Tour::CardMax(p_card), may = Money(p_shop) >= Tour::CardCost;
-	// Its colour: a brick with four studs across the top.
-	for (int k = 0; k < 4; k++) {
-		const float stud = left + 0.022f + 0.042f * (float) k;
-		Rounded(stud, c_cardTop + 0.011f, stud + 0.026f, c_cardTop + 0.033f, c_colours[p_card], 0.005f);
-	}
-	Screen::Box(left + 0.01f, c_cardTop + 0.027f, right - 0.01f, c_cardTop + 0.125f, c_colours[p_card]);
-	const char* name = Tour::CardName(p_card);
-	const int two = strlen(name) > 10 && strchr(name, ' ');
-	Wrapped(name, x, c_cardTop + (two ? 0.04f : 0.062f), 0.04f, 0.4f, c_white, 10, c_cardWidth - 0.026f);
+	// Its colour, its picture and its name.
+	Screen::Box(left + 0.01f, c_cardTop + 0.013f, right - 0.01f, c_cardTop + 0.132f, c_colours[p_card]);
+	TourShop::DrawIcon(p_card, x - 0.03f, c_cardTop + 0.019f, x + 0.03f, c_cardTop + 0.099f, c_white, tOverlayCameraFull);
+	Screen::Text(Tour::CardName(p_card), x, c_cardTop + 0.101f, 0.32f, c_white, Screen::eCentre, c_cardWidth - 0.026f);
 	char text[Tour::AboutLength];
 	Tour::CardAbout(p_card, held + 1, text);
-	Wrapped(text, x, c_cardTop + 0.14f, 0.031f, 0.27f, c_white, 16, c_cardWidth - 0.022f);
+	Wrapped(text, x, c_cardTop + 0.146f, 0.031f, 0.27f, c_white, 16, c_cardWidth - 0.022f);
 	if (held) {
 		snprintf(text, sizeof(text), "UPGRADE TO LEVEL %d", held + 1);
 	}
@@ -318,7 +344,7 @@ const char* Row(const sShop& p_shop, int p_row)
 		snprintf(text, 64, "%s", card < 0 ? "-" : Tour::CardName(card));
 	}
 	else {
-		snprintf(text, 64, "%s", p_row == c_doneRow ? p_shop.done : Rerolled(p_shop) ? "NEW CARDS (USED)" : "NEW CARDS");
+		snprintf(text, 64, "%s", p_row == c_doneRow ? p_shop.done : "REROLL");
 	}
 	return text;
 }
@@ -350,7 +376,8 @@ int Choose(const sShop& p_shop, int p_row)
 		BuyCard(p_shop, p_row - c_cardRow);
 	}
 	else if (p_row == c_newRow) {
-		if (!Rerolled(p_shop)) {
+		if (!Rerolled(p_shop) && Money(p_shop) >= c_rerollCost) {
+			s_rerollPaid[p_shop.player] = Paid(p_shop) + c_rerollCost;
 			s_rerollSeed[p_shop.player] = p_shop.seed;
 			s_rerollRound[p_shop.player] = p_shop.round + 1;
 			s_rerollCards[p_shop.player] = CardsHeld(p_shop);
@@ -375,6 +402,27 @@ int Side(const sShop& p_shop, int p_row, int p_step)
 		return slot < 0 || slot >= Tour::CardsOffered ? s_stat : c_cardRow + slot;
 	}
 	return p_row;
+}
+
+int Vertical(int p_row, int p_step, int p_count)
+{
+	static int s_card = c_cardRow + 1; // the one REROLL was come to from
+	const int last = p_count - 1;      // DONE, or what the menu has after it
+	if (p_row < Tour::Stats) {
+		const int row = p_row + p_step;
+		return row < 0 ? last : row < Tour::Stats ? row : c_doneRow;
+	}
+	if (p_row < c_newRow) {
+		s_card = p_row;
+		return p_step > 0 ? c_newRow : last;
+	}
+	if (p_row == c_newRow) {
+		return p_step > 0 ? c_doneRow : s_card;
+	}
+	if (p_row == c_doneRow) {
+		return p_step < 0 ? c_newRow : p_row < last ? p_row + 1 : 0;
+	}
+	return p_step < 0 ? c_doneRow : 0;
 }
 
 int Bumper(int p_row)
@@ -421,6 +469,44 @@ void Panel(float p_left, float p_top, float p_right, float p_bottom, int p_over)
 	Rounded(p_left + 0.016f, p_top + 0.021f, p_right - 0.016f, p_bottom - 0.021f, 0xff000878u, 0.022f);
 }
 
+unsigned int CardColour(int p_card)
+{
+	return c_colours[p_card];
+}
+
+void DrawIcon(int p_card, float p_left, float p_top, float p_right, float p_bottom, unsigned int p_colour, int p_view)
+{
+	if (p_card < Tour::Stats || p_card >= tTourCardCount) {
+		return;
+	}
+	cTextureBlends state;
+	state.Reset(1);
+	state.AddLayer(0, -1, 0, 0);
+	sOverlayProps quad;
+	quad.Texture = cTextureRect(-1, cTextureUV(0.0f, 0.0f), cTextureUV(1.0f, 1.0f));
+	quad.Transparency = tAdditiveAlpha;
+	quad.Colour = p_colour;
+	quad.OverlayCamera = (eOverlayCamera) p_view;
+	quad.ClipWindow[0] = sPoint(0.0f, 0.0f);
+	quad.ClipWindow[1] = sPoint(1.0f, 1.0f);
+	const float wide = (p_right - p_left) / 7.0f, high = (p_bottom - p_top) / 7.0f;
+	const unsigned char* rows = c_pictures[p_card - Tour::Stats];
+	for (int y = 0; y < 7; y++) {
+		for (int x = 0; x < 7;) { // a run of squares at a time
+			int end = x;
+			while (end < 7 && (rows[y] & (0x40 >> end))) {
+				end++;
+			}
+			if (end > x) {
+				quad.Positions[0] = sPoint(p_left + wide * (float) x, p_top + high * (float) y);
+				quad.Positions[1] = sPoint(p_left + wide * (float) end, p_top + high * (float) (y + 1));
+				cRenderer::Instance()->RenderOverlay(&quad, state);
+			}
+			x = end + 1;
+		}
+	}
+}
+
 void DrawHand(const int* p_held, float p_left, float p_top, float p_right, float p_bottom, int p_columns)
 {
 	Panel(p_left, p_top, p_right, p_bottom, 1);
@@ -446,10 +532,11 @@ void DrawHand(const int* p_held, float p_left, float p_top, float p_right, float
 		}
 		const float x = p_left + 0.02f + width * (float) (shown % p_columns);
 		const float y = top + line * (float) (shown / p_columns);
-		Screen::Box(x + 0.006f, y + 0.004f, x + 0.018f, y + 0.032f, c_colours[i]);
+		Screen::Box(x + 0.002f, y + 0.002f, x + 0.026f, y + 0.034f, c_colours[i]);
+		TourShop::DrawIcon(i, x + 0.004f, y + 0.005f, x + 0.024f, y + 0.031f, c_white, tOverlayCameraFull);
 		char text[Tour::AboutLength];
 		snprintf(text, sizeof(text), p_held[i] > 1 ? "%s %d" : "%s", Tour::CardName(i), p_held[i]);
-		Screen::Text(text, x + 0.026f, y + 0.002f, 0.32f, c_yellow, Screen::eLeft, width - 0.034f);
+		Screen::Text(text, x + 0.032f, y + 0.002f, 0.32f, c_yellow, Screen::eLeft, width - 0.04f);
 		if (!small) {
 			Tour::CardAbout(i, p_held[i], text);
 			Wrapped(text, x + 0.006f, y + 0.036f, 0.027f, 0.25f, c_white, (int) (width * (p_columns > 1 ? 90.0f : 108.0f)), width - 0.012f, Screen::eLeft);
@@ -625,8 +712,9 @@ void Draw(const sShop& p_shop, int p_selected)
 	for (int i = 0; i < Tour::CardsOffered; i++) {
 		DrawCard(p_shop, i, offered[i], p_selected == c_cardRow + i);
 	}
-	Line(Rerolled(p_shop) ? "NEW CARDS (USED)" : "NEW CARDS", CardX(1) + 0.5f * c_cardWidth, c_newY, 0.45f,
-		p_selected == c_newRow, !Rerolled(p_shop));
+	snprintf(text, sizeof(text), Rerolled(p_shop) ? "REROLL (USED)" : "REROLL - %d POINT", c_rerollCost);
+	Line(text, CardX(1) + 0.5f * c_cardWidth, c_newY, 0.45f, p_selected == c_newRow,
+		!Rerolled(p_shop) && money >= c_rerollCost);
 	DrawHeld(p_shop.held, 0.763f, 5, 0.09f);
 	Line(p_shop.done, 0.5f, c_doneY, 0.6f, p_selected == c_doneRow, 1);
 }

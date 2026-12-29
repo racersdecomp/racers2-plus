@@ -412,8 +412,10 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
   stats on the left with the race's own upgrade pictures, three cards on the right; LB and RB (Q and E) go between them. Unspent points stay.
   - POWER, SHIELD and GRIP, 5 levels each; the next level costs its number (1, 2, 3, 4, 5). A level is +8 engine, 12 less damage, or 15 grip.
     A SHIELD level also takes 15 off the speed a weapon hit costs and the hop it gives. Back takes the last stat bought back.
-  - A card, 4 points: one of three. NEW CARDS swaps the offer, once a race. A third of the time or so the third one is the next level of a card held.
-- **What the car has** shows on the HUD (the three stats) and on the pause page (the cards and what they do).
+  - A card, 4 points: one of three. REROLL, 1 point, swaps the offer, once a race. Down from a card goes to it. A third of the time or so the third one is the next level of a card held.
+- **What the car has** shows on the HUD (the three stats; the cards as a row of marks along the bottom) and on the pause page (the cards and what
+  they do). A card's mark stands up lit while it works, with what it is worth where that varies: the engine's factor (CLEAN RUN, HOARDER), places
+  further back (LUCKY DIP, LUCKY BRICKS), the shot count (DOUBLE SHOT), seconds to wait (oil, ice, MARS SHIELD), else the level.
 - **Weather and mirroring** are drawn for each race from the tour's seed: rain or snow (snow for rain in the Arctic) half of the time, mirrored
   a third of the time. The shop names both for the next race.
 - **Cards** all change how a race is driven; the plain numbers are the three stats. Levels held at most in brackets.

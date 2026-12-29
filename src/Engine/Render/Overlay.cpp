@@ -369,6 +369,7 @@ void cOverlayManager::RenderOverlay(int p_front)
 	if (!p_front) {
 		NameTags::Draw(); // PLUS: under all else
 		NameTags::DrawDrop();
+		NameTags::DrawCards(); // PLUS
 	}
 
 	for (int layer = first; layer <= last; layer++) {

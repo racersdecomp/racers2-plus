@@ -88,6 +88,13 @@ int s_Again[Tour::Players];        // the kind it is about to hand back (0: none
 float s_AgainWait[Tour::Players];  // how long it keeps trying
 int s_Spare[Tour::Players];        // the weapon held is that one: it does not count
 int s_Dropping[Tour::Players];     // an oil or ice card is firing: not a weapon of the player's own
+float s_Lit[Tour::Players][tTourCardCount]; // for how long each card's mark stays lit
+
+// A card that works all the time it is called lights for a little longer than a tick.
+void Light(int p_player, int p_card, float p_seconds = 0.15f)
+{
+	s_Lit[p_player][p_card] = p_seconds > s_Lit[p_player][p_card] ? p_seconds : s_Lit[p_player][p_card];
+}
 
 float Capped(float p_value)
 {
@@ -143,6 +150,7 @@ void Tour::ResetRace()
 	memset(s_AgainWait, 0, sizeof(s_AgainWait));
 	memset(s_Spare, 0, sizeof(s_Spare));
 	memset(s_Dropping, 0, sizeof(s_Dropping));
+	memset(s_Lit, 0, sizeof(s_Lit));
 }
 
 int Tour::Couch()
@@ -588,27 +596,42 @@ int Tour::Mirrored()
 	return mirrored || ((gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1);
 }
 
+namespace
+{
+cObject* s_Weather; // what AddWeather made
+}
+
+void Tour::RemoveWeather()
+{
+	if (s_Weather) {
+		s_Weather->ShutDownObject();
+		delete s_Weather;
+		s_Weather = 0;
+	}
+}
+
 void Tour::AddWeather()
 {
 	int weather, mirrored;
 	if (!Drawn(weather, mirrored) || weather == eClear) {
 		return;
 	}
-	// As the tracks that have weather of their own make it: the unloading of the track takes it away.
+	// No layer of the track has it, so the track's unloading leaves it: RemoveWeather.
 	const cObjectControl state(1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 	if (weather == eRain) {
 		static sInitRain desc;
 		desc.State = state;
 		desc.m_numDrops = 500;
-		(new cWorldRainManager(&desc))->InitialiseObject();
+		s_Weather = new cWorldRainManager(&desc);
 	}
 	else {
 		static sInitSnow desc;
 		desc.State = state;
 		desc.m_numFlakes = 400;
 		desc.m_Mode = 0;
-		(new cWorldSnowManager(&desc))->InitialiseObject();
+		s_Weather = new cWorldSnowManager(&desc);
 	}
+	s_Weather->InitialiseObject();
 }
 
 const char* Tour::NextRaceName(int p_race)
@@ -685,6 +708,11 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 	if (player < 0) {
 		return;
 	}
+	for (int i = 0; i < tTourCardCount; i++) {
+		if (s_Lit[player][i] > 0.0f) {
+			s_Lit[player][i] -= p_time;
+		}
+	}
 	if (s_DropWait[player] > 0.0f) {
 		s_DropWait[player] -= p_time;
 	}
@@ -707,6 +735,7 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 		const int lap = p_racer->m_pRaceProgress->GetLap();
 		if (!s_Started[player] || (start > 1 && lap > s_Lap[player])) {
 			p_racer->UpdateRage(1.0f);
+			Light(player, tTourCardHeadStart, 2.0f);
 			s_Started[player] = 1;
 			s_Lap[player] = lap;
 		}
@@ -734,8 +763,20 @@ void Tour::UpdateRacer(cLegoRacer* p_racer, float p_time)
 	else if (s_BlockWait[player] > 0.0f) {
 		s_BlockWait[player] -= p_time;
 	}
+	if (s_BlockLeft[player] > 0.0f) {
+		Light(player, tTourCardBlock);
+	}
+	if (s_Again[player] || s_Spare[player]) {
+		Light(player, tTourCardDoubleShot);
+	}
+	if (p_racer->GetRage() >= 0.5f && Cards(tTourCardLuckyBricks, player)) {
+		Light(player, tTourCardLuckyBricks);
+	}
 	int turbo = Cards(tTourCardTurbo, player);
 	if (turbo && p_racer->m_RageBoost == 0.0f) {
+		if (p_racer->GetRage() < 1.0f) {
+			Light(player, tTourCardTurbo);
+		}
 		p_racer->UpdateRage(p_time / BoostFill(turbo));
 	}
 }
@@ -765,13 +806,20 @@ void Drive(cLegoRacer* p_racer, int p_player, float p_time)
 	}
 
 	const int air = Tour::Cards(tTourCardBigAir, p_player);
+	const int room = p_racer->GetRage() < 1.0f; // a card that fills the boost meter does nothing for a full one
 	if (air && !wheels) {
+		if (room) {
+			Light(p_player, tTourCardBigAir);
+		}
 		p_racer->UpdateRage(p_time * BigAir(air));
 	}
 	const int drift = Tour::Cards(tTourCardDrifter, p_player);
 	if (drift && wheels >= 2 && speed > 20.0f) {
 		const float along = velocity.x * forward.x + velocity.z * forward.z;
 		if (speed * speed - along * along > 64.0f) { // 8 a second sideways
+			if (room) {
+				Light(p_player, tTourCardDrifter);
+			}
 			p_racer->UpdateRage(p_time * Drifter(drift));
 		}
 	}
@@ -798,9 +846,13 @@ void Drive(cLegoRacer* p_racer, int p_player, float p_time)
 		if (ram && s_RamWait[p_player] <= 0.0f && p_racer->GetRageBoost() > 0.0f && far2 < 7.0f * 7.0f && ahead > 0.0f) {
 			other->HitRacerWithWeapon(tWeaponSlizerDisk, 0.0f, 0);
 			s_RamWait[p_player] = RamEvery(ram);
+			Light(p_player, tTourCardRam, 1.5f);
 		}
 	}
 	if (slip && drafting) {
+		if (room) {
+			Light(p_player, tTourCardSlipstream);
+		}
 		p_racer->UpdateRage(p_time * Slipstream(slip));
 	}
 	// The players' oil and ice drop by themselves as soon as they are there; the rivals wait for somebody to drop them on.
@@ -895,6 +947,7 @@ void Tour::Drop(cLegoRacer* p_racer)
 		}
 		s_Dropping[player] = 0;
 		s_IceNext[player]++;
+		Light(player, drop == tWeaponOilSlick ? tTourCardOil : tTourCardIce, 1.0f);
 		s_DropWait[player] = DropEvery(drop == tWeaponOilSlick ? oil : ice);
 	}
 	if (held) {
@@ -931,12 +984,16 @@ float Tour::EngineBonus(cLegoRacer* p_racer, float p_bonus)
 	if (clean) {
 		const float built = CleanRate(clean) * s_Clean[player];
 		bonus += built > CleanMost(clean) ? CleanMost(clean) : built;
+		if (built >= 0.02f) {
+			Light(player, tTourCardCleanRun);
+		}
 	}
 	const int hoard = Cards(tTourCardHoarder, player);
 	if (hoard) {
 		cLegoWeapon* held = gTheGameManager.pWeaponsManager->DoesRacerHaveAWeapon(p_racer);
 		if (held && held->m_State == tWeaponStateReady) {
 			bonus += Hoarder(hoard);
+			Light(player, tTourCardHoarder);
 		}
 	}
 	const float room = c_mostTorque - p_bonus;
@@ -952,6 +1009,9 @@ float Tour::Drag(cLegoRacer* p_racer, float p_drag)
 {
 	const int player = Active() ? Player(p_racer) : -1;
 	const int tyres = player < 0 ? 0 : Cards(tTourCardOffRoad, player);
+	if (tyres && p_drag > 0.05f) {
+		Light(player, tTourCardOffRoad, 0.25f);
+	}
 	return tyres ? p_drag * (1.0f - 0.5f * (float) tyres) : p_drag;
 }
 
@@ -976,6 +1036,7 @@ void Tour::Crashed(cLegoRacer* p_racer)
 	if (scrapper && s_ScrapWait[player] <= 0.0f) {
 		p_racer->UpdateRage(0.2f * (float) scrapper);
 		s_ScrapWait[player] = 1.0f;
+		Light(player, tTourCardScrapper, 1.5f);
 	}
 }
 
@@ -994,6 +1055,7 @@ float Tour::WeaponDamage(cLegoRacer* p_racer, float p_damage)
 	if (brick && p_racer->GetRage() >= cost) {
 		p_racer->UpdateRage(-cost);
 		s_Guard[player] = 1.5f;
+		Light(player, tTourCardBrickArmour, 1.5f);
 		s_Clean[player] *= 0.5f;
 		p_racer->TriggerShield(0.0f);
 		return -1.0f;
@@ -1020,6 +1082,9 @@ int Tour::PowerupShift(cLegoRacer* p_racer)
 		const float meter = p_racer->GetRage();
 		shift += meter >= 1.0f ? bricks + 1 : meter >= 0.5f ? bricks : 0;
 	}
+	if (Cards(tTourCardLuckyDip, player)) {
+		Light(player, tTourCardLuckyDip, 2.0f);
+	}
 	const int most = gpRaceData->NumberOfRacers <= 4 ? 2 : 3;
 	return shift > most ? most : shift;
 }
@@ -1033,6 +1098,7 @@ void Tour::Used(cLegoRacer* p_racer, int p_weapon)
 	const int trigger = Cards(tTourCardTrigger, player);
 	if (trigger) {
 		p_racer->UpdateRage(s_Dropping[player] ? 0.25f * Trigger(trigger) : Trigger(trigger));
+		Light(player, tTourCardTrigger, 1.5f);
 	}
 	if (s_Dropping[player]) {
 		return;
@@ -1046,4 +1112,39 @@ void Tour::Used(cLegoRacer* p_racer, int p_weapon)
 		s_Again[player] = p_weapon;
 		s_AgainWait[player] = 5.0f;
 	}
+}
+
+int Tour::Working(cLegoRacer* p_racer, int p_card, char* p_value)
+{
+	p_value[0] = 0;
+	const int player = Active() ? Player(p_racer) : -1;
+	const int held = player < 0 ? 0 : Cards(p_card, player);
+	if (!held) {
+		return 0;
+	}
+	const int lit = s_Lit[player][p_card] > 0.0f;
+	if (p_card == tTourCardCleanRun && lit) {
+		const float built = CleanRate(held) * s_Clean[player];
+		snprintf(p_value, ValueLength, "X%.2f", 1.0f + (built > CleanMost(held) ? CleanMost(held) : built));
+	}
+	else if (p_card == tTourCardHoarder && lit) {
+		snprintf(p_value, ValueLength, "X%.2f", 1.0f + Hoarder(held));
+	}
+	else if (p_card == tTourCardLuckyDip || p_card == tTourCardLuckyBricks) {
+		const int full = p_card == tTourCardLuckyBricks && p_racer->GetRage() >= 1.0f;
+		snprintf(p_value, ValueLength, "+%d", held + full);
+	}
+	else if (p_card == tTourCardDoubleShot) {
+		snprintf(p_value, ValueLength, "%d/%d", s_Shots[player], DoubleEvery(held));
+	}
+	else if ((p_card == tTourCardOil || p_card == tTourCardIce) && s_DropWait[player] > 0.0f) {
+		snprintf(p_value, ValueLength, "%dS", (int) s_DropWait[player] + 1);
+	}
+	else if (p_card == tTourCardBlock && s_BlockLeft[player] <= 0.0f && s_BlockWait[player] > 0.0f) {
+		snprintf(p_value, ValueLength, "%dS", (int) s_BlockWait[player] + 1);
+	}
+	else if (held > 1) {
+		snprintf(p_value, ValueLength, "X%d", held);
+	}
+	return lit;
 }
