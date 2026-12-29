@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Render/Screen Shape.h"
 #include "Game Code/Front End/Lego Cheats.h"
 #include "Game Code/Weather/Rain.h"
@@ -734,6 +735,9 @@ int cWorldRainManager::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x46ead0 FOLDED
 void cWorldRainManager::Render()
 {
+	if (Vr::Wanted()) {
+		return; // PLUS: nothing falls before a headset's eyes
+	}
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Rain[i]->Render();

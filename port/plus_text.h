@@ -11,7 +11,7 @@ enum eText {
 	eSymbols, eSymbolsAuto /* in the order of Input::eSymbols */, eSymbolsXbox, eSymbolsPlayStation, eSymbolsSwitch, eSymbolsDeck,
 	eSymbolsKeyboard,
 	eFrameLimit, eDrawDistance, eRenderer, eDetails, eUiOffset, eScreenRate, eFps30, eFps60, eFps90, eFps120, eFps144, eFps165, eFps240, eNoLimit,
-	eNear, eMedium, eFar, eFurthest, eSdl, eDirect3D8, eNextStart, eDisplay, eFullScreen, eWindow,
+	eNear, eMedium, eFar, eFurthest, eSdl, eDirect3D8, eNextStart, eDisplay, eFullScreen, eWindow, eVrHeadset,
 	eSlot, eCopy, eDelete, eCopyMove, eMove, eTo, eDeleteSure, eUnlockSure, eUnlockAdventureSure,
 	eEnd,
 	eOwn = 0x7100, eOwnCount = 52 // texts made while the game runs

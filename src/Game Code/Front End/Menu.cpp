@@ -1,4 +1,5 @@
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Game Code/Game Control/Save Slots.h" // PLUS
 #include "port/input.h" // PLUS
 #include "port/plus_text.h" // PLUS
@@ -1278,6 +1279,12 @@ void cMenuManager::PlusGraphicsPage(float p_rowGap, float p_firstRow, float p_ti
 	labels[0] = PlusText::eFullScreen;
 	labels[1] = PlusText::eWindow;
 	int displays = 2;
+	if (Vr::Available()) {
+		labels[displays++] = PlusText::eVrHeadset;
+		if (Vr::Wanted()) {
+			s_windowShown = 2;
+		}
+	}
 #ifdef __EMSCRIPTEN__ // the browser's to change
 	labels[0] = labels[s_windowShown];
 	s_windowShown = 0;
@@ -1321,7 +1328,16 @@ void cMenuManager::SavePlusGraphics()
 	}
 	int size = ((cStringSelect*) pMenuItems[9])->m_Selected;
 	int window = ((cStringSelect*) pMenuItems[20])->m_Selected;
-	if (window != s_windowShown) {
+	if (window != s_windowShown && (window == 2 || s_windowShown == 2)) {
+		// PLUS: in or out of the headset: the other build of the game takes over
+		s_windowShown = window;
+		if (window != 2) {
+			PlusSettings::Set(PlusSettings::eWindowed, window);
+		}
+		Vr::Switch(window == 2);
+		cSecondaryManager::RequestExitGame();
+	}
+	else if (window != s_windowShown) {
 		// The size of the one says nothing about the other, unless it was chosen with it.
 		sScreenResStore mode = s_sizes[size];
 		int own = size != s_sizeShown && mode.m_Width != 0;

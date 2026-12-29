@@ -13,6 +13,7 @@
 
 #include "platform/Platform.h"
 #include "port/setup.h"
+#include "gfx/Vr.h" // PLUS
 #include "platform/PlatformWin32.h"
 
 #include <objbase.h>
@@ -65,8 +66,14 @@ int GameMain(char* p_cmdLine)
 		return found == Setup::eRun_Failed ? c_startFailed : found;
 	}
 
+	// PLUS: VR runs in the 64-bit game
+	const int headset = Vr::Launch(p_cmdLine);
+	if (headset >= 0) {
+		return headset;
+	}
+
 	// PLUS: netplay may run two on one computer
-	if (!strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
+	if (!getenv("LR2_VR_CHILD") && !strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
 		&& !Platform::ClaimSingleInstance(cApplication::GetApp()->GetAppName())) {
 		return 0;
 	}
@@ -146,7 +153,7 @@ int GameMain(char* p_cmdLine)
 
 	Platform::Quit();
 	CoUninitialize();
-	return 0;
+	return Vr::Switching() ? Vr::Finish(p_cmdLine) : 0; // PLUS
 }
 
 // UNSURE-NAME

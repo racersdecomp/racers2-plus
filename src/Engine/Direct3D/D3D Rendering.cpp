@@ -1,4 +1,6 @@
 #include "Game Code/Load World.h"
+#include "Engine/Render/Camera.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Core/Asm Memory.h" // LR2_DEAD_DEBUG_ASM
 #include "Engine/Direct3D/D3D Renderer Setup.h"
 #include "Engine/Direct3D/D3D Display Unused.h"
@@ -1439,6 +1441,32 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	// centre), clipped to its clip rectangle first when it is not fully inside.
 	sSpriteVertex vertices[4];
 	sOverlayProps clipped;
+	// PLUS: VR: a sprite placed in the world is moved and sized first
+	Vr::sPlacing placing;
+	const int placed = Vr::Wanted() && Vr::Placed(p_sprite, &placing);
+	sOverlayProps moved;
+	sPoint anchor(0.0f, 0.0f); // in the parts that 2D's positions are
+	const int onPanel = placed && placing.m_depth == Vr::c_onPanel;
+	if (placed && (placing.m_depth >= 0.0f || onPanel)) {
+		moved = *p_sprite;
+		// the headset's rays are square; the panel is the picture's shape
+		const float wide = onPanel ? placing.m_scale : placing.m_scale * m_View.m_Size.m_X / m_View.m_Size.m_Y;
+		sPoint from(placing.m_from[0], placing.m_from[1]);
+		sPoint to(placing.m_to[0], placing.m_to[1]);
+		if (placing.m_own) {
+			from = sPoint((moved.Positions[0].m_X + moved.Positions[1].m_X) * 0.5f,
+				(moved.Positions[0].m_Y + moved.Positions[1].m_Y) * 0.5f);
+			to = from;
+		}
+		anchor = to;
+		for (int i = 0; i < 2; i++) {
+			moved.Positions[i].m_X = to.m_X + (moved.Positions[i].m_X - from.m_X) * wide;
+			moved.Positions[i].m_Y = to.m_Y + (moved.Positions[i].m_Y - from.m_Y) * placing.m_scale;
+		}
+		moved.ClipWindow[0] = sPoint(-10.0f, -10.0f);
+		moved.ClipWindow[1] = sPoint(10.0f, 10.0f);
+		p_sprite = &moved;
+	}
 	sOverlayProps* sprite = p_sprite;
 	if (sprite->IsClipped()) {
 		clipped = *p_sprite;
@@ -1470,7 +1498,7 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		ScreenShape::Fit(x, y, width, height);
 		float marginX = (x - viewPos.m_X) / width;
 		float marginY = (y - viewPos.m_Y) / height;
-		x += (x - viewPos.m_X) * (float) ScreenShape::Side(); // the race HUD's corners, out to the edges
+		x += (x - viewPos.m_X) * (float) (placed ? 0 : ScreenShape::Side()); // the race HUD's corners, out to the edges
 		viewPos.m_X = x;
 		viewPos.m_Y = y;
 		viewSize.m_X = width;
@@ -1501,7 +1529,7 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		}
 	}
 	// PLUS: the UI offset brings the race HUD's elements in from the edges they keep to
-	if (ScreenShape::Side() || ScreenShape::Rise()) {
+	if (!placed && (ScreenShape::Side() || ScreenShape::Rise())) {
 		float inset = (float) PlusSettings::UiOffset() * 0.01f;
 		viewPos.m_X -= (float) ScreenShape::Side() * inset * m_View.m_Size.m_X;
 		viewPos.m_Y -= (float) ScreenShape::Rise() * inset * m_View.m_Size.m_Y;
@@ -1570,7 +1598,14 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 		vertices[i].m_Specular = specular;
 	}
 	SetVertexStream(0, sizeof(sSpriteVertex), 0x1c4);
+	if (placed && !onPanel) {
+		gfx::GetDevice()->SetVrSprites(placing.m_depth < 0.0f ? 5 : 3, placing.m_depth,
+			anchor.m_X * viewSize.m_X + viewPos.m_X, anchor.m_Y * viewSize.m_Y + viewPos.m_Y); // PLUS
+	}
 	g_clearResult = gfx::GetDevice()->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, vertices, sizeof(sSpriteVertex));
+	if (placed && !onPanel) {
+		gfx::GetDevice()->SetVrSprites(0); // PLUS
+	}
 
 	// PLUS: widescreen. The colours near an edge sprite's outer edge, drawn on to the side of the screen. The loading art
 	// fades over its last few texels, so they are taken from just inside those, and the band covers them.
@@ -1623,7 +1658,9 @@ void cDisplay::FlushParticles()
 {
 	if (m_numParticleVertices != 0) {
 		gfx::GetDevice()->UnlockVertexBuffer(m_pParticleVertexBuffer);
+		gfx::GetDevice()->SetVrSprites(1); // PLUS
 		g_clearResult = gfx::GetDevice()->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, m_numParticleVertices, 0, m_numParticleVertices >> 1);
+		gfx::GetDevice()->SetVrSprites(0);
 		m_numParticleVertices = 0;
 		gfx::GetDevice()->LockVertexBuffer(m_pParticleVertexBuffer, 0, 0x10000, &m_pParticleVertices, 0x2800);
 	}
@@ -1655,9 +1692,83 @@ static inline void SetQuadCorners(sBatchVertex* p_v, float p_bottom, float p_top
 // Projects a sprite (camera-facing quad) with the world * view * projection matrix
 // (m_transforms.m_matrices[7]) and appends it to the sprite vertex batch; rotation by a 256-step sine table
 // angle. The two transforms are hand-written x87 code in the original.
+// PLUS: VR. A particle's quad faces the head, not the plane of the car's camera, and one behind that camera is drawn
+// too: its corners are found in the world and then projected, as the camera's own projection has it (the shader takes
+// them back again).
+void cDisplay::RenderVrParticle(cParticle& p_particle)
+{
+	const float* m = m_Transforms.m_Matrices[7].m_M;
+	const Vector acrossScreen(m[0], m[4], m[8]), downScreen(m[1], m[5], m[9]), ahead(m[3], m[7], m[11]);
+	const float aheadSq = ahead.x * ahead.x + ahead.y * ahead.y + ahead.z * ahead.z;
+	// the world's directions that go right and down on the picture, and how many pixels a unit is at distance 1
+	auto square = [&](const Vector& p_column, float& p_pixels) {
+		const float along = (p_column.x * ahead.x + p_column.y * ahead.y + p_column.z * ahead.z) / aheadSq;
+		Vector axis(p_column.x - along * ahead.x, p_column.y - along * ahead.y, p_column.z - along * ahead.z);
+		p_pixels = sqrtf(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
+		const float inverse = p_pixels > 0.0f ? 1.0f / p_pixels : 0.0f;
+		return Vector(axis.x * inverse, axis.y * inverse, axis.z * inverse);
+	};
+	auto cross = [](const Vector& a, const Vector& b) {
+		return Vector(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+	};
+	auto unit = [](Vector a) {
+		const float length = sqrtf(a.x * a.x + a.y * a.y + a.z * a.z);
+		const float inverse = length > 0.000001f ? 1.0f / length : 0.0f;
+		return Vector(a.x * inverse, a.y * inverse, a.z * inverse);
+	};
+	float pixelsX, pixelsY;
+	const Vector right = square(acrossScreen, pixelsX), down = square(downScreen, pixelsY);
+	const Vector up(-down.x, -down.y, -down.z);
+	const Vector& at = p_particle.GetPosition();
+	const Vector* eye = gpCurrentCamera->GetPosition();
+	Vector from(at.x - eye->x, at.y - eye->y, at.z - eye->z);
+	const float distance = sqrtf(from.x * from.x + from.y * from.y + from.z * from.z);
+	if (!(distance > 0.2f) || pixelsX <= 0.0f || pixelsY <= 0.0f) {
+		return;
+	}
+	from = unit(from);
+	Vector side = unit(cross(up, from));
+	const Vector usual = cross(up, unit(ahead));
+	if (usual.x * right.x + usual.y * right.y + usual.z * right.z < 0.0f) { // a mirrored race
+		side = Vector(-side.x, -side.y, -side.z);
+	}
+	Vector top = unit(cross(from, cross(up, from)));
+	float halfW = p_particle.GetXSize() * m_Transforms.m_ScreenScale / pixelsX;
+	float halfH = p_particle.YSize * m_Transforms.m_ScreenScale / pixelsY;
+	const float largest = p_particle.GetMaxSize() * m_View.m_HalfSize.m_X * distance / pixelsX;
+	if (halfW > largest) {
+		halfH *= largest / halfW;
+		halfW = largest;
+	}
+	const float turn = (float) p_particle.Angle * (6.2831853f / 256.0f);
+	const float sn = sinf(turn), cs = cosf(turn);
+	sBatchVertex* v = (sBatchVertex*) AllocParticleVertices();
+	const DWORD colour = *(const DWORD*) &p_particle.Colour;
+	for (int i = 0; i < 4; i++) {
+		const float sx = (i & 1) ? 1.0f : -1.0f, sy = (i & 2) ? 1.0f : -1.0f;
+		const float x = sx * cs * halfW - sy * sn * halfH, y = sx * sn * halfW + sy * cs * halfH;
+		const float px = at.x + side.x * x - top.x * y, py = at.y + side.y * x - top.y * y, pz = at.z + side.z * x - top.z * y;
+		float w = px * m[3] + py * m[7] + pz * m[11] + m[15];
+		if (fabsf(w) < 0.05f) {
+			w = w < 0.0f ? -0.05f : 0.05f;
+		}
+		v[i].m_X = (px * m[0] + py * m[4] + pz * m[8] + m[12]) / w;
+		v[i].m_Y = (px * m[1] + py * m[5] + pz * m[9] + m[13]) / w;
+		v[i].m_Z = (px * m[2] + py * m[6] + pz * m[10] + m[14] + p_particle.ZBias) / w;
+		v[i].m_Rhw = 1.0f;
+		v[i].m_Colour = colour;
+		v[i].m_U = p_particle.Texture.Uv[i & 1].U;
+		v[i].m_V = p_particle.Texture.Uv[(i >> 1) & 1].V;
+	}
+}
+
 // FUNCTION: LEGORACERS2 0x4df7d0
 void cDisplay::RenderParticle(cParticle& p_particle)
 {
+	if (Vr::Wanted()) {
+		RenderVrParticle(p_particle); // PLUS
+		return;
+	}
 	float minSize = 0.002f;
 	const Vector* pos = &p_particle.GetPosition();
 	Vector screen;

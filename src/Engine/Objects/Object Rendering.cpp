@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "port/orbit.h" // PLUS
 #include "Engine/Render/Render Object.h"
 #include "Engine/Objects/Object Control.h"
 
@@ -143,6 +144,8 @@ void cObjectList::MoveRenderObjectsToSubFrame(float p_dt)
 			}
 		}
 	}
+
+	Orbit::Apply(); // PLUS: after all have their places
 }
 
 

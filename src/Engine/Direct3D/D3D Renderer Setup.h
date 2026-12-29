@@ -487,6 +487,7 @@ public:
 	virtual void RenderTriangleList(const void*, int);                                         // 0x13c: 0x4e03d0
 	virtual void RenderPolygon(cPolygon& p_poly);                       // 0x140: 0x4e0db0
 	virtual void SetupParticleRendering(int, eTransparencyType, float, float);                                         // 0x144: 0x4df6b0
+	void RenderVrParticle(cParticle& p_particle);                                      // PLUS: gfx/Vr.h
 	virtual void RenderParticle(cParticle& p_particle);                                // 0x148: 0x4df7d0 PS2 RenderParticle
 	virtual void RenderParticleSetup(cParticle& p_particle);                                // 0x14c: 0x4df6e0 PS2 RenderParticleSetup
 	virtual void RenderShadowVolume(int);                                         // 0x150: 0x4dffb0

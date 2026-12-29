@@ -1,5 +1,6 @@
 // PLUS: name_tags.h.
 #include "Engine/Vehicles/AI System.h"
+#include "gfx/Vr.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "port/name_tags.h"
 #include "port/player_name.h"
@@ -136,6 +137,147 @@ int Shown(const sTag& p_tag, float p_marginY)
 {
 	return p_tag.lowest - p_tag.y < c_most * p_tag.height && p_tag.y - p_tag.height >= -p_marginY;
 }
+// VR: the weapon ring left of the car, the boost bricks over it, the map to its right: things of a size beside the car, at
+// its own distance, found every frame where the car is drawn.
+Vr::sPlacing s_cards; // the active cards', below the car
+int s_docked;
+
+// The place, the times and the speed: where they were on the panel, at this much of their size.
+const float c_statsSize = 0.7f;
+
+void SmallerStats(cHUD* p_hud)
+{
+	cTextString* texts[9] = {p_hud->pStrings[0]};
+	for (int i = 1; i < 9; i++) {
+		texts[i] = p_hud->pStrings[3 + i]; // 4 to 11
+	}
+	float left = 1.0f, top = 1.0f, right = 0.0f, bottom = 0.0f;
+	auto take = [&](float p_x, float p_y) {
+		left = p_x < left ? p_x : left;
+		right = p_x > right ? p_x : right;
+		top = p_y < top ? p_y : top;
+		bottom = p_y > bottom ? p_y : bottom;
+	};
+	for (cTextString* text : texts) {
+		if (text && text->Text[0]) {
+			take(text->Desc.Position.m_X, text->Desc.Position.m_Y);
+			take(text->Desc.Position.m_X + text->StringWidth, text->Desc.Position.m_Y);
+		}
+	}
+	for (int i = 10; i <= 13; i++) { // the speed's digits, the place's big one
+		if (p_hud->pOverlays[i]) {
+			take(p_hud->pOverlays[i]->Desc.Positions[0].m_X, p_hud->pOverlays[i]->Desc.Positions[0].m_Y);
+			take(p_hud->pOverlays[i]->Desc.Positions[1].m_X, p_hud->pOverlays[i]->Desc.Positions[1].m_Y);
+		}
+	}
+	if (right <= left) {
+		return;
+	}
+	Vr::sPlacing placing = {Vr::c_onPanel, 0, {(left + right) * 0.5f, (top + bottom) * 0.5f}, {0, 0}, c_statsSize};
+	placing.m_to[0] = placing.m_from[0];
+	placing.m_to[1] = placing.m_from[1];
+	for (cTextString* text : texts) {
+		if (text) {
+			Vr::Place(text, placing);
+		}
+	}
+	for (int i = 10; i <= 13; i++) {
+		if (p_hud->pOverlays[i]) {
+			Vr::Place(&p_hud->pOverlays[i]->Desc, placing);
+		}
+	}
+}
+
+void Dock()
+{
+	s_docked = 0;
+	cHUD* hud = Vr::Wanted() ? ThisView() : 0;
+	cObject* car = hud ? (cObject*) hud->pRacer->GetCurrentMobile() : 0;
+	cAtomPhysics* body = car ? car->pPhysicsObject : 0;
+	if (!body || hud->m_manager->HUDMode != HUDModeRace || !hud->pOverlays[14] || !hud->pOverlays[17]) {
+		return;
+	}
+	SmallerStats(hud);
+	Vector before;
+	Quaternion unused;
+	Vector at = *body->GetPosition();
+	body->GetOldPQ(&before, &unused);
+	before -= at;
+	before *= SubFrame::Back();
+	at += before;
+	const cCamera* camera = gpCurrentCamera;
+	Vector local = at;
+	local -= camera->RenderPos;
+	Matrix turn, back;
+	turn = camera->RenderOri;
+	back.Transpose(turn);
+	local *= back;
+	if (!(local.z > 1.0f)) {
+		return;
+	}
+	if (Tour::Mirrored()) {
+		local.x = -local.x;
+	}
+	float marginX = 0.0f, marginY = 0.0f;
+	if (ScreenShape::Get() && ScreenShape::Tiles(camera->WindowCoords.Width)) {
+		float width = (float) camera->WindowCoords.Width, height = (float) camera->WindowCoords.Height;
+		ScreenShape::Fit(marginX, marginY, width, height);
+		marginX /= width;
+		marginY /= height;
+	}
+	const float perX = 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z) * (1.0f + 2.0f * marginX);
+	const float perY = 0.5f / (tanf(camera->VertFOV * 0.5f) * local.z) * (1.0f + 2.0f * marginY);
+	const float middleX = 0.5f + local.x * perX;
+	const float middleY = 0.5f - local.y * perY; // the weapon ring's bottom level with the wheels' middle
+	const float beside = 2.7f;                            // units to either side
+
+	Vr::sPlacing placing = {local.z, 0, {0, 0}, {middleX - beside * perX, middleY}, 2.4f / local.z};
+	const sPoint weapon = *hud->m_manager->GetHUDPosition(0xc);
+	const sPoint ring = *hud->m_manager->GetHUDPosition(0xd);
+	placing.m_from[0] = weapon.m_X + ring.m_X * 0.5f;
+	placing.m_from[1] = weapon.m_Y + ring.m_Y * 0.5f;
+	for (int i = 14; i <= 15; i++) {
+		Vr::Place(&hud->pOverlays[i]->Desc, placing);
+	}
+	const sPoint bricks = *hud->m_manager->GetHUDPosition(6);
+	const sPoint row = *hud->m_manager->GetHUDPosition(7);
+	placing.m_from[0] = bricks.m_X + row.m_X * 0.5f;
+	placing.m_from[1] = bricks.m_Y + row.m_Y * 0.5f;
+	placing.m_to[1] = middleY - (ring.m_Y + row.m_Y) * 0.5f * placing.m_scale - 0.005f;
+	// Nearer the middle of the view than the ring, the bricks are the nearer to the eyes on the same plane, and look it: back a bit.
+	// The size on the view is the same at any depth.
+	placing.m_depth = local.z * 1.15f;
+	for (int i = 3; i <= 8; i++) {
+		Vr::Place(&hud->pOverlays[i]->Desc, placing);
+	}
+	placing.m_depth = local.z;
+	const sOverlayProps& map = hud->pOverlays[17]->Desc;
+	placing.m_from[0] = (map.Positions[0].m_X + map.Positions[1].m_X) * 0.5f;
+	placing.m_from[1] = (map.Positions[0].m_Y + map.Positions[1].m_Y) * 0.5f;
+	placing.m_to[0] = middleX + beside * perX;
+	placing.m_to[1] = middleY;
+	for (int i = 17; i < 26; i++) {
+		if (hud->pOverlays[i]) {
+			Vr::Place(&hud->pOverlays[i]->Desc, placing);
+		}
+	}
+	// The homing missile's "targeting" line under the weapon.
+	cTextString* target = hud->pStrings[15];
+	if (target && target->Text[0]) {
+		placing.m_from[0] = target->Desc.Position.m_X + target->StringWidth * 0.5f;
+		placing.m_from[1] = target->Desc.Position.m_Y;
+		placing.m_to[0] = middleX - beside * perX;
+		placing.m_to[1] = middleY + ring.m_Y * 0.5f * placing.m_scale + 0.005f;
+		Vr::Place(target, placing);
+	}
+	// And the cards' row (DrawCards, its middle near the picture's foot) under the car.
+	s_cards = placing;
+	s_cards.m_from[0] = 0.5f;
+	s_cards.m_from[1] = 0.945f;
+	s_cards.m_to[0] = middleX;
+	s_cards.m_to[1] = middleY + 1.8f * perY;
+	s_docked = 1;
+}
 } // namespace
 
 int On()
@@ -150,6 +292,7 @@ void Set(int p_on)
 
 void DrawDrop()
 {
+	Dock(); // VR, before any of them is drawn
 	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
 	cRaceManager* race = gTheGameManager.pRaceManager;
 	if (!font || !gpCurrentCamera->bViewObjects || !race || race->m_IsReplay) {
@@ -187,7 +330,17 @@ void DrawDrop()
 	cTextureBlends picture;
 	picture.Reset(1);
 	picture.AddLayer(0, ring.Texture.Page, 0, 0);
+	Vr::sPlacing placing; // PLUS: VR: it goes with the weapon ring, without its label
+	const int placed = Vr::Wanted() && Vr::Placed(&hud->pOverlays[14]->Desc, &placing);
+	if (placed) {
+		Vr::Place(&ring, placing);
+	}
 	cRenderer::Instance()->RenderOverlay(&ring, picture);
+	if (placed) {
+		ScreenShape::Side() = 0;
+		ScreenShape::Rise() = 0;
+		return;
+	}
 
 	wchar_t line[96];
 	int length = 0;
@@ -267,6 +420,9 @@ void DrawCards()
 	props.ClipWindow[0] = sPoint(0.0f, 0.0f);
 	props.ClipWindow[1] = sPoint(1.0f, 1.0f);
 	props.Scale = count > 8 ? 0.2f : 0.24f;
+	if (s_docked) {
+		Vr::Under(&s_cards);
+	}
 	for (i = 0; i < count; i++) {
 		char value[Tour::ValueLength];
 		const int working = Tour::Working(hud->pRacer, held[i], value);
@@ -302,6 +458,7 @@ void DrawCards()
 		text->SetPosition(sPoint(left + width * 0.5f, top - font->GetHeight() * props.Scale * tall - 0.004f), 1);
 		text->Render(letters);
 	}
+	Vr::Under(0);
 }
 
 void Draw()

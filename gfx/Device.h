@@ -60,6 +60,10 @@ public:
 	virtual Result LightEnable(ULong p_index, int p_enable) = 0;
 	virtual Result SetTexture(ULong p_stage, Texture* p_texture) = 0;
 	virtual Result SetVertexShader(ULong p_fvf) = 0;
+	// PLUS: VR (Vr.h). The draws that follow are sprites placed in the world: 1: particles; 3: of the screen, p_depth along
+	// the camera's ray (0: at infinity); 5: over the whole view. 0: as usual.
+	// p_x, p_y (kind 3): the pixel of the target that the group of sprites faces the head about.
+	virtual void SetVrSprites(int p_kind, float p_depth = 0.0f, float p_x = 0.0f, float p_y = 0.0f) {}
 	virtual Result SetStreamSource(unsigned int p_stream, VertexBuffer* p_buffer, unsigned int p_stride) = 0;
 	virtual Result SetIndices(IndexBuffer* p_buffer, unsigned int p_baseVertex) = 0;
 	virtual Result ValidateDevice(ULong* p_passes) = 0;

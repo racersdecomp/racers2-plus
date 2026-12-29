@@ -434,7 +434,7 @@ int Bumper(int p_row)
 	for (int p = 0; p < Platform::GamepadCount(); p++) {
 		Platform::sGamepad pad;
 		Platform::ReadGamepad(p, &pad);
-		down |= (pad.m_Buttons[9] ? 1 : 0) | (pad.m_Buttons[10] ? 2 : 0);
+		down |= (pad.m_Buttons[Platform::ePad_LeftShoulder] ? 1 : 0) | (pad.m_Buttons[Platform::ePad_RightShoulder] ? 2 : 0);
 	}
 	const int pressed = down & ~s_down;
 	s_down = down;

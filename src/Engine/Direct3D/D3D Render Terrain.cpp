@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Direct3D/D3D Render Terrain.h"
 #include "Engine/Core/Math Macros.h"
 
@@ -310,7 +311,7 @@ void cDisplay::RenderTerrain(cTerrain2* p_terrain)
 			}
 #endif
 
-			if ((*(unsigned int*) &depth & 0x80000000) == 0) {
+			if ((*(unsigned int*) &depth & 0x80000000) == 0 || Vr::Wanted()) { // PLUS: a head turns: what is behind is drawn too
 				if ((grid->GetTerrainGridVisibility(i >> grid->m_Log2Height, grid->m_HeightMask & i) & 7) == 0) {
 					float distance[3];
 					int lod = maxLod;

@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Game Code/Weather/Sunshine.h"
 
 #include "Engine/Render/Camera.h"
@@ -172,6 +173,9 @@ void cSunFlare::Render()
 
 		for (i = 0; i < 22; i++) {
 			m_Sprite[i]->SetVisibility(0);
+		}
+		if (Vr::Wanted()) {
+			return; // PLUS: a lens flare has no place in front of the eyes
 		}
 
 		gpRenderer->SetNoWorldMatrix();

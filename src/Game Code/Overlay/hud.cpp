@@ -1,5 +1,7 @@
 #include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "port/orbit.h" // PLUS
 #include "Engine/Render/Sub Frame.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Objects/Game Statics.h"
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
@@ -414,6 +416,7 @@ void cHUD::InitialiseObject()
 // FUNCTION: LEGORACERS2 0x42f3f0
 void cHUD::ShutDownObject()
 {
+	Vr::Forget(); // PLUS
 	cPS2SoundInterface* sound = cSoundInterface::GetSoundSystem(1);
 	if (m_pSFXPowerSpin) {
 		sound->SfxRemoveSound(m_pSFXPowerSpin);
@@ -1960,6 +1963,9 @@ void cHUD::UpdateStealWeaponIcons()
 					cHUDManager* mgr = m_manager;
 					sPoint size = *mgr->HUDPositions.GetHUDPosition(0xd);
 					size *= scale;
+					if (Vr::Wanted()) {
+						Vr::Place(&sprite->Desc, distance); // PLUS
+					}
 					sprite->SetSize(size);
 					sprite->SetTextureRect(*gTheGameManager.pOverlayTextureManager->GetTextureRect(7 + player->m_Kind));
 					sprite->SetAlpha(0x7f);
@@ -1986,6 +1992,9 @@ void cHUD::UpdateTarget()
 			cObject* target = car->GetCurrentMobile();
 			if (CalcScreenPosOfObject(target, pos, distance)) {
 				sprite->SetPosition(pos);
+				if (Vr::Wanted()) {
+					Vr::Place(&sprite->Desc, distance); // PLUS
+				}
 				shown = 1;
 			}
 			int place = car->m_pRaceProgress->GetRacePosition();
@@ -2015,10 +2024,13 @@ int cHUD::CalcScreenPosOfObject(cObject* p_object, sPoint& p_screen, float& p_di
 	pCamera->Use();
 	if (p_object->IsVisible() != 0 && p_object->pPhysicsObject != 0) {
 		Vector delta = *p_object->pPhysicsObject->GetPosition();
-		Vector* camPos = (*pCamera).GetPosition();
+		const int orbiting = Orbit::Turned(pCamera); // PLUS: swung round by the right stick
+		Vector* camPos = orbiting ? &pCamera->RenderPos : (*pCamera).GetPosition();
 		delta -= *camPos;
+		Matrix turned;
+		turned = pCamera->RenderOri;
 		Matrix transposed;
-		transposed.Transpose(*(*pCamera).GetRotationMat());
+		transposed.Transpose(orbiting ? turned : *(*pCamera).GetRotationMat());
 		Vector local = delta;
 		local *= transposed;
 		if (fabs(local.z) >= 0.001f) {

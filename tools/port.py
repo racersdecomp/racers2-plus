@@ -243,11 +243,13 @@ def build(args=()):
     if port_resources.write(config()["game"], BUILD):
         cache.unlink(missing_ok=True)
     text = cache.read_text(errors="replace") if cache.exists() else ""
-    wanted = [lib.as_posix(), *(d[2:].replace("=", ":BOOL=") for d in DEFS)]
+    xr = (TOOLS / tc.SDL / "src/video/khronos").as_posix()  # OpenXR's headers (gfx/Vr.cpp)
+    wanted = [lib.as_posix(), xr, *(d[2:].replace("=", ":BOOL=") for d in DEFS)]
     if not (BUILD / "build.ninja").exists() or any(w not in text for w in wanted):
         cache.unlink(missing_ok=True)
         p = cmake(ROOT / "port", BUILD, f"-DLR2_X87={'ON' if X87 else 'OFF'}", f"-DSDL3_LIB={lib.as_posix()}",
-                  f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}", *DEFS)
+                  f"-DLR2_ROLLBACK={'ON' if ROLLBACK else 'OFF'}",
+                  f"-DLR2_XR_INCLUDE={xr}", *DEFS)
         if p:
             print(p.stdout[-1500:] + p.stderr[-3000:])
             return 1

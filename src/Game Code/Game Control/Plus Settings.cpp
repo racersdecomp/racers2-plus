@@ -12,6 +12,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+namespace Vr
+{
+int Wanted(); // gfx/Vr.h
+}
+
 int HasCommandLineSwitch(const char* p_switch); // Window Setup.h, which brings windows.h
 
 namespace PlusSettings
@@ -21,10 +26,10 @@ namespace
 
 const char* const c_names[eCount] = {"uioffset", "width", "height", "framelimit", "drawdistance", "renderer", "sfxvolume",
 	"musicvolume", "detail", "quality", "compression", "windowed", "netname", "slot", "launcher",
-	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo", "nametags"};
+	"alien", "topdown", "mirror", "wideangle", "superspeed", "elo", "nametags", "vr"};
 const int c_ranges[eCount][2] = {{0, c_maxUiOffset}, {0, 16384}, {0, 16384}, {c_noLimit, 1000}, {0, eDistance_Count - 1},
 	{0, eRenderer_D3D8}, {0, 1000}, {0, 1000}, {1, 10}, {1, 10}, {1, 5}, {0, 1}, {0, 575}, {1, 8}, {0, 1},
-	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}, {0, 1}};
+	{0, 1}, {0, 1}, {0, 1}, {0, 1}, {0, 1}, {100, 3000}, {0, 1}, {0, 1}};
 const int c_distances[eDistance_Count] = {150, 400, 750, 8142}; // 750: the original's at the highest detail level
 int s_values[eCount];
 int s_read;
@@ -196,6 +201,14 @@ void ApplyToGame()
 void ApplyFrameLimit()
 {
 	if (Original()) {
+		return;
+	}
+	if (Vr::Wanted()) { // the headset sets the pace (gfx/Vr.cpp); the limit is for while it has not started
+		gfx::VerticalSync() = 0;
+		if (gpDisplayChars) {
+			gpDisplayChars->m_Vsync = 0;
+		}
+		Platform::SetFrameLimit(144);
 		return;
 	}
 	int limit = Get(eFrameLimit) == c_unset ? 0 : Get(eFrameLimit);

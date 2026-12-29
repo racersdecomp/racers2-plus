@@ -7,7 +7,7 @@
 cbuffer PerDraw : register(b0, space1)
 {
 	float4 viewport; // left, top, 2 / width, 2 / height
-	int4 vertexMode; // transformed (0: screen space), lit, local viewer, unused
+	int4 vertexMode; // transformed (0: screen space), lit, local viewer, VR (0: none, 1: the scene, 2: the floating panel, 3: a placed sprite, 5: over the whole view)
 	float4 clipX;    // the columns of world * view * projection (Direct3D's row vectors)
 	float4 clipY;
 	float4 clipZ;
@@ -30,6 +30,13 @@ cbuffer PerDraw : register(b0, space1)
 	float4 texture1X;
 	float4 texture1Y;
 	float4 texture1Z;
+	float4 eyeX;      // VR: the clip x, y and w of an eye, for a camera space point
+	float4 eyeY;
+	float4 eyeW;
+	float4 vrDepth;   // the projection's two numbers for z
+	float4 unproject; // picture to camera space at w 1: x, y; the mirroring
+	float4 place;     // the draw's viewport in the whole picture: size, centre
+	float4 panel;     // half width, half height, distance (a placed sprite: xy its anchor in the picture); a placed sprite's depth (0: at infinity)
 };
 
 struct Light {
@@ -133,6 +140,40 @@ float3 Coordinates(int2 mode, float4 columnX, float4 columnY, float4 columnZ, VS
 	return float3(dot(c, columnX), dot(c, columnY), dot(c, columnZ));
 }
 
+// A camera space point as an eye of a headset sees it.
+float4 Eye(float3 v)
+{
+	float4 p = float4(v, 1.0);
+	float w = dot(p, eyeW);
+	return float4(dot(p, eyeX), dot(p, eyeY), vrDepth.x * w + vrDepth.y, w);
+}
+
+// The flat picture, on a panel before the player: the depth stays the flat one.
+float4 Panel(float4 flat)
+{
+	float2 n = flat.xy / flat.w * place.xy + place.zw;
+	float4 seen = Eye(float3(n * panel.xy, panel.z));
+	return float4(seen.xy, flat.z / flat.w * seen.w, seen.w);
+}
+
+// A sprite of the screen placed in the world, along the camera's ray through it: the depth stays the flat one.
+float4 World(float4 flat)
+{
+	float2 ray = (flat.xy / flat.w * place.xy + place.zw) * unproject.xy;
+	float4 p = float4(ray, 1.0, 0.0);
+	if (panel.w > 0.0) {
+		// about the group's anchor, on a plane square to the line from the head to it
+		float3 anchor = float3(panel.xy * unproject.xy, 1.0) * panel.w;
+		float3 facing = normalize(anchor);
+		float3 right = normalize(cross(float3(0.0, 1.0, 0.0), facing));
+		float3 up = cross(facing, right);
+		float2 off = ray * panel.w - anchor.xy;
+		p = float4(anchor + right * off.x + up * off.y, 1.0);
+	}
+	float w = dot(p, eyeW);
+	return float4(dot(p, eyeX), dot(p, eyeY), flat.z / flat.w * w, w);
+}
+
 VSOut main(VSIn i)
 {
 	VSOut o;
@@ -144,10 +185,16 @@ VSOut main(VSIn i)
 		float4 p = float4(i.pos.xyz, 1.0);
 		float4 clip = float4(dot(p, clipX), dot(p, clipY), dot(p, clipZ), dot(p, clipW));
 		o.pos = clip;
+		if (vertexMode.w == 2) {
+			o.pos = Panel(clip);
+		}
 		float3 position = float3(dot(p, cameraX), dot(p, cameraY), dot(p, cameraZ));
 		float3 normal = float3(dot(i.normal, cameraX.xyz), dot(i.normal, cameraY.xyz), dot(i.normal, cameraZ.xyz));
 		float3 eye = vertexMode.z ? -normalize(position) : float3(0.0, 0.0, -1.0);
 		float3 reflection = 2.0 * dot(eye, normal) * normal - eye;
+		if (vertexMode.w == 1) {
+			o.pos = Eye(position * float3(unproject.z, 1.0, 1.0));
+		}
 		if (vertexMode.y) {
 			Lighting(position, normal, i.diffuse.bgra, i.specular.bgra, o.diffuse, o.specular);
 		}
@@ -159,6 +206,22 @@ VSOut main(VSIn i)
 		float y = 1.0 - (i.pos.y - viewport.y) * viewport.w;
 		float w = i.pos.w > 0.0 ? 1.0 / i.pos.w : 1.0;
 		o.pos = float4(x * w, y * w, i.pos.z * w, w);
+		if (vertexMode.w == 1) {
+			// a particle: its rhw is not the distance's, which the depth value gives back
+			// (negative: behind the car's camera, where a head can look)
+			float off = i.pos.z - vrDepth.x;
+			float away = vrDepth.y / (abs(off) < 0.000001 ? -0.000001 : off);
+			o.pos = Eye(float3(x * away * unproject.x, y * away * unproject.y, away));
+		}
+		else if (vertexMode.w == 2) {
+			o.pos = Panel(o.pos);
+		}
+		else if (vertexMode.w == 3) {
+			o.pos = World(o.pos);
+		}
+		else if (vertexMode.w == 5) {
+			o.pos.xy = (o.pos.xy / o.pos.w * place.xy + place.zw) * 4.0 * o.pos.w; // well past every edge
+		}
 		o.uv0 = float3(coordinates.x == 1 ? i.uv1 : i.uv0, 0.0);
 		o.uv1 = float3(coordinates.z == 1 ? i.uv1 : i.uv0, 0.0);
 	}

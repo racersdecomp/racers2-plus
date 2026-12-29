@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Render/Screen Shape.h"
 #include "Engine/Core/maths.h"
 #include "Engine/Core/Net Play.h" // PLUS
@@ -523,6 +524,9 @@ int cWorldSnowManager::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x46ead0 FOLDED
 void cWorldSnowManager::Render()
 {
+	if (Vr::Wanted()) {
+		return; // PLUS: nothing falls before a headset's eyes
+	}
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Snow[i]->Render();

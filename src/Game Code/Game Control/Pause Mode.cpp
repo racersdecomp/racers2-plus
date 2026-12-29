@@ -1,4 +1,5 @@
 #include "Game Code/Game Control/Tour Control.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Core/Net Play.h"
 #include "port/input.h"
 #include "Engine/Core/Speed Conversion.h"
@@ -165,6 +166,10 @@ void cLegoPauseController::BeginPauseMode(cObject* p_a)
 		desc.Colour = cBGRA(0xff, 0xff, 0xff, 0x80);
 		desc.Transparency = tSubtractiveAlpha;
 		m_pSprite = gOverlayManager.GetOverlay(desc);
+		if (Vr::Wanted()) {
+			const Vr::sPlacing whole = {-1.0f, 0, {0, 0}, {0, 0}, 1.0f}; // PLUS: the world dims all round
+			Vr::Place(&m_pSprite->Desc, whole);
+		}
 		m_pSprite->SetLayer(0);
 	}
 	gTheGameManager.pReverbAreaManager->EnterPauseMode();
@@ -176,6 +181,7 @@ void cLegoPauseController::BeginPauseMode(cObject* p_a)
 // FUNCTION: LEGORACERS2 0x40b850
 void cLegoPauseController::EndPauseMode()
 {
+	Vr::Forget(); // PLUS
 	gTheGameManager.pReverbAreaManager->ExitPauseMode();
 	if (m_pSprite != 0) {
 		m_pSprite->Free();

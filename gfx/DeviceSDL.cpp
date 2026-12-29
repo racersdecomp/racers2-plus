@@ -12,6 +12,7 @@
 // LR2_FRAMEDUMP_DIR (the frame dumps of tools/port.py frames), LR2_GFX_UNLIT=1 (both backends: no lighting, specular or
 // second stage, to compare geometry alone), LR2_GFX_LOSE=<present>[:<failures>] (test: a lost device, see Recover).
 
+#include "gfx/Vr.h" // PLUS
 #include "gfx/Device.h"
 #include "gfx/Frame.h"
 #include "gfx/Pixels.h"
@@ -200,6 +201,13 @@ struct sVertexUniforms {
 	float m_ambient[4];     // w: the power
 	int m_coordinates[4];
 	float m_texture[2][3][4];
+	// PLUS: VR's (m_mode[3]: 0 none, 1 the scene, 2 the floating panel). Vr.h's eye, the depth's two numbers, what
+	// brings a picture point back to camera space, the draw's viewport in the whole picture, and the panel.
+	float m_eyeX[4], m_eyeY[4], m_eyeW[4];
+	float m_depth[4];
+	float m_unproject[4];
+	float m_place[4];
+	float m_panel[4];
 };
 
 struct sLightUniform {
@@ -233,6 +241,9 @@ struct sDraw {
 	sVertexUniforms m_vertexUniforms;
 	sFragmentUniforms m_uniforms;
 	int m_lights; // the light block of a lit draw, or -1
+	int m_vr;     // PLUS: m_mode[3] of an eye's picture
+	float m_p00, m_p11, m_p22, m_p32; // PLUS: the projection's
+	float m_placedAt, m_anchorX, m_anchorY; // PLUS: kind 3's depth, and its anchor in the picture
 	SDL_GPUTextureSamplerBinding m_textures[4]; // 2D of stage 0 and 1, cube of stage 0 and 1
 };
 
@@ -338,8 +349,10 @@ public:
 	cSDLDevice()
 		: m_gpu(0), m_window(0), m_claimed(0), m_windowed(1), m_colour(0), m_depth(0), m_vertexShader(0), m_fragmentShader(0),
 		  m_white(0), m_whiteCube(0), m_vertexBuffer(0), m_indexBuffer(0), m_vertexTransfer(0), m_indexTransfer(0), m_vertexCapacity(0), m_indexCapacity(0), m_presents(0),
-		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true), m_vsync(-1)
+		  m_draws(0), m_pipelinesMade(0), m_lost(0), m_retry(0), m_failures(0), m_told(0), m_loseAt(0), m_loseFailures(0), m_drawFrame(true), m_vsync(-1),
+		  m_vr(0), m_vrSprites(0), m_vrDepth(0.0f), m_vrP00(1.0f), m_vrP11(1.0f), m_vrAnchorX(0.0f), m_vrAnchorY(0.0f), m_eyeWidth(0), m_eyeHeight(0)
 	{
+		m_eyeColour[0] = m_eyeColour[1] = m_eyeDepth[0] = m_eyeDepth[1] = 0;
 		SDL_zero(m_params);
 		// Test: the device counts as lost at this present, and making it again fails this many times ("300" or "300:2").
 		if (const char* lose = getenv("LR2_GFX_LOSE")) {
@@ -355,12 +368,27 @@ public:
 
 	// --- Life
 
+	virtual void SetVrSprites(int p_kind, float p_depth, float p_x, float p_y)
+	{
+		m_vrAnchorX = p_x;
+		m_vrAnchorY = p_y;
+		m_vrSprites = p_kind;
+		m_vrDepth = p_depth;
+	}
+
 	virtual void* Open()
 	{
 		const char* debug = getenv("LR2_GFX_DEBUG");
-		m_gpu = SDL_CreateGPUDevice(
-			SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL | SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_WGSL,
-			debug && debug[0] == '1', NULL);
+		const unsigned int formats = SDL_GPU_SHADERFORMAT_SPIRV | SDL_GPU_SHADERFORMAT_DXIL |
+									 SDL_GPU_SHADERFORMAT_MSL | SDL_GPU_SHADERFORMAT_WGSL;
+		m_vr = Vr::Wanted(); // PLUS
+		if (m_vr && !Vr::Fake()) {
+			m_gpu = Vr::CreateDevice(formats, debug && debug[0] == '1');
+			m_vr = m_gpu != 0;
+		}
+		if (!m_gpu) {
+			m_gpu = SDL_CreateGPUDevice(formats, debug && debug[0] == '1', NULL);
+		}
 		if (!m_gpu) {
 			Log("no GPU device: %s", SDL_GetError());
 			return 0;
@@ -375,6 +403,8 @@ public:
 	virtual void Close()
 	{
 		if (m_gpu) {
+			ReleaseEyes(); // PLUS
+			Vr::Close(m_gpu);
 			SDL_DestroyGPUDevice(m_gpu);
 			m_gpu = 0;
 		}
@@ -588,8 +618,9 @@ public:
 			Finish();
 			return 0;
 		}
-		if (m_claimed && m_vsync != VerticalSync()) { // PLUS: the player has changed it
-			m_vsync = VerticalSync();
+		const int want = Vr::Running() ? 0 : VerticalSync(); // PLUS: a headset sets the pace itself
+		if (m_claimed && m_vsync != want) { // PLUS: the player has changed it
+			m_vsync = want;
 			SDL_SetGPUSwapchainParameters(m_gpu, m_window, SDL_GPU_SWAPCHAINCOMPOSITION_SDR,
 				!m_vsync && SDL_WindowSupportsGPUPresentMode(m_gpu, m_window, SDL_GPU_PRESENTMODE_IMMEDIATE)
 					? SDL_GPU_PRESENTMODE_IMMEDIATE
@@ -626,6 +657,9 @@ public:
 			SDL_BlitGPUTexture(commands, &blit);
 		}
 		Submit(commands);
+		if (m_vr) {
+			Vr::End(); // PLUS
+		}
 		if (!screen) {
 			SDL_WaitForGPUIdle(m_gpu); // hidden or minimised: no wait for the window keeps the frames under way few
 		}
@@ -1936,6 +1970,30 @@ private:
 		state.m_depthClip = transformed;
 		draw.m_pipeline = Pipeline(state);
 		draw.m_viewport = ClampedViewport();
+		if (m_vr) { // PLUS: the scene, or something for the panel
+			const int whole = draw.m_viewport.Width * 2 > m_width && draw.m_viewport.Height * 2 > m_height;
+			const int scene = transformed ? m_projection.m[2][3] != 0.0f : m_vrSprites;
+			draw.m_vr = whole && scene ? 1 : 2;
+			draw.m_p00 = m_projection.m[0][0];
+			draw.m_p11 = m_projection.m[1][1];
+			draw.m_p22 = m_projection.m[2][2];
+			draw.m_p32 = m_projection.m[3][2];
+			if (transformed && m_projection.m[2][3] != 0.0f) {
+				m_vrP00 = draw.m_p00;
+				m_vrP11 = draw.m_p11;
+			}
+			if (m_vrSprites == 3) { // a screen sprite, whose rays are the scene's
+				draw.m_vr = 3;
+				draw.m_p00 = m_vrP00;
+				draw.m_p11 = m_vrP11;
+				draw.m_placedAt = m_vrDepth;
+				draw.m_anchorX = 2.0f * m_vrAnchorX / m_width - 1.0f;
+				draw.m_anchorY = 1.0f - 2.0f * m_vrAnchorY / m_height;
+			}
+			if (m_vrSprites == 5) {
+				draw.m_vr = 5;
+			}
+		}
 		VertexUniforms(draw, transformed);
 		if (draw.m_vertexUniforms.m_mode[1]) {
 			draw.m_lights = LightBlock();
@@ -2177,16 +2235,17 @@ private:
 		return true;
 	}
 
-	SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* p_commands, const sClear* p_clear)
+	SDL_GPURenderPass* BeginPass(SDL_GPUCommandBuffer* p_commands, const sClear* p_clear,
+								 SDL_GPUTexture* p_colour, SDL_GPUTexture* p_depth)
 	{
 		SDL_GPUColorTargetInfo colour;
 		SDL_zero(colour);
-		colour.texture = m_colour;
+		colour.texture = p_colour;
 		colour.load_op = SDL_GPU_LOADOP_LOAD;
 		colour.store_op = SDL_GPU_STOREOP_STORE;
 		SDL_GPUDepthStencilTargetInfo depth;
 		SDL_zero(depth);
-		depth.texture = m_depth;
+		depth.texture = p_depth;
 		depth.load_op = depth.stencil_load_op = SDL_GPU_LOADOP_LOAD;
 		depth.store_op = depth.stencil_store_op = SDL_GPU_STOREOP_STORE;
 		if (p_clear->m_flags & D3DCLEAR_TARGET) {
@@ -2265,8 +2324,104 @@ private:
 		SDL_GPUTransferBuffer* textures =
 			m_uploadArena.empty() ? 0 : Transfer(&m_uploadArena[0], m_uploadArena.size());
 
+		ReplayList(commands, textures, drawable, m_colour, m_depth, 0, 0);
+		if (m_vr) { // PLUS
+			ReplayEyes(commands, drawable);
+		}
+		if (textures) {
+			SDL_ReleaseGPUTransferBuffer(m_gpu, textures);
+		}
+		return commands;
+	}
+
+	// PLUS: the frame once more for each eye of a headset.
+	void ReplayEyes(SDL_GPUCommandBuffer* p_commands, bool p_drawable)
+	{
+		Vr::sFrame frame;
+		if (!Vr::Begin(m_gpu, &frame)) {
+			return;
+		}
+		if (frame.m_width != m_eyeWidth || frame.m_height != m_eyeHeight) {
+			ReleaseEyes();
+			m_eyeWidth = frame.m_width;
+			m_eyeHeight = frame.m_height;
+			for (int i = 0; i < 2; i++) {
+				m_eyeColour[i] = GpuTexture(m_eyeWidth, m_eyeHeight, 1, SDL_GPU_TEXTUREFORMAT_B8G8R8A8_UNORM, 1,
+					SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+				m_eyeDepth[i] =
+					GpuTexture(m_eyeWidth, m_eyeHeight, 1, m_depthFormat, 1, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+			}
+		}
+		if (!m_eyeColour[0] || !m_eyeColour[1] || !m_eyeDepth[0] || !m_eyeDepth[1]) {
+			return;
+		}
+		for (int i = 0; i < 2; i++) {
+			ReplayList(p_commands, 0, p_drawable, m_eyeColour[i], m_eyeDepth[i], &frame.m_eyes[i], frame.m_unit);
+		}
+		Vr::Copy(p_commands, m_eyeColour);
+		for (int i = 0; i < 2 && Vr::Fake(); i++) { // side by side in the window's picture
+			SDL_GPUBlitInfo blit;
+			SDL_zero(blit);
+			blit.source.texture = m_eyeColour[i];
+			blit.source.w = m_eyeWidth;
+			blit.source.h = m_eyeHeight;
+			blit.destination.texture = m_colour;
+			blit.destination.x = i * (m_width / 2);
+			blit.destination.w = m_width / 2;
+			blit.destination.h = m_height;
+			blit.load_op = SDL_GPU_LOADOP_LOAD;
+			blit.filter = SDL_GPU_FILTER_LINEAR;
+			SDL_BlitGPUTexture(p_commands, &blit);
+		}
+	}
+
+	void ReleaseEyes()
+	{
+		for (int i = 0; i < 2; i++) {
+			SDL_ReleaseGPUTexture(m_gpu, m_eyeColour[i]);
+			SDL_ReleaseGPUTexture(m_gpu, m_eyeDepth[i]);
+			m_eyeColour[i] = m_eyeDepth[i] = 0;
+		}
+		m_eyeWidth = m_eyeHeight = 0;
+	}
+
+	// An eye's numbers for a draw.
+	void EyeUniforms(sVertexUniforms& p_out, const sDraw& p_draw, const Vr::sEye& p_eye, float p_unit) const
+	{
+		p_out = p_draw.m_vertexUniforms;
+		p_out.m_mode[3] = p_draw.m_vr;
+		memcpy(p_out.m_eyeX, p_eye.m_x, 16);
+		memcpy(p_out.m_eyeY, p_eye.m_y, 16);
+		memcpy(p_out.m_eyeW, p_eye.m_w, 16);
+		p_out.m_depth[0] = p_draw.m_p22;
+		p_out.m_depth[1] = p_draw.m_p32;
+		const float p00 = p_draw.m_p00 != 0.0f ? p_draw.m_p00 : 1.0f;
+		p_out.m_unproject[0] = 1.0f / (p00 < 0.0f ? -p00 : p00);
+		p_out.m_unproject[1] = p_draw.m_p11 != 0.0f ? 1.0f / p_draw.m_p11 : 1.0f;
+		p_out.m_unproject[2] = p00 < 0.0f ? -1.0f : 1.0f; // a mirrored race
+		const Viewport& view = p_draw.m_viewport;
+		p_out.m_place[0] = (float) view.Width / m_width;
+		p_out.m_place[1] = (float) view.Height / m_height;
+		p_out.m_place[2] = (2.0f * view.X + view.Width) / m_width - 1.0f;
+		p_out.m_place[3] = 1.0f - (2.0f * view.Y + view.Height) / m_height;
+		// 2 m wide, 2 m away.
+		p_out.m_panel[0] = 1.0f * p_unit;
+		p_out.m_panel[1] = 1.0f * p_unit * m_height / m_width;
+		p_out.m_panel[2] = 2.0f * p_unit;
+		p_out.m_panel[3] = p_draw.m_placedAt;
+		if (p_draw.m_vr == 3) {
+			p_out.m_panel[0] = p_draw.m_anchorX;
+			p_out.m_panel[1] = p_draw.m_anchorY;
+		}
+	}
+
+	// The recorded list into p_colour. p_eye: an eye's picture, which the window's uploads have gone before.
+	void ReplayList(SDL_GPUCommandBuffer* commands, SDL_GPUTransferBuffer* textures, bool drawable,
+					SDL_GPUTexture* p_colour, SDL_GPUTexture* p_depth, const Vr::sEye* p_eye, float p_unit)
+	{
 		SDL_GPURenderPass* pass = 0;
 		SDL_GPUCopyPass* copy = 0;
+		sVertexUniforms eye;
 		sClear pending;
 		memset(&pending, 0, sizeof(pending));
 		sLightUniforms none;
@@ -2316,7 +2471,7 @@ private:
 					copy = 0;
 				}
 				if (!pass) {
-					pass = BeginPass(commands, &pending);
+					pass = BeginPass(commands, &pending, p_colour, p_depth);
 					last = 0;
 					memset(&pending, 0, sizeof(pending));
 					SDL_GPUBufferBinding vertices = {m_vertexBuffer, 0};
@@ -2332,13 +2487,21 @@ private:
 				if (!last || last->m_pipeline != draw.m_pipeline) {
 					SDL_BindGPUGraphicsPipeline(pass, draw.m_pipeline);
 				}
-				if (!last || memcmp(&last->m_viewport, &draw.m_viewport, sizeof(draw.m_viewport))) {
+				if (p_eye) {
+					Viewport all = {0, 0, m_eyeWidth, m_eyeHeight, draw.m_viewport.MinZ, draw.m_viewport.MaxZ};
+					SetViewportOf(pass, all);
+				}
+				else if (!last || memcmp(&last->m_viewport, &draw.m_viewport, sizeof(draw.m_viewport))) {
 					SetViewportOf(pass, draw.m_viewport);
 				}
 				if (!last || last->m_stencilRef != draw.m_stencilRef) {
 					SDL_SetGPUStencilReference(pass, (Uint8) draw.m_stencilRef);
 				}
-				if (!last || memcmp(&last->m_vertexUniforms, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms))) {
+				if (p_eye) {
+					EyeUniforms(eye, draw, *p_eye, p_unit);
+					SDL_PushGPUVertexUniformData(commands, 0, &eye, sizeof(eye));
+				}
+				else if (!last || memcmp(&last->m_vertexUniforms, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms))) {
 					SDL_PushGPUVertexUniformData(commands, 0, &draw.m_vertexUniforms, sizeof(draw.m_vertexUniforms));
 				}
 				if (!last || memcmp(&last->m_uniforms, &draw.m_uniforms, sizeof(draw.m_uniforms))) {
@@ -2369,15 +2532,11 @@ private:
 			if (pass) {
 				SDL_EndGPURenderPass(pass);
 			}
-			pass = BeginPass(commands, &pending);
+			pass = BeginPass(commands, &pending, p_colour, p_depth);
 		}
 		if (pass) {
 			SDL_EndGPURenderPass(pass);
 		}
-		if (textures) {
-			SDL_ReleaseGPUTransferBuffer(m_gpu, textures);
-		}
-		return commands;
 	}
 
 	// The list is in a submitted command buffer: forget it.
@@ -2574,6 +2733,11 @@ private:
 	int m_loseFailures;
 	bool m_drawFrame; // PresentWindow
 	int m_vsync; // PLUS: what the swapchain was told
+	int m_vr, m_vrSprites; // PLUS
+	float m_vrDepth, m_vrP00, m_vrP11, m_vrAnchorX, m_vrAnchorY;
+	unsigned int m_eyeWidth, m_eyeHeight;
+	SDL_GPUTexture* m_eyeColour[2];
+	SDL_GPUTexture* m_eyeDepth[2];
 };
 } // namespace
 

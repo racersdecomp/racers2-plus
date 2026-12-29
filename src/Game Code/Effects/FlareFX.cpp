@@ -5,6 +5,8 @@
 #include "Engine/Core/Math Macros.h"
 #include "Engine/Core/Random.h"
 #include "Engine/Render/Render Object.h"
+#include "Engine/Render/Camera.h" // PLUS
+#include "gfx/Vr.h"
 
 // Compiler-generated: the maths.h 2 pi initialiser (0x476f10/0x476f20).
 
@@ -72,6 +74,13 @@ void cEffectFlares::Render()
 				Vector screen;
 				cRenderer::Instance()->TransformAndProject(&node->GetPosition(), &screen.x);
 				float angle = (screen.x + screen.y) * g_pi * 0.5f;
+				if (Vr::Wanted()) {
+					// PLUS: a head turns, and where the car's camera sees a flare says nothing: by where it lies from it instead
+					const Vector* eye = gpCurrentCamera->GetPosition();
+					const float x = node->GetPosition().x - eye->x, z = node->GetPosition().z - eye->z;
+					const float spread = fabsf(x) + fabsf(z);
+					angle = spread > 0.001f ? (x + z) / spread * g_pi * 0.5f : 0.0f;
+				}
 				node->Angle = FloatToInt(angle * (256.0f / (g_pi * 2.0f))) & 0xff;
 				cRenderer* view = cRenderer::Instance();
 				int depth = view->GetZOrder(&node->GetPosition());

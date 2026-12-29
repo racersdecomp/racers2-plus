@@ -1,4 +1,5 @@
 #include "Engine/Core/Net Play.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Auto Save.h" // PLUS
 #include "Game Code/Game Control/Plus Settings.h" // PLUS
@@ -469,7 +470,16 @@ void cOverlayManager::RenderOverlay(int p_front)
 				if (ScreenShape::Get() || PlusSettings::UiOffset() || Touch::Shown()) {
 					ScreenShape::Side() = HudSide(text, text->Desc.Position.m_X, text->Desc.Position.m_Y, ScreenShape::Rise());
 				}
+				// PLUS: VR: one that has a place in the world, letter by letter
+				Vr::sPlacing placing;
+				const int placed = Vr::Wanted() && Vr::Placed(text, &placing);
+				if (placed) {
+					Vr::Under(&placing);
+				}
 				text->Render(state);
+				if (placed) {
+					Vr::Under(0);
+				}
 			}
 		}
 	}

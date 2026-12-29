@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "port/orbit.h" // PLUS
 #include "Engine/Render/Camera.h"
 
 #include "Engine/Core/Description Init.h"
@@ -8,6 +9,11 @@
 
 #include <math.h>
 #include <string.h>
+
+namespace Vr
+{
+int Wanted(); // gfx/Vr.h
+}
 #include "Engine/Terrain/Terrain Oclusion.h"
 #include "Game Code/Front End/Secondary Controls.h"
 #include "Engine/Input/Control Generic.h"
@@ -186,9 +192,11 @@ void cCamera::Use()
 // FUNCTION: LEGORACERS2 0x4ba370
 float cCamera::GetZOrder(const Vector* p_point)
 {
-	const Vector* pos = GetPosition();
-	return (p_point->z - pos->z) * ZDirection.z + (p_point->y - pos->y) * ZDirection.y +
-		   (p_point->x - pos->x) * ZDirection.x;
+	const Vector* pos = Orbit::Turned(this) ? &RenderPos : GetPosition(); // PLUS: the right stick's
+	const float along = (p_point->z - pos->z) * ZDirection.z + (p_point->y - pos->y) * ZDirection.y +
+						(p_point->x - pos->x) * ZDirection.x;
+	// PLUS: a head turns: what is behind the camera is as far off as it is, not out of sight
+	return along < 0.0f && Vr::Wanted() ? -along : along;
 }
 
 // FUNCTION: LEGORACERS2 0x4ba3b0
@@ -230,6 +238,11 @@ void cCamera::SetCameraActive()
 		VertFOV = atanf(tanf(HorizFOV * 0.5f) * ((float) height / width)) * 2.0f;
 	}
 
+	// PLUS: a headset sees further round than the window, so more is drawn and kept from being culled.
+	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width)) {
+		HorizFOV = VertFOV = 2.2f;
+	}
+
 	float halfX = HorizFOV * 0.5f;
 	float halfY = VertFOV * 0.5f;
 	cRenderer::Instance()->SetCurrentViewport(Viewport);
@@ -264,6 +277,14 @@ void cCamera::SetCameraActive()
 	Vector& farPoint = CullingPlanes.Positions[5]; // UNSURE-REF: reference local reproduces original order; author intent unverified
 	farNormal = Vector(0.0f, 0.0f, -1.0f);
 	farPoint = Vector(0.0f, 0.0f, ZBackClip);
+
+	// PLUS: a head turns: nothing is culled for a headset. Every plane goes far out behind itself.
+	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width)) {
+		for (i = 0; i < 6; i++) {
+			const Vector& normal = CullingPlanes.Normals[i];
+			CullingPlanes.Positions[i] = Vector(normal.x * -1000000.0f, normal.y * -1000000.0f, normal.z * -1000000.0f);
+		}
+	}
 
 	cCullingPlanes* world = &TransCullingPlanes;
 	world->pEndNormal = &world->Normals[5];
