@@ -90,9 +90,14 @@ const char* CardName(int p_card);
 const int AboutLength = 96;
 void CardAbout(int p_card, int p_level, char* p_text);
 const char* NextRaceName(int p_race);
-// Each race of a tour has weather and may be mirrored, drawn from the tour's seed: the same for all who race it.
-const char* Conditions(unsigned int p_seed, int p_round, int p_world); // for the shop's line about the next race, "" none
+// Each race of a tour has weather and a sky, and may be mirrored or reversed, drawn from the tour's seed: the same for all who
+// race it.
+const char* Conditions(unsigned int p_seed, int p_round, int p_world, int p_track); // in words, " - RAIN, ..."; "" none
+const char* Now();   // the race that is on, in words, "" for nothing special
+int Race();          // its number, from 1
 int Mirrored();      // this race is: by the tour, or by the cheat
+int Reversed();      // the track is driven the other way round
+const char* SkyModel(const char* p_model); // the sky this race has, in place of the track's
 void AddWeather();   // at the end of a track's loading
 void RemoveWeather(); // before the track is unloaded: the weather is not among its objects
 float EngineUpgrade(int p_player = 0); // the upgrade values of the race setup

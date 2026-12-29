@@ -170,6 +170,8 @@ public:
 	int m_Finished;                  // 0x360
 	int m_LeaderIndex;                  // 0x364 UNSURE-NAME
 	unsigned int m_Withdrawn;           // PLUS: a bit for each racer who has left the race
+	int m_Reversed; // PLUS
+	void Reverse(); // PLUS: the gates are passed in the other order
 	void WithdrawRacer(cCheckPointObjectInfo* p_racer); // PLUS: he is last from now on, and those behind him move up
 	int HasWithdrawn(const cCheckPointObjectInfo* p_racer) const { return m_Withdrawn >> (p_racer - m_Racers) & 1; } // PLUS
 	void UnRegisterObject(cGeneralMobile*); // PS2, dead-stripped; STAND-IN body

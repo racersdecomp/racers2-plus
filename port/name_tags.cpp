@@ -1,4 +1,6 @@
 // PLUS: name_tags.h.
+#include "Engine/Vehicles/AI System.h"
+#include "Game Code/Game Control/Race Start.h"
 #include "port/name_tags.h"
 #include "port/player_name.h"
 #include "port/tour_shop.h"
@@ -231,7 +233,7 @@ void DrawCards()
 {
 	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
 	cRaceManager* race = gTheGameManager.pRaceManager;
-	if (!font || !gpCurrentCamera->bViewObjects || !Tour::Active() || !race || race->m_IsReplay || s_hideCards || gPauseMode.m_Paused) {
+	if (!font || !gpCurrentCamera->bViewObjects || !Tour::Active() || !race || race->m_IsReplay || s_hideCards || gPauseMode.m_Paused || Flyover::Flying()) {
 		return;
 	}
 	cHUD* hud = ThisView();
@@ -423,3 +425,180 @@ void Draw()
 	}
 }
 } // namespace NameTags
+
+namespace
+{
+const int c_points = 600;
+Vector s_line[c_points + 1]; // the middle of the road, from the grid once round and back
+float s_along[c_points + 1];
+int s_line_count;
+
+void BuildLine()
+{
+	s_line_count = 0;
+	cLegoRacer* racer = (cLegoRacer*) gpRaceData->m_pRacer[0];
+	cAISupervisor* road = racer ? racer->m_pAiSupervisor : 0;
+	if (!road || road->m_Count < 1 || !road->m_Sections[0]) {
+		return;
+	}
+	cAISection* section = road->m_Sections[0];
+	int quad = 0;
+	road->FindWhereIAm(&section, &quad, *((cGeneralMobile*) racer->GetCurrentMobile())->GetPosition());
+	const cAISection* first = section;
+	const int firstQuad = quad;
+	int left = 0;
+	while (s_line_count < c_points) {
+		s_line[s_line_count++] = section->m_Quads[quad].m_Pos;
+		if (++quad == 8) {
+			quad = 0;
+			int next = 0;
+			for (int i = 0; i < 8; i++) {
+				const int to = section->m_Next[i];
+				if (to && road->m_Sections[to - 1] && (!next || !road->m_Sections[to - 1]->m_Shortcut)) {
+					next = to;
+					if (!road->m_Sections[to - 1]->m_Shortcut) {
+						break;
+					}
+				}
+			}
+			if (!next) {
+				break;
+			}
+			section = road->m_Sections[next - 1];
+			left = 1;
+		}
+		if (left && section == first && quad >= firstQuad) {
+			break;
+		}
+	}
+	if (s_line_count < 2) {
+		s_line_count = 0;
+		return;
+	}
+	s_line[s_line_count] = s_line[0];
+	s_along[0] = 0.0f;
+	for (int i = 1; i <= s_line_count; i++) {
+		Vector step = s_line[i];
+		step -= s_line[i - 1];
+		s_along[i] = s_along[i - 1] + step.GetLength();
+	}
+}
+
+// The line at a distance from the grid, round and round, smoothed.
+Vector At(float p_distance)
+{
+	Vector sum(0.0f, 0.0f, 0.0f);
+	const float whole = s_along[s_line_count];
+	for (int k = -3; k <= 3; k++) {
+		float d = fmodf(p_distance + 7.0f * (float) k, whole);
+		if (d < 0.0f) {
+			d += whole;
+		}
+		int i = 1;
+		while (i < s_line_count && s_along[i] < d) {
+			i++;
+		}
+		const float span = s_along[i] - s_along[i - 1];
+		Vector point = s_line[i - 1];
+		Vector step = s_line[i];
+		step -= point;
+		point.AddScaled(step, span > 0.0f ? (d - s_along[i - 1]) / span : 0.0f);
+		sum += point;
+	}
+	sum *= 1.0f / 7.0f;
+	return sum;
+}
+} // namespace
+
+float Flyover::Seconds()
+{
+	// The harness compares races with the original's frame for frame.
+	if (getenv("LR2HOOK_LOG") || getenv("LR2HOOK_DOCS")) {
+		return 0.0f;
+	}
+	const int type = gpRaceData->RaceType;
+	return type == tRaceTypeLeague || type == tRaceTypeQuickRace || type == tRaceTypeArcade ? 8.0f : 0.0f;
+}
+
+// The flyover's stage of the start, or one just before it.
+cStartOfRace* Flyover::Flying()
+{
+	cRaceManager* race = gTheGameManager.pRaceManager;
+	if (gTheGameManager.GetGameState() != tGSRace || !race || race->m_State != tRaceManagerStateCountdown || race->m_IsReplay) {
+		return 0;
+	}
+	cStartOfRace* start = race->m_pStartOfRace;
+	return start && start->m_State <= tStartOfRaceStateFlyover && Flyover::Seconds() > 0.0f ? start : 0;
+}
+
+int Flyover::Camera(cCamera* p_camera)
+{
+	cStartOfRace* start = Flying();
+	if (!start) {
+		return 0;
+	}
+	const float time = start->m_State == tStartOfRaceStateFlyover ? start->m_Time : 0.0f;
+	if (time < 0.1f || !s_line_count) {
+		BuildLine();
+	}
+	if (!s_line_count || s_along[s_line_count] < 1.0f) {
+		return 0;
+	}
+	const float u = time / Seconds(), eased = u * u * (3.0f - 2.0f * u);
+	const float at = s_along[s_line_count] * (0.6f * u + 0.4f * eased);
+	Vector eye = At(at - 28.0f), target = At(at + 30.0f);
+	eye.y += 24.0f;
+	target.y += 3.0f;
+	p_camera->PointAtThereFromHere(eye, target, Vector(0.0f, 1.0f, 0.0f));
+	p_camera->Zoom = 90.0f;
+	return 1;
+}
+
+void Flyover::DrawTitle()
+{
+	cFont* font = gTheGameManager.pFontManager ? gTheGameManager.pFontManager->m_pFonts[FontHandleMenuTitle] : 0;
+	if (!font || !gpCurrentCamera->bViewObjects || !Flying()) {
+		return;
+	}
+	static const char* const Worlds[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
+	char name[48];
+	if (gpRaceData->TrackID == 5) {
+		snprintf(name, sizeof(name), "%s BOSS", Worlds[gpRaceData->WorldID]);
+	}
+	else {
+		snprintf(name, sizeof(name), "%s %d", Worlds[gpRaceData->WorldID], gpRaceData->TrackID);
+	}
+	char about[80] = "";
+	if (Tour::Active()) {
+		snprintf(about, sizeof(about), "RACE %d OF %d", Tour::Race(), gpRaceData->NumLeagueRaces);
+	}
+	const char* conditions = Tour::Now();
+	const eOverlayCamera view = (eOverlayCamera) gpCurrentCamera->ViewOverlaysType;
+	const float tall = view != tOverlayCameraFull && gOverlayManager.m_bSplitScreenHorizontal ? 2.0f : 1.0f;
+	cTextureBlends letters;
+	letters.Reset(1);
+	letters.AddLayer(0, 0, 0, 0);
+	cTextString* text = NameTags::String();
+	sTextStringProps props;
+	props.m_font = font;
+	props.TextFlags = 8;
+	props.OverlayCamera = view;
+	props.ClipWindow[0] = sPoint(0.0f, 0.0f);
+	props.ClipWindow[1] = sPoint(1.0f, 1.0f);
+	const char* lines[3] = {about, name, conditions};
+	const float scales[3] = {0.35f, 0.7f, 0.4f};
+	float top = 0.68f;
+	for (int i = 0; i < 3; i++) {
+		if (!lines[i][0]) {
+			continue;
+		}
+		props.Scale = scales[i];
+		props.Colour = cBGRA(i == 2 ? 0xffffd820u : 0xffffffffu);
+		text->Flags = 3;
+		text->Desc = props;
+		text->SetText((unsigned char*) lines[i], 8, 0.0f);
+		text->SetPosition(sPoint(0.5f, top), 1);
+		text->Render(letters);
+		top += font->GetHeight() * props.Scale * tall + 0.005f;
+	}
+}

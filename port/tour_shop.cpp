@@ -598,7 +598,8 @@ sShop Local()
 	shop.races = gpRaceData->NumLeagueRaces;
 	shop.who = !Tour::Couch() ? "" : player ? "PLAYER 2" : "PLAYER 1";
 	shop.next = Tour::NextRaceName(gpRaceData->CurrLeagueRace);
-	shop.sky = Tour::Conditions(shop.seed, shop.round, gpRaceData->LeagueWorldIDs[shop.round]);
+	shop.sky = Tour::Conditions(shop.seed, shop.round, gpRaceData->LeagueWorldIDs[shop.round],
+								 gpRaceData->LeagueTrackIDs[shop.round]);
 	shop.done = Tour::Couch() && !player ? "NEXT PLAYER" : "NEXT RACE";
 	shop.over = 1;
 	return shop;

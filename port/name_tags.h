@@ -15,4 +15,17 @@ void DrawCards(); // a tour's cards along the bottom of each view, lit while the
 void HideCards(int p_hide); // while the pause page of an online race is up, which has them itself
 } // namespace NameTags
 
+class cCamera;
+
+// Before a race: the camera goes once round the track, with the race's name and conditions over it. It runs in the start
+// lights' flyover state (Race Start.cpp); in a game that is not online the accelerator cuts it short.
+class cStartOfRace;
+namespace Flyover
+{
+cStartOfRace* Flying();      // the start it is running in, or 0
+float Seconds();             // 0: this race has none
+int Camera(cCamera* p_camera); // puts the camera where it is now; 0: the flyover is not on
+void DrawTitle();            // over the view of gpCurrentCamera
+} // namespace Flyover
+
 #endif

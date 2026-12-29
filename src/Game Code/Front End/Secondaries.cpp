@@ -477,6 +477,29 @@ void cSecondaryManager::Begin()
 	}
 }
 
+// PLUS: "/race w-t" goes from the start straight into a single race: world 0-4 (Sandy Bay, Arctic, Dino, Mars, Xalax), track 1-4,
+// 5 for the boss. Once: after the race the menus are there as ever.
+void cSecondaryManager::StartSwitchRace()
+{
+	static int s_done = 0;
+	char value[16];
+	int world, track;
+	if (s_done || !HasCommandLineSwitch("/race") || !GetCommandLineSwitchString("/race", value, sizeof(value))) {
+		return;
+	}
+	s_done = 1;
+	if (sscanf(value, "%d-%d", &world, &track) != 2 || world < 0 || world > 4 || track < 1 || track > 5) {
+		return;
+	}
+	gpRaceData->AdventureMode = 0;
+	gpRaceData->GameType = tGameTypeOnePlayer;
+	gpRaceData->RaceType = tRaceTypeQuickRace;
+	gpRaceData->WorldID = world;
+	gpRaceData->TrackID = track;
+	gTheGameManager.pMenuManager->ClearMenuStack();
+	StartTheRace(1);
+}
+
 // FUNCTION: LEGORACERS2 0x427a00
 int cSecondaryManager::UpdateObject(float p_time)
 {
@@ -523,6 +546,9 @@ int cSecondaryManager::UpdateObject(float p_time)
 				StartMenu(message);
 				if (message == tMenuBootCheckSpace) {
 					CheckMemCardSpace();
+				}
+				else {
+					StartSwitchRace(); // PLUS
 				}
 			}
 		}

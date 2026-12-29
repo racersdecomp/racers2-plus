@@ -1,3 +1,5 @@
+#include "port/name_tags.h" // PLUS
+#include "Engine/Core/Net Play.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
@@ -591,9 +593,33 @@ int cStartOfRace::UpdateObject(float p_time)
 		m_pLights->Begin(0);
 		m_State = tStartOfRaceStateFlyover;
 		m_Time = 0.0f;
+		m_Held = 1; // PLUS
+		if (!gTheGameManager.pRaceManager->m_IsReplay && Flyover::Seconds() > 0.0f) {
+			gTheGameManager.SetCamerasActive(); // PLUS: the flyover is seen
+		}
 		break;
 	case tStartOfRaceStateFlyover:
 		m_Time = p_time + m_Time;
+		// PLUS: the flyover. Offline a fresh press of an accelerator ends it.
+		if (!gTheGameManager.pRaceManager->m_IsReplay && Flyover::Seconds() > 0.0f) {
+			int held = 0;
+			if (!NetRacers()) {
+				for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
+					cLegoRacer* player = (cLegoRacer*) gpRaceData->m_pRacer[i];
+					if (player->GetRacerControl() == tRacerControlHuman) {
+						held |= player->GetControlData(0)->m_Buttons[1] & 1;
+					}
+				}
+			}
+			const int skip = held && !m_Held && m_Time > 0.5f;
+			m_Held = held;
+			if (m_Time < Flyover::Seconds() && !skip) {
+				break;
+			}
+			for (i = 0; i < gpRaceData->NumberOfRacers; i++) {
+				((cLegoRacer*) gpRaceData->m_pRacer[i])->m_SnapCamera = 1;
+			}
+		}
 		if (m_Time >= RS_StartDelay) {
 			gTheGameManager.SetCamerasActive();
 			m_Time = 0.0f;

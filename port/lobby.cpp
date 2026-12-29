@@ -110,7 +110,7 @@ TourShop::sShop MyShop()
 	static const char* const Names[5] = {"SANDY BAY", "ARCTIC", "DINO", "MARS", "XALAX"};
 	const sRace& race = series.races[series.round];
 	shop.next = race.world == tWorldXalax && race.track == 5 ? "XALAX ARENA" : Names[race.world];
-	shop.sky = Tour::Conditions(series.seed, series.round, race.world);
+	shop.sky = Tour::Conditions(series.seed, series.round, race.world, race.track);
 	shop.done = "DONE";
 	shop.over = 0;
 	return shop;

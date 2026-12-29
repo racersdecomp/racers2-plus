@@ -1,6 +1,7 @@
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/AI/Berg AI.h"
 #include "Engine/Vehicles/AI System.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 #include "Engine/Render/Camera.h"
 
 #include "Engine/Direct3D/D3D Buffers.h"
@@ -369,6 +370,20 @@ void cAISection::InitialiseObject()
 
 	for (i = 0; i < 8; i++) {
 		m_Quads[i] = desc->m_Quads[i];
+	}
+
+	if (Tour::Reversed()) { // PLUS: the same road, driven the other way
+		for (i = 0; i < 8; i++) {
+			int next = m_Next[i];
+			m_Next[i] = m_Prev[i];
+			m_Prev[i] = next;
+			sAIQuadRec& quad = m_Quads[i];
+			quad = desc->m_Quads[7 - i];
+			quad.m_Dir *= -1.0f;
+			float width = quad.m_Width0;
+			quad.m_Width0 = quad.m_Width1;
+			quad.m_Width1 = width;
+		}
 	}
 
 	if (!cApplication::GetApp()->IsEditor()) {

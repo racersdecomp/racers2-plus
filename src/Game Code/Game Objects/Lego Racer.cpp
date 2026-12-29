@@ -1,3 +1,4 @@
+#include "port/name_tags.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -269,8 +270,18 @@ void cLegoRacer::InitialiseObject()
 		if (m_RacerType == tRacerTypeMarsBoss) {
 			position.y = position.y + 10.0f;
 		}
+		Quaternion rotation = start->m_Rot;
+		if (mode == tGSRace && Tour::Reversed()) { // PLUS: the grid, turned half round about the start line
+			cCheckPointSupervisor* gates = gTheGameManager.pRaceManager->m_pCheckPointSupervisor;
+			cCheckPoint* line = gates->m_CheckPoints[gates->m_Start - 1];
+			if (line) {
+				position.x = 2.0f * line->GetGateCentre().x - position.x;
+				position.z = 2.0f * line->GetGateCentre().z - position.z;
+				rotation = Quaternion(Vector(start->m_Rot.V.z, start->m_Rot.R, -start->m_Rot.V.x), -start->m_Rot.V.y);
+			}
+		}
 		SetPosition(position, 1);
-		SetOrientation(start->m_Rot, 1);
+		SetOrientation(rotation, 1);
 		if (mode == tGSRace) {
 			cGeneralMobile* driver = (cGeneralMobile*) m_pCurrentMobile;
 			m_pRaceProgress = gTheGameManager.pRaceManager->m_pCheckPointSupervisor->RegisterObject(driver, 1);
@@ -615,6 +626,11 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 {
 	if (cCinematicDirector::Instance()->GetViewportState(NetLocalRacer() < 0 ? m_RacerID : 0) == tViewportDirected) {
 		return 0;
+	}
+	if (Flyover::Camera(p_camera)) { // PLUS
+		m_SnapCamera = 1;
+		p_result = 1;
+		return 1;
 	}
 	if (PlusPlane::Camera(this, p_camera)) { // PLUS
 		p_result = 1;

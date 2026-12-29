@@ -259,6 +259,7 @@ public:
 	void SetNewLanguage(int p_index);
 	void DestroyStuffNeededForCDCheck();
 	void StartTheRace(int p_a);
+	void StartSwitchRace(); // PLUS: /race
 	void FindAndStoreAvailableScreenReses();
 	void ResetCameraViewport();
 	void FindKeyboardLayoutType();

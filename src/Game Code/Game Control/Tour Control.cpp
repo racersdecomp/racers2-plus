@@ -22,6 +22,7 @@
 #include "Game Code/Weapons/Lego Weapons.h"
 #include "Game Code/Weapons/Weapons Manager.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
@@ -557,43 +558,133 @@ namespace
 {
 enum { eClear, eRain, eSnow };
 
-// Half the races are clear; a third are mirrored. No rain over the Arctic's snow.
-void Draw(unsigned int p_seed, int p_round, int p_world, int& p_weather, int& p_mirrored)
+struct sConditions {
+	int weather, mirrored, reversed;
+	int sky; // the world's first or second; -1: the track's own
+};
+
+// Half the races are clear; a third are mirrored and a third run backwards. No rain over the Arctic's snow, and no weather on Mars or in Xalax, where neither shows. Each world but
+// Xalax has a second sky; the Dino one is rain cloud, so rain always has it.
+sConditions Draw(unsigned int p_seed, int p_round, int p_world, int p_track)
 {
 	unsigned int random = p_seed + 0x6c8e9cf5u * (unsigned int) (p_round + 1);
 	random ^= random >> 15;
 	random *= 0x2c1b3c6du;
 	random ^= random >> 13;
-	const unsigned int sky = random % 4;
-	p_weather = sky == 2 ? (p_world == tWorldArctic ? eSnow : eRain) : sky == 3 ? eSnow : eClear;
-	p_mirrored = (random >> 8) % 3 == 0;
+	const unsigned int roll = random % 4;
+	sConditions drawn;
+	drawn.weather = roll == 2 ? (p_world == tWorldArctic ? eSnow : eRain) : roll == 3 ? eSnow : eClear;
+	if (p_world == tWorldMars || p_world == tWorldXalax) {
+		drawn.weather = eClear;
+	}
+	drawn.mirrored = (random >> 8) % 3 == 0;
+	// Not the boss races' tracks; on the Arctic's second the drivers cannot get round backwards.
+	drawn.reversed = (random >> 16) % 3 == 0 && p_track <= 4 && !(p_world == tWorldArctic && p_track == 2);
+	drawn.sky = p_world == tWorldXalax ? -1 : p_world == tWorldDino && drawn.weather == eRain ? 1 : (int) (random >> 24 & 1);
+	return drawn;
 }
 
-// The race that is on; 0: it is not a tour's.
-int Drawn(int& p_weather, int& p_mirrored)
+// The race that is on. A switch forces each: /weather 1 or 2, /sky 0 or 1, /reverse.
+sConditions Drawn()
 {
-	if (!Tour::Active()) {
-		return 0;
+	sConditions drawn = {eClear, 0, 0, -1};
+	if (Tour::Active()) {
+		const unsigned int seed = s_Net ? s_NetSeed : Tour::Seed();
+		drawn = Draw(seed, s_Net ? s_NetRound : gpRaceData->CurrLeagueRace, gpRaceData->WorldID, gpRaceData->TrackID);
 	}
-	const unsigned int seed = s_Net ? s_NetSeed : Tour::Seed();
-	Draw(seed, s_Net ? s_NetRound : gpRaceData->CurrLeagueRace, gpRaceData->WorldID, p_weather, p_mirrored);
-	return 1;
+	if (HasCommandLineSwitch("/weather")) {
+		drawn.weather = GetCommandLineSwitchInt("/weather");
+	}
+	if (HasCommandLineSwitch("/sky")) {
+		drawn.sky = GetCommandLineSwitchInt("/sky");
+	}
+	drawn.reversed |= HasCommandLineSwitch("/reverse") != 0;
+	return drawn;
+}
+
+int Same(const char* p_a, const char* p_b) // whatever the case
+{
+	while (*p_a && toupper((unsigned char) *p_a) == toupper((unsigned char) *p_b)) {
+		p_a++;
+		p_b++;
+	}
+	return !*p_a && !*p_b;
+}
+
+// The two sky models of each world that has two.
+const char* const Skies[4][2] = {{"SANDYBOX.MD2", "SANDYBOX_ALT.MD2"}, {"ARCTIC_SKYBOX.MD2", "ARCTIC_SKYBOXDRK.MD2"},
+								 {"ADVENTURERS.MD2", "ADVENTURERS_RAIN.MD2"}, {"LOM_SKYBOX.MD2", "LOMNIGHT_SKYBOX.MD2"}};
+} // namespace
+
+namespace
+{
+const char* Words(const sConditions& p_drawn, int p_world)
+{
+	static char s_text[64];
+	const sConditions& drawn = p_drawn;
+	const char* sky = 0;
+	if (drawn.sky == 1) {
+		sky = p_world == tWorldSandyBay ? "SUNSET" : p_world == tWorldArctic ? "OVERCAST" : p_world == tWorldMars ? "NIGHT"
+			: drawn.weather != eRain ? "STORM CLOUDS" : 0;
+	}
+	const char* parts[4] = {drawn.weather == eRain ? "RAIN" : drawn.weather == eSnow ? "SNOW" : 0, sky,
+							drawn.mirrored ? "MIRRORED" : 0, drawn.reversed ? "REVERSED" : 0};
+	s_text[0] = 0;
+	for (int i = 0; i < 4; i++) {
+		if (parts[i]) {
+			strcat(s_text, s_text[0] ? ", " : " - ");
+			strcat(s_text, parts[i]);
+		}
+	}
+	return s_text;
 }
 } // namespace
 
-const char* Tour::Conditions(unsigned int p_seed, int p_round, int p_world)
+const char* Tour::Conditions(unsigned int p_seed, int p_round, int p_world, int p_track)
 {
-	static const char* const Names[3][2] = {{"", " - MIRRORED"}, {" - RAIN", " - RAIN, MIRRORED"}, {" - SNOW", " - SNOW, MIRRORED"}};
-	int weather, mirrored;
-	Draw(p_seed, p_round, p_world, weather, mirrored);
-	return Names[weather][mirrored];
+	return Words(Draw(p_seed, p_round, p_world, p_track), p_world);
+}
+
+const char* Tour::Now()
+{
+	sConditions drawn = Drawn();
+	drawn.mirrored = Mirrored();
+	const char* text = Words(drawn, gpRaceData->WorldID);
+	return *text ? text + 3 : text;
+}
+
+int Tour::Race()
+{
+	return (s_Net ? s_NetRound : gpRaceData->CurrLeagueRace) + 1;
 }
 
 int Tour::Mirrored()
 {
-	int weather, mirrored = 0;
-	Drawn(weather, mirrored);
-	return mirrored || ((gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1);
+	return Drawn().mirrored || ((gTheGameManager.pSecondaryManager->m_pCheatDetector->m_CheatsActivated >> tLegoCheatMirrorMode) & 1);
+}
+
+int Tour::Reversed()
+{
+	return Drawn().reversed;
+}
+
+const char* Tour::SkyModel(const char* p_model)
+{
+	static char s_name[0x80];
+	const int sky = Drawn().sky;
+	if (sky < 0 || sky > 1 || strlen(p_model) >= sizeof(s_name) - 24) {
+		return p_model;
+	}
+	strcpy(s_name, p_model);
+	char* file = strrchr(s_name, '\\');
+	file = file ? file + 1 : s_name;
+	for (int i = 0; i < 4; i++) {
+		if (Same(file, Skies[i][0]) || Same(file, Skies[i][1])) {
+			strcpy(file, Skies[i][sky]);
+			return s_name;
+		}
+	}
+	return p_model;
 }
 
 namespace
@@ -612,8 +703,8 @@ void Tour::RemoveWeather()
 
 void Tour::AddWeather()
 {
-	int weather, mirrored;
-	if (!Drawn(weather, mirrored) || weather == eClear) {
+	const int weather = Drawn().weather;
+	if (weather == eClear) {
 		return;
 	}
 	// No layer of the track has it, so the track's unloading leaves it: RemoveWeather.

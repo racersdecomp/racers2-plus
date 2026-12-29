@@ -416,8 +416,12 @@ Who drives up to one takes off (`Plus Plane.cpp`; places and speeds in its table
 - **What the car has** shows on the HUD (the three stats; the cards as a row of marks along the bottom) and on the pause page (the cards and what
   they do). A card's mark stands up lit while it works, with what it is worth where that varies: the engine's factor (CLEAN RUN, HOARDER), places
   further back (LUCKY DIP, LUCKY BRICKS), the shot count (DOUBLE SHOT), seconds to wait (oil, ice, MARS SHIELD), else the level.
-- **Weather and mirroring** are drawn for each race from the tour's seed: rain or snow (snow for rain in the Arctic) half of the time, mirrored
-  a third of the time. The shop names both for the next race.
+- **Conditions** are drawn for each race from the tour's seed, and the shop names them for the next one. Rain or snow (snow for rain in
+  the Arctic) half of the time, but none on Mars or in Xalax, where neither shows. Mirrored a third of the time, and reversed (the
+  track driven the other way round) a third of the time, except boss tracks and Arctic 2. Each world but Xalax also has a second sky:
+  sunset, overcast, storm clouds or night.
+- **Flyover.** Before a single race, a series race or a tour race the camera goes round the track for 8 s, under the track's name and
+  the race's conditions. Offline, pressing accelerate ends it.
 - **Cards** all change how a race is driven; the plain numbers are the three stats. Levels held at most in brackets.
   - TURBO (boost meter fills by itself in 60 / 30 / 20 s, 3), OIL SLICK and ICE SPIKES (one drops behind the car by itself, with a weapon held or not, once in
     8 / 4 / 2.7 s while it drives; with both they take turns, 3 each), MARS SHIELD (a weapon hit is blocked, then 12 / 6 s before the next, 2). In the air oil and ice wait

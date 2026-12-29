@@ -1,4 +1,5 @@
 #include "Engine/Terrain/Skybox.h"
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include "Engine/Render/Render Object.h"
 
@@ -13,7 +14,7 @@ cSkyBox::cSkyBox(sInitSkyBox* p_desc) : cObject(tSkyBox, p_desc, 0), m_EnvTextur
 	}
 
 	Quaternion rot(Vector(0, 0, 0), 1.0f);
-	CreateRenderObject(p_desc->m_Model, &Vector(0, 0, 0), &rot, 1);
+	CreateRenderObject(sFileName(Tour::SkyModel(p_desc->m_Model.Name)), &Vector(0, 0, 0), &rot, 1); // PLUS: a race may have the other sky
 }
 
 // SYNTHETIC: LEGORACERS2 0x4e8f60

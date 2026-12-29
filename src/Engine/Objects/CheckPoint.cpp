@@ -9,6 +9,7 @@
 #include "Game Code/AI/Berg AI.h"
 #include "Engine/Core/Math Macros.h"
 #include "Engine/Core/Net Play.h" // PLUS
+#include "Game Code/Game Control/Tour Control.h" // PLUS
 
 #include <math.h>
 #include <stdio.h>
@@ -177,7 +178,7 @@ cCheckPointSupervisor::cCheckPointSupervisor(sInitCheckPointSupervisor& p_desc)
 	  m_Count(p_desc.m_Count),
 	  m_Start(p_desc.m_Start),
 	  m_RacerCount(0), m_HumanCount(0), m_Finished(0), m_LeaderIndex(0),
-	  m_Withdrawn(0)
+	  m_Withdrawn(0), m_Reversed(0)
 {
 	for (int i = 0; i < 50; i++) {
 		m_CheckPoints[i] = 0;
@@ -234,6 +235,43 @@ void cCheckPointSupervisor::ResetCheckPointSystem()
 	m_Withdrawn = 0; // PLUS
 }
 
+// PLUS: every link between gates turned round. The start line stays the lap line.
+void cCheckPointSupervisor::Reverse()
+{
+	int next[50][4] = {};
+	float weight[50][4] = {};
+	int i, j, k;
+	for (i = 0; i < m_Count; i++) {
+		if (!m_CheckPoints[i]) {
+			return; // not all here yet
+		}
+	}
+	for (i = 0; i < m_Count; i++) {
+		for (j = 0; j < 4; j++) {
+			int to = m_CheckPoints[i]->m_Next[j];
+			if (to) {
+				for (k = 0; k < 4 && next[to - 1][k]; k++) {
+				}
+				if (k < 4) {
+					next[to - 1][k] = i + 1;
+					weight[to - 1][k] = m_CheckPoints[i]->m_Weight[j];
+				}
+			}
+		}
+	}
+	for (i = 0; i < m_Count; i++) {
+		cCheckPoint* cp = m_CheckPoints[i];
+		for (j = 0; j < 4; j++) {
+			cp->m_Next[j] = next[i][j];
+			cp->m_Weight[j] = weight[i][j];
+		}
+		if (i + 1 != m_Start) {
+			cp->m_Progress = 1.0f - cp->m_Progress;
+		}
+	}
+	m_Reversed = 1;
+}
+
 // PLUS
 void cCheckPointSupervisor::WithdrawRacer(cCheckPointObjectInfo* p_racer)
 {
@@ -264,6 +302,10 @@ int cCheckPointSupervisor::UpdateObject(float p_time)
 	static int RacePositions[8]; // racer indices in race order (0x67a048; PS2 function-local RacePositions)
 	if (!m_Count) {
 		return 0;
+	}
+
+	if (!m_Reversed && Tour::Reversed()) { // PLUS
+		Reverse();
 	}
 
 	if (cCheckPointSupervisor::VisualisationOn) {

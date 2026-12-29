@@ -212,6 +212,7 @@ public:
 	float m_Time;          // 0x5c
 	cStartLightsManager* m_pLights; // 0x60
 	cEventList* m_pScript;  // 0x64 UNSURE-NAME: the intro script, from GetStartOfRaceScript
+	int m_Held;             // PLUS: an accelerator was down in the flyover's last tick
 };
 
 #endif // STARTLIGHTS_H
