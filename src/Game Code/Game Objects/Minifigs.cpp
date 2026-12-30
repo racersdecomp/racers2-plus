@@ -469,11 +469,20 @@ void cLegoMiniFig::ForceMinifigPosition(const Vector& p_pos)
 // FUNCTION: LEGORACERS2 0x44f820
 void cLegoMiniFig::DoSeatPositionThing(Vector* p_pos)
 {
+	Vector seat; // PLUS: GetSeat, for cockpit.h
+	Quaternion rot;
+	GetSeat(p_pos, seat, rot);
+	m_pBody->SetPosition(seat);
+	m_pBody->SetOrientation(rot);
+}
+
+void cLegoMiniFig::GetSeat(const Vector* p_base, Vector& p_pos, Quaternion& p_rot)
+{
 	Quaternion rot = *m_pRacer->GetOrientation();
 	Vector seat;
 	if (PlusPlane::Seat(m_pRacer, seat, rot)) { // PLUS
-		m_pBody->SetPosition(seat);
-		m_pBody->SetOrientation(rot);
+		p_pos = seat;
+		p_rot = rot;
 		return;
 	}
 	sInitRacerData* entry = &gpRaceData->RacerData[m_pRacer->m_RacerID];
@@ -488,13 +497,13 @@ void cLegoMiniFig::DoSeatPositionThing(Vector* p_pos)
 		rot *= turn; // PLUS
 	}
 	pos *= matrix;
-	if (!p_pos) {
-		p_pos = m_pRacer->GetPosition();
+	if (!p_base) {
+		p_base = m_pRacer->GetPosition();
 	}
 
-	pos += *p_pos;
-	m_pBody->SetPosition(pos);
-	m_pBody->SetOrientation(rot);
+	pos += *p_base;
+	p_pos = pos;
+	p_rot = rot;
 }
 
 // FUNCTION: LEGORACERS2 0x44f920

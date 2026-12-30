@@ -1,5 +1,6 @@
 #include "port/name_tags.h" // PLUS
 #include "gfx/Vr.h" // PLUS
+#include "port/cockpit.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -625,6 +626,7 @@ void cLegoRacer::StartSequenceInitiated()
 // FUNCTION: LEGORACERS2 0x449750
 int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float p_distance, float p_height, float p_lookUp, float p_eyeUp)
 {
+	Cockpit::Leave(p_camera); // PLUS
 	if (cCinematicDirector::Instance()->GetViewportState(NetLocalRacer() < 0 ? m_RacerID : 0) == tViewportDirected) {
 		return 0;
 	}
@@ -634,6 +636,11 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 		return 1;
 	}
 	if (PlusPlane::Camera(this, p_camera)) { // PLUS
+		p_result = 1;
+		return 1;
+	}
+	if (Cockpit::Camera(this, p_camera)) { // PLUS
+		m_SnapCamera = 1; // the chase camera takes over at once
 		p_result = 1;
 		return 1;
 	}

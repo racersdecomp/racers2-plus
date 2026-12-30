@@ -22,6 +22,7 @@ enum eSetting {
 	eElo,                // online: this player's rating (port/rating.h)
 	eNameTags,           // 0: no names above the other players' cars (port/name_tags.h)
 	eVr,                 // 1: in a headset (gfx/Vr.h)
+	eCockpit,            // 1: VR: the race from the driver's seat (port/cockpit.h)
 	eCount
 };
 enum { eRenderer_SDL, eRenderer_D3D8 };

@@ -52,12 +52,15 @@ int RuntimeLoader(char* p_path, unsigned int p_size)
 
 #endif
 
-// The chase camera stays as the game has it, the head where it is. A car is a toy seen from a chair.
+int s_seated;
+
+// The chase camera stays as the game has it, the head where it is. A car is a toy seen from a chair; from its own seat it
+// is of a size to sit in.
 float Unit()
 {
-	const char* scale = getenv("LR2_VR_SCALE");
+	const char* scale = getenv(s_seated ? "LR2_VR_SEAT_SCALE" : "LR2_VR_SCALE");
 	float unit = scale ? (float) atof(scale) : 0.0f;
-	return unit > 0.0f ? unit : 6.0f;
+	return unit > 0.0f ? unit : s_seated ? 2.0f : 6.0f;
 }
 
 // p_x, p_y, p_z, p_q: the eye's place (metres) and turn as OpenXR has them (y up, -z ahead); p_tan: left, right, up, down.
@@ -631,6 +634,11 @@ void End()
 		EndXr();
 	}
 #endif
+}
+
+void Seated(int p_seated)
+{
+	s_seated = p_seated != 0;
 }
 
 int Running()

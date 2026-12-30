@@ -1,3 +1,4 @@
+#include "port/cockpit.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Game Code/Game Objects/Plus Brick Walker.h" // PLUS
 #include "Game Code/Game Objects/Plus Chop.h" // PLUS
@@ -1660,6 +1661,7 @@ void cCarShellManager::FatalIfShutdown()
 void cCarShellManager::InitialiseObject(cLegoCar* p_car)
 {
 	FatalIfInitialised();
+	m_plusSeatRise = 0.0f; // PLUS
 	m_minBounds = Vector(-2.0f, 0.0f, -2.0f);
 	m_maxBounds = Vector(2.0f, 3.0f, 2.0f);
 	m_pCarCollObject = p_car->pCollObject;
@@ -1677,6 +1679,28 @@ void cCarShellManager::InitialiseObject(cLegoCar* p_car)
 		scOBox box;
 		box.BuildBoundingBox(m_ppItems, m_Count, &low, &high);
 		m_plusHalfWidth = box.m_Half.x + (box.m_Centre.x < 0.0f ? -box.m_Centre.x : box.m_Centre.x);
+	}
+	if (p_car->m_pRacer) {
+		// PLUS: a closed cab has no window to look out of: the eyes go up till nothing stands before them
+		Vector seat = gpRaceData->RacerData[p_car->m_pRacer->m_RacerID].SeatPos;
+		seat += Vector(0.0f, 0.2f, -0.1f);
+		const float usual = seat.y + Cockpit::c_eyes;
+		float eyes = usual;
+		for (int pass = 0; pass < 4; pass++) {
+			for (int i = 0; i < m_Count; i++) {
+				if (!m_ppItems[i] || !m_ppItems[i]->m_pModel) {
+					continue;
+				}
+				scOBox piece;
+				m_ppItems[i]->GetOBox(piece);
+				const Vector low = piece.GetPmin(), high = piece.GetPmax();
+				if (low.x < seat.x + 0.4f && high.x > seat.x - 0.4f && low.z < seat.z + 3.0f && high.z > seat.z - 0.2f &&
+					low.y < eyes + 0.2f && high.y > eyes - 0.2f) {
+					eyes = high.y + 0.35f;
+				}
+			}
+		}
+		m_plusSeatRise = eyes - usual > 3.0f ? 3.0f : eyes - usual;
 	}
 	pCollisionSystem->ChangeShell(m_pCarCollObject, m_pBoundsShell);
 	cCollisionSystem::DisableCollisions((cCollisionObject*) m_pCarCollObject);

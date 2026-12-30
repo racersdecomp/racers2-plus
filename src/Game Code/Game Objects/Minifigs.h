@@ -150,6 +150,8 @@ public:
 	void ChangeMiniFigMode(int p_state);
 	void ForceMinifigPosition(const Vector& p_pos);
 	void DoSeatPositionThing(Vector* p_pos);
+	// PLUS: where the figure sits in a car that is at p_base (0: where its racer is), and how
+	void GetSeat(const Vector* p_base, Vector& p_pos, Quaternion& p_rot);
 	void PositionFigHead();
 	void ModeInitDriving();
 	void ModeDriving(float p_time);

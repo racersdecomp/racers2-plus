@@ -41,6 +41,8 @@ int Begin(SDL_GPUDevice* p_gpu, sFrame* p_frame);
 void Copy(SDL_GPUCommandBuffer* p_commands, SDL_GPUTexture* const p_eyes[2]);
 void End(); // after p_commands has been submitted
 int Running(); // the headset sets the pace
+// The view is from a car's seat: the car is of a size to sit in, and no longer a toy.
+void Seated(int p_seated);
 
 // A sprite of the screen that belongs in the world, keyed by its sOverlayProps until Forget.
 struct sPlacing {

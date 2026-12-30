@@ -1,3 +1,4 @@
+#include "port/cockpit.h" // PLUS
 #include "Game Code/Game Objects/Plus Special.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Engine/Objects/GenMobile.h"
@@ -96,7 +97,7 @@ void cGeneralMobile::RelinkToOcclusion(cOcclusionDeterminer* p_a)
 void cGeneralMobileFadable::Render()
 {
 	if (pRenderObject && (m_RenderInAllCameras || gpCurrentCamera == m_pRenderCam)) {
-		if (PlusSpecial::Draw(this)) {
+		if (Cockpit::Hides(this) || PlusSpecial::Draw(this)) {
 			return; // PLUS
 		}
 

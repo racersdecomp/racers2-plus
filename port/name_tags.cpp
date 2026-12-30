@@ -2,6 +2,7 @@
 #include "Engine/Vehicles/AI System.h"
 #include "Engine/Collision/scShell.h" // PLUS
 #include "gfx/Vr.h"
+#include "port/cockpit.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "port/name_tags.h"
 #include "port/player_name.h"
@@ -232,6 +233,23 @@ void DockBonus(cHUD* p_hud, Vr::sPlacing p_placing, float p_right, float p_mapSi
 	}
 }
 
+void PlaceBox(cTextBox* p_box, const Vr::sPlacing& p_placing)
+{
+	for (cOverlay* overlay : p_box->pOverlay) {
+		if (overlay) {
+			Vr::Place(&overlay->Desc, p_placing);
+		}
+	}
+	if (p_box->pNameString) {
+		Vr::Place(p_box->pNameString, p_placing);
+	}
+	for (cTextString* text : p_box->pString) {
+		if (text) {
+			Vr::Place(text, p_placing);
+		}
+	}
+}
+
 // A speech box goes above the car, wherever the car's camera is in the world: in a race, a bonus game or out driving.
 void DockSpeech()
 {
@@ -256,30 +274,26 @@ void DockSpeech()
 	back.Transpose(turn);
 	local *= back;
 	const float left = box->pOverlay[0]->Desc.Positions[0].m_X, right = box->pOverlay[2]->Desc.Positions[1].m_X;
-	if (!(local.z > 1.0f) || !(right > left)) {
+	const int seated = Cockpit::Seated(camera);
+	if (!(right > left) || (!seated && !(local.z > 1.0f))) {
 		return;
 	}
 	if (Tour::Mirrored()) {
 		local.x = -local.x;
+	}
+	if (seated) { // the car is all about: ahead, a little up
+		const float view = 2.0f * tanf(camera->HorizFOV * 0.5f);
+		const Vr::sPlacing ahead = {12.0f, 0, {(left + right) * 0.5f, box->pOverlay[2]->Desc.Positions[1].m_Y},
+			{0.5f, 0.5f - 0.08f / view}, fminf(0.4f / view / (right - left), 1.0f)};
+		PlaceBox(box, ahead);
+		return;
 	}
 	const float c_wide = 5.0f, c_above = 2.0f; // units: the box's width, its lower edge over the wheels' middle
 	const float perX = 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z);
 	const float perY = 0.5f / (tanf(camera->VertFOV * 0.5f) * local.z);
 	Vr::sPlacing placing = {local.z, 0, {(left + right) * 0.5f, box->pOverlay[2]->Desc.Positions[1].m_Y},
 		{0.5f + local.x * perX, 0.5f - (local.y + c_above) * perY}, fminf(c_wide * perX / (right - left), 1.0f)};
-	for (cOverlay* overlay : box->pOverlay) {
-		if (overlay) {
-			Vr::Place(&overlay->Desc, placing);
-		}
-	}
-	if (box->pNameString) {
-		Vr::Place(box->pNameString, placing);
-	}
-	for (cTextString* text : box->pString) {
-		if (text) {
-			Vr::Place(text, placing);
-		}
-	}
+	PlaceBox(box, placing);
 }
 
 // Half the car's width in units, of its pieces as it was built (the wheels' places are the same on every car).
@@ -317,7 +331,8 @@ void Dock()
 	turn = camera->RenderOri;
 	back.Transpose(turn);
 	local *= back;
-	if (!(local.z > 1.0f)) {
+	const int seated = Cockpit::Seated(camera);
+	if (!seated && !(local.z > 1.0f)) {
 		return;
 	}
 	if (Tour::Mirrored()) {
@@ -330,18 +345,23 @@ void Dock()
 		marginX /= width;
 		marginY /= height;
 	}
-	const float perX = 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z) * (1.0f + 2.0f * marginX);
-	const float perY = 0.5f / (tanf(camera->VertFOV * 0.5f) * local.z) * (1.0f + 2.0f * marginY);
-	const float middleX = 0.5f + local.x * perX;
-	const float middleY = 0.5f - local.y * perY; // the weapon ring's bottom level with the wheels' middle
-	const float beside = 2.7f;                            // units to either side
+	// In the seat (cockpit.h) there is no car to be beside: the things lie on the dash, at the tangents of fixed angles from
+	// straight ahead, c_dash units off; the times and speed stay as high and as wide as ever, further off.
+	const float c_dash = 2.0f, c_aside = 0.36f, c_below = 0.52f, c_cardsBelow = 0.72f, c_larger = 1.35f;
+	const float depth = seated ? c_dash : local.z;
+	const float perX = 0.5f / (tanf(camera->HorizFOV * 0.5f) * depth) * (1.0f + 2.0f * marginX);
+	const float perY = 0.5f / (tanf(camera->VertFOV * 0.5f) * depth) * (1.0f + 2.0f * marginY);
 	const float view = 2.0f * tanf(camera->HorizFOV * 0.5f);
-	SmallerStats(hud, local.z, view);
+	const float middleX = seated ? 0.5f : 0.5f + local.x * perX;
+	// The weapon ring's bottom level with the wheels' middle.
+	const float middleY = seated ? 0.5f + c_below / view : 0.5f - local.y * perY;
+	const float beside = seated ? c_aside * depth : 2.7f; // units to either side
+	SmallerStats(hud, seated ? 3.0f * c_dash : local.z, view);
 
-	const float mapSize = 2.4f / local.z;
-	Vr::sPlacing placing = {local.z, 0, {0, 0}, {middleX - beside * perX, middleY}, c_statsSize * 0.75f / view};
+	const float mapSize = seated ? 0.26f : 2.4f / local.z;
+	Vr::sPlacing placing = {depth, 0, {0, 0}, {middleX - beside * perX, middleY}, c_statsSize * 0.75f / view * (seated ? c_larger : 1.0f)};
 	// Further out beside a wide vehicle: each side's inner edge clear of it. (x in a panel is scaled 4/3 of y.)
-	const float clear = (HalfWidth((const cLegoCar*) car) + 0.5f) * perX;
+	const float clear = seated ? 0.0f : (HalfWidth((const cLegoCar*) car) + 0.5f) * perX;
 	const sOverlayProps& map = hud->pOverlays[bonus ? 34 : 17]->Desc;
 	const float mapHalf = (map.Positions[1].m_X - map.Positions[0].m_X) * 0.5f * mapSize * (bonus ? 0.55f : 1.0f) * 4.0f / 3.0f;
 	const float rightX = middleX + fmaxf(beside * perX, clear + mapHalf);
@@ -390,7 +410,7 @@ void Dock()
 	s_cards.m_from[0] = 0.5f;
 	s_cards.m_from[1] = 0.945f;
 	s_cards.m_to[0] = middleX;
-	s_cards.m_to[1] = middleY + 1.8f * perY;
+	s_cards.m_to[1] = seated ? 0.5f + c_cardsBelow / view : middleY + 1.8f * perY;
 	s_docked = 1;
 }
 } // namespace

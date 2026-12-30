@@ -99,6 +99,7 @@ public:
 	Vector m_maxBounds; // 0x24 upper limit for the bounding box. UNSURE-NAME
 	float m_Radius; // 0x30 distance of the farthest box corner; scales collision impulses. UNSURE-NAME
 	float m_plusHalfWidth; // PLUS: of the pieces, uncapped
+	float m_plusSeatRise;  // PLUS: how much higher than the figure's the eyes are, to see over what is before it (port/cockpit.h)
 };
 
 // SIZE 0x2d0
