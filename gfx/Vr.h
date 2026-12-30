@@ -57,6 +57,9 @@ void Under(const sPlacing* p_placing);
 void Forget();
 // An m_depth: left on the panel where it is, only resized (about m_from, which goes to m_to).
 const float c_onPanel = -2.0f;
+// Others: -1: the screen's sheet, stretched past every edge of what is seen. This: its width past every edge, its height
+// that of the eye's picture (bands that move down it).
+const float c_overView = -3.0f;
 // A placed sprite's size against the panel's, so that it looks about as large.
 const float c_placedSize = 0.3f;
 } // namespace Vr

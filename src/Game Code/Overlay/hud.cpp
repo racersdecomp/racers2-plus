@@ -977,6 +977,7 @@ int cHUD::UpdateObject(float p_time)
 			}
 			else {
 				ClearHUD();
+				Vr::Forget(); // PLUS: VR: the race's docked and shrunk texts are the results' next, all of them on the panel
 				HudState = HUDStateFinished;
 				Timer = 0;
 				SetUpHUD();
@@ -995,6 +996,7 @@ int cHUD::UpdateObject(float p_time)
 			}
 			else {
 				ClearHUD();
+				Vr::Forget(); // PLUS: VR: the race's docked and shrunk texts are the results' next, all of them on the panel
 				HudState = HUDStateFinished;
 			}
 		}
@@ -1020,6 +1022,7 @@ int cHUD::UpdateObject(float p_time)
 			break;
 		}
 		ClearHUD();
+		Vr::Forget(); // PLUS: VR: the race's docked and shrunk texts are the results' next, all of them on the panel
 		HudState = HUDStateFinished;
 		Timer = 0;
 		SetUpHUD();
@@ -2033,11 +2036,15 @@ int cHUD::CalcScreenPosOfObject(cObject* p_object, sPoint& p_screen, float& p_di
 		transposed.Transpose(orbiting ? turned : *(*pCamera).GetRotationMat());
 		Vector local = delta;
 		local *= transposed;
-		if (fabs(local.z) >= 0.001f) {
+		// PLUS: VR: what is behind the camera would be drawn mirrored ahead of it
+		if (fabs(local.z) >= 0.001f && !(Vr::Wanted() && local.z < 0.0f)) {
 			float inverse = 1.0f / local.z;
 			float x = Tour::Mirrored() ? local.x * -1.0f : local.x; // PLUS
-			p_screen.m_X = x * m_ScreenProjectionScaleX * inverse + 0.5f;
-			p_screen.m_Y = 0.5f - local.y * m_ScreenProjectionScaleY * inverse;
+			// PLUS: VR widens the view after the HUD has measured it
+			const float scaleX = Vr::Wanted() ? 0.5f / tanf(pCamera->HorizFOV * 0.5f) : m_ScreenProjectionScaleX;
+			const float scaleY = Vr::Wanted() ? 0.5f / tanf(pCamera->VertFOV * 0.5f) : m_ScreenProjectionScaleY;
+			p_screen.m_X = x * scaleX * inverse + 0.5f;
+			p_screen.m_Y = 0.5f - local.y * scaleY * inverse;
 			if (ScreenShape::Get() && ScreenShape::Tiles(pCamera->WindowCoords.Width)) {
 				// PLUS: fractions of the 4:3 part, where 2D is drawn, from the angles of the whole viewport
 				float left = 0.0f;

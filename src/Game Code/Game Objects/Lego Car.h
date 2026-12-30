@@ -98,6 +98,7 @@ public:
 	Vector m_minBounds; // 0x18 lower limit for the bounding box. UNSURE-NAME
 	Vector m_maxBounds; // 0x24 upper limit for the bounding box. UNSURE-NAME
 	float m_Radius; // 0x30 distance of the farthest box corner; scales collision impulses. UNSURE-NAME
+	float m_plusHalfWidth; // PLUS: of the pieces, uncapped
 };
 
 // SIZE 0x2d0

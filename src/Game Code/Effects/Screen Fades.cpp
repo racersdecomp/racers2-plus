@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Game Code/Effects/Screen Fades.h"
 
 #include "Engine/Core/maths.h"
@@ -58,6 +59,9 @@ void cEffectScreenFades::ReturnOverlay()
 void cEffectScreenFades::Update(float p_dt)
 {
 	float step = p_dt * m_Speed;
+	if (Vr::Wanted() && m_pOverlay) {
+		Vr::Place(&m_pOverlay->Desc, -1.0f); // PLUS: VR: over all that is seen, not the menu panel
+	}
 
 	switch (m_State) {
 	case tScreenFadeIn:

@@ -435,15 +435,16 @@ void cWorldRain::Render()
 	}
 	else {
 		for (i = 0; i < 32; i++) {
-			m_Splash[i].m_pA->SetVisibility(m_Splash[i].m_Active);
-			m_Splash[i].m_pB->SetVisibility(m_Splash[i].m_Active);
+			// PLUS: none on the lens in a headset
+			m_Splash[i].m_pA->SetVisibility(m_Splash[i].m_Active && !Vr::Wanted());
+			m_Splash[i].m_pB->SetVisibility(m_Splash[i].m_Active && !Vr::Wanted());
 		}
 		cRenderer* view2 = cRenderer::Instance();
 		view2->Caches[0]->Add(tEffectRenderer, 0, this, 1);
 	}
 
 	int t = m_ThunderTimer;
-	if (0 < t || t <= -0x32 || m_Flashing != 1) {
+	if (0 < t || t <= -0x32 || m_Flashing != 1 || Vr::Wanted()) { // PLUS: nor a flash
 		m_pFlash->SetVisibility(0);
 		return;
 	}
@@ -472,7 +473,9 @@ void cWorldRain::RenderDirectly(void* p_a)
 	// outer block the copy from camPos would be ordered as if the two could overlap.
 	{
 		Vector side = *camPos;
-		side += fwd;
+		if (!Vr::Wanted()) { // PLUS: VR: the head looks anywhere, so the box is about it
+			side += fwd;
+		}
 
 		Vector* pos = &m_Pos;
 		Vector d = *pos;
@@ -501,6 +504,9 @@ void cWorldRain::RenderDirectly(void* p_a)
 		// Horizontal direction from the point ahead to the camera.
 		side = cpos;
 		side -= *pos;
+		if (Vr::Wanted()) {
+			side = Vector(-fwd.x, 0.0f, -fwd.z); // PLUS: the streaks lean as they would about a point ahead
+		}
 		side.y = 0.0f;
 		if (side.x * side.x + side.z * side.z == 0.0f) {
 			side = Vector(1.0f, 0.0f, 1.0f);
@@ -735,9 +741,6 @@ int cWorldRainManager::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x46ead0 FOLDED
 void cWorldRainManager::Render()
 {
-	if (Vr::Wanted()) {
-		return; // PLUS: nothing falls before a headset's eyes
-	}
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Rain[i]->Render();

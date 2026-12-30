@@ -34,6 +34,12 @@ inline int Tiles(int p_width)
 	return p_width == gpDisplayChars->m_Width || p_width == (int) ((unsigned int) gpDisplayChars->m_Width >> 1);
 }
 
+// PLUS: a viewport that divides the screen is this tall too: a strip across it (the builder's parts and cars) is not.
+inline int Tall(int p_height)
+{
+	return p_height == gpDisplayChars->m_Height || p_height == (int) ((unsigned int) gpDisplayChars->m_Height >> 1);
+}
+
 // Cuts a rectangle down to its centred part of the shape it would have on a 4:3 screen.
 inline void Fit(float& p_x, float& p_y, float& p_width, float& p_height)
 {

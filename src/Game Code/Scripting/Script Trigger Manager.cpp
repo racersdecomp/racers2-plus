@@ -1,4 +1,5 @@
 #include "Engine/Core/Speed Conversion.h"
+#include "gfx/Vr.h" // PLUS
 #include "Game Code/Scripting/Script Trigger Manager.h"
 #include "Engine/Sound/PC Sound Engine.h"
 
@@ -144,6 +145,9 @@ int cTriggerManager::UpdateObject(float p_dt)
 			pos.m_X = 0.0f;
 			*(int*) &pos.m_Y = *(int*) &t;
 			(*sprite)->SetPosition(pos);
+			if (Vr::Wanted()) {
+				Vr::Place(&(*sprite)->Desc, Vr::c_overView); // PLUS: VR: down all that is seen
+			}
 			t += 0.33333334f;
 			if (t > 1.0f) {
 				t -= 1.0f;

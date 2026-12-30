@@ -253,6 +253,13 @@ int cWorldSnow::Update()
 			Vector& vel = (*flake)->GetVelocity(); // UNSURE-REF: reference local reproduces original order; author intent unverified
 			(*flake)->GetPosition() += vel;
 			(*flake)->Colour = color;
+			if (Vr::Wanted()) {
+				// PLUS: VR: fading out with distance, so that the box's faces and corners do not show
+				Vector off = (*flake)->GetPosition();
+				off -= m_Pos;
+				const float kept = fminf(fmaxf((25.0f - off.GetLength()) * 0.1f, 0.0f), 1.0f);
+				(*flake)->Colour = FlakeColour((unsigned char) FloatToInt(m_Intensity * kept * 255.0f));
+			}
 		}
 	}
 
@@ -338,7 +345,8 @@ void cWorldSnow::Render()
 	}
 	else {
 		for (i = 0; i < 15; i++) {
-			m_Slots[i].m_pSprite->SetVisibility(m_Slots[i].m_Active);
+			// PLUS: none on the lens in a headset
+			m_Slots[i].m_pSprite->SetVisibility(m_Slots[i].m_Active && !Vr::Wanted());
 		}
 		cRenderer* view2 = cRenderer::Instance();
 		view2->Caches[0]->Add(tEffectRenderer, 0, this, 1);
@@ -352,7 +360,7 @@ void cWorldSnow::RenderDirectly(void* p_a)
 		int i;
 		Matrix* matrix = m_pOwner->GetRotationMat();
 		Vector ahead(matrix->m[0][2], matrix->m[1][2], matrix->m[2][2]);
-		ahead *= 25.0f;
+		ahead *= Vr::Wanted() ? 0.0f : 25.0f; // PLUS: VR: the head looks anywhere, so the box is about it
 		Vector center = *m_pOwner->GetPosition();
 		center += ahead;
 		Vector moved = m_Pos;
@@ -524,9 +532,6 @@ int cWorldSnowManager::UpdateObject(float p_time)
 // FUNCTION: LEGORACERS2 0x46ead0 FOLDED
 void cWorldSnowManager::Render()
 {
-	if (Vr::Wanted()) {
-		return; // PLUS: nothing falls before a headset's eyes
-	}
 	int i;
 	for (i = 0; i < m_Count; i++) {
 		m_Snow[i]->Render();

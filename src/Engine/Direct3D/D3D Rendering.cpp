@@ -1447,6 +1447,15 @@ void cDisplay::RenderOverlay(sOverlayProps* p_sprite, cTextureBlends& p_blends)
 	sOverlayProps moved;
 	sPoint anchor(0.0f, 0.0f); // in the parts that 2D's positions are
 	const int onPanel = placed && placing.m_depth == Vr::c_onPanel;
+	if (placed && placing.m_depth == Vr::c_overView) {
+		moved = *p_sprite; // the headset stretches it four times about the middle: the height is given back
+		for (int i = 0; i < 2; i++) {
+			moved.Positions[i].m_Y = 0.5f + (moved.Positions[i].m_Y - 0.5f) * 0.25f;
+		}
+		moved.ClipWindow[0] = sPoint(-10.0f, -10.0f);
+		moved.ClipWindow[1] = sPoint(10.0f, 10.0f);
+		p_sprite = &moved;
+	}
 	if (placed && (placing.m_depth >= 0.0f || onPanel)) {
 		moved = *p_sprite;
 		// the headset's rays are square; the panel is the picture's shape

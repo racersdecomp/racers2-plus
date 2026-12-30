@@ -239,7 +239,7 @@ void cCamera::SetCameraActive()
 	}
 
 	// PLUS: a headset sees further round than the window, so more is drawn and kept from being culled.
-	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width)) {
+	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width) && ScreenShape::Tall(height)) {
 		HorizFOV = VertFOV = 2.2f;
 	}
 
@@ -279,7 +279,7 @@ void cCamera::SetCameraActive()
 	farPoint = Vector(0.0f, 0.0f, ZBackClip);
 
 	// PLUS: a head turns: nothing is culled for a headset. Every plane goes far out behind itself.
-	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width)) {
+	if (Vr::Wanted() && Perspective && ScreenShape::Tiles(width) && ScreenShape::Tall(height)) {
 		for (i = 0; i < 6; i++) {
 			const Vector& normal = CullingPlanes.Normals[i];
 			CullingPlanes.Positions[i] = Vector(normal.x * -1000000.0f, normal.y * -1000000.0f, normal.z * -1000000.0f);

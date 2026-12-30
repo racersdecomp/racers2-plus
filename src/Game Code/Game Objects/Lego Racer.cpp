@@ -1,4 +1,5 @@
 #include "port/name_tags.h" // PLUS
+#include "gfx/Vr.h" // PLUS
 #include "Engine/Core/Speed Conversion.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "Game Code/Game Objects/Game Statics.h"
@@ -812,10 +813,21 @@ int cLegoRacer::ProcessNormalRacerCamera(cCamera* p_camera, int& p_result, float
 	if ((m_RacerFlags & 0x100) != 0) {
 		// the original overwrites want with the eye and pos with the look-at point, and the final
 		// offset below is taken from the overwritten values
+		Vector back = want; // PLUS: the eye as it is from the look-at point, for VR below
+		back -= pos;
+		const Vector at = pos;
 		want = pos;
 		pos = want;
 		want.AddScaled(lift, 3.0f);
 		pos.AddScaled(forward, -10.0f);
+		if (Vr::Wanted()) {
+			// PLUS: VR: the view ahead turned round, as far off, as high and tipped as much: the head keeps the tip,
+			// and the docked HUD its places beside the car
+			want = at;
+			want.AddScaled(lift, 2.0f * back.Dot(lift));
+			want -= back;
+			pos = at;
+		}
 		p_camera->PointAtThereFromHere(want, pos, lift);
 	}
 	unsigned int cheats = GetActiveCheats();

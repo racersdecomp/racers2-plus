@@ -1,5 +1,6 @@
 // PLUS: name_tags.h.
 #include "Engine/Vehicles/AI System.h"
+#include "Engine/Collision/scShell.h" // PLUS
 #include "gfx/Vr.h"
 #include "Game Code/Game Control/Race Start.h"
 #include "port/name_tags.h"
@@ -20,6 +21,7 @@
 #include "Game Code/Game Control/Game Control.h"
 #include "Game Code/Game Control/Game Data.h"
 #include "Game Code/Game Control/Plus Settings.h"
+#include "Game Code/Overlay/Text Box.h"
 #include "Game Code/Game Control/Race Control.h"
 #include "Game Code/Game Control/Tour Control.h"
 #include "Game Code/Game Objects/Lego Car.h"
@@ -145,7 +147,9 @@ int s_docked;
 // The place, the times and the speed: where they were on the panel, at this much of their size.
 const float c_statsSize = 0.7f;
 
-void SmallerStats(cHUD* p_hud)
+// p_depth: how far off the rest of the docked HUD is, which they are set out at too; p_view: 2 tan of half the view's angle.
+// Where they are and how large stays what it was on the panel, which is 4:3 and as wide as it is far off.
+void SmallerStats(cHUD* p_hud, float p_depth, float p_view)
 {
 	cTextString* texts[9] = {p_hud->pStrings[0]};
 	for (int i = 1; i < 9; i++) {
@@ -159,6 +163,9 @@ void SmallerStats(cHUD* p_hud)
 		bottom = p_y > bottom ? p_y : bottom;
 	};
 	for (cTextString* text : texts) {
+		if (p_hud->m_manager->HUDMode == HUDModeBonusGame && text == p_hud->pStrings[6]) {
+			continue; // the score: DockBonus's
+		}
 		if (text && text->Text[0]) {
 			take(text->Desc.Position.m_X, text->Desc.Position.m_Y);
 			take(text->Desc.Position.m_X + text->StringWidth, text->Desc.Position.m_Y);
@@ -173,10 +180,13 @@ void SmallerStats(cHUD* p_hud)
 	if (right <= left) {
 		return;
 	}
-	Vr::sPlacing placing = {Vr::c_onPanel, 0, {(left + right) * 0.5f, (top + bottom) * 0.5f}, {0, 0}, c_statsSize};
-	placing.m_to[0] = placing.m_from[0];
-	placing.m_to[1] = placing.m_from[1];
+	Vr::sPlacing placing = {p_depth, 0, {(left + right) * 0.5f, (top + bottom) * 0.5f}, {0, 0}, c_statsSize * 0.75f / p_view};
+	placing.m_to[0] = 0.5f + (placing.m_from[0] - 0.5f) / p_view;
+	placing.m_to[1] = 0.5f + (placing.m_from[1] - 0.5f) * 0.75f / p_view;
 	for (cTextString* text : texts) {
+		if (p_hud->m_manager->HUDMode == HUDModeBonusGame && text == p_hud->pStrings[6]) {
+			continue; // the score: DockBonus's
+		}
 		if (text) {
 			Vr::Place(text, placing);
 		}
@@ -188,16 +198,111 @@ void SmallerStats(cHUD* p_hud)
 	}
 }
 
+// The bonus game's, as the race's: the score to the car's left with what is carried above it, its map (with what is on
+// it, and no larger than the race's) to the right.
+void DockBonus(cHUD* p_hud, Vr::sPlacing p_placing, float p_right, float p_mapSize)
+{
+	const float c_mapScale = 0.55f, c_above = 0.07f; // the map is the larger picture; the carried row's height over the score
+	const sOverlayProps& score = p_hud->pOverlays[35]->Desc;
+	p_placing.m_from[0] = (score.Positions[0].m_X + score.Positions[1].m_X) * 0.5f;
+	p_placing.m_from[1] = (score.Positions[0].m_Y + score.Positions[1].m_Y) * 0.5f;
+	Vr::Place(&score, p_placing);
+	if (p_hud->pStrings[6]) {
+		Vr::Place(p_hud->pStrings[6], p_placing);
+	}
+	Vr::sPlacing carried = p_placing;
+	const sOverlayProps& first = p_hud->pOverlays[36]->Desc;
+	const sOverlayProps& last = p_hud->pOverlays[40]->Desc;
+	carried.m_from[0] = (first.Positions[0].m_X + last.Positions[1].m_X) * 0.5f;
+	carried.m_from[1] = (first.Positions[0].m_Y + first.Positions[1].m_Y) * 0.5f;
+	carried.m_to[1] -= c_above;
+	for (int i = 36; i <= 40; i++) {
+		Vr::Place(&p_hud->pOverlays[i]->Desc, carried);
+	}
+	const sOverlayProps& map = p_hud->pOverlays[34]->Desc;
+	p_placing.m_from[0] = (map.Positions[0].m_X + map.Positions[1].m_X) * 0.5f;
+	p_placing.m_from[1] = (map.Positions[0].m_Y + map.Positions[1].m_Y) * 0.5f;
+	p_placing.m_to[0] = p_right;
+	p_placing.m_scale = p_mapSize * c_mapScale;
+	Vr::Place(&map, p_placing);
+	for (int i = 41; i < 59; i++) {
+		if (p_hud->pOverlays[i]) {
+			Vr::Place(&p_hud->pOverlays[i]->Desc, p_placing);
+		}
+	}
+}
+
+// A speech box goes above the car, wherever the car's camera is in the world: in a race, a bonus game or out driving.
+void DockSpeech()
+{
+	cTextBoxManager* manager = gTheGameManager.pTextBoxManager;
+	cTextBox* box = manager ? manager->Boxes[0] : 0;
+	cHUDManager* huds = gTheGameManager.pHUDManager;
+	cHUD* hud = 0;
+	for (int i = 0; box && huds && i < huds->NumHUDs; i++) {
+		if (huds->pHUDs[i] && huds->pHUDs[i]->pCamera == gpCurrentCamera && huds->pHUDs[i]->pRacer) {
+			hud = huds->pHUDs[i];
+		}
+	}
+	cObject* car = hud ? (cObject*) hud->pRacer->GetCurrentMobile() : 0;
+	if (!car || !car->pPhysicsObject || !box->Active || !box->pOverlay[0] || !box->pOverlay[2]) {
+		return;
+	}
+	Vector local = *car->pPhysicsObject->GetPosition();
+	const cCamera* camera = gpCurrentCamera;
+	local -= camera->RenderPos;
+	Matrix turn, back;
+	turn = camera->RenderOri;
+	back.Transpose(turn);
+	local *= back;
+	const float left = box->pOverlay[0]->Desc.Positions[0].m_X, right = box->pOverlay[2]->Desc.Positions[1].m_X;
+	if (!(local.z > 1.0f) || !(right > left)) {
+		return;
+	}
+	if (Tour::Mirrored()) {
+		local.x = -local.x;
+	}
+	const float c_wide = 5.0f, c_above = 2.0f; // units: the box's width, its lower edge over the wheels' middle
+	const float perX = 0.5f / (tanf(camera->HorizFOV * 0.5f) * local.z);
+	const float perY = 0.5f / (tanf(camera->VertFOV * 0.5f) * local.z);
+	Vr::sPlacing placing = {local.z, 0, {(left + right) * 0.5f, box->pOverlay[2]->Desc.Positions[1].m_Y},
+		{0.5f + local.x * perX, 0.5f - (local.y + c_above) * perY}, fminf(c_wide * perX / (right - left), 1.0f)};
+	for (cOverlay* overlay : box->pOverlay) {
+		if (overlay) {
+			Vr::Place(&overlay->Desc, placing);
+		}
+	}
+	if (box->pNameString) {
+		Vr::Place(box->pNameString, placing);
+	}
+	for (cTextString* text : box->pString) {
+		if (text) {
+			Vr::Place(text, placing);
+		}
+	}
+}
+
+// Half the car's width in units, of its pieces as it was built (the wheels' places are the same on every car).
+float HalfWidth(const cLegoCar* p_car)
+{
+	const cCarShellManager* shells = p_car->m_pShellManager;
+	const float half = shells ? shells->m_plusHalfWidth : 0.0f;
+	return half > 1.1f && half < 7.0f ? half : 1.1f;
+}
+
 void Dock()
 {
 	s_docked = 0;
+	if (Vr::Wanted()) {
+		DockSpeech();
+	}
 	cHUD* hud = Vr::Wanted() ? ThisView() : 0;
 	cObject* car = hud ? (cObject*) hud->pRacer->GetCurrentMobile() : 0;
 	cAtomPhysics* body = car ? car->pPhysicsObject : 0;
-	if (!body || hud->m_manager->HUDMode != HUDModeRace || !hud->pOverlays[14] || !hud->pOverlays[17]) {
+	const int bonus = body && hud->m_manager->HUDMode == HUDModeBonusGame && hud->pOverlays[34];
+	if (!body || (!bonus && (hud->m_manager->HUDMode != HUDModeRace || !hud->pOverlays[14] || !hud->pOverlays[17]))) {
 		return;
 	}
-	SmallerStats(hud);
 	Vector before;
 	Quaternion unused;
 	Vector at = *body->GetPosition();
@@ -230,10 +335,24 @@ void Dock()
 	const float middleX = 0.5f + local.x * perX;
 	const float middleY = 0.5f - local.y * perY; // the weapon ring's bottom level with the wheels' middle
 	const float beside = 2.7f;                            // units to either side
+	const float view = 2.0f * tanf(camera->HorizFOV * 0.5f);
+	SmallerStats(hud, local.z, view);
 
-	Vr::sPlacing placing = {local.z, 0, {0, 0}, {middleX - beside * perX, middleY}, 2.4f / local.z};
+	const float mapSize = 2.4f / local.z;
+	Vr::sPlacing placing = {local.z, 0, {0, 0}, {middleX - beside * perX, middleY}, c_statsSize * 0.75f / view};
+	// Further out beside a wide vehicle: each side's inner edge clear of it. (x in a panel is scaled 4/3 of y.)
+	const float clear = (HalfWidth((const cLegoCar*) car) + 0.5f) * perX;
+	const sOverlayProps& map = hud->pOverlays[bonus ? 34 : 17]->Desc;
+	const float mapHalf = (map.Positions[1].m_X - map.Positions[0].m_X) * 0.5f * mapSize * (bonus ? 0.55f : 1.0f) * 4.0f / 3.0f;
+	const float rightX = middleX + fmaxf(beside * perX, clear + mapHalf);
 	const sPoint weapon = *hud->m_manager->GetHUDPosition(0xc);
 	const sPoint ring = *hud->m_manager->GetHUDPosition(0xd);
+	const float leftX = middleX - fmaxf(beside * perX, clear + ring.m_X * 0.5f * placing.m_scale * 4.0f / 3.0f);
+	placing.m_to[0] = leftX;
+	if (bonus) {
+		DockBonus(hud, placing, rightX, mapSize);
+		return;
+	}
 	placing.m_from[0] = weapon.m_X + ring.m_X * 0.5f;
 	placing.m_from[1] = weapon.m_Y + ring.m_Y * 0.5f;
 	for (int i = 14; i <= 15; i++) {
@@ -244,17 +363,13 @@ void Dock()
 	placing.m_from[0] = bricks.m_X + row.m_X * 0.5f;
 	placing.m_from[1] = bricks.m_Y + row.m_Y * 0.5f;
 	placing.m_to[1] = middleY - (ring.m_Y + row.m_Y) * 0.5f * placing.m_scale - 0.005f;
-	// Nearer the middle of the view than the ring, the bricks are the nearer to the eyes on the same plane, and look it: back a bit.
-	// The size on the view is the same at any depth.
-	placing.m_depth = local.z * 1.15f;
 	for (int i = 3; i <= 8; i++) {
 		Vr::Place(&hud->pOverlays[i]->Desc, placing);
 	}
-	placing.m_depth = local.z;
-	const sOverlayProps& map = hud->pOverlays[17]->Desc;
+	placing.m_scale = mapSize;
 	placing.m_from[0] = (map.Positions[0].m_X + map.Positions[1].m_X) * 0.5f;
 	placing.m_from[1] = (map.Positions[0].m_Y + map.Positions[1].m_Y) * 0.5f;
-	placing.m_to[0] = middleX + beside * perX;
+	placing.m_to[0] = rightX;
 	placing.m_to[1] = middleY;
 	for (int i = 17; i < 26; i++) {
 		if (hud->pOverlays[i]) {
@@ -266,7 +381,7 @@ void Dock()
 	if (target && target->Text[0]) {
 		placing.m_from[0] = target->Desc.Position.m_X + target->StringWidth * 0.5f;
 		placing.m_from[1] = target->Desc.Position.m_Y;
-		placing.m_to[0] = middleX - beside * perX;
+		placing.m_to[0] = leftX;
 		placing.m_to[1] = middleY + ring.m_Y * 0.5f * placing.m_scale + 0.005f;
 		Vr::Place(target, placing);
 	}

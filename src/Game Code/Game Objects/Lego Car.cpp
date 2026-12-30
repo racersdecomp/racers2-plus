@@ -1670,6 +1670,14 @@ void cCarShellManager::InitialiseObject(cLegoCar* p_car)
 	SetBricks(sub->m_ppBricks, sub->m_numBricks);
 	cCollisionSystem::GenerateBoundingBox(m_pBoundsShell, m_ppItems, m_Count, &m_minBounds, &m_maxBounds);
 	SetShellSize();
+	{
+		// PLUS: the width without the box's cap, for what is docked beside the car; measured now, while the pieces are
+		// placed about the car
+		const Vector low(-8.0f, -8.0f, -8.0f), high(8.0f, 8.0f, 8.0f);
+		scOBox box;
+		box.BuildBoundingBox(m_ppItems, m_Count, &low, &high);
+		m_plusHalfWidth = box.m_Half.x + (box.m_Centre.x < 0.0f ? -box.m_Centre.x : box.m_Centre.x);
+	}
 	pCollisionSystem->ChangeShell(m_pCarCollObject, m_pBoundsShell);
 	cCollisionSystem::DisableCollisions((cCollisionObject*) m_pCarCollObject);
 	cCollisionSystem::EnableCollisions(m_pCarCollObject);
