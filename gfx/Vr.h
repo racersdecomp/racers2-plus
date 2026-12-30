@@ -23,14 +23,13 @@ struct sFrame {
 	float m_unit;                   // game units in a metre
 };
 
-int Wanted(); // this process draws for a headset: the 64-bit game with the setting or /vr, or LR2_VR_FAKE
-// The setting (Graphics, Display). The 32-bit game can't drive a headset: it runs the 64-bit one, vr\LEGORacers2.exe beside
-// it, under the memory limit that build always runs under, and waits for it.
-int Available();               // VR can be had from here
-void Switch(int p_on);         // the player's choice, kept: the game is then to be asked to quit
+int Wanted(); // this process draws for a headset: the 64-bit game with the setting or /vr and a headset to be had, or LR2_VR_FAKE
+// The setting (Graphics, Display). Only the 64-bit game, which is what Windows players get, can drive a headset.
+int Available();           // VR can be had from here
+void Switch(int p_on);     // the player's choice, kept: the game is then to be asked to quit
 int Switching();
-int Launch(const char* p_args); // at the start. -> -1: carry on here, flat; else what to exit with
-int Finish(const char* p_args); // at the end, after Switch: starts the other one -> what to exit with
+char* Start(char* p_args); // at the start: the 64-bit game's memory limit, and the arguments to go on with
+int Finish(const char* p_args); // at the end, after Switch: restarts the game -> what to exit with
 int Fake();
 // The GPU device for the headset's graphics card, and the session. -> 0: no headset, carry on without
 SDL_GPUDevice* CreateDevice(unsigned int p_formats, bool p_debug);

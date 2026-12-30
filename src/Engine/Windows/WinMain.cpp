@@ -66,14 +66,13 @@ int GameMain(char* p_cmdLine)
 		return found == Setup::eRun_Failed ? c_startFailed : found;
 	}
 
-	// PLUS: VR runs in the 64-bit game
-	const int headset = Vr::Launch(p_cmdLine);
-	if (headset >= 0) {
-		return headset;
-	}
+	// PLUS: Vr::Finish restarts with the arguments as they were given
+	const char* given = p_cmdLine;
+	p_cmdLine = Vr::Start(p_cmdLine);
+	SetWinMainArgs(p_cmdLine);
 
 	// PLUS: netplay may run two on one computer
-	if (!getenv("LR2_VR_CHILD") && !strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
+	if (!getenv("LR2_RESTARTED") && !strstr(p_cmdLine, "/host") && !strstr(p_cmdLine, "/join")
 		&& !Platform::ClaimSingleInstance(cApplication::GetApp()->GetAppName())) {
 		return 0;
 	}
@@ -153,7 +152,7 @@ int GameMain(char* p_cmdLine)
 
 	Platform::Quit();
 	CoUninitialize();
-	return Vr::Switching() ? Vr::Finish(p_cmdLine) : 0; // PLUS
+	return Vr::Switching() ? Vr::Finish(given) : 0; // PLUS
 }
 
 // UNSURE-NAME

@@ -381,7 +381,7 @@ git merge --no-ff upstream/main        # a real merge commit, so the next one st
 
 ## 64-bit and other systems
 
-The x86_64 Windows build and the native Linux build ([LINUX.md](LINUX.md)) exist; 32-bit stays the default.
+The x86_64 Windows build and the native Linux build ([LINUX.md](LINUX.md)) exist. Windows players get the x86_64 one; 32-bit stays the default of `port.py build`, for the harness.
 
     python tools/port.py --x64 build          # build-port-x64/, SDL GPU backend only
     python tools/port.py build                # the x86 build it is compared with

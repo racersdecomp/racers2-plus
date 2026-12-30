@@ -416,89 +416,82 @@ int Fake()
 	return fake;
 }
 
+namespace
+{
+int s_noHeadset; // there was none to open: the game is flat after all
+} // namespace
+
 int Wanted()
 {
+	if (Fake()) {
+		return 1;
+	}
 #ifdef _WIN64
-	static const int wanted = Fake() || HasCommandLineSwitch("/vr") || PlusSettings::Get(PlusSettings::eVr) == 1;
+	static const int chosen = (HasCommandLineSwitch("/vr") || PlusSettings::Get(PlusSettings::eVr) == 1) && Available();
+	return chosen && !s_noHeadset;
 #else
-	static const int wanted = Fake();
+	return 0;
 #endif
-	return wanted;
 }
 
 #ifdef _WIN32
 namespace
 {
-enum { c_backToFlat = 77 }; // the 64-bit game's exit code: the player has switched VR off
 int s_switching;
 
-// vr\LEGORacers2.exe beside this one
-int Other(char* p_path)
+#ifdef _WIN64
+enum { c_again = 77 }; // the exit code of a restarted game that wants to be restarted once more
+
+// What this program may commit: a 64-bit one that runs away takes the machine with it (PORTING.md).
+void CapMemory()
 {
-	char own[MAX_PATH];
-	DWORD length = GetModuleFileNameA(NULL, own, sizeof(own));
-	char* end = length && length < sizeof(own) ? strrchr(own, '\\') : 0;
-	if (!end) {
-		return 0;
+	HANDLE job = CreateJobObjectA(NULL, NULL);
+	JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
+	memset(&limits, 0, sizeof(limits));
+	limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY;
+	limits.ProcessMemoryLimit = (size_t) 4096 * 1024 * 1024;
+	if (job && SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
+		AssignProcessToJobObject(job, GetCurrentProcess()); // the handle stays open: the limit with it
 	}
-	*end = 0;
-	snprintf(p_path, MAX_PATH, "%s\\vr\\LEGORacers2.exe", own);
-	return GetFileAttributesA(p_path) != INVALID_FILE_ATTRIBUTES;
 }
 
-// Runs a program and waits. p_limit: the bytes it may commit, and it ends if this process does. -> -1: it did not start
-int Run(const char* p_program, const char* p_args, const char* p_more, size_t p_limit)
+// Runs this program again and waits. -> its exit code, -1: it did not start
+int RunAgain(const char* p_args)
 {
-	static char line[4096];
-	snprintf(line, sizeof(line), "\"%s\" %s %s", p_program, p_args, p_more);
-	SetEnvironmentVariableA("LR2_VR_CHILD", "1"); // the single instance is this one, waiting
-	SetEnvironmentVariableA("SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS", "1"); // the headset's software takes the focus
-	HANDLE job = 0;
-	if (p_limit) {
-		job = CreateJobObjectA(NULL, NULL);
-		JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits;
-		memset(&limits, 0, sizeof(limits));
-		limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-		limits.ProcessMemoryLimit = p_limit;
-		if (!job || !SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limits, sizeof(limits))) {
-			return -1; // never without the limit
-		}
+	static char args[2048], line[4096];
+	snprintf(args, sizeof(args), "%s", p_args);
+	for (char* at = strstr(args, "/vr"); at; at = strstr(at, "/vr")) {
+		memset(at, ' ', 3); // the setting now says which it is
 	}
+	char own[MAX_PATH];
+	GetModuleFileNameA(NULL, own, sizeof(own));
+	snprintf(line, sizeof(line), "\"%s\" %s", own, args);
+	SetEnvironmentVariableA("LR2_RESTARTED", "1"); // the single instance is the first one, waiting
 	STARTUPINFOA start;
 	PROCESS_INFORMATION info;
 	memset(&start, 0, sizeof(start));
 	start.cb = sizeof(start);
-	int code = -1;
-	if (CreateProcessA(p_program, line, NULL, NULL, FALSE, CREATE_SUSPENDED, NULL, NULL, &start, &info)) {
-		if (job && !AssignProcessToJobObject(job, info.hProcess)) {
-			TerminateProcess(info.hProcess, 1);
-		}
-		else {
-			AllowSetForegroundWindow(info.dwProcessId);
-			ResumeThread(info.hThread);
-			WaitForSingleObject(info.hProcess, INFINITE);
-			DWORD result = 0;
-			GetExitCodeProcess(info.hProcess, &result);
-			code = (int) result;
-		}
-		CloseHandle(info.hThread);
-		CloseHandle(info.hProcess);
+	if (!CreateProcessA(own, line, NULL, NULL, FALSE, 0, NULL, NULL, &start, &info)) {
+		return -1;
 	}
-	if (job) {
-		CloseHandle(job);
-	}
-	return code;
+	AllowSetForegroundWindow(info.dwProcessId);
+	WaitForSingleObject(info.hProcess, INFINITE);
+	DWORD result = 0;
+	GetExitCodeProcess(info.hProcess, &result);
+	CloseHandle(info.hThread);
+	CloseHandle(info.hProcess);
+	return (int) result;
 }
+#endif
 } // namespace
 
 int Available()
 {
-	char path[MAX_PATH];
 #ifdef _WIN64
+	char path[MAX_PATH];
 	return RuntimeLoader(path, sizeof(path)) || GetFileAttributesA("openxr_loader.dll") != INVALID_FILE_ATTRIBUTES;
 #else
-	char other[MAX_PATH];
-	return Other(other) && RuntimeLoader(path, sizeof(path));
+	return 0;
 #endif
 }
 
@@ -513,51 +506,35 @@ int Switching()
 	return s_switching;
 }
 
-#ifndef _WIN64
-namespace
+char* Start(char* p_args)
 {
-// The headset's game, waited for. If the player switches VR off there, this game goes on afresh: the other one has written
-// the settings this one read.
-int InHeadset(const char* p_other, const char* p_args)
-{
-	const int code = Run(p_other, p_args, "/vr /windowed /width 1280 /height 960", (size_t) 2048 * 1024 * 1024);
-	if (code != c_backToFlat) {
-		return code;
+#ifdef _WIN64
+	CapMemory();
+	if (Wanted() && !Fake()) {
+		static char args[2048];
+		snprintf(args, sizeof(args), "%s /windowed /width 1280 /height 960", p_args);
+		SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1"); // the headset's software takes the focus
+		return args;
 	}
-	static char args[2048];
-	snprintf(args, sizeof(args), "%s", p_args);
-	for (char* at = strstr(args, "/vr"); at; at = strstr(at, "/vr")) {
-		memset(at, ' ', 3);
-	}
-	char own[MAX_PATH];
-	GetModuleFileNameA(NULL, own, sizeof(own));
-	const int again = Run(own, args, "", 0);
-	return again < 0 ? 0 : again;
-}
-} // namespace
 #endif
-
-int Launch(const char* p_args)
-{
-#ifndef _WIN64
-	char other[MAX_PATH];
-	if ((HasCommandLineSwitch("/vr") || PlusSettings::Get(PlusSettings::eVr) == 1) && Available() && Other(other)) {
-		return InHeadset(other, p_args);
-	}
-#else
-	(void) p_args;
-#endif
-	return -1;
+	return p_args;
 }
 
+// One first process stays, and each switch is a fresh one below it: what started the game still sees it running.
 int Finish(const char* p_args)
 {
 #ifdef _WIN64
-	(void) p_args;
-	return getenv("LR2_VR_CHILD") ? c_backToFlat : 0; // the waiting 32-bit game goes on flat
-#else
-	const int code = Launch(p_args);
+	if (getenv("LR2_RESTARTED")) {
+		return c_again;
+	}
+	int code = RunAgain(p_args);
+	while (code == c_again) {
+		code = RunAgain(p_args);
+	}
 	return code < 0 ? 0 : code;
+#else
+	(void) p_args;
+	return 0;
 #endif
 }
 #else
@@ -572,9 +549,9 @@ int Switching()
 {
 	return 0;
 }
-int Launch(const char*)
+char* Start(char* p_args)
 {
-	return -1;
+	return p_args;
 }
 int Finish(const char*)
 {
@@ -586,7 +563,9 @@ SDL_GPUDevice* CreateDevice(unsigned int p_formats, bool p_debug)
 {
 #ifdef LR2_OPENXR
 	if (!Fake()) {
-		return OpenDevice(p_formats, p_debug);
+		SDL_GPUDevice* gpu = OpenDevice(p_formats, p_debug);
+		s_noHeadset = !gpu;
+		return gpu;
 	}
 #else
 	(void) p_formats;
