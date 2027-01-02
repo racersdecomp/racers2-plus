@@ -18,8 +18,8 @@ Nothing runs on GitHub's machines. `scripts/ci.sh` is what a build machine runs,
 once each and then on every new commit on `main`:
 
 ```
-forge project add-build racers2-plus linux 'bash scripts/ci.sh' --require linux
-forge project add-build racers2-plus windows 'bash scripts/ci.sh' --require dc-laptop
+forge project add-build racers2-plus ci-linux 'bash scripts/ci.sh' --require linux
+forge project add-build racers2-plus ci-windows 'bash scripts/ci.sh' --require dc-laptop
 forge project build-on-push racers2-plus on
 ```
 
