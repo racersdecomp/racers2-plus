@@ -22,6 +22,7 @@ llvm-mingw and SDL3 are fetched without --web or --linux; cmake and ninja are th
 import argparse
 import concurrent.futures
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -42,7 +43,8 @@ def main_checkout():
     return d if (d / "tools").is_dir() else ROOT
 
 
-DEST = main_checkout() / "toolchain"
+# LR2_TOOLCHAIN: another place for it, such as a build machine's cache, which outlives the checkout (scripts/ci.sh).
+DEST = Path(os.environ.get("LR2_TOOLCHAIN") or main_checkout() / "toolchain")
 GH = "https://github.com/"
 # SDL3 is pinned to a development commit (PORTING.md "The platform layer": until a release has the web GPU backend). Each pin
 # has its own directory, so worktrees that are still on an older one keep theirs.
