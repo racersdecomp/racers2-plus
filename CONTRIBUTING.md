@@ -12,6 +12,21 @@
 
 Changes of the files that `tools/netplay_build.py` lists (all of `src/`, comments too) change the version that online players must share.
 
+## Builds on our own machines
+
+Nothing runs on GitHub's machines. `scripts/ci.sh` is what a build machine runs, as builds of the Forge project (Forge's README, "Builds"),
+once each and then on every new commit on `main`:
+
+```
+forge project add-build racers2-plus linux 'bash scripts/ci.sh' --require linux
+forge project add-build racers2-plus windows 'bash scripts/ci.sh' --require dc-laptop
+forge project build-on-push racers2-plus on
+```
+
+Linux: the Linux package, the platform layer's test, the room service's test (cmake, ninja, python3, xvfb-run). Windows: the three
+Windows programs and the platform layer's test (python). Neither needs the game. The toolchain goes to the machine's `$FORGE_CACHE` the first
+time (on Linux 1.2 GB more). `scripts/ci.sh gate` is `port.py gate` with the game from the build's `input:game-exe`; as a build it was never tried.
+
 ## Merging from racers2-portable
 
 One way only: racers2 into racers2-portable, racers2-portable into this (`git merge --no-ff upstream/main`), never back. Most of what is not

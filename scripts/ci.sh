@@ -33,13 +33,18 @@ fi
 
 if [ "$py" = python ]; then
   step "toolchain"
-  $py -I tools/fetch_portable_toolchain.py
+  $py -I tools/fetch_portable_toolchain.py --online
   step "Windows programs: SSE2, x87, x64"
   $py tools/port.py build
   $py tools/port.py --x87 build
   $py tools/port.py --x64 build
   step "platform layer's test"
-  (cd build-port-x87 && ./lr2platformtest.exe)
+  # In a folder of its own under the system's temporary one: the test writes beside itself, and in a Forge session's
+  # folder (C:\ProgramData\forge-USER\...) three of its checks of a save held open by another program failed (2027-01-02, not explained).
+  exe=$PWD/build-port-x87/lr2platformtest.exe
+  dir=$(mktemp -d)
+  (cd "$dir" && "$exe") || { rm -rf "$dir"; exit 1; }
+  rm -rf "$dir"
   exit
 fi
 
